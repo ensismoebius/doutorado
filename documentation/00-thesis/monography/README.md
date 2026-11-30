@@ -30,7 +30,7 @@ scripts/pipeline/thesis/thesis_rebuild_from_results.sh --check   # tables, numbe
 | `bibliography.bib` | the bibliography; every entry verified against the publisher | hand |
 | `issues.md` | open review items, the independent readings and what is left before the defence (Portuguese) | hand |
 
-Appendix B of the thesis (`apend:reprodutibilidade`, in `chapters/11-appendices.tex`) lists the
+Appendix A of the thesis (`apend:reprodutibilidade`, in `chapters/11-appendices.tex`) lists the
 programs and files of the experiment for a reader of the PDF; this README and the tutorial are
 the same map for a reader of the repository.
 

@@ -197,7 +197,7 @@ defence; its section "Leitura integral do PDF" (2026-11-17) holds the findings o
 `\pendenteMarca` (10 marks in the PDF on 2026-11-17): the catalog record, the examining board,
 the defence date (`chapters/data/date.tex`), dedication, acknowledgements, epigraph (front
 matter, `chapters/00-*.tex … 03-*.tex`); in ch. 7 the source of the Mel formula, the Mastrangelo
-(2019) chapter and the Web of Science record of the review update; in appendix D the text inside
+(2019) chapter and the Web of Science record of the review update; in the wavelet-filter appendix (C since 2026-11-30, when the defects appendix was removed) the text inside
 the Fig. 48 image. Remove each mark when its item is closed; none may reach the defence version.
 
 ## Related

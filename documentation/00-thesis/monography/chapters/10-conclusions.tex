@@ -37,7 +37,7 @@
 		automatizados ficam atrás do manual na voz e no \ac{EEG} de fala
 		pronunciada; no de fala imaginada, a \ac{PCA} com oito componentes fica à
 		frente e tem o menor \ac{EER} de todo o experimento
-		($\tn{pf01.cmp.eegimag.indep.pca.eer}$, com frases não vistas). Nenhuma
+		($\tn{pf01.cmp.eegimag.indep.pca.eer}$, com estímulos não vistos). Nenhuma
 		dessas diferenças é significativa. Duas consequências: a \ac{PCA}, sem
 		treino iterativo, acompanha ou supera os \textit{autoencoders}; e o critério
 		paraconsistente, útil para ordenar extratores de uma mesma família,
@@ -70,8 +70,8 @@
 		nas mesmas células da outra base, com a mesma pior célula. Das conclusões
 		que ela permite testar, cinco se repetem e duas mudam, ambas na direção de
 		um efeito que \tn{base.coretto.subjects} locutores não tinham poder para
-		detectar: a \ac{DSNN} passa a superar o cosseno direto, e as frases não
-		vistas passam a piorar a voz e a fusão tardia (por um teste otimista).
+		detectar: a \ac{DSNN} passa a superar o cosseno direto, e os estímulos não
+		vistos passam a piorar a voz e a fusão tardia (por um teste otimista).
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
 		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
 		diferença tem o mesmo sinal e não é significativa.
@@ -104,10 +104,10 @@
 		(\autoref{sec:resultadosWorld}). Um teste posterior não sustenta que esse resultado nulo
 		seja um efeito de piso, e ele continua sem explicação.
 
-		\par \textbf{Ver ou não a frase no treino muda pouco}: na base de
-		Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (frases
-		vistas) a $\tn{pf01.text.mean.unseen}$ (frases não vistas), sem diferença
-		significativa em nenhuma fonte; na BIOMEX-DB, as frases não vistas pioram
+		\par \textbf{Ver ou não o estímulo no treino muda pouco}: na base de
+		Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (estímulos
+		vistos) a $\tn{pf01.text.mean.unseen}$ (estímulos não vistos), sem diferença
+		significativa em nenhuma fonte; na BIOMEX-DB, os estímulos não vistos pioram
 		significativamente a voz e a fusão tardia.
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
@@ -126,8 +126,7 @@
 	\section{Contribuições}
 
 		\par Além dos resultados experimentais, as contribuições deste trabalho
-		são de método, e várias nasceram de defeitos detectados durante a
-		própria execução:
+		são de método:
 
 		\begin{enumerate}
 			\item \textbf{A métrica $D_{\text{penalizado}}$}
@@ -162,29 +161,13 @@
 			\item \textbf{Um protocolo com controles que isolam o que cada
 			componente acrescenta}: a rede gêmea não pulsante, que difere da
 			\ac{DSNN} apenas no neurônio; o cosseno direto, que remove a rede; os
-			dois modos de texto (frases vistas e não vistas) com o mesmo conjunto de treino; e a energia de
+			dois modos de texto (estímulos vistos e não vistos) com o mesmo conjunto de treino; e a energia de
 			inferência estimada a partir dos disparos contados na passagem de
 			teste, em vez de presumida. Foram esses
 			controles que mostraram que a rede de pulsos não contribui de forma
 			detectável nesta tarefa --- um resultado que o \ac{EER} da \ac{DSNN},
 			sozinho, não revelaria.
 
-			\item \textbf{O registro de três defeitos silenciosos e de como foram
-			detectados} (os três de maior consequência; os oito defeitos desse tipo encontrados durante o
-			desenvolvimento estão no \autoref{apend:defeitos}). O \ac{EEG} lido da tentativa anterior
-			(\autoref{sec:baseDeSinais}), a entrada sem informação de locutor dos
-			extratores automatizados (\autoref{sec:aeEntrada}) e a
-			previsão do piso de ruído das codificações temporais, ``confirmada''
-			por dados que não mediam outra coisa (\autoref{sec:codificacoesPrevisao}),
-			têm em comum não produzirem erro algum: todo o \textit{pipeline} roda,
-			converge e entrega números plausíveis. Os dois primeiros foram
-			confirmados por verificações externas ao \textit{pipeline} --- a
-			contagem de tentativas por modalidade na base e um classificador linear
-			sobre a entrada do extrator ---, e o terceiro só apareceu quando a
-			entrada foi corrigida. Desde então, a entrada dos extratores
-			automatizados é comparada com bibliotecas de referência em testes
-			automatizados, e as afirmações do \autoref{chap:testsResults} são
-			conferidas contra os resultados a cada geração do texto.
 		\end{enumerate}
 
 	\section{Limitações}
@@ -211,7 +194,7 @@
 			locutor, e devem ser lidos como limite superior do desempenho entre
 			sessões (\autoref{sec:respostasQuestoes});
 			\item \textbf{O \ac{EEG} de fala imaginada não é simultâneo à voz.} Ele
-			vem de outra tentativa do mesmo locutor e do mesmo enunciado. A fusão
+			vem de outra tentativa do mesmo locutor e do mesmo estímulo. A fusão
 			com fala imaginada combina, portanto, dois momentos distintos;
 			\item \textbf{A disfonia é simulada}, por um modelo de voz sussurrada
 			que remove a periodicidade e preserva os formantes, e por edições da
@@ -240,8 +223,8 @@
 			referência pela média comum nem por análise de componentes
 			independentes, e as tentativas com piscada não são excluídas
 			(\autoref{sec:trabalhosMaisRecentes});
-			\item \textbf{O vocabulário é pequeno}: onze enunciados, entre vogais e
-			palavras isoladas. ``Frases não vistas'' significa outros itens desse
+			\item \textbf{O vocabulário é pequeno}: onze estímulos, entre vogais e
+			palavras isoladas. ``Estímulos não vistos'' significa outros itens desse
 			mesmo vocabulário;
 			\item \textbf{A busca de hiperparâmetros é compacta.} São 36 pontos
 			(largura, blocos residuais, taxa de aprendizado e decaimento de peso),

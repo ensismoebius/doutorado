@@ -16,12 +16,7 @@
 	configuração fixa, que a precedeu, entram como comparação
 	(\autoref{sec:perfoldVsFixed}). Cada uma foi executada três
 	vezes, em um processo de um único \textit{thread}, no \textit{cluster}
-	GridUnesp, com o mesmo código de extração e de classificação nas duas fases. Os resultados
-	aqui apresentados substituem todos os anteriores, que foram descartados por
-	dois defeitos descritos no \autoref{chap:propApproach}: o \ac{EEG} lido da
-	tentativa errada (\autoref{sec:baseDeSinais}) e a entrada sem informação de
-	locutor dos \textit{autoencoders} e da \ac{PCA}
-	(\autoref{sec:aeEntrada}). Tanto as tabelas quanto os números
+	GridUnesp, com o mesmo código de extração e de classificação nas duas fases. Tanto as tabelas quanto os números
 	citados nas frases são lidos por \textit{scripts} dos arquivos de resultado;
 	nenhum foi digitado.
 
@@ -276,13 +271,13 @@
 	\autoref{sec:respostasQuestoes} discute por que ela pede cautela mesmo como
 	tendência.
 
-	\par \textbf{(ii) A fusão não se distingue do \ac{EEG} sozinho.} Com frases
-	vistas, a fusão tardia tem \ac{EER} de $\tn{pf01.grid.lateimag.dep.eer}$
+	\par \textbf{(ii) A fusão não se distingue do \ac{EEG} sozinho.} Com estímulos
+	vistos, a fusão tardia tem \ac{EER} de $\tn{pf01.grid.lateimag.dep.eer}$
 	(fala imaginada) e $\tn{pf01.grid.latepron.dep.eer}$ (pronunciada), contra
 	$\tn{pf01.grid.eegimag.dep.eer}$ e $\tn{pf01.grid.eegpron.dep.eer}$ do
 	\ac{EEG} sozinho. Nenhuma das \tn{pfsiggroup.fusion.n} comparações entre uma
 	fusão e o \ac{EEG} da mesma condição é significativa ($p_{\text{Holm}} \ge
-	\tn{pfsiggroup.fusion.pholm.min}$), e com frases não vistas a ordem se
+	\tn{pfsiggroup.fusion.pholm.min}$), e com estímulos não vistos a ordem se
 	inverte na fala pronunciada ($\tn{pf01.grid.eegpron.indep.eer}$ do \ac{EEG}
 	contra $\tn{pf01.grid.latepron.indep.eer}$ da fusão tardia). Os dados não
 	mostram que somar a voz ao \ac{EEG} acrescente algo.
@@ -355,9 +350,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.22\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
 		\caption[O que as dobras escolheram]{Extrator e ponto da busca escolhidos pelas 15 dobras de cada célula: o mais escolhido (em quantas dobras) e o número de escolhas diferentes. Um ponto é largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica $n$ pontos escolhidos o mesmo número de vezes; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
-		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Frases} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
+		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Frases} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
+		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -403,9 +398,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
 		\caption{EER da DSNN e dos dois controles, por fonte e modo de texto (extrator e hiperparâmetros escolhidos em cada dobra)} \label{tab:perfoldControls} \\
-		\tableHeaderRow \textbf{Fonte} & \textbf{Frases} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} \\
+		\tableHeaderRow \textbf{Fonte} & \textbf{Estímulos} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \textbf{Frases} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} \\
+		\tableHeaderRow \textbf{Fonte} & \textbf{Estímulos} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -462,7 +457,7 @@
 	{\scriptsize\setlength{\tabcolsep}{1.5pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}lrrrrrrrrr@{}}
-		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; frases vistas; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de 8\,KB, 32\,KB e 1\,MB; apenas aritmética} \label{tab:perfoldEnergy} \\
+		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; estímulos vistos; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de 8\,KB, 32\,KB e 1\,MB; apenas aritmética} \label{tab:perfoldEnergy} \\
 		\tableHeaderRow \textbf{Fonte} & \textbf{Disparos} & \textbf{DSNN (nJ)} & \textbf{ANN (nJ)} & \textbf{Prim.} & \textbf{Exec.} & \textbf{8\,KB} & \textbf{32\,KB} & \textbf{1\,MB} & \textbf{Aritm.} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Fonte} & \textbf{Disparos} & \textbf{DSNN (nJ)} & \textbf{ANN (nJ)} & \textbf{Prim.} & \textbf{Exec.} & \textbf{8\,KB} & \textbf{32\,KB} & \textbf{1\,MB} & \textbf{Aritm.} \\
@@ -510,7 +505,7 @@
 	{\small
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
-		\caption{EER sob disfonia simulada, por nível de degradação da voz de teste (frases vistas; extrator e hiperparâmetros escolhidos em cada dobra, sobre a voz limpa de treino)} \label{tab:perfoldDysphonia} \\
+		\caption{EER sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra, sobre a voz limpa de treino)} \label{tab:perfoldDysphonia} \\
 		\tableHeaderRow \textbf{Fonte} & \textbf{Voz degradada} & \textbf{0} & \textbf{0,25} & \textbf{0,5} & \textbf{0,75} & \textbf{1} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Fonte} & \textbf{Voz degradada} & \textbf{0} & \textbf{0,25} & \textbf{0,5} & \textbf{0,75} & \textbf{1} \\
@@ -640,20 +635,20 @@
 	menor $p$ sem correção é $\tn{pfsiggroup.cmp.p.min}$):
 	\begin{itemize}
 		\item na \textbf{voz}, o manual fica à frente dos dois automatizados nos
-		dois modos de texto (com frases vistas, $\tn{pf01.cmp.voice.dep.hc.eer}$
+		dois modos de texto (com estímulos vistos, $\tn{pf01.cmp.voice.dep.hc.eer}$
 		para o manual, $\tn{pf01.cmp.voice.dep.ae.eer}$ para o
 		\textit{autoencoder} e $\tn{pf01.cmp.voice.dep.pca.eer}$ para a
 		\ac{PCA});
 		\item no \textbf{\ac{EEG} de fala pronunciada}, também
 		($\tn{pf01.cmp.eegpron.dep.hc.eer}$ contra
 		$\tn{pf01.cmp.eegpron.dep.ae.eer}$ e $\tn{pf01.cmp.eegpron.dep.pca.eer}$
-		com frases vistas);
+		com estímulos vistos);
 		\item no \textbf{\ac{EEG} de fala imaginada}, a \ac{PCA} fica à frente do
 		manual nos dois modos ($\tn{pf01.cmp.eegimag.dep.pca.eer}$ contra
-		$\tn{pf01.cmp.eegimag.dep.hc.eer}$ com frases vistas;
+		$\tn{pf01.cmp.eegimag.dep.hc.eer}$ com estímulos vistos;
 		$\tn{pf01.cmp.eegimag.indep.pca.eer}$ contra
-		$\tn{pf01.cmp.eegimag.indep.hc.eer}$ com não vistas). O \ac{EER} da
-		\ac{PCA} com frases não vistas é o menor de todo o experimento, abaixo
+		$\tn{pf01.cmp.eegimag.indep.hc.eer}$ com não vistos). O \ac{EER} da
+		\ac{PCA} com estímulos não vistos é o menor de todo o experimento, abaixo
 		do da melhor configuração da grade principal ($\tn{pf01.best.eer}$).
 	\end{itemize}
 
@@ -683,9 +678,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.065\textwidth}@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.11\textwidth}rr@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.11\textwidth}rr@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.08\textwidth}rr@{}}
 		\caption[Extratores comparados pelo mesmo classificador]{EER do melhor extrator de cada família, escolhido em cada dobra pela ordenação sobre os seus locutores de treino, pela mesma DSNN com a busca de hiperparâmetros. A coluna do extrator mostra o mais escolhido e em quantas das 15 dobras} \label{tab:perfoldExtractors} \\
-		\tableHeaderRow \textbf{Sinal} & \textbf{Frases} & \textbf{Manual} & \textbf{EER} & \textbf{$\sigma$} & \textbf{Autoencoder} & \textbf{EER} & \textbf{$\sigma$} & \textbf{PCA} & \textbf{EER} & \textbf{$\sigma$} \\
+		\tableHeaderRow \textbf{Sinal} & \textbf{Estímulos} & \textbf{Manual} & \textbf{EER} & \textbf{$\sigma$} & \textbf{Autoencoder} & \textbf{EER} & \textbf{$\sigma$} & \textbf{PCA} & \textbf{EER} & \textbf{$\sigma$} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Sinal} & \textbf{Frases} & \textbf{Manual} & \textbf{EER} & \textbf{$\sigma$} & \textbf{Autoencoder} & \textbf{EER} & \textbf{$\sigma$} & \textbf{PCA} & \textbf{EER} & \textbf{$\sigma$} \\
+		\tableHeaderRow \textbf{Sinal} & \textbf{Estímulos} & \textbf{Manual} & \textbf{EER} & \textbf{$\sigma$} & \textbf{Autoencoder} & \textbf{EER} & \textbf{$\sigma$} & \textbf{PCA} & \textbf{EER} & \textbf{$\sigma$} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -707,8 +702,8 @@
 
 	\par \textbf{Escolher dentro da dobra melhora a voz e piora a fusão.} Na
 	\ac{DSNN}, o \ac{EER} da voz cai nos dois modos de texto
-	($\tn{pf01.vsfixed.dsnn.voice.dep.diff}$ com frases vistas,
-	$\tn{pf01.vsfixed.dsnn.voice.indep.diff}$ com não vistas), e o de
+	($\tn{pf01.vsfixed.dsnn.voice.dep.diff}$ com estímulos vistos,
+	$\tn{pf01.vsfixed.dsnn.voice.indep.diff}$ com não vistos), e o de
 	\tn{pf01.vsfixed.dsnn.fusion.up} das \tn{pf01.vsfixed.dsnn.fusion.n} células
 	de fusão sobe, em média $\tn{pf01.vsfixed.dsnn.fusion.mean}$ e até
 	$\tn{pf01.vsfixed.dsnn.fusion.max}$; no \ac{EEG} sozinho, a média sobe
@@ -767,9 +762,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}lllrrr@{}}
 		\caption[Protocolo por dobra e configuração fixa]{EER de cada célula nos dois protocolos: por dobra (extrator e hiperparâmetros escolhidos em cada dobra) e fixo (vencedor da Fase~00 na base inteira, classificador sem ajuste, validação plana, características padronizadas). Diferença $=$ por dobra $-$ fixo; positiva quando o protocolo por dobra dá \ac{EER} maior} \label{tab:perfoldVsFixed} \\
-		\tableHeaderRow \textbf{Classificador} & \textbf{Fonte} & \textbf{Frases} & \textbf{Por dobra} & \textbf{Fixo} & \textbf{Diferença} \\
+		\tableHeaderRow \textbf{Classificador} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Por dobra} & \textbf{Fixo} & \textbf{Diferença} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Classificador} & \textbf{Fonte} & \textbf{Frases} & \textbf{Por dobra} & \textbf{Fixo} & \textbf{Diferença} \\
+		\tableHeaderRow \textbf{Classificador} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Por dobra} & \textbf{Fixo} & \textbf{Diferença} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -812,14 +807,14 @@
 	duas bases (\tn{pfbx.worst.label}); a melhor não: na BIOMEX-DB é
 	\tn{pfbx.best.label} ($\ac{EER} = \tn{pfbx.best.eer}$), e na outra base,
 	entre estas células, \tn{pfbx.coretto.best.label}. Ao contrário da outra base,
-	a voz com frases vistas fica à frente de parte das células de \ac{EEG} e de
+	a voz com estímulos vistos fica à frente de parte das células de \ac{EEG} e de
 	fusão (\tn{pfbx.voice.first_rank}ª posição de \tn{pfbx.cells}).
 
 	\par \textbf{A fusão tardia fica à frente da voz, sem significância.} Nos
-	dois modos de texto, a fusão tardia tem \ac{EER} menor que a voz (frases
-	vistas, $\Delta = \tn{pfbxsig.vsvoice_dep.dsnn_latepron_dep.delta}$,
-	$p_{\text{Holm}} = \tn{pfbxsig.vsvoice_dep.dsnn_latepron_dep.pholm}$; frases
-	não vistas, $\Delta = \tn{pfbxsig.vsvoice_indep.dsnn_latepron_indep.delta}$,
+	dois modos de texto, a fusão tardia tem \ac{EER} menor que a voz (estímulos
+	vistos, $\Delta = \tn{pfbxsig.vsvoice_dep.dsnn_latepron_dep.delta}$,
+	$p_{\text{Holm}} = \tn{pfbxsig.vsvoice_dep.dsnn_latepron_dep.pholm}$; estímulos
+	não vistos, $\Delta = \tn{pfbxsig.vsvoice_indep.dsnn_latepron_indep.delta}$,
 	$p_{\text{Holm}} = \tn{pfbxsig.vsvoice_indep.dsnn_latepron_indep.pholm}$),
 	mas nenhuma das \tn{pfbxsiggroup.vsvoice.n} comparações com a voz é
 	significativa após a correção, como na outra base. A ressalva da
@@ -855,8 +850,8 @@
 	nenhuma das \tn{pfbxsiggroup.dysph.n} comparações é significativa
 	($p_{\text{Holm}} \ge \tn{pfbxsiggroup.dysph.pholm.min}$).
 
-	\par \textbf{O modo de texto passa a ter efeito em duas fontes.} Frases não
-	vistas dão \ac{EER} maior em todas as fontes, e a diferença é significativa
+	\par \textbf{O modo de texto passa a ter efeito em duas fontes.} Estímulos não
+	vistos dão \ac{EER} maior em todas as fontes, e a diferença é significativa
 	na voz ($\Delta = \tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$,
 	$p_{\text{Holm}} = \tn{pfbxsig.text_voice.dsnn_voice_indep.pholm}$) e na
 	fusão tardia ($\Delta = \tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$,
@@ -866,7 +861,7 @@
 	como independentes, o que torna o seu $p$ otimista
 	(\autoref{sec:respostasQuestoes}, Questão~4). As duas fontes em que o efeito
 	aparece são as que leem a voz, o que é coerente com a voz depender mais do
-	enunciado que o \ac{EEG}.
+	estímulo que o \ac{EEG}.
 
 	% Colunas: source,text,coretto_dsnn_eer,dsnn_eer,dsnn_std,ann_eer,ann_std,cosine_eer,dsnn_nj,ann_nj,dsnn_over_ann
 	\par\medskip
@@ -874,9 +869,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}rrrrrrr@{}}
 		\caption[Replicação na BIOMEX-DB]{EER na BIOMEX-DB, ao lado da mesma célula da DSNN na base de Coretto, sob o mesmo protocolo (extrator e hiperparâmetros escolhidos em cada dobra). A última coluna é a razão entre a energia de inferência da DSNN e a da rede gêmea} \label{tab:pfbiomexAuth} \\
-		\tableHeaderRow \textbf{Fonte} & \textbf{Frases} & \textbf{Coretto} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} & \textbf{Energia} \\
+		\tableHeaderRow \textbf{Fonte} & \textbf{Estímulos} & \textbf{Coretto} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} & \textbf{Energia} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \textbf{Frases} & \textbf{Coretto} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} & \textbf{Energia} \\
+		\tableHeaderRow \textbf{Fonte} & \textbf{Estímulos} & \textbf{Coretto} & \textbf{DSNN} & \textbf{$\sigma$} & \textbf{ANN gêmea} & \textbf{$\sigma$} & \textbf{Cosseno} & \textbf{Energia} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -892,7 +887,7 @@
 	{\footnotesize\setlength{\tabcolsep}{3pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}rrrrrrr@{}}
-		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (frases vistas; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível 0 ao 1, nesta base (``Subida'') e na outra (``Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
+		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível 0 ao 1, nesta base (``Subida'') e na outra (``Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
 		\tableHeaderRow \textbf{Fonte} & \textbf{Voz degradada} & \textbf{0} & \textbf{0,25} & \textbf{0,5} & \textbf{0,75} & \textbf{1} & \textbf{Subida} & \textbf{Coretto} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Fonte} & \textbf{Voz degradada} & \textbf{0} & \textbf{0,25} & \textbf{0,5} & \textbf{0,75} & \textbf{1} & \textbf{Subida} & \textbf{Coretto} \\
@@ -912,9 +907,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.24\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
 		\caption[O que as dobras escolheram na BIOMEX-DB]{Extrator e ponto da busca escolhidos pelas 15 dobras de cada célula na BIOMEX-DB (mesma leitura da Tabela~\ref{tab:perfoldSelection})} \label{tab:pfbiomexSelection} \\
-		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Frases} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
+		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Frases} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
+		\tableHeaderRow \textbf{Classif.} & \textbf{Fonte} & \textbf{Estímulos} & \textbf{Extrator} & \textbf{Dif.} & \textbf{Ponto da busca} & \textbf{Dif.} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -930,7 +925,7 @@
 	se distingue significativamente da voz; a rede de pulsos é indistinguível da
 	gêmea e mais cara que ela; a disfonia simulada não tem efeito significativo)
 	e duas mudam, ambas de não significativo para significativo: a rede treinada
-	supera o cosseno direto, e as frases não vistas pioram a voz e a fusão
+	supera o cosseno direto, e os estímulos não vistos pioram a voz e a fusão
 	tardia. Nenhuma conclusão se inverte. Na configuração fixa, a
 	replicação tinha lido outra coisa em dois pontos: lá a fusão tardia superava
 	a voz significativamente nos dois modos de texto, e o modo de texto não tinha
@@ -1059,10 +1054,10 @@
 
 	\par \textbf{Pouco, na direção esperada, e sem significância na base de
 	Coretto; na BIOMEX-DB, nas fontes que leem a voz.} Os dois modos treinam com
-	as mesmas frases e diferem apenas em o teste usar essas frases ou outras
+	os mesmos estímulos e diferem apenas em o teste usar esses estímulos ou outros
 	(\autoref{sec:fase01}). Na base de Coretto, o \ac{EER} médio das
-	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com frases
-	vistas e $\tn{pf01.text.mean.unseen}$ com frases não vistas. As frases
+	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
+	vistos e $\tn{pf01.text.mean.unseen}$ com estímulos não vistos. Os estímulos
 	vistas dão \ac{EER} menor em \tn{pf01.text.seen_better} das
 	\tn{pf01.text.sources} fontes; a diferença vai de $\tn{pf01.text.delta.min}$
 	a $\tn{pf01.text.delta.max}$, e nenhuma das \tn{pfsiggroup.text.n}
@@ -1070,16 +1065,16 @@
 	conjuntos de teste dos dois modos são diferentes, essas comparações não são
 	pareadas e usam o teste de Mann--Whitney, que trata as 15 dobras como
 	independentes e é, por isso, otimista: se nem ele encontra diferença, a
-	ausência de efeito detectável é robusta. Na BIOMEX-DB, as frases não vistas
+	ausência de efeito detectável é robusta. Na BIOMEX-DB, os estímulos não vistos
 	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz
 	e na fusão tardia (\autoref{sec:resultadosBiomex}); pelo mesmo motivo, esse
 	resultado é mais fraco do que o seu $p$ sugere.
 
 	\par A leitura é que o sistema reconhece sobretudo o locutor, e não o
-	enunciado: na base de Coretto, testar com frases que a rede nunca viu custa,
+	estímulo: na base de Coretto, testar com estímulos que a rede nunca viu custa,
 	em média, menos de um ponto percentual de \ac{EER}. A ressalva é o alcance da
-	afirmação: os enunciados são vogais e palavras isoladas de um vocabulário de
-	onze itens, e ``frases não vistas'' significa, aqui, outros itens desse
+	afirmação: os estímulos são vogais e palavras isoladas de um vocabulário de
+	onze itens, e ``estímulos não vistos'' significa, aqui, outros itens desse
 	mesmo vocabulário, ditos pelos mesmos locutores na mesma gravação.
 
 	\subsection*{Uma ressalva sobre os resultados de EEG}
@@ -1087,7 +1082,7 @@
 	\par Na base de Coretto, com o extrator manual e as características
 	padronizadas, o \ac{EEG} supera a voz em todas as células deste capítulo
 	(sem a padronização, a voz fica à frente em todas, Tabela~\ref{tab:phase01auth};
-	com \textit{autoencoder} ou \ac{PCA} e frases vistas, a voz fica à frente do
+	com \textit{autoencoder} ou \ac{PCA} e estímulos vistos, a voz fica à frente do
 	\ac{EEG} de fala pronunciada), e a condição do \ac{EEG} --- fala pronunciada ou imaginada --- quase
 	não importa.
 	Antes de ler isso como ``o \ac{EEG} é melhor biometria que a voz'', é preciso
