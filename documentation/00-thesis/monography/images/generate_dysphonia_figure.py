@@ -160,7 +160,7 @@ def main():
         db = 10 * np.log10(S[keep] + 1e-12)
         vmax = db.max() if vmax is None else vmax
         ax.pcolormesh(t, f[keep] / 1000, db, shading="auto", cmap=BLUES,
-                      vmin=vmax - 55, vmax=vmax, rasterized=True)
+                      vmin=vmax - 55, vmax=vmax, rasterized=False)
         ax.axvline((c - a) / fs, color=CB_VERMILLION, linewidth=1.0)
         ax.set_title(title, fontsize=8.5)
         ax.set_xlabel("tempo (s)", fontsize=7.5)

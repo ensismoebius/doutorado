@@ -24,7 +24,7 @@ scripts/pipeline/thesis/thesis_rebuild_from_results.sh --check   # tables, numbe
 | `tables/thesis_numbers.tex` | every number the prose quotes, as `\tn{key}` (decimal comma) and `\tnen{key}` (decimal point) | `software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py`, which also checks the `CLAIMS` |
 | `tables/{regular,packet}WaveletExample.tex`, `someWaveletsProperties.tex` | three explanatory tables, no results | hand |
 | `images/*.tex` | TikZ figures (flowcharts, diagrams), compiled with the document | hand |
-| `images/spikeEncodings.pdf`, `membranePotential*.pdf`, `simulatedDysphonia.pdf` | generated figures | `images/generate_*.py` ([Thesis Document › Generated figures](../../../software/nn/.wiki/Guides/Thesis-Document.md#generated-figures)) |
+| `images/spikeEncodings.pdf`, `membranePotential*.pdf`, `simulatedDysphonia.pdf`, `preemphasis.pdf`, `daubechies.pdf`, `noMaximallyFlat.pdf`, `neuronSpikes.pdf`, `sparsity.pdf` | generated figures, always vector (no `rasterized=True`; `pdfimages -list <file>.pdf` must list no image) | `images/generate_*.py` ([Thesis Document › Generated figures](../../../software/nn/.wiki/Guides/Thesis-Document.md#generated-figures)) |
 | `images/` (other files) | figures from the literature or drawn by the author | — |
 | `listings/` | code listings quoted in the text | hand |
 | `bibliography.bib` | the bibliography; every entry verified against the publisher | hand |

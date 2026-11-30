@@ -182,8 +182,16 @@ loosen the claim. Then commit results, tables, `thesis_numbers.tex` and the text
 | `spikeEncodings.pdf` (ch. 8, the three temporal encodings) | `generate_encoding_figure.py` | `python3 generate_encoding_figure.py .` |
 | `membranePotential{Full,Increase,Decay}.pdf` (ch. 7) | `generate_membrane_figures.py` | `python3 generate_membrane_figures.py .` |
 | `simulatedDysphonia.pdf` (ch. 8, a real utterance degraded by the thesis code) | `generate_dysphonia_figure.py` — compiles `software/nn/src/experiments/thesis/lib/src/VoiceDegradation.cpp` with `g++` and calls it, so the figure shows what the experiment does | `python3 generate_dysphonia_figure.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out-dir .` |
+| `preemphasis.pdf` (ch. 7, the spectral tilt of the voice and the pre-emphasis gain, with a real vowel of the base) | `generate_preemphasis_figure.py` — same coefficient as `kPreEmphasisAlpha` (0.97) | `python3 generate_preemphasis_figure.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out-dir .` |
+| `daubechies.pdf`, `noMaximallyFlat.pdf` (ch. 7, maximally flat plateaus: db31 vs discrete Meyer, both 62 coefficients, same axes) | `generate_wavelet_flatness_figure.py` — coefficients from PyWavelets (`pywt.Wavelet(name).dec_lo`) | `python3 generate_wavelet_flatness_figure.py --out-dir .` |
+| `neuronSpikes.pdf` (ch. 7, a LIF neuron driven by a noisy current: input, membrane potential, spike train) | `generate_lif_spikes_figure.py` — the passive-membrane equation of ch. 7 (`eq:memLinear`), Euler, RC = 10 ms, fixed seed | `python3 generate_lif_spikes_figure.py --out-dir .` |
+| `sparsity.pdf` (ch. 7, spike raster of the SNN-AE input layer for a real vowel) | `generate_sparsity_figure.py` — the SNN-AE input (`log_power_spectrum`: Welch 512/256, log10, min-max) under `poisson` coding, T = 16, fixed seed | `python3 generate_sparsity_figure.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out-dir .` |
 
-Run them from `images/`. The TikZ flowcharts (`strategicStructure.tex`, `e05PipelineTwoPhase.tex`,
+Run them from `images/`. **Every generated figure is a vector PDF** (matplotlib `savefig(...pdf)`,
+included by `\includegraphics` like any PDF): never pass `rasterized=True` and never save a PNG
+for the thesis. Check with `pdfimages -list <figure>.pdf`, which must list no image. The
+spectrograms of `simulatedDysphonia.pdf` were rasterised until 2026-11-30 (3 embedded images);
+as vector cells the file is 3.7 MB. The TikZ flowcharts (`strategicStructure.tex`, `e05PipelineTwoPhase.tex`,
 `e05Phase00Flow.tex`, `e05Phase01Flow.tex`, all in ch. 8) are compiled with the document.
 `e05PipelineTwoPhase.tex` quotes the profile counts through `\tn{p00.n.*}`, `\tn{p01.n.total}`
 and `\tn{bx.n.total}`, so it follows a change in the profile grid; the other three hold no

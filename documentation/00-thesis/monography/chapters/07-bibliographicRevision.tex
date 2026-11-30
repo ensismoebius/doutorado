@@ -1,7 +1,7 @@
 \chapter{Revisão Bibliográfica}
 	\label{ch:revisao}
 	
-	\par Para desenvolver o trabalho, é necessário definir os conceitos de \textit{downsampling}, filtros digitais \textit{wavelets} e energia, que serão usados para a extração de características dos sinais. No processamento dos sinais de voz, serão revisadas as frequências fundamentais da voz, além das escalas BARK, MEL e Lineares. Também será revisada a engenharia paraconsistente de características, critério que mede, sem treinar classificador algum, o quanto os vetores de uma mesma classe se parecem e o quanto se sobrepõem aos das outras classes; é com ele que se escolhe o extrator de características. Em seguida, serão estudadas as bases das interfaces Humano-Máquina para eletroencefalograma, que coletaram os dados das regiões do cérebro assim como as próprias regiões cerebrais. Concluída essa etapa, serão revisadas as redes neurais de pulsos, autoencoders e redes neurais residuais.
+	\par Para desenvolver o trabalho, é necessário definir os conceitos de \textit{downsampling}, filtros digitais \textit{wavelets} e energia, que serão usados para a extração de características dos sinais. No processamento dos sinais de voz, serão revisadas as frequências fundamentais da voz, além das escalas BARK, MEL e Lineares. Também será revisada a engenharia paraconsistente de características, critério que mede o quanto os vetores de uma mesma classe se parecem e o quanto se sobrepõem aos das outras classes; é com ele que se escolhe o extrator de características. Em seguida, serão estudadas as bases das interfaces Humano-Máquina para eletroencefalograma, que coletaram os dados das regiões do cérebro assim como as próprias regiões cerebrais. Concluída essa etapa, serão revisadas as redes neurais de pulsos, autoencoders e redes neurais residuais.
 
 	\section{Conceitos utilizados}
 		\label{sec:conceitos}
@@ -47,7 +47,9 @@
 		\subsection{Escalas e energias dos sinais}
 
 			\subsubsection{Pré-ênfase do sinal de voz}
-				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física: no sinal de voz, a fonte glotal impõe uma queda espectral de cerca de $-6$~dB por oitava, de modo que as formantes superiores --- justamente as mais discriminativas entre locutores (\autoref{sec:formantes}) --- chegam atenuadas. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{rabiner1993fundamentals}.
+				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. Uma \emph{oitava} é o intervalo em que a frequência dobra (125, 250, 500, 1000~Hz, \ldots). O \emph{decibel} (dB) compara duas intensidades em escala logarítmica, e o sinal negativo indica perda: $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude.
+
+				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De 125~Hz, perto da frequência fundamental de uma voz grave, a 4~kHz são cinco oitavas, e a perda chega a cerca de 30~dB, um milésimo da potência. As formantes superiores --- justamente as mais discriminativas entre locutores (\autoref{sec:formantes}) --- chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
 
 				\par Sejam $x[n]$ a amostra de áudio no instante $n$, $y[n]$ a amostra após a pré-ênfase e $\alpha$ o coeficiente de pré-ênfase (tipicamente $0{,}95 \leqslant \alpha \leqslant 0{,}97$; este trabalho usa $\alpha=0{,}97$). O filtro é de primeira ordem:
 				\begin{equation}
@@ -56,6 +58,16 @@
 				\end{equation}
 
 				\par \textbf{Exemplo numérico.} Para $\alpha=0{,}97$ e as amostras $x=[1{,}0,\ 0{,}9,\ 0{,}6]$: $y[1] = 0{,}9 - 0{,}97\times1{,}0 = -0{,}07$ e $y[2] = 0{,}6 - 0{,}97\times0{,}9 = -0{,}273$. Trechos de variação lenta (baixa frequência) produzem saída pequena; transições rápidas (alta frequência) são realçadas.
+
+				\par A \autoref{fig:preEnfase}b mostra o ganho desse filtro em cada frequência, para $\alpha = 0{,}97$ e a taxa de 44100~Hz da voz: ele atenua os graves muito mais do que os agudos ($-29$~dB a 125~Hz, $-17$~dB a 1~kHz, $-5$~dB a 4~kHz) e, de cerca de 1~kHz para cima, cresce cerca de 6~dB por oitava, a inclinação oposta à da voz. Somado à queda de $-6$~dB por oitava, o resultado é um espectro aproximadamente plano nessa faixa, onde estão as formantes. A \autoref{fig:preEnfase}c mostra o efeito numa vogal da base: de 2 a 8~kHz, o espectro, que antes da pré-ênfase ficava de 43 a 63~dB abaixo do máximo, passa a ficar de 22 a 37~dB abaixo.
+
+				\begin{figure}[H]
+					\centering
+					\caption[A inclinação do espectro da voz e a pré-ênfase]{A inclinação do espectro da voz e a pré-ênfase, com a frequência em escala de oitavas. (a) Retas de referência do modelo fonte--filtro: a fonte glotal cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}, a radiação pelos lábios sobe cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz gravada, soma das duas, cai cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}. (b) O ganho exato do filtro de pré-ênfase desta tese ($\alpha = 0{,}97$, 44100~Hz), a reta de $-6$~dB por oitava e a soma das duas, que fica aproximadamente plana acima de 1~kHz. (c) Espectro médio (método de Welch) de uma vogal /a/ pronunciada pelo locutor S01 da base de \citeonline{10.1117/12.2255697}, antes e depois da pré-ênfase, cada um relativo ao próprio máximo.}
+					\includegraphics[width=0.9\linewidth]{images/preemphasis}
+					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_preemphasis\_figure.py}, com o mesmo coeficiente do experimento).}
+					\label{fig:preEnfase}
+				\end{figure}
 
 			\subsubsection{Energia de um sinal}
 				\par A energia de um sinal digital $s[\cdot]$ com $M$ amostras é definida como
@@ -239,18 +251,18 @@
 			
 			\begin{figure}[h]
 				\centering
-				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos em um filtro digital: característica da família de Daubechies}
-				\includegraphics[width=0.3\linewidth]{images/daubechies}
+				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos: a resposta em frequência do filtro passa-baixas de Daubechies de 62 coeficientes (db31). (a) A resposta inteira, de 0 a $\pi$ radianos por amostra, com o ganho em 0 normalizado para 1. (b) O platô de passagem ampliado: o desvio em relação a 1, em milésimos, não ondula; só cai, perto de $0{,}4\pi$, onde começa a transição. (c) O platô de rejeição em decibéis: a atenuação cresce sem ondular.}
+				\includegraphics[width=0.95\linewidth]{images/daubechies}
 				\label{fig:daubechies}
-				\legend{Fonte: Elaborado pelo autor, 2022.}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
 			\end{figure}
 			
 			\begin{figure}[h]
 				\centering
-				\caption[Platôs maximamente planos outros filtros]{Platôs não maximamente planos de um filtro digital: características de outros filtros \textit{wavelet}, distintos da família de Daubechies}
-				\includegraphics[width=0.3\linewidth]{images/noMaximallyFlat}
+				\caption[Platôs maximamente planos outros filtros]{Platôs que não são maximamente planos: a resposta em frequência de um filtro \textit{wavelet} de outra família com o mesmo número de coeficientes, o Meyer discreto de 62 coeficientes (dmey), nos mesmos eixos da \autoref{fig:daubechies}. (b) No platô de passagem, o ganho ondula: sobe até cerca de 3 milésimos acima de 1 e desce abaixo de 1 entre os picos. (c) No platô de rejeição, a atenuação sobe e desce em lóbulos, em vez de crescer sempre.}
+				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
 				\label{fig:nomaximallyflat}
-				\legend{Fonte: Elaborado pelo autor, 2022.}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
 			\end{figure}
 			
 			\par Além da resposta em frequência, na aplicação de um filtro digital \textit{wavelet} também é possível considerar a \textbf{resposta em fase}, que constitui um atraso ou adiantamento do sinal filtrado em relação ao sinal original, ambos no domínio temporal. Esse deslocamento pode ser \textbf{linear}, \textbf{quase linear} ou \textbf{não linear}: 
@@ -720,10 +732,10 @@
 			
 			\begin{figure}[h]
 				\centering
-				\caption[Pulsos de um sinal ruidoso.]{Sinal ruidoso e os pulsos produzidos por uma \textbf{simulação} de neurônio de pulso (RNP/LIF) em resposta a esse sinal, ilustrando o comportamento de disparo por limiar discutido no texto. Note que é necessário um acúmulo de sinal suficiente antes que os pulsos comecem a ser exibidos}
-				\includegraphics[width=0.6\linewidth]{images/neuronSpikes}
+				\caption[Pulsos de um sinal ruidoso.]{Uma \textbf{simulação} de neurônio LIF recebendo uma corrente ruidosa, segundo a equação da membrana passiva apresentada adiante (\autoref{eq:memLinear}), com constante de tempo $RC = 10$\,ms. (a) A corrente de entrada, nula até 50\,ms e depois com média 15\% acima da que leva o potencial ao limiar, mais um ruído. (b) O potencial de membrana: quando atinge o limiar, o neurônio emite um pulso (traço vertical) e o potencial volta a zero. O modelo LIF não reproduz a forma do potencial de ação; o pulso é só um evento. (c) O trem de pulsos, os instantes $t_1, t_2, \ldots, t_n$. Note que o primeiro pulso só aparece depois que a membrana acumula carga suficiente.}
+				\includegraphics[width=0.85\linewidth]{images/neuronSpikes}
 				\label{fig:neuronspike}
-				\legend{Fonte: \cite{dan_goodman_2022_7044500}}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_spikes\_figure.py}).}
 			\end{figure}
 				
 			\subsubsection{Neurônio de Pulso}
@@ -755,10 +767,10 @@
 			
 			\begin{figure}[h]
 				\centering
-				\caption[Atividade dispersa de uma RNP]{Atividade dispersa de uma simulação RNP: O eixo horizontal representa o momento no qual os dados estão sendo processados e o vertical representa o número do neurônio (índice) na RNP. Note que, na maior parte do tempo, muito poucos neurônios são ativados.}
-				\includegraphics[width=.4\linewidth]{images/sparsity}
-				\legend{Fonte: Elaborado pelo autor, 2023.}
+				\caption[Atividade dispersa de uma RNP]{Atividade dispersa na camada de entrada do SNN-AE desta tese, para uma vogal /a/ pronunciada da base de Coretto. A entrada é o espectro de potência da voz, 256 bandas normalizadas para $[0,1]$ (\autoref{sec:aeEntrada}), codificado em pulsos pela codificação \texttt{poisson} em $T = 16$ quadros. (a) Cada retângulo é um pulso: o eixo horizontal é o quadro (o passo de tempo) e o vertical é o neurônio de entrada. (b) A probabilidade de disparo de cada neurônio, que é o valor normalizado da sua banda. Só uma minoria dos $256 \times 16$ lugares tem pulso (a fração está no título do painel (a)); nos demais, o valor é zero.}
+				\includegraphics[width=.75\linewidth]{images/sparsity}
 				\label{fig:sparsity}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_sparsity\_figure.py}).}
 			\end{figure}
 						
 			\par Como resultado do mencionado acima, em RNP, a informação é codificada no formato de \textit{tempo} e/ou \textit{taxa} de pulsos, proporcionando consequentemente grandes capacidades de processamento de fluxos de dados, mas limitando o processamento de dados estáticos.

@@ -18,6 +18,14 @@ All notable changes to this project will be documented in this file.
 - `documentation/00-thesis/monography/pendencias-revisao.md`: open items found in the review
   (P1: the verification embedding is the output layer, Variani uses the last hidden one; cost of
   checking it).
+- Thesis figures are vector PDFs. New generators in `documentation/00-thesis/monography/images/`:
+  `generate_preemphasis_figure.py` (ch. 2 pre-emphasis), `generate_wavelet_flatness_figure.py`
+  (`daubechies.pdf` / `noMaximallyFlat.pdf`: db31 vs discrete Meyer, 62 coefficients each, from
+  PyWavelets), `generate_lif_spikes_figure.py` (`neuronSpikes.pdf`: a LIF simulation of the
+  ch. 2 membrane equation, replacing a third-party screenshot), `generate_sparsity_figure.py`
+  (`sparsity.pdf`: the SNN-AE input of a real vowel under `poisson` coding, T = 16).
+  `simulatedDysphonia.pdf` is no longer rasterised. The old PNGs stay for the article and slides.
+  PyWavelets installed in `~/.venv` (figure generation only).
 
 ## 2026-11-26 — reproducing the thesis: one guide, one command
 
