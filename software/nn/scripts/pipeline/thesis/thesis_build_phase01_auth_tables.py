@@ -98,7 +98,7 @@ SOURCE_LABELS = {
     "lateimag": "Fusão tardia (imaginada)",
 }
 SOURCE_ORDER = list(SOURCE_LABELS)
-TEXT_LABELS = {"dep": "frases vistas", "indep": "frases não vistas"}
+TEXT_LABELS = {"dep": "estímulos vistos", "indep": "estímulos não vistos"}
 TEXT_MODE = {"dep": "dependent", "indep": "independent"}
 CV_LABELS = {"flat": "$k$-fold plano", "nested": "$k$-fold aninhado"}
 STD_LABELS = {"raw": "bruto", "std": "padronizado"}

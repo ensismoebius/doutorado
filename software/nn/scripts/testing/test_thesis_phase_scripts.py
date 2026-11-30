@@ -651,7 +651,7 @@ class Phase01Tables(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         rows = self.read("auth")
         self.assertEqual(rows[0]["configuration"],
-                         "Fusão tardia (pronunciada) · frases vistas · $k$-fold plano · padronizado")
+                         "Fusão tardia (pronunciada) · estímulos vistos · $k$-fold plano · padronizado")
         self.assertEqual(rows[0]["mean_eer"], "0.0600")     # mean of 0.05, 0.06, 0.07
         self.assertEqual(rows[0]["std_eer"], "0.0082")      # population sd of the three
         for t in ("controls", "dysphonia", "extractors", "energy"):
@@ -699,7 +699,7 @@ class Phase01Tables(unittest.TestCase):
         r = self.run_tables()
         self.assertEqual(r.returncode, 0, r.stderr)
         voice = next(x for x in self.read("auth") if x["configuration"].startswith(
-            "Voz · frases vistas · $k$-fold plano · padronizado"))
+            "Voz · estímulos vistos · $k$-fold plano · padronizado"))
         self.assertEqual((voice["mean_eer"], voice["std_eer"], voice["std_auc"]),
                          ("0.1000", "—", "—"))
 
@@ -789,7 +789,7 @@ class PerFoldTables(unittest.TestCase):
         want = AUTH.extractor_label(voice[1]["feature_extraction"])
         row = next(x for x in self.read("selection")
                    if x["classifier"] == "dsnn" and x["source"] == "Voz"
-                   and x["text"] == "frases vistas")
+                   and x["text"] == "estímulos vistos")
         self.assertEqual(row["extractor"], f"{want} (10/15)")
         self.assertEqual(row["n_extractors"], "2")
         # grid index k per repetition: three points, five folds each -> a three-way tie, counted
@@ -935,7 +935,7 @@ class BiomexTables(unittest.TestCase):
         self.assertEqual(len(rows), 8)      # 4 sources x 2 text modes
         names = sorted(self.allco)
         late = next(x for x in rows if x["source"] == "Fusão tardia (pronunciada)"
-                    and x["text"] == "frases vistas")
+                    and x["text"] == "estímulos vistos")
         want = 0.30 + 0.001 * names.index("p01_dsnn_latepron_dep_flat_std")
         self.assertEqual(late["coretto_dsnn_eer"], f"{want:.4f}")
         bx_names = sorted(self.allbx)

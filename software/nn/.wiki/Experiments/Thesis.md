@@ -100,8 +100,10 @@ data* (issue 4), and the thesis used two definitions of the term (issue 9).
  test, "independent"                 | ############### |       unseen phrases
 ```
 
-Speakers stay disjoint across folds (GroupKFold) in both. The table labels are "frases
-vistas" / "frases não vistas", the only definition the thesis uses now.
+Speakers stay disjoint across folds (GroupKFold) in both. The table labels are "estímulos
+vistos" / "estímulos não vistos" (seen / unseen stimuli; "frases" until 2026-11-30, renamed
+because no item is a phrase: the Coretto items are 5 vowels and 6 command words), the only
+definition the thesis uses now.
 
 ### 3. Controls: what does spiking buy, what does a network buy?
 

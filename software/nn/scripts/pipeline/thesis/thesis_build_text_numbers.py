@@ -1330,7 +1330,7 @@ CLAIMS = [
     ("pf ch9: no grid point is chosen by most folds of any cell",
      lambda v, t: v("pf01.sel.grid.points.min") > 2),
     ("pf ch9/abstract: the best cell is late fusion with imagined-speech EEG, seen phrases",
-     lambda v, t: t("pf01.best.label") == "Fusão tardia (imaginada), frases vistas"),
+     lambda v, t: t("pf01.best.label") == "Fusão tardia (imaginada), estímulos vistos"),
     ("pf ch9: every EEG/fusion cell ranks before the first voice cell",
      lambda v, t: v("pf01.voice.first_rank") == v("pf01.cells") - 1),
     ("pf ch9: no comparison with voice is significant, not even nominally",
@@ -1392,7 +1392,7 @@ CLAIMS = [
      and v("pfbx.sel.voice.extractors.min") > 1 and v("pfbx.sel.voice.c1only") == 0),
     ("pf ch9 bx: the worst cell is the same on both bases (voice, unseen phrases), the best is not",
      lambda v, t: v("pfbx.same_worst_as_coretto") == 1 and v("pfbx.same_best_as_coretto") == 0
-     and t("pfbx.worst.label") == "Voz, frases não vistas"),
+     and t("pfbx.worst.label") == "Voz, estímulos não vistos"),
     ("pf ch9 bx: late fusion is ahead of voice in both text modes, but not significantly",
      lambda v, t: all(v(f"pfbxsig.vsvoice_{x}.dsnn_latepron_{x}.delta") < 0
                       and v(f"pfbxsig.vsvoice_{x}.dsnn_latepron_{x}.pholm") >= 0.05
