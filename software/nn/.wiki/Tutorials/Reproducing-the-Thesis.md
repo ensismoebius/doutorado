@@ -289,6 +289,7 @@ sends the bases ([GridUnesp Deployment](../Guides/GridUnesp-Deployment.md)).
 | Phase | Submit (from `~/software/nn` on the cluster) | Measured cost |
 |---|---|---|
 | `phase00` | `THESIS_PHASE=phase00 sbatch --array=0-63 scripts/pipeline/thesis/thesis_gridunesp.sbatch` | slowest profile 230 s |
+| `p00lvl` (DTWPT level sweep, 920 handcrafted profiles at levels 3-6) | `THESIS_PHASE=p00lvl sbatch --array=0-199 …` | estimated ~35 CPU·h (extrapolated from 5 local runs, 2026-12-01) |
 | `phase01` | `THESIS_PHASE=phase01 sbatch --array=0-141 …` | not recorded as a total |
 | `biomex` | `THESIS_PHASE=biomex sbatch --array=0-47 …` | not recorded as a total |
 | `world`, `bxworld` | `THESIS_PHASE=world sbatch --array=0-149 …`, `THESIS_PHASE=bxworld sbatch --array=0-89 …` | not recorded as a total |
@@ -325,8 +326,15 @@ So a run from scratch on other hardware reproduces the *method* and should repro
 *conclusions*; it will not reproduce every fourth decimal. When it does not, step 9 of § 5 tells
 you which sentence of the thesis no longer holds.
 
-The handcrafted extractors train nothing, so their Phase 00 scores are the exception: they
-should come back bit-identical anywhere. If they move, stop and investigate.
+The handcrafted extractors train nothing, but their Phase 00 scores are **not** bit-identical
+across machines either (measured 2026-12-01). `p00_hc_haar_lfcc_c1_voice` run on the author's
+desktop gives alpha 0.36735 / D_penalized 1.48355; the committed run of record (GridUnesp array
+5323830) has 0.36706 / 1.48363. The desktop value is the same with the current binary, with the
+binary of the results commit (734bd7ff2), with the dataset cache disabled
+(`THESIS_NO_DATASET_CACHE=1`) and with one thread. What is left is the CPU: `-march=native`
+compiles the floating-point sums of the DTWPT and the descriptors differently on each machine.
+Expect differences in the fourth decimal of alpha, beta and D_penalized; a ranking can move only
+where two configurations are that close.
 
 ### 6.9 h: back to Path A
 

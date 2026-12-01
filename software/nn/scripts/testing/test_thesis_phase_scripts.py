@@ -337,7 +337,8 @@ class GeneratedTree(unittest.TestCase):
         _, _, fused = GEN.manifest_winners()
         winners = GEN.load_winners(TRACKED_WINNERS)
         requests = GEN.load_calibration(TRACKED_CALIBRATION)
-        rows = list(GEN.phase00()) + list(GEN.phase01(winners, fused)) + \
+        rows = list(GEN.phase00()) + list(GEN.phase00_levels()) + \
+            list(GEN.phase01(winners, fused)) + \
             list(GEN.biomex(winners, fused)) + list(GEN.pilot(winners, fused)) + \
             list(GEN.world(winners, fused, requests)) + list(GEN.per_fold(requests))
         differ = []
@@ -416,6 +417,34 @@ class PerFoldProfiles(unittest.TestCase):
         for rel, prof in rows:
             self.assertEqual(prof["selection"], {"enabled": False}, rel)
             self.assertIn("feature_extraction", prof, rel)
+
+
+class LevelSweepProfiles(unittest.TestCase):
+    """The DTWPT level sweep (p00lvl/): every handcrafted Phase 00 configuration at each level of
+    LEVEL_SWEEP, identical to its Phase 00 twin except the level, the run tag and the folder."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = list(GEN.phase00_levels())
+        cls.phase00 = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00()}
+
+    def test_count_and_levels(self):
+        n_hc = sum(1 for sig in SIGNALS for _, fe in GEN.phase00_extractors(sig)
+                   if fe["strategy"] == "handcrafted")
+        self.assertEqual(n_hc, 138 + 46 + 46)
+        self.assertEqual(len(self.rows), len(GEN.LEVEL_SWEEP) * n_hc)
+        self.assertEqual(GEN.LEVEL_SWEEP, (3, 4, 5, 6))  # 4: same binary + reproduction check
+        self.assertTrue(all(rel.startswith("p00lvl/") for rel, _ in self.rows))
+
+    def test_each_profile_is_its_phase00_twin_at_another_level(self):
+        for rel, prof in self.rows:
+            name = os.path.basename(rel)[:-5]
+            level = int(re.match(r"p00l(\d)_", name).group(1))
+            twin = json.loads(json.dumps(self.phase00["p00_" + name.split("_", 1)[1]]))
+            twin["experiment"]["run_tag"] = "e05_" + name
+            twin["dataset"]["results_dir"] = "results/thesis/p00lvl"
+            twin["feature_extraction"]["handcrafted"]["dtwpt_level"] = level
+            self.assertEqual(prof, twin, rel)
 
 
 class WorldFloor(unittest.TestCase):

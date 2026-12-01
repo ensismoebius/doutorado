@@ -7,6 +7,7 @@
 #
 # Usage (from ~/software/nn on GridUnesp, after the deploy):
 #   THESIS_PHASE=phase00 sbatch --array=0-63 scripts/pipeline/thesis/thesis_gridunesp.sbatch
+#   THESIS_PHASE=p00lvl  sbatch --array=0-199 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=phase01 sbatch --array=0-141 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=biomex  sbatch --array=0-47  scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=world   sbatch --array=0-149 scripts/pipeline/thesis/thesis_gridunesp.sbatch
@@ -55,6 +56,8 @@
 #            voice, 1974 utterances, without any training). Split, each repetition would redo it.
 #            BIOMEX-DB has ~3x the utterances, so one profile per task stays under the day.
 #   phase00  275 units, one per profile               -> --array=0-63, ~4-5 units per task
+#   p00lvl   920 units, one per profile               -> --array=0-199, ~4-5 units per task
+#            (the DTWPT level sweep: every handcrafted Phase 00 configuration at levels 3-6)
 #
 # Phase 00 keeps whole profiles: a handcrafted profile extracts its features ONCE for all
 # repetitions (they do not depend on the seed), and split it would extract them three times; its
@@ -163,8 +166,8 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld) ;;
-  *) refuse "THESIS_PHASE must be phase00, phase01, biomex, world, bxworld, perfold, pfbiomex," \
+  phase00|p00lvl|phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld) ;;
+  *) refuse "THESIS_PHASE must be phase00, p00lvl, phase01, biomex, world, bxworld, perfold, pfbiomex," \
             "pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
@@ -210,7 +213,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
-  phase00|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
+  phase00|p00lvl|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
   phase01|biomex|perfold|pfbiomex|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"

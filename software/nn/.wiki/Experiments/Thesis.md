@@ -284,6 +284,19 @@ extractor comparison 18) and `profiles/profiles.manifest`, which
 `thesis_profile_audit_gtest` audits; a profile on disk that the manifest does not name fails.
 It reproduced the 246 earlier profiles exactly (checked, apart from the new keys).
 
+**DTWPT level sweep (`p00lvl/`, 2026-12-01).** Level 4 was a fixed default, never varied (it
+entered as the code default with the experiment's first commit). `phase00_levels()` repeats
+every handcrafted Phase 00 configuration (138 voice + 46 + 46 EEG) at `LEVEL_SWEEP = (3, 4, 5, 6)`:
+920 profiles `p00l<L>_hc_<wavelet>_<scale>_<cat>_<signal>`, results in `results/thesis/p00lvl/`,
+each identical to its Phase 00 twin except `dtwpt_level`, the run tag and the folder
+(`LevelSweepProfiles` in `test_thesis_phase_scripts.py`). Level 4 is in the sweep because the
+deploy rebuilds the binary and a CPU change moves the fourth decimal
+([Reproducing the Thesis § 6.8](../Tutorials/Reproducing-the-Thesis.md#68-how-close-your-numbers-will-be)):
+the four levels come from one binary, and `p00l4_*` checks whether the cluster reproduces the
+committed Phase 00 handcrafted run. Local smoke (2026-12-01, haar and daub46, c1): every level,
+signal and scale extracts without an undefined descriptor; voice groups bark/mel/linear =
+6/8/8 (L3), 9/11/16 (L4), 13/15/32 (L5), 17/18/64 (L6).
+
 **No placeholder (2026-11-13).** The Phase 01 and BIOMEX-DB profiles used to ship a placeholder
 extractor that `02_thesis_apply_winner.py` then replaced. Regenerating the tree without
 re-applying put every profile back on the placeholder, and the failure was silent: the

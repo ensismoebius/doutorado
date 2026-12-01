@@ -154,14 +154,14 @@ def dataset(source, phase, base="coretto2017"):
 
 
 # ── Phase 00 ─────────────────────────────────────────────────────────────────────
-def handcrafted(wavelet, scale, category):
+def handcrafted(wavelet, scale, category, level=4):
     cepstral = category == "c2"
     return {"strategy": "handcrafted",
             "handcrafted": {"transform": "dtwpt", "scale": scale, "wavelet": wavelet,
                             "cepstral": cepstral,
                             "descriptors": [d for d in DESCRIPTORS
                                             if not (cepstral and d == "energy")],
-                            "dtwpt_level": 4}}
+                            "dtwpt_level": level}}
 
 
 def autoencoder(model, size, encoding=None):
@@ -208,6 +208,33 @@ def phase00():
             if fe["strategy"] == "autoencoder":
                 prof["training"] = dict(AE_TRAINING)
             yield f"phase00/{name}.json", prof
+
+
+# The DTWPT level sweep (decided 2026-12-01, page-by-page review of ch. 2 §2.1.3.4): level 4 was
+# a fixed default, never varied. Every handcrafted Phase 00 configuration is repeated at the
+# other LEVEL_SWEEP levels, ranked by the same paraconsistent criterion, so the thesis can say
+# why level 4 (or not). Level 4 is in the sweep too: the deploy rebuilds the binary, and a CPU
+# change moves the fourth decimal (Reproducing-the-Thesis § 6.8), so the four levels must come
+# from one binary; p00l4_* is also a reproduction check of the committed Phase 00 handcrafted run.
+LEVEL_SWEEP = (3, 4, 5, 6)
+
+
+def phase00_levels():
+    for level in LEVEL_SWEEP:
+        for signal in SIGNALS:
+            for ext_name, fe in phase00_extractors(signal):
+                if fe["strategy"] != "handcrafted":
+                    continue
+                w, sc = fe["handcrafted"]["wavelet"], fe["handcrafted"]["scale"]
+                cat = "c2" if fe["handcrafted"]["cepstral"] else "c1"
+                name = f"p00l{level}_{ext_name}_{signal}"
+                yield f"p00lvl/{name}.json", {
+                    "experiment": experiment(name), "dataset": dataset(signal, "p00lvl"),
+                    "feature_extraction": handcrafted(w, sc, cat, level),
+                    "paraconsistent": {"enabled": True, "speaker_subsets": True,
+                                       "fold_k": FOLD_K, "fold_seed": SEED,
+                                       "fold_repeats": REPEATS},
+                    "classifier": {"enabled": False}}
 
 
 # ── Phase 01 ─────────────────────────────────────────────────────────────────────
@@ -571,7 +598,7 @@ def main(argv=None):
         ap.error("--fused and --calibration apply only with --winners")
 
     # Build everything before touching the tree: a refusal leaves the profiles as they were.
-    rows = list(phase00())
+    rows = list(phase00()) + list(phase00_levels())
     header = ["# Written by scripts/pipeline/thesis/00_thesis_generate_profiles.py; do not edit."]
     if args.winners:
         winners = load_winners(args.winners)
@@ -591,7 +618,7 @@ def main(argv=None):
             raise SystemExit(f"[generate] {rel} would be written twice")
         seen.add(rel)
 
-    for sub in ("phase00", "phase01", "biomex", "pilot", *WORLD_GRIDS, *PER_FOLD_DIRS):
+    for sub in ("phase00", "p00lvl", "phase01", "biomex", "pilot", *WORLD_GRIDS, *PER_FOLD_DIRS):
         shutil.rmtree(os.path.join(PROFILES, sub), ignore_errors=True)
     for sub in sorted({rel.split("/")[0] for rel, _ in rows}):
         os.makedirs(os.path.join(PROFILES, sub))
@@ -606,12 +633,13 @@ def main(argv=None):
         for rel in sorted(written):
             f.write(rel + "\n")
     n00 = sum(r.startswith("phase00/") for r in written)
+    nlv = sum(r.startswith("p00lvl/") for r in written)
     n01 = sum(r.startswith("phase01/") for r in written)
     nbx = sum(r.startswith("biomex/") for r in written)
     npi = sum(r.startswith("pilot/") for r in written)
     nw = {g: sum(r.startswith(f"{g}/") for r in written) for g in WORLD_GRIDS}
     npf = sum(r.split("/")[0] in PER_FOLD_DIRS for r in written)
-    print(f"[generate] {n00} Phase 00 + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
+    print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
           f"{nw['world']} WORLD + {nw['bxworld']} BIOMEX-DB WORLD + {npf} per-fold profiles "
           f"-> {PROFILES}")
 

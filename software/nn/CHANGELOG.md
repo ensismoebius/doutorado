@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-01 — DTWPT level sweep profiles; Phase 00 is machine-dependent
+
+- `00_thesis_generate_profiles.py`: `phase00_levels()` writes `profiles/p00lvl/`, every
+  handcrafted Phase 00 configuration at DTWPT levels 3, 4, 5 and 6 (920 profiles; level 4 was a
+  fixed default, never justified). `thesis_gridunesp.sbatch` accepts `THESIS_PHASE=p00lvl`
+  (`--array=0-199`, whole profiles). Tests: `LevelSweepProfiles`; the audit gtest covers them
+  (16179 tests). Local smoke: no undefined descriptor at any level.
+- Found while timing it: `p00_hc_haar_lfcc_c1_voice` on the desktop gives alpha 0.36735 vs the
+  committed 0.36706 (GridUnesp array 5323830). Same with the current binary, the results
+  commit's binary (734bd7ff2), no dataset cache and one thread: the CPU (`-march=native`) moves
+  the fourth decimal even for the handcrafted extractors. The reproduction guide § 6.8 said they
+  were bit-identical anywhere; corrected.
+
 ## 2026-12-01 — Category 2: the logarithm floor is declared
 
 - `extract_handcrafted` (cepstral): the `1e-10` added to each group energy before the logarithm
