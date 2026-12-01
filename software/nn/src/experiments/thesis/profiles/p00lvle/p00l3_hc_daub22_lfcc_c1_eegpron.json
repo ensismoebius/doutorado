@@ -1,0 +1,44 @@
+{
+  "experiment": {
+    "run_tag": "e05_p00l3_hc_daub22_lfcc_c1_eegpron",
+    "seed": 42,
+    "repeats": 3,
+    "seed_deterministic": false
+  },
+  "dataset": {
+    "source": "coretto2017",
+    "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+    "results_dir": "results/thesis/p00lvle",
+    "modality": "eeg",
+    "eeg_condition": "pronounced",
+    "max_samples": 0
+  },
+  "feature_extraction": {
+    "strategy": "handcrafted",
+    "handcrafted": {
+      "transform": "dtwpt",
+      "scale": "lfcc",
+      "wavelet": "daub22",
+      "cepstral": false,
+      "descriptors": [
+        "energy",
+        "zcr",
+        "entropy",
+        "teager",
+        "jitter",
+        "shimmer"
+      ],
+      "dtwpt_level": 3
+    }
+  },
+  "paraconsistent": {
+    "enabled": true,
+    "speaker_subsets": true,
+    "fold_k": 5,
+    "fold_seed": 42,
+    "fold_repeats": 3
+  },
+  "classifier": {
+    "enabled": false
+  }
+}

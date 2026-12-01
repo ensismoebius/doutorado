@@ -432,9 +432,14 @@ class LevelSweepProfiles(unittest.TestCase):
         n_hc = sum(1 for sig in SIGNALS for _, fe in GEN.phase00_extractors(sig)
                    if fe["strategy"] == "handcrafted")
         self.assertEqual(n_hc, 138 + 46 + 46)
-        self.assertEqual(len(self.rows), len(GEN.LEVEL_SWEEP) * n_hc)
+        n_eeg = sum(1 for sig in ("eegpron", "eegimag") for _, fe in GEN.phase00_extractors(sig)
+                    if fe["strategy"] == "handcrafted")
+        by_dir = {}
+        for rel, _ in self.rows:
+            by_dir[rel.split("/")[0]] = by_dir.get(rel.split("/")[0], 0) + 1
         self.assertEqual(GEN.LEVEL_SWEEP, (3, 4, 5, 6))  # 4: same binary + reproduction check
-        self.assertTrue(all(rel.startswith("p00lvl/") for rel, _ in self.rows))
+        self.assertEqual(GEN.EEG_LEVEL_SWEEP, (1, 2, 3))  # 3: bridge between the two deploys
+        self.assertEqual(by_dir, {"p00lvl": 4 * n_hc, "p00lvle": 3 * n_eeg})
 
     def test_each_profile_is_its_phase00_twin_at_another_level(self):
         for rel, prof in self.rows:
@@ -442,7 +447,7 @@ class LevelSweepProfiles(unittest.TestCase):
             level = int(re.match(r"p00l(\d)_", name).group(1))
             twin = json.loads(json.dumps(self.phase00["p00_" + name.split("_", 1)[1]]))
             twin["experiment"]["run_tag"] = "e05_" + name
-            twin["dataset"]["results_dir"] = "results/thesis/p00lvl"
+            twin["dataset"]["results_dir"] = "results/thesis/" + rel.split("/")[0]
             twin["feature_extraction"]["handcrafted"]["dtwpt_level"] = level
             self.assertEqual(prof, twin, rel)
 

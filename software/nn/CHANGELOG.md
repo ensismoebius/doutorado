@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## 2026-12-01 — DTWPT level sweep profiles; Phase 00 is machine-dependent
 
+- `p00lvl` ran (array 5350215, 920/920): level 4 reproduces the committed Phase 00 byte for
+  byte; voice confirms level 4 (bracketed); the EEG improves at every step down (L3 best, 30/30
+  subsets), so `p00lvle/` adds the EEG at levels 1-3 (276 profiles, level 3 = bridge between
+  deploys), `THESIS_PHASE=p00lvle --array=0-59`.
 - `00_thesis_generate_profiles.py`: `phase00_levels()` writes `profiles/p00lvl/`, every
   handcrafted Phase 00 configuration at DTWPT levels 3, 4, 5 and 6 (920 profiles; level 4 was a
   fixed default, never justified). `thesis_gridunesp.sbatch` accepts `THESIS_PHASE=p00lvl`

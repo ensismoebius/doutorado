@@ -297,6 +297,14 @@ committed Phase 00 handcrafted run. Local smoke (2026-12-01, haar and daub46, c1
 signal and scale extracts without an undefined descriptor; voice groups bark/mel/linear =
 6/8/8 (L3), 9/11/16 (L4), 13/15/32 (L5), 17/18/64 (L6).
 
+Result of `p00lvl` (GridUnesp array 5350215, 920/920 units, revision 7ab74f89, 2026-12-01):
+`p00l4_*` is byte-identical to the committed Phase 00 (1380 files). Voice: level 4 is the best
+(haar/lfcc/c1, D_penalized 1.48363; best L3 1.48946, L5 1.50627, L6 1.51950), winner level in
+28/30 speaker subsets. EEG: level 3 beats level 4 in 30/30 subsets on both conditions
+(pronounced 1.50404 vs 1.57877, imagined 1.46582 vs 1.51282), and D_penalized falls at every step
+down, so the minimum is not bracketed: `p00lvle/` (276 profiles) runs the EEG alone at
+`EEG_LEVEL_SWEEP = (1, 2, 3)`, level 3 repeated as the bridge between the two deploys.
+
 **No placeholder (2026-11-13).** The Phase 01 and BIOMEX-DB profiles used to ship a placeholder
 extractor that `02_thesis_apply_winner.py` then replaced. Regenerating the tree without
 re-applying put every profile back on the placeholder, and the failure was silent: the

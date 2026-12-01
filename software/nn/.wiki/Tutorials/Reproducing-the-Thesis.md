@@ -290,6 +290,7 @@ sends the bases ([GridUnesp Deployment](../Guides/GridUnesp-Deployment.md)).
 |---|---|---|
 | `phase00` | `THESIS_PHASE=phase00 sbatch --array=0-63 scripts/pipeline/thesis/thesis_gridunesp.sbatch` | slowest profile 230 s |
 | `p00lvl` (DTWPT level sweep, 920 handcrafted profiles at levels 3-6) | `THESIS_PHASE=p00lvl sbatch --array=0-199 …` | estimated ~35 CPU·h (extrapolated from 5 local runs, 2026-12-01) |
+| `p00lvle` (EEG alone at levels 1-3, 276 profiles) | `THESIS_PHASE=p00lvle sbatch --array=0-59 …` | not recorded as a total |
 | `phase01` | `THESIS_PHASE=phase01 sbatch --array=0-141 …` | not recorded as a total |
 | `biomex` | `THESIS_PHASE=biomex sbatch --array=0-47 …` | not recorded as a total |
 | `world`, `bxworld` | `THESIS_PHASE=world sbatch --array=0-149 …`, `THESIS_PHASE=bxworld sbatch --array=0-89 …` | not recorded as a total |
