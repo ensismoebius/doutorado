@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-01 — DTWPT: no whole-signal copy per packet
+
+- `WaveletTransformResults::get_wavelet_packet_transforms` took the transformed signal by value,
+  so extracting the 2^L packets of a level-L transform copied the whole signal 2^L times
+  (O(N·2^L)). It now takes `const std::vector<double>&`. Voice haar/lfcc/c1 at level 9: 515 s →
+  29 s. Output byte-identical (Phase 00 at levels 4 and 7, old binary vs new). Needed to probe
+  DTWPT levels above 6.
+
 ## 2026-12-01 — DTWPT level sweep profiles; Phase 00 is machine-dependent
 
 - `p00lvl` ran (array 5350215, 920/920): level 4 reproduces the committed Phase 00 byte for

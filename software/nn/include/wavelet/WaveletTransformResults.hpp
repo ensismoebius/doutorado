@@ -101,7 +101,7 @@ class WaveletTransformResults
      * @return the requested chunk
      */
     static auto get_wavelet_packet_transforms(
-        std::vector<double> transformedSignal, long partIndex, long levelsOfTransformation)
+        const std::vector<double>& transformedSignal, long partIndex, long levelsOfTransformation)
         -> std::vector<double>;
 
     /**

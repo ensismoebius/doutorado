@@ -165,7 +165,7 @@ auto WaveletTransformResults::get_wavelet_packet_amount_of_parts() const -> long
  * @return the requested chunk
  */
 auto WaveletTransformResults::get_wavelet_packet_transforms(
-    std::vector<double> transformedSignal, long partIndex, long levelsOfTransformation)
+    const std::vector<double>& transformedSignal, long partIndex, long levelsOfTransformation)
     -> std::vector<double>
 {
     // The partIndex must not access non existent parts of the transformation
