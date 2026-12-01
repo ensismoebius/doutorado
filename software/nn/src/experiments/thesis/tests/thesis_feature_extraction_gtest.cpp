@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 #include <random>
 #include <stdexcept>
 #include <vector>
@@ -266,6 +267,45 @@ TEST(ThesisCepstral, EnergyReplacedOtherDescriptorsAppended)
     cfg.cepstral = true;
     auto f = extract_handcrafted(sig, cfg, 44100.0);
     EXPECT_EQ(f.size(), 8u);
+}
+
+TEST(ThesisCepstral, IsTheDctOfTheLogEnergiesPlusTheDeclaredFloor)
+{
+    // C_0 of the DCT-II is the plain sum of its inputs, so it must equal the sum of
+    // ln(E_k + 1e-10) over the Category-1 energies of the same signal.
+    auto sig = make_sine(256, 100.0, 44100.0);
+    auto cfg1 = make_hc_cfg({"energy"}, 2);
+    auto cfg2 = make_hc_cfg({"energy"}, 2);
+    cfg2.cepstral = true;
+    const auto energies = extract_handcrafted(sig, cfg1, 44100.0);
+    const auto cepstral = extract_handcrafted(sig, cfg2, 44100.0);
+    ASSERT_EQ(energies.size(), cepstral.size());
+    double sum_log = 0.0;
+    for (double e : energies) sum_log += std::log(e + 1e-10);
+    EXPECT_NEAR(cepstral[0], sum_log, 1e-12 * std::abs(sum_log));
+}
+
+TEST(ThesisCepstral, ZeroEnergyGroupHasTheLogOfTheDeclaredFloor)
+{
+    // A silent signal is a valid input: every group has energy 0, and its logarithm is
+    // ln(1e-10) = -23.03, so C_0 = N * ln(1e-10) and every other C_k is 0.
+    auto cfg = make_hc_cfg({"energy"}, 2);
+    cfg.cepstral = true;
+    const auto c = extract_handcrafted(std::vector<double>(256, 0.0), cfg, 44100.0);
+    ASSERT_FALSE(c.empty());
+    const double floor_log = std::log(1e-10);
+    EXPECT_NEAR(floor_log, -23.03, 0.01);
+    EXPECT_NEAR(c[0], static_cast<double>(c.size()) * floor_log, 1e-9);
+    for (size_t k = 1; k < c.size(); ++k) EXPECT_NEAR(c[k], 0.0, 1e-9) << "k = " << k;
+}
+
+TEST(ThesisCepstral, NonFiniteEnergyThrows)
+{
+    auto cfg = make_hc_cfg({"energy"}, 2);
+    cfg.cepstral = true;
+    std::vector<double> sig(256, 0.5);
+    sig[10] = std::numeric_limits<double>::quiet_NaN();
+    EXPECT_THROW((void) extract_handcrafted(sig, cfg, 44100.0), std::domain_error);
 }
 
 // ─── pre-emphasis ────────────────────────────────────────────────────────────

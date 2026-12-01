@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-01 — Category 2: the logarithm floor is declared
+
+- `extract_handcrafted` (cepstral): the `1e-10` added to each group energy before the logarithm
+  was a literal in the expression; it is now the declared, documented constant
+  `kLogEnergyFloor = 1e-10`. A zero energy is a valid measurement (digital silence, a band above
+  the content of an upsampled recording) and gets ln(1e-10) = -23.03, a moderate floor (the
+  smallest positive double was tried and rejected: ln(4.94e-324) = -744.44 would make one silent
+  group an extreme outlier). The value is unchanged, so `thesis_features` output is
+  byte-identical to the code that produced the committed results (checked on
+  `p00_hc_haar_mel_c2_voice` and `p00_hc_daub10_lfcc_c2_eegimag`). New: a negative or non-finite
+  energy throws `std::domain_error` naming the group. Measured size of the floor's effect on
+  real data: at most 3.3e-7 absolute / 5.4e-5 relative on the voice cepstral columns,
+  2.2e-9 / 1.1e-7 on the EEG; no group energy was zero.
+- Tests: `ThesisCepstral.IsTheDctOfTheLogEnergiesPlusTheDeclaredFloor`,
+  `ThesisCepstral.ZeroEnergyGroupHasTheLogOfTheDeclaredFloor`, `ThesisCepstral.NonFiniteEnergyThrows`.
+- Thesis text: ch. 2 descriptors rewritten (one notation c_0..c_{M-1} shared with the energy
+  equation, every variable defined, a "how to read" for entropy and Teager, each worked example
+  right after its definition).
+- Thesis text: Category 2 described as N energies replaced jointly by N cepstral coefficients
+  (each mixing all groups), the six descriptors named, the categories as nested items.
+
 ## 2026-11-30 — thesis page-by-page review (pages 21-25)
 
 - Text-mode labels renamed in the generators: "frases vistas / frases não vistas" →

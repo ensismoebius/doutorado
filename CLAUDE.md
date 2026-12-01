@@ -61,6 +61,17 @@ software/experiment_microscope/, software/efficient_nn_lab/   inspection GUI; le
                      PostToolUse: wiki-sync-reminder, completion-gate-reminder
 ```
 
+## Formulas and numbers are verified with SymPy/NumPy (PERMANENT)
+
+Every formula and numeric example written into the thesis, papers, wiki or study notes is
+checked before it is presented:
+- identities and derivations with SymPy;
+- every number with NumPy (`~/.venv/bin/python`);
+- every example recomputed from the rounded values the text prints;
+- quantities that come from the code or the data checked against the code or recomputed from the base.
+
+One OK/FAIL line per claim. A FAIL is fixed before anything is shown.
+
 ## Explanations must be didactic (PERMANENT)
 
 Any answer to "what does X mean / why is this like this", any wiki page, and any rationale

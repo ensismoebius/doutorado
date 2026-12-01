@@ -70,33 +70,140 @@
 				\end{figure}
 
 			\subsubsection{Energia de um sinal}
-				\par A energia de um sinal digital $s[\cdot]$ com $M$ amostras é definida como
+				\par Seja $c_0, c_1, \ldots, c_{M-1}$ uma sequência de $M$ valores: as amostras de um sinal digital ou, como nesta tese, os coeficientes que a \ac{DTWPT} deixa num grupo de sub-bandas. A sua energia é a soma dos quadrados dos valores:
 			
 			\begin{equation}
-				E = \sum\limits_{i=0}^{M-1}(s_i)^2 \qquad.   
+				\label{eq:energia}
+				E = \sum_{i=0}^{M-1} c_i^2 \qquad,
 			\end{equation}
+			em que $i$ é a posição do valor na sequência, de $0$ a $M-1$. O quadrado torna toda parcela não negativa: um valor de $-0{,}5$ contribui tanto quanto um de $0{,}5$. Assim, $E = 0$ só quando todos os valores são nulos.
 			
-			$E$ pode ainda sofrer normalizações e ter a sua mensuração restrita a uma parte específica do sinal sob análise. Neste trabalho, as características extraídas são organizadas em três categorias. Na \textbf{Categoria~1}, o sinal é decomposto pela \ac{DTWPT}, as sub-bandas são agrupadas segundo uma escala de frequência (linear, Mel ou Bark), e de cada grupo calculam-se seis descritores, a energia entre eles (\autoref{sec:descritores}). Na \textbf{Categoria~2}, a energia dos grupos é trocada pelos coeficientes cepstrais --- o logaritmo das energias dos grupos seguido da Transformada Discreta de Cosseno (DCT) ---, e os outros cinco descritores permanecem. Na \textbf{Categoria~3}, \textit{autoencoders} extraem as características do espectro de potência de cada amostra (\autoref{sec:aeEntrada}). A essas categorias soma-se a \ac{PCA}, extrator de características linear clássico, usado como referência para a extração automatizada, sobre a mesma entrada dos \textit{autoencoders}; ela não forma uma quarta categoria: é a referência com que a Categoria~3 é comparada. As categorias 1 e 2 compreendem cada uma três esquemas de particionamento espectral --- linear, Mel e Bark ---, resultando em seis tipos de representação. A \autoref{sec:descritores} apresenta os descritores; as subseções seguintes, cada esquema na sua forma clássica e, ao final de cada uma, a forma em que ele é realizado nesta tese.
+			$E$ pode ainda sofrer normalizações e ter a sua mensuração restrita a uma parte específica do sinal sob análise. Neste trabalho, as características extraídas são organizadas em três categorias:
+			\begin{itemize}
+				\item \textbf{Categoria~1: descritores calculados por fórmula.}
+				\begin{itemize}
+					\item O sinal é decomposto pela \ac{DTWPT} em sub-bandas de frequência.
+					\item As sub-bandas são agrupadas segundo uma escala de frequência: linear, Mel ou Bark.
+					\item De cada grupo calculam-se seis descritores (\autoref{sec:descritores}): a energia, a taxa de cruzamentos por zero, a entropia, a energia de Teager, o \textit{jitter} e o \textit{shimmer}.
+					\item As três escalas dão três representações: \textit{Linear-band energies}, \textit{Mel-band energies} e \textit{Bark-band energies}.
+				\end{itemize}
+				\item \textbf{Categoria~2: a Categoria~1 com a etapa cepstral.}
+				\begin{itemize}
+					\item A decomposição e o agrupamento são os mesmos da Categoria~1.
+					\item De cada grupo calculam-se os mesmos cinco descritores da Categoria~1 além da energia: a taxa de cruzamentos por zero, a entropia, a energia de Teager, o \textit{jitter} e o \textit{shimmer}.
+					\item As energias dos $K$ grupos são trocadas, em conjunto, por $K$ coeficientes cepstrais: o logaritmo das energias seguido da Transformada Discreta de Cosseno (DCT). Cada coeficiente é calculado a partir das energias de todos os grupos; não há um coeficiente que pertença a um grupo.
+					\item As três escalas dão três representações: \ac{LFCC}, \ac{MFCC} e \ac{BFCC}.
+				\end{itemize}
+				\item \textbf{Categoria~3: características aprendidas.}
+				\begin{itemize}
+					\item \textit{Autoencoders} aprendem as características a partir do espectro de potência de cada amostra (\autoref{sec:aeEntrada}).
+					\item São de dois tipos: com neurônios de pulso (SNN-AE) e com neurônios convencionais (ANN-AE).
+				\end{itemize}
+				\item \textbf{A referência da Categoria~3: a \ac{PCA}.}
+				\begin{itemize}
+					\item É um extrator de características linear clássico, aplicado à mesma entrada dos \textit{autoencoders}.
+					\item Não forma uma quarta categoria: é a referência com que a Categoria~3 é comparada.
+				\end{itemize}
+			\end{itemize}
+			\par A \autoref{sec:descritores} apresenta os descritores; as subseções seguintes, cada esquema de particionamento na sua forma clássica e, ao final de cada uma, a forma em que ele é realizado nesta tese.
 
 			\subsubsection{Os seis descritores de cada grupo de sub-bandas}
 			\label{sec:descritores}
-				\par Uma única energia por banda diz \emph{quanto} sinal há na banda, mas não \emph{como} ele se distribui: duas bandas com a mesma energia podem ter um único pico forte ou muitos picos fracos, oscilar devagar ou trocar de sinal a cada amostra. O extrator manual desta tese descreve cada grupo de sub-bandas por seis números, calculados sobre os coeficientes $c_0, \ldots, c_{M-1}$ que a \ac{DTWPT} deixou no grupo:
+				\par Uma única energia por banda diz \emph{quanto} sinal há na banda, mas não \emph{como} ele se distribui: duas bandas com a mesma energia podem ter um único pico forte ou muitos picos fracos, oscilar devagar ou trocar de sinal a cada amostra. O extrator manual desta tese descreve cada grupo de sub-bandas por seis números, os \textbf{descritores}, calculados sobre os $M$ coeficientes $c_0, \ldots, c_{M-1}$ que a \ac{DTWPT} deixou no grupo, com a mesma notação da \autoref{eq:energia}.
+
+				\par \textbf{O exemplo usado em todos os descritores.} Seja um grupo com $M = 8$ coeficientes:
+				\begin{center}
+					\begin{tabular}{c|cccccccc}
+						$i$   & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\ \hline
+						$c_i$ & $0$ & $0{,}6$ & $-0{,}2$ & $0{,}4$ & $-0{,}1$ & $-0{,}3$ & $0{,}7$ & $0$ \\
+					\end{tabular}
+				\end{center}
+				Cada descritor abaixo é definido e, logo em seguida, calculado sobre esse grupo.
+
+				\par \textbf{1. Energia.} Quanto sinal há no grupo: é a $E$ da \autoref{eq:energia}, com os coeficientes do grupo no lugar de $c_i$.
 				\begin{itemize}
-					\item \textbf{energia}, $E = \sum_i c_i^2$ (a da seção anterior);
-					\item \textbf{taxa de cruzamentos por zero}, a fração dos $M-1$ pares de coeficientes vizinhos que trocam de sinal \cite{GUIDO2016248}: mede quão depressa o grupo oscila;
-					\item \textbf{entropia}, a entropia de Shannon \cite{shannon1948mathematical}, em bits, da distribuição $p_i = |c_i| / \sum_j |c_j|$ das amplitudes: baixa quando poucos coeficientes concentram a amplitude, alta quando ela se espalha;
-					\item \textbf{energia de Teager}, a média, sobre os coeficientes internos, do operador $\Psi_i = c_i^2 - c_{i-1}\,c_{i+1}$ \cite{kaiser1990teager}, que pesa a amplitude junto com a rapidez da oscilação;
-					\item \textbf{\textit{jitter}} e \textbf{\textit{shimmer}}, medidos sobre os picos positivos locais do grupo ($c_i > c_{i-1}$, $c_i \geq c_{i+1}$, $c_i > 0$): o \textit{jitter} é a média das variações absolutas entre intervalos consecutivos de picos dividida pelo intervalo médio, e o \textit{shimmer}, a média das variações absolutas entre amplitudes consecutivas de picos dividida pela amplitude média. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes de uma sub-banda, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}).
+					\item \textit{Exemplo:} $E = 0^2 + 0{,}6^2 + (-0{,}2)^2 + 0{,}4^2 + (-0{,}1)^2 + (-0{,}3)^2 + 0{,}7^2 + 0^2 = 0{,}36 + 0{,}04 + 0{,}16 + 0{,}01 + 0{,}09 + 0{,}49 = 1{,}15$.
 				\end{itemize}
 
-				\par \textbf{Exemplo numérico.} Seja um grupo com $M=8$ coeficientes, $c = [0;\ 0{,}6;\ -0{,}2;\ 0{,}4;\ -0{,}1;\ -0{,}3;\ 0{,}7;\ 0]$. A energia é $0{,}36+0{,}04+0{,}16+0{,}01+0{,}09+0{,}49 = 1{,}15$. Há 4 trocas de sinal entre os 7 pares vizinhos, e a taxa de cruzamentos é $4/7 \approx 0{,}571$. A amplitude total é $2{,}3$, e a entropia das proporções ($0{,}261$; $0{,}087$; $0{,}174$; $0{,}043$; $0{,}130$; $0{,}304$) é $2{,}353$~bits. A média dos seis valores de $\Psi_i$ é $0{,}18$. Os picos positivos estão nas posições 1, 3 e 6: os intervalos são 2 e 3, e o \textit{jitter} é $|3-2| / 2{,}5 = 0{,}4$; as amplitudes são $0{,}6$, $0{,}4$ e $0{,}7$, e o \textit{shimmer} é $\big((0{,}2+0{,}3)/2\big) / 0{,}567 \approx 0{,}441$. O grupo contribui com o vetor $[1{,}15;\ 0{,}571;\ 2{,}353;\ 0{,}18;\ 0{,}4;\ 0{,}441]$.
+				\par \textbf{2. Taxa de cruzamentos por zero.} Quão depressa o grupo oscila \cite{GUIDO2016248}: a fração dos pares de coeficientes vizinhos que trocam de sinal,
+				\begin{equation}
+					\label{eq:zcr}
+					Z = \frac{1}{M-1} \sum_{i=1}^{M-1} \mathbf{1}\big[\, \text{sinal}(c_i) \neq \text{sinal}(c_{i-1}) \,\big] \qquad,
+				\end{equation}
+				em que $\text{sinal}(c)$ vale $+$ quando $c \geq 0$ e $-$ quando $c < 0$ (o zero conta como positivo), e $\mathbf{1}[\cdot]$ vale $1$ quando a condição entre colchetes é verdadeira e $0$ quando é falsa. A soma conta as trocas de sinal entre os $M-1$ pares vizinhos $(c_{i-1}, c_i)$, e a divisão por $M-1$ a transforma em fração: $Z = 0$ quando o grupo nunca troca de sinal e $Z = 1$ quando troca a cada coeficiente.
+				\begin{itemize}
+					\item \textit{Exemplo:} os sinais são $+,+,-,+,-,-,+,+$. Há troca nos pares $(1,2)$, $(2,3)$, $(3,4)$ e $(5,6)$: 4 trocas em 7 pares, $Z = 4/7 \approx 0{,}571$.
+				\end{itemize}
 
-				\par \textbf{O vetor de uma amostra.} Os descritores de cada grupo são postos lado a lado, grupo após grupo. Com a escala linear, cada uma das 16 sub-bandas da \ac{DTWPT} de nível~4 é um grupo, e o vetor tem $16 \times 6 = 96$ valores; na voz, a escala Bark forma 9 grupos (54 valores) e a Mel, 11 (66 valores) (\autoref{sec:barkMelEeg}). Na Categoria~2 o tamanho é o mesmo: um coeficiente cepstral por grupo no lugar da sua energia. O \ac{EEG} entra como um único sinal, os seis canais um após o outro, e a voz recebe antes a pré-ênfase; os dois são completados com zeros até a potência de dois seguinte, como a \ac{DTWPT} exige (de 176400 para 262144 amostras na voz, de 24576 para 32768 no \ac{EEG}). Um descritor que não existe num grupo --- \textit{jitter} ou \textit{shimmer} com menos de três picos, entropia de um grupo todo nulo --- interrompe a execução, que nomeia a amostra e o grupo, em vez de ser trocado por zero.
+				\par \textbf{3. Entropia.} Se a amplitude do grupo está concentrada em poucos coeficientes ou espalhada por muitos. Primeiro, cada coeficiente recebe a sua \textbf{fatia} da amplitude total:
+				\begin{equation}
+					\label{eq:fatiaEntropia}
+					p_i = \frac{|c_i|}{\sum_{j=0}^{M-1} |c_j|} \qquad,
+				\end{equation}
+				em que $|c_i|$ é o valor absoluto de $c_i$ e o denominador é a amplitude total do grupo; as fatias $p_i$ ficam entre 0 e 1 e somam 1. A entropia de Shannon \cite{shannon1948mathematical} dessas fatias é
+				\begin{equation}
+					\label{eq:entropia}
+					H = -\sum_{i \,:\, p_i > 0} p_i \log_2 p_i \qquad,
+				\end{equation}
+				em bits, somando só sobre os coeficientes de fatia não nula. \textbf{Como ler:} $-\log_2 p_i$ é o número de bits que identifica o coeficiente $i$ quando se sorteia um coeficiente com probabilidade igual à sua fatia: uma fatia de $1/2$ vale 1 bit, uma de $1/8$ vale 3 bits. $H$ é a média desses bits, pesada pelas fatias. Os dois extremos, com $M = 8$:
+				\begin{center}
+					\begin{tabular}{lcc}
+						grupo & fatias $p_i$ & $H$ \\ \hline
+						toda a amplitude num só coeficiente & $1$ e sete zeros & $0$ bits \\
+						amplitude igual nos 8 coeficientes & oito vezes $1/8$ & $\log_2 8 = 3$ bits \\
+					\end{tabular}
+				\end{center}
+				$H$ é, portanto, baixa quando poucos coeficientes concentram a amplitude e alta quando ela se espalha. Um grupo todo nulo não tem fatias (o denominador é zero), e a entropia não existe para ele.
+				\begin{itemize}
+					\item \textit{Exemplo:} a amplitude total é $0 + 0{,}6 + 0{,}2 + 0{,}4 + 0{,}1 + 0{,}3 + 0{,}7 + 0 = 2{,}3$. As seis fatias não nulas são $0{,}6/2{,}3 = 0{,}261$; $0{,}087$; $0{,}174$; $0{,}043$; $0{,}130$ e $0{,}304$. As parcelas $-p_i\log_2 p_i$ são $0{,}506$; $0{,}306$; $0{,}439$; $0{,}197$; $0{,}383$ e $0{,}522$, e a soma dá $H \approx 2{,}353$ bits: entre os dois extremos, mais perto do espalhado, já que seis dos oito coeficientes carregam amplitude.
+				\end{itemize}
 
-				\par \textbf{O que confundir.} Os seis descritores medem coisas diferentes de um mesmo grupo, e por isso têm escalas muito diferentes: a energia cresce com o quadrado da amplitude e não tem limite superior, a taxa de cruzamentos fica entre 0 e 1, a entropia vale poucos bits. Um classificador que receba o vetor sem padronização é dominado pelos de maior valor (\autoref{sec:normalizacaoEntrada}).
+				\par \textbf{4. Energia de Teager.} A energia da \autoref{eq:energia} só enxerga a amplitude: uma oscilação lenta e uma rápida com a mesma amplitude têm a mesma $E$. O operador de Teager--Kaiser \cite{kaiser1990teager} mede a amplitude \emph{junto com} a rapidez da oscilação. Para cada coeficiente interno ($i = 1, \ldots, M-2$, que tem um vizinho de cada lado),
+				\begin{equation}
+					\label{eq:teager}
+					\Psi_i = c_i^2 - c_{i-1}\, c_{i+1} \qquad,
+				\end{equation}
+				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Como ler:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
+				\begin{center}
+					\begin{tabular}{lccc}
+						oscilação & $\Omega$ & energia $E$ & Teager $\bar{\Psi}$ \\ \hline
+						lenta & $0{,}1$ & $32{,}6$ & $0{,}010$ \\
+						rápida & $\pi/2$ & $32{,}0$ & $1{,}000$ \\
+					\end{tabular}
+				\end{center}
+				A energia é quase a mesma; o operador de Teager é cem vezes maior na oscilação rápida.
+				\begin{itemize}
+					\item \textit{Exemplo:} $\Psi_1 = 0{,}6^2 - 0 \times (-0{,}2) = 0{,}36$; $\Psi_2 = (-0{,}2)^2 - 0{,}6 \times 0{,}4 = -0{,}20$; $\Psi_3 = 0{,}16 - (-0{,}2)(-0{,}1) = 0{,}14$; $\Psi_4 = 0{,}01 - 0{,}4 \times (-0{,}3) = 0{,}13$; $\Psi_5 = 0{,}09 - (-0{,}1) \times 0{,}7 = 0{,}16$; $\Psi_6 = 0{,}49 - (-0{,}3) \times 0 = 0{,}49$. A média dos seis é $\bar{\Psi} = 1{,}08/6 = 0{,}18$. Um $\Psi_i$ pode ser negativo, como $\Psi_2$: o operador só garante $A^2\sin^2\Omega \geq 0$ numa oscilação pura.
+				\end{itemize}
+
+				\par \textbf{5 e 6. \textit{Jitter} e \textit{shimmer}.} Quão irregulares são os picos do grupo: o \textit{jitter} mede a irregularidade dos \emph{intervalos} entre picos, e o \textit{shimmer}, a das \emph{alturas} dos picos. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes de uma sub-banda, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}). As variáveis são:
+				\begin{itemize}
+					\item um \textbf{pico} é um coeficiente interno maior que o vizinho da esquerda, não menor que o da direita e positivo: $c_i > c_{i-1}$, $c_i \geq c_{i+1}$ e $c_i > 0$;
+					\item $K$ é o número de picos do grupo, e $n_1 < n_2 < \cdots < n_K$ são as suas posições;
+					\item $T_k = n_{k+1} - n_k$ é o \textbf{intervalo} entre o pico $k$ e o seguinte, medido em coeficientes ($k = 1, \ldots, K-1$);
+					\item $A_k = c_{n_k}$ é a \textbf{altura} do pico $k$ ($k = 1, \ldots, K$);
+					\item $\bar{T}$ e $\bar{A}$ são as médias dos intervalos e das alturas.
+				\end{itemize}
+				Com elas,
+				\begin{equation}
+					\label{eq:jitterShimmer}
+					\text{\textit{jitter}} = \frac{\frac{1}{K-2}\sum_{k=2}^{K-1} |T_k - T_{k-1}|}{\bar{T}} \qquad\qquad
+					\text{\textit{shimmer}} = \frac{\frac{1}{K-1}\sum_{k=2}^{K} |A_k - A_{k-1}|}{\bar{A}} \qquad.
+				\end{equation}
+				\textbf{Como ler:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
+				\begin{itemize}
+					\item \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Os intervalos são $T_1 = 2$ e $T_2 = 3$, com média $\bar{T} = 2{,}5$, e o \textit{jitter} é $|3-2| / 2{,}5 = 0{,}4$. As variações de altura são $|0{,}4 - 0{,}6| = 0{,}2$ e $|0{,}7 - 0{,}4| = 0{,}3$, com média $0{,}25$; a altura média é $\bar{A} = 1{,}7/3 \approx 0{,}567$, e o \textit{shimmer} é $0{,}25 / 0{,}567 \approx 0{,}441$.
+				\end{itemize}
+
+				\par \textbf{O grupo inteiro.} O grupo do exemplo contribui com o vetor
+				\begin{equation*}
+					[E;\ Z;\ H;\ \bar{\Psi};\ \text{\textit{jitter}};\ \text{\textit{shimmer}}] = [1{,}15;\ 0{,}571;\ 2{,}353;\ 0{,}18;\ 0{,}4;\ 0{,}441] \qquad.
+				\end{equation*}
+
+				\par \textbf{O vetor de uma amostra.} Os descritores de cada grupo são postos lado a lado, grupo após grupo. Com a escala linear, cada uma das 16 sub-bandas da \ac{DTWPT} de nível~4 é um grupo, e o vetor tem $16 \times 6 = 96$ valores; na voz, a escala Bark forma 9 grupos (54 valores) e a Mel, 11 (66 valores) (\autoref{sec:barkMelEeg}). Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O \ac{EEG} entra como um único sinal, os seis canais um após o outro, e a voz recebe antes a pré-ênfase; os dois são completados com zeros até a potência de dois seguinte, como a \ac{DTWPT} exige (de 176400 para 262144 amostras na voz, de 24576 para 32768 no \ac{EEG}). Um descritor que não existe num grupo --- \textit{jitter} ou \textit{shimmer} com menos de três picos, entropia de um grupo todo nulo --- interrompe a execução, que nomeia a amostra e o grupo, em vez de ser trocado por zero. Já uma energia nula é uma medida válida (um trecho de silêncio digital, por exemplo), e a etapa cepstral precisa do seu logaritmo: antes do logaritmo, soma-se a cada energia a constante $\varepsilon = 10^{-10}$, isto é, calcula-se $\ln(E + \varepsilon)$. Uma energia nula passa a valer $\ln(10^{-10}) \approx -23{,}03$, um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
 
 		\subsubsection{Energias em bandas lineares}
-			\par No particionamento linear, as frequências são divididas em $N$ bandas de largura constante e igualmente espaçadas. Para cada banda, a energia dos coeficientes da transformada wavelet correspondentes é acumulada, resultando no vetor $[E_1, E_2, \ldots, E_N]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada uma das 16 sub-bandas da \ac{DTWPT} de nível~4 é uma banda, e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia.
+			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada uma das 16 sub-bandas da \ac{DTWPT} de nível~4 é uma banda, e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia.
 
 			\begin{figure}[h]
 				\centering
@@ -137,15 +244,15 @@
 				f_k = f_{\min} + k\,\frac{f_{\max} - f_{\min}}{K + 1}, \qquad k = 1, \ldots, K \qquad.
 			\end{equation}
 			\par \textbf{Exemplo numérico.} Para $f_{\min}=300$~Hz, $f_{\max}=3400$~Hz e $K=4$ filtros, tem-se $f_k = 300 + k\cdot\frac{3400-300}{5} = 300+620k$, resultando em $f_1=920$~Hz, $f_2=1540$~Hz, $f_3=2160$~Hz e $f_4=2780$~Hz.
-			Seja $E_k$ a energia da banda $k$ e $N$ o número de coeficientes cepstrais desejado ($N \leqslant K$). O logaritmo de $E_k$ é então decorrelacionado pela Transformada Discreta de Cosseno (DCT) \cite{ali2022speech}, produzindo o coeficiente $c_n$ de cada ordem $n$:
+			Seja $E_k$ a energia da banda $k$ (\autoref{eq:energia}) e $N$ o número de coeficientes cepstrais desejado ($N \leqslant K$). O logaritmo de $E_k$ é então decorrelacionado pela Transformada Discreta de Cosseno (DCT) \cite{ali2022speech}, produzindo o coeficiente cepstral $C_n$ de cada ordem $n$ (em maiúscula, para não confundir com os coeficientes $c_i$ da \ac{DTWPT}):
 			\begin{equation}
-				c_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
+				C_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($c_0$ e $c_1$). Para $n=0$ todos os cossenos valem $1$, logo $c_0 = 1+2+0{,}5+0 = 3{,}5$. Para $n=1$ os pesos $\cos\!\big(\pi(2k-1)/8\big)$ valem, para $k=1,2,3,4$: $0{,}9239$, $0{,}3827$, $-0{,}3827$ e $-0{,}9239$; logo
+			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$, logo $C_0 = 1+2+0{,}5+0 = 3{,}5$. Para $n=1$ os pesos $\cos\!\big(\pi(2k-1)/8\big)$ valem, para $k=1,2,3,4$: $0{,}9239$, $0{,}3827$, $-0{,}3827$ e $-0{,}9239$; logo
 			\begin{equation*}
-				c_1 = 1(0{,}9239) + 2(0{,}3827) + 0{,}5(-0{,}3827) + 0(-0{,}9239) = 0{,}9239+0{,}7654-0{,}1914 = 1{,}4979
+				C_1 = 1(0{,}9239) + 2(0{,}3827) + 0{,}5(-0{,}3827) + 0(-0{,}9239) = 0{,}9239+0{,}7654-0{,}1914 = 1{,}4979
 			\end{equation*}
-			resultando no vetor final $[c_0, c_1, \ldots, c_{N-1}]$ de coeficientes LFCC. \textbf{Nesta tese} não há \ac{DFT} nem filtros triangulares: as ``bandas'' são as 16 sub-bandas da \ac{DTWPT}, $E_k$ é a energia de cada uma, e a DCT-II é calculada com todos os $N = K = 16$ coeficientes, de modo que nenhuma informação das energias é descartada (a DCT completa é inversível). Os 16 coeficientes tomam o lugar das 16 energias; os outros cinco descritores de cada sub-banda permanecem.
+			resultando no vetor final $[C_0, C_1, \ldots, C_{N-1}]$ de coeficientes LFCC. \textbf{Nesta tese} não há \ac{DFT} nem filtros triangulares: as ``bandas'' são as 16 sub-bandas da \ac{DTWPT}, $E_k$ é a energia de cada uma, o logaritmo é o natural, aplicado a $E_k + \varepsilon$ com $\varepsilon = 10^{-10}$ (\autoref{sec:descritores}), e a DCT-II é calculada com todos os $N = K = 16$ coeficientes, de modo que nenhuma informação das energias é descartada (a DCT completa é inversível). Os 16 coeficientes tomam o lugar das 16 energias; os outros cinco descritores de cada sub-banda permanecem.
 
 			\begin{figure}[h]
 				\centering
@@ -167,7 +274,7 @@
 			\end{figure}
 
 		\subsubsection{Coeficientes BFCC}
-			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Bark e em seguida a Transformada Discreta Cosseno (DCT) para decorrelacionar os componentes, resultando, na forma clássica, em 24 coeficientes cepstrais, como ilustrado na \autoref{fig:bfccfeaturevect}; \textbf{nesta tese}, em um coeficiente por grupo Bark (9 na voz).
+			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Bark e em seguida a Transformada Discreta Cosseno (DCT) para decorrelacionar os componentes, resultando, na forma clássica, em 24 coeficientes cepstrais, como ilustrado na \autoref{fig:bfccfeaturevect}; \textbf{nesta tese}, em tantos coeficientes quantos são os grupos Bark (9 na voz), calculados pela DCT completa do logaritmo das energias desses grupos.
 
 			\begin{figure}[H]
 				\centering
@@ -204,17 +311,22 @@
 				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{table}
 
-			\par \textbf{O mecanismo do agrupamento.} Para \textit{bark} e \textit{mel}, cada sub-banda $p$ tem sua frequência central $f_p = (p+\tfrac{1}{2})\Delta f$ mapeada pela escala, e o valor resultante é normalizado \textbf{pelo valor da escala na frequência de Nyquist do próprio sinal} antes de ser distribuído entre $N$ bins ($N=24$ para Bark, $N=20$ para Mel):
+			\par \textbf{O mecanismo do agrupamento.} Para \textit{bark} e \textit{mel}, cada sub-banda $p$ tem sua frequência central $f_p = (p+\tfrac{1}{2})\Delta f$ mapeada pela escala, e o valor resultante é normalizado \textbf{pelo valor da escala na frequência de Nyquist do próprio sinal} antes de ser distribuído entre $B$ bins ($B=24$ para Bark, $B=20$ para Mel):
 
 			\begin{equation}
 				\label{eq:binEscala}
-				\text{bin}(p) = \left\lfloor \frac{\mathcal{S}(f_p)}{\mathcal{S}(f_{Nyq})} \cdot N \right\rfloor,
+				\text{bin}(p) = \left\lfloor \frac{\mathcal{S}(f_p)}{\mathcal{S}(f_{Nyq})} \cdot B \right\rfloor,
 				\qquad \mathcal{S} \in \{\text{Bark}, \text{Mel}\}.
 			\end{equation}
 
-			\par Sub-bandas que caem no mesmo bin têm seus coeficientes concatenados num único grupo; bins vazios são descartados. A escala \textit{lfcc} --- nome que o código dá ao particionamento linear, o mesmo dos coeficientes \ac{LFCC} --- não passa por isso: cada sub-banda é um grupo, dando sempre $16$ grupos. A normalização por $\mathcal{S}(f_{Nyq})$ em \autoref{eq:binEscala} é decisiva --- ela remove qualquer ancoragem \emph{absoluta} em Hz e estica a curva para preencher os $N$ bins seja qual for a taxa de amostragem.
+			\par Sub-bandas que caem no mesmo bin têm seus coeficientes concatenados num único grupo; bins vazios são descartados. A escala \textit{lfcc} --- nome que o código dá ao particionamento linear, o mesmo dos coeficientes \ac{LFCC} --- não passa por isso: cada sub-banda é um grupo, dando sempre $16$ grupos. A normalização por $\mathcal{S}(f_{Nyq})$ em \autoref{eq:binEscala} é decisiva --- ela remove qualquer ancoragem \emph{absoluta} em Hz e estica a curva para preencher os $B$ bins seja qual for a taxa de amostragem.
 
-			\par \textbf{Por que o EEG degenera.} Tanto Bark quanto Mel são aproximadamente \emph{lineares} perto da origem ($\arctan x \approx x$ e $\log_{10}(1+x) \approx x/\ln 10$ para $x \ll 1$) e só se tornam fortemente compressivas em altas frequências. A faixa do EEG ($0$--$512$~Hz) está inteiramente nesse trecho quase-linear; a da voz ($0$--$22$~kHz) cobre justamente o trecho compressivo. A \autoref{tab:escalaValores} quantifica isso: mede-se a razão entre o valor da escala no centro da última e da primeira sub-banda e compara-se com a razão que uma escala perfeitamente linear daria ($496/16 = 21360{,}9/689{,}06 = 31$).
+			\par \textbf{Por que o EEG degenera.} Tanto Bark quanto Mel são aproximadamente \emph{lineares} perto da origem ($\arctan x \approx x$ e $\log_{10}(1+x) \approx x/\ln 10$ para $x \ll 1$) e só se tornam fortemente compressivas em altas frequências. A faixa do EEG ($0$--$512$~Hz) está inteiramente nesse trecho quase-linear; a da voz ($0$--$22$~kHz) cobre justamente o trecho compressivo. A \autoref{tab:escalaValores} quantifica isso: mede-se a razão entre o valor da escala no centro da última e da primeira sub-banda e compara-se com a razão que uma escala perfeitamente linear daria ($496/16 = 21360{,}9/689{,}06 = 31$). A coluna \textbf{Linearidade} da tabela é a razão entre as duas, em porcentagem:
+			\begin{equation}
+				\label{eq:linearidadeEscala}
+				\text{Linearidade} = \frac{\mathcal{S}(\text{centro}_{15}) / \mathcal{S}(\text{centro}_0)}{31} \times 100\% \qquad,
+			\end{equation}
+			em que $\mathcal{S}(\text{centro}_p)$ é o valor da escala na frequência central $f_p$ da sub-banda $p$. Uma escala linear dá $100\%$; quanto mais a escala comprime as frequências altas, menor a porcentagem. Por exemplo, para o EEG na escala Bark, $(4{,}702/0{,}1581)/31 \times 100\% \approx 95{,}9\%$.
 
 			\begin{table}[H]
 				\centering
@@ -223,7 +335,7 @@
 				\tableZebraStripe
 				\begin{tabular}{@{}llccccc@{}}
 					\tableHeaderRow \textbf{Sinal} & \textbf{Escala} & $\mathcal{S}(f_{Nyq})$ & $\mathcal{S}$(centro$_0$) & $\mathcal{S}$(centro$_{15}$) & \textbf{Linearidade} & \textbf{Grupos} \\
-					EEG & Bark & $4{,}84$    & $0{,}158$  & $4{,}702$   & $95{,}9\%$ & $\mathbf{16}$ \\
+					EEG & Bark & $4{,}84$    & $0{,}1581$  & $4{,}702$   & $95{,}9\%$ & $\mathbf{16}$ \\
 					EEG & Mel  & $618{,}66$  & $25{,}47$  & $603{,}68$  & $76{,}5\%$ & $\mathbf{16}$ \\
 					EEG & \textit{lfcc} & --- & --- & --- & (linear) & $\mathbf{16}$ \\
 					Voz & Bark & $24{,}74$   & $6{,}301$  & $24{,}689$  & $12{,}6\%$ & $9$ \\

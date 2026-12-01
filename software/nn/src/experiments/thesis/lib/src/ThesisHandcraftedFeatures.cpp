@@ -186,6 +186,13 @@ std::span<const double> wavelet_filter(const std::string& name)
     return it->second;
 }
 
+// Added to each group energy before the Category-2 logarithm, so that a group of zero energy
+// (digital silence; a band above the content of an upsampled recording) has a logarithm:
+// ln(0 + 1e-10) = -23.03, instead of ln(4.94e-324) = -744.44, which would make one silent
+// group an extreme outlier after standardisation. 1e-10 is the value every committed
+// Category-2 result was computed with.
+constexpr double kLogEnergyFloor = 1e-10;
+
 // DCT-II of a real vector: C[k] = sum_n x[n] cos(pi/N (n+0.5) k), k=0..N-1.
 // Used for the Category-2 cepstral transform (log energies -> cepstral coeffs).
 std::vector<double> dct_ii(const std::vector<double>& x)
@@ -297,10 +304,20 @@ auto extract_handcrafted(const std::vector<double>& signal,
     // (LFCC/MFCC/BFCC by scale). Replaces the raw per-band energy descriptor.
     if (cfg.cepstral)
     {
+        // ln(E + kLogEnergyFloor) (declared above). A negative or non-finite energy is not a
+        // sum of squares of finite numbers: it throws.
         std::vector<double> log_energies;
         log_energies.reserve(groups.size());
-        for (const auto& group : groups)
-            log_energies.push_back(std::log(compute_energy(group) + 1e-10));
+        for (size_t g = 0; g < groups.size(); ++g)
+        {
+            const double energy = compute_energy(groups[g]);
+            if (!(energy >= 0.0) || !std::isfinite(energy))
+                undefined_descriptor("cepstral",
+                    "group " + std::to_string(g) + " of " + std::to_string(groups.size()) +
+                        " has energy " + std::to_string(energy) +
+                        ", which is not a sum of squares (check the signal for NaN/Inf)");
+            log_energies.push_back(std::log(energy + kLogEnergyFloor));
+        }
         const auto cepstral = dct_ii(log_energies);
         features.insert(features.end(), cepstral.begin(), cepstral.end());
     }
