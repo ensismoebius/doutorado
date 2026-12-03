@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-03 — phase01 and biomex re-run at the per-signal levels
+
+- GridUnesp arrays 5351603 (phase01, 426/426) and 5351604 (biomex, 144/144), revision 4f2a2e6e.
+  Every unit that does not read an EEG handcrafted extractor is identical to the level-4 run
+  except the train_ms/infer_ms columns; the 28 + 6 EEG handcrafted profiles change.
+- Significance (`03_`, `04_`) redone: 18 phase01 and 7 biomex families change, no verdict flips.
+  Phase 00's lower EEG D_penalized does not carry to the Coretto EER: most EEG cells rise (DSNN
+  pronounced dependent 0.2665 -> 0.3028), a few fall (cosine imagined dependent 0.2746 ->
+  0.2456); all six BIOMEX-DB EEG cells fall (cosine dependent 0.3357 -> 0.3102).
+
 ## 2026-12-03 — Phase 00 re-run at the per-signal levels; full tree regenerated
 
 - Phase 00 re-run on GridUnesp (array 5351481, revision 8f362c19, 275/275): all 1650 ranking
