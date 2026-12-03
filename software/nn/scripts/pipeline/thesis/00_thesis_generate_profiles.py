@@ -154,7 +154,7 @@ def dataset(source, phase, base="coretto2017"):
 
 
 # ── Phase 00 ─────────────────────────────────────────────────────────────────────
-def handcrafted(wavelet, scale, category, level=4):
+def handcrafted(wavelet, scale, category, level):
     cepstral = category == "c2"
     return {"strategy": "handcrafted",
             "handcrafted": {"transform": "dtwpt", "scale": scale, "wavelet": wavelet,
@@ -185,7 +185,7 @@ def phase00_extractors(signal):
     for w in WAVELETS:
         for s in scales:
             for c in ("c1", "c2"):
-                yield f"hc_{w}_{s}_{c}", handcrafted(w, s, c)
+                yield f"hc_{w}_{s}_{c}", handcrafted(w, s, c, DTWPT_LEVEL[signal])
     for size in SIZES:
         yield f"ae_ann_{size}", autoencoder("ann-ae", size)
     for enc in ENCODINGS:
@@ -222,6 +222,13 @@ LEVEL_SWEEP = (3, 4, 5, 6)
 # of their own (p00lvle). Level 3 is repeated there as the bridge: byte-identical to p00lvl's
 # p00l3_* means the two deploys' binaries are interchangeable.
 EEG_LEVEL_SWEEP = (1, 2, 3)
+# The level every other phase uses, per signal: the minimum of the sweeps above (2026-12-02;
+# best configuration's D_pen, haar/lfcc/c1 at every level): voice L4 1.48363 (L3 1.48969, L5
+# 1.50627), pronounced EEG L2 1.49205 (L1 1.50303, L3 1.50404), imagined EEG L3 1.46582 (L2
+# 1.47130, L4 1.51282). Above L6 no signal improves (probe job 5351390, levels up to the jitter
+# limit: voice L11, EEG L8). A BIOMEX-DB EEG source is pronounced and takes eegpron's level; a
+# fusion extracts both halves with the voice winner, so with the voice level.
+DTWPT_LEVEL = {"voice": 4, "eegpron": 2, "eegimag": 3}
 
 
 def phase00_levels():

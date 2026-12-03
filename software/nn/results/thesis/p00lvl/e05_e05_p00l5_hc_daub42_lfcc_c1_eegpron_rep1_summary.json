@@ -1,0 +1,63 @@
+{
+  "best_alpha": 0.22918997565787622,
+  "best_beta": 0.9532776424963925,
+  "best_d_penalized": 1.8406035018733975,
+  "best_d_truth": 1.7337164458525423,
+  "best_feature_set": "handcrafted-lfcc",
+  "config": {
+    "classifier": {
+      "enabled": false
+    },
+    "dataset": {
+      "eeg_condition": "pronounced",
+      "max_samples": 0,
+      "modality": "eeg",
+      "results_dir": "results/thesis/p00lvl",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+      "source": "coretto2017"
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "e05_p00l5_hc_daub42_lfcc_c1_eegpron_rep1",
+      "seed": 43,
+      "seed_deterministic": false
+    },
+    "feature_extraction": {
+      "handcrafted": {
+        "cepstral": false,
+        "descriptors": [
+          "energy",
+          "zcr",
+          "entropy",
+          "teager",
+          "jitter",
+          "shimmer"
+        ],
+        "dtwpt_level": 5,
+        "scale": "lfcc",
+        "transform": "dtwpt",
+        "wavelet": "daub42"
+      },
+      "strategy": "handcrafted"
+    },
+    "paraconsistent": {
+      "enabled": true,
+      "fold_k": 5,
+      "fold_repeats": 3,
+      "fold_seed": 42,
+      "speaker_subsets": true
+    }
+  },
+  "config_hash": 17558609804270477048,
+  "dataset": {
+    "n_samples": 1974,
+    "n_stimuli": 11,
+    "n_subjects": 15
+  },
+  "modality": "eeg",
+  "protocol": "fixed",
+  "results": [],
+  "run_tag": "e05_p00l5_hc_daub42_lfcc_c1_eegpron_rep1",
+  "seed": 43,
+  "strategy": "handcrafted"
+}

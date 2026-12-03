@@ -305,6 +305,35 @@ Result of `p00lvl` (GridUnesp array 5350215, 920/920 units, revision 7ab74f89, 2
 down, so the minimum is not bracketed: `p00lvle/` (276 profiles) runs the EEG alone at
 `EEG_LEVEL_SWEEP = (1, 2, 3)`, level 3 repeated as the bridge between the two deploys.
 
+Result of `p00lvle` and of the higher-level probe (2026-12-02). Best configuration
+(haar/lfcc/c1 at every level), mean D_penalized over 3 repetitions:
+
+| level | voice | pronounced EEG | imagined EEG |
+|---|---|---|---|
+| 1 | — | 1.50303 | 1.49459 |
+| 2 | — | **1.49205** | 1.47130 |
+| 3 | 1.48969 | 1.50404 | **1.46582** |
+| 4 | **1.48363** | 1.57877 | 1.51282 |
+| 5 | 1.50627 | 1.62384 | 1.59374 |
+| 6 | 1.51950 | 1.68096 | 1.64491 |
+| 7 | 1.53539 | 1.72246 | 1.69924 |
+| 8 | 1.54034 | 1.76407 | 1.73791 |
+| 9 | 1.56635 | jitter undefined | jitter undefined |
+| 10 | 1.58558 | | |
+| 11 | 1.60168 | | |
+| 12-17 | jitter undefined | | |
+| 18 | zcr undefined (1-sample band) | | |
+
+Levels 7-18 are a probe of haar/lfcc/c1 only (GridUnesp array 5351390, revision a6e41058; its
+level 6 is byte-identical to `p00lvl`'s, 18 files). The limit is the jitter descriptor (3
+positive peaks per band), not the signal length. Grid time per profile doubles per level
+(voice 119 s at L6, 2685 s at L11; peak RSS ≤ 2.4 GB). Decision (2026-12-02): each signal
+takes its own minimum, `DTWPT_LEVEL = {"voice": 4, "eegpron": 2, "eegimag": 3}` in the
+generator, used by Phase 00 and so by the per-fold candidates; a BIOMEX-DB EEG source is
+pronounced, and a fusion uses the voice winner (level 4) for both halves. Every phase that
+reads an EEG extractor (phase00, phase01, biomex, perfold, pfbiomex) is re-run whole, at one
+revision; the WORLD phases read only the voice winner and are unchanged.
+
 **No placeholder (2026-11-13).** The Phase 01 and BIOMEX-DB profiles used to ship a placeholder
 extractor that `02_thesis_apply_winner.py` then replaced. Regenerating the tree without
 re-applying put every profile back on the placeholder, and the failure was silent: the

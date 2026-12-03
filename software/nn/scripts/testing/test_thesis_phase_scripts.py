@@ -298,7 +298,24 @@ class GeneratedTree(unittest.TestCase):
     Catches the silent failure the placeholder design had: a tree regenerated without its
     winners, a winners.json re-ranked without regenerating, or a hand edit to a profile."""
 
+    # A --phase00-only tree is a committed state too: between a re-run of Phase 00 and its
+    # ranking (2026-12-02, the per-signal DTWPT levels). The manifest declares it; then no
+    # winners or calibration are named, and the tree must hold Phase 00 and the level sweeps
+    # alone -- no profile whose extractor would have to come from winners nobody re-ranked.
+    @staticmethod
+    def phase00_only():
+        with open(os.path.join(GEN.PROFILES, "profiles.manifest"), encoding="utf-8") as f:
+            declared = any(l.startswith("# phase00 only:") for l in f)
+        named = GEN.manifest_winners() is not None or GEN.manifest_calibration() is not None
+        if declared == named:
+            raise AssertionError("profiles.manifest must either name winners + calibration or "
+                                 "declare '# phase00 only:', exactly one of the two")
+        return declared
+
     def test_the_manifest_names_the_tracked_winners(self):
+        if self.phase00_only():
+            self.assertIsNone(GEN.manifest_winners())
+            return
         rel, sha, fused = GEN.manifest_winners()
         self.assertEqual(os.path.join(NN, rel), TRACKED_WINNERS)
         self.assertEqual(sha, GEN.sha256(TRACKED_WINNERS),
@@ -306,6 +323,9 @@ class GeneratedTree(unittest.TestCase):
                          "00_thesis_generate_profiles.py --winners ... --fused " + fused)
 
     def test_the_manifest_names_the_tracked_calibration(self):
+        if self.phase00_only():
+            self.assertIsNone(GEN.manifest_calibration())
+            return
         rel, sha = GEN.manifest_calibration()
         self.assertEqual(os.path.join(NN, rel), TRACKED_CALIBRATION)
         self.assertEqual(sha, GEN.sha256(TRACKED_CALIBRATION),
@@ -334,13 +354,14 @@ class GeneratedTree(unittest.TestCase):
         self.assertEqual(len(controls), (5 + 3) * 2)
 
     def test_every_tracked_profile_is_what_the_generator_writes(self):
-        _, _, fused = GEN.manifest_winners()
-        winners = GEN.load_winners(TRACKED_WINNERS)
-        requests = GEN.load_calibration(TRACKED_CALIBRATION)
-        rows = list(GEN.phase00()) + list(GEN.phase00_levels()) + \
-            list(GEN.phase01(winners, fused)) + \
-            list(GEN.biomex(winners, fused)) + list(GEN.pilot(winners, fused)) + \
-            list(GEN.world(winners, fused, requests)) + list(GEN.per_fold(requests))
+        rows = list(GEN.phase00()) + list(GEN.phase00_levels())
+        if not self.phase00_only():
+            _, _, fused = GEN.manifest_winners()
+            winners = GEN.load_winners(TRACKED_WINNERS)
+            requests = GEN.load_calibration(TRACKED_CALIBRATION)
+            rows += list(GEN.phase01(winners, fused)) + \
+                list(GEN.biomex(winners, fused)) + list(GEN.pilot(winners, fused)) + \
+                list(GEN.world(winners, fused, requests)) + list(GEN.per_fold(requests))
         differ = []
         for rel, prof in rows:
             with open(os.path.join(GEN.PROFILES, rel), encoding="utf-8") as f:
@@ -427,6 +448,15 @@ class LevelSweepProfiles(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = list(GEN.phase00_levels())
         cls.phase00 = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00()}
+
+    def test_each_signal_uses_the_level_its_sweep_chose(self):
+        # Phase 00, and through phase00_extractors the per-fold candidates, at the sweep's
+        # minimum per signal (2026-12-02): voice 4, pronounced EEG 2, imagined EEG 3.
+        self.assertEqual(GEN.DTWPT_LEVEL, {"voice": 4, "eegpron": 2, "eegimag": 3})
+        for sig in SIGNALS:
+            levels = {fe["handcrafted"]["dtwpt_level"] for _, fe in GEN.phase00_extractors(sig)
+                      if fe["strategy"] == "handcrafted"}
+            self.assertEqual(levels, {GEN.DTWPT_LEVEL[sig]}, sig)
 
     def test_count_and_levels(self):
         n_hc = sum(1 for sig in SIGNALS for _, fe in GEN.phase00_extractors(sig)

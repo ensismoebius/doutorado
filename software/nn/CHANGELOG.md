@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-02 — Per-signal DTWPT level; Phase 00 regenerated alone
+
+- `00_thesis_generate_profiles.py`: `DTWPT_LEVEL = {"voice": 4, "eegpron": 2, "eegimag": 3}`,
+  each signal's minimum in the level sweeps (`p00lvl`, `p00lvle`, probe array 5351390 up to the
+  jitter limit: voice L11, EEG L8). `handcrafted()` has no default level any more. Phase 00's 92
+  EEG handcrafted profiles change; the per-fold EEG candidates follow.
+- The tree is `--phase00-only` until Phase 00 is re-run and re-ranked: phase01, biomex, pilot,
+  WORLD and per-fold profiles are out of it. `GeneratedTree` accepts that state only when the
+  manifest declares it and names no winners or calibration, and then checks the tree is the
+  generator's Phase 00 + level-sweep output. New test
+  `LevelSweepProfiles.test_each_signal_uses_the_level_its_sweep_chose`.
+- Every phase that reads an EEG extractor is re-run whole at one revision (phase00, phase01,
+  biomex, perfold, pfbiomex); WORLD phases read only the voice winner.
+
 ## 2026-12-01 — DTWPT: no whole-signal copy per packet
 
 - `WaveletTransformResults::get_wavelet_packet_transforms` took the transformed signal by value,
