@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-03 — Phase 00 re-run at the per-signal levels; full tree regenerated
+
+- Phase 00 re-run on GridUnesp (array 5351481, revision 8f362c19, 275/275): all 1650 ranking
+  CSVs byte-identical to their references (voice and EEG AE/PCA to the level-4 Phase 00, EEG
+  handcrafted to `p00lvle` at levels 2/3). Winners unchanged in configuration
+  (haar/lfcc/c1 for every signal); EEG D_penalized pronounced 1.57877 -> 1.49205 (L2), imagined
+  1.51282 -> 1.46582 (L3); EEG winner rank 1 in 15/15 subsets (LOSO and fold).
+- Tree regenerated with the new winners: 148 profiles change (phase00 92, phase01 28, biomex 6,
+  perfold 16, pfbiomex 6), every one an EEG extractor; WORLD and pilot profiles identical.
+  `biomex/coretto_phase00_winners_frozen.json` re-frozen before the BIOMEX-DB re-run.
+
 ## 2026-12-02 — Per-signal DTWPT level; Phase 00 regenerated alone
 
 - `00_thesis_generate_profiles.py`: `DTWPT_LEVEL = {"voice": 4, "eegpron": 2, "eegimag": 3}`,

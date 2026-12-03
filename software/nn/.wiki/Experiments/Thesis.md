@@ -491,7 +491,9 @@ base and its best cell is a selection again, not a test.
 
 **Design: confirmatory.** The Coretto Phase 00 winners are frozen *before* any BIOMEX-DB
 result exists (`results/thesis/biomex/coretto_phase00_winners_frozen.json`: voice and
-pronounced EEG both `handcrafted/haar/lfcc/c1`, DTWPT level 4) and the Phase 01 cells the
+pronounced EEG both `handcrafted/haar/lfcc/c1`, DTWPT level 4 for the voice and 2 for the
+pronounced EEG; re-frozen 2026-12-03 from the Phase 00 re-run at the per-signal levels, before
+the BIOMEX-DB re-run; the level-4 copy is in git history at 32fe21a91) and the Phase 01 cells the
 thesis concludes on run once on BIOMEX-DB:
 
 | Profiles (`profiles/biomex/`) | Cells | Count |
