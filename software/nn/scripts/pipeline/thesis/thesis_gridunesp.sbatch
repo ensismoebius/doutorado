@@ -9,6 +9,7 @@
 #   THESIS_PHASE=phase00 sbatch --array=0-63 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=p00lvl  sbatch --array=0-199 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=p00lvle sbatch --array=0-59  scripts/pipeline/thesis/thesis_gridunesp.sbatch
+#   THESIS_PHASE=p00frm  sbatch --array=0-99  scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=phase01 sbatch --array=0-141 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=biomex  sbatch --array=0-47  scripts/pipeline/thesis/thesis_gridunesp.sbatch
 #   THESIS_PHASE=world   sbatch --array=0-149 scripts/pipeline/thesis/thesis_gridunesp.sbatch
@@ -61,6 +62,9 @@
 #            (the DTWPT level sweep: every handcrafted Phase 00 configuration at levels 3-6)
 #   p00lvle  276 units, one per profile               -> --array=0-59, ~4-5 units per task
 #            (the EEG alone at levels 1, 2 and 3; level 3 bridges the two deploys)
+#   p00frm   414 units, one per profile               -> --array=0-99, ~4 units per task
+#            (the frame test: the 138 handcrafted voice configurations as the whole window,
+#            as frames, and as frames + deltas; the whole-window arm reproduces Phase 00)
 #
 # Phase 00 keeps whole profiles: a handcrafted profile extracts its features ONCE for all
 # repetitions (they do not depend on the seed), and split it would extract them three times; its
@@ -169,8 +173,8 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld) ;;
-  *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, phase01, biomex, world, bxworld, perfold, pfbiomex," \
+  phase00|p00lvl|p00lvle|p00frm|phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld) ;;
+  *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, phase01, biomex, world, bxworld, perfold, pfbiomex," \
             "pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
@@ -216,7 +220,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
+  phase00|p00lvl|p00lvle|p00frm|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
   phase01|biomex|perfold|pfbiomex|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"

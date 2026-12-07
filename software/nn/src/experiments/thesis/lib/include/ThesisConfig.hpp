@@ -123,7 +123,23 @@ struct ThesisConfig
     /// Only when feature_extraction.strategy == "handcrafted".
     struct HandcraftedConfig
     {
-        Required<std::string> transform{"feature_extraction.handcrafted.transform"}; ///< "dtwpt"
+        /// What one sample's vector describes (decided 2026-12-07, review of ch. 2 p. 34: the
+        /// whole-window choice had no recorded reason, and the speaker literature adds the
+        /// frame-to-frame dynamics through delta coefficients):
+        ///  "dtwpt"              one DTWPT over the whole window: s, one vector of D values;
+        ///  "dtwpt_frames"       the window cut into frames (frame_samples, every hop_samples),
+        ///                       each frame's "dtwpt" vector s_t; the sample is
+        ///                       [mean_t s_t, std_t s_t]: 2D values;
+        ///  "dtwpt_frames_delta" as dtwpt_frames, plus std_t of d_t = (s_{t+1} - s_{t-1})/2 and
+        ///                       of dd_t = (d_{t+1} - d_{t-1})/2: 4D values. The MEAN of d_t is
+        ///                       left out: its sum telescopes to (s_{T-1} + s_{T-2} - s_1 -
+        ///                       s_0)/2, the two edges of the window only.
+        Required<std::string> transform{"feature_extraction.handcrafted.transform"};
+        /// Only for the frame transforms. A power of two (the DTWPT halves it level by level;
+        /// no zero padding inside a frame) and at least 2^dtwpt_level.
+        Required<int> frame_samples{"feature_extraction.handcrafted.frame_samples"};
+        /// Only for the frame transforms: 1 <= hop_samples <= frame_samples.
+        Required<int> hop_samples{"feature_extraction.handcrafted.hop_samples"};
         Required<std::string> scale{
             "feature_extraction.handcrafted.scale"}; ///< "bark" | "mel" | "lfcc"
         Required<std::vector<std::string>> descriptors{

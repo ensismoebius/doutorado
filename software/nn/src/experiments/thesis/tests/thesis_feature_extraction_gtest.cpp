@@ -226,6 +226,110 @@ TEST(ThesisHandcrafteExtract, UndefinedJitterThrowsInsteadOfZero)
         std::domain_error);
 }
 
+// The frame transforms (2026-12-07), against a hand computation: every frame is the "dtwpt"
+// vector of its own samples; the sample is [mean, std] of those (dtwpt_frames), plus the std of
+// the central differences d_t = (s_{t+1} - s_{t-1})/2 and of their own differences
+// (dtwpt_frames_delta). Population std (divided by the count).
+TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
+{
+    auto window = make_hc_cfg({"energy", "zcr", "entropy", "teager", "jitter", "shimmer"}, 2);
+    std::mt19937 rng(11u);
+    std::normal_distribution<double> noise(0.0, 1.0);
+    std::vector<double> sig(4096 + 300); // 300 trailing samples do not fill a frame
+    for (double& x : sig) x = noise(rng);
+    const std::size_t frame = 1024;
+    const std::size_t hop = 512;
+    const std::size_t T = (sig.size() - frame) / hop + 1; // 7
+    ASSERT_EQ(T, 7u);
+
+    std::vector<std::vector<double>> s;
+    for (std::size_t t = 0; t < T; ++t)
+        s.push_back(
+            extract_handcrafted(std::vector<double>(sig.begin() + static_cast<long>(t * hop),
+                                    sig.begin() + static_cast<long>(t * hop + frame)),
+                window,
+                44100.0));
+    const std::size_t D = s[0].size();
+    ASSERT_EQ(D, 24u);
+    auto mean_of = [](const std::vector<std::vector<double>>& r, std::size_t j)
+    {
+        double m = 0.0;
+        for (const auto& row : r) m += row[j];
+        return m / static_cast<double>(r.size());
+    };
+    auto std_of = [&](const std::vector<std::vector<double>>& r, std::size_t j)
+    {
+        const double m = mean_of(r, j);
+        double v = 0.0;
+        for (const auto& row : r) v += (row[j] - m) * (row[j] - m);
+        return std::sqrt(v / static_cast<double>(r.size()));
+    };
+    auto diff = [](const std::vector<std::vector<double>>& r)
+    {
+        std::vector<std::vector<double>> out;
+        for (std::size_t t = 1; t + 1 < r.size(); ++t)
+        {
+            std::vector<double> d(r[t].size());
+            for (std::size_t j = 0; j < d.size(); ++j) d[j] = 0.5 * (r[t + 1][j] - r[t - 1][j]);
+            out.push_back(d);
+        }
+        return out;
+    };
+    const auto d1 = diff(s);
+    const auto d2 = diff(d1);
+    ASSERT_EQ(d1.size(), 5u);
+    ASSERT_EQ(d2.size(), 3u);
+
+    auto frames = window;
+    frames.transform = "dtwpt_frames";
+    frames.frame_samples = static_cast<int>(frame);
+    frames.hop_samples = static_cast<int>(hop);
+    const auto f = extract_handcrafted(sig, frames, 44100.0);
+    ASSERT_EQ(f.size(), 2 * D);
+    auto delta = frames;
+    delta.transform = "dtwpt_frames_delta";
+    const auto g = extract_handcrafted(sig, delta, 44100.0);
+    ASSERT_EQ(g.size(), 4 * D);
+    for (std::size_t j = 0; j < D; ++j)
+    {
+        const double tol = 1e-12 * (1.0 + std::abs(mean_of(s, j)));
+        EXPECT_NEAR(f[j], mean_of(s, j), tol) << "mean " << j;
+        EXPECT_NEAR(f[D + j], std_of(s, j), tol) << "std " << j;
+        EXPECT_DOUBLE_EQ(g[j], f[j]);
+        EXPECT_DOUBLE_EQ(g[D + j], f[D + j]);
+        EXPECT_NEAR(g[2 * D + j], std_of(d1, j), tol) << "std delta " << j;
+        EXPECT_NEAR(g[3 * D + j], std_of(d2, j), tol) << "std delta-delta " << j;
+    }
+}
+
+// The "dtwpt" path pads the window to a power of two itself (the caller used to): a padded
+// and an unpadded call give the same vector.
+TEST(ThesisHandcrafteExtract, WindowTransformPadsToAPowerOfTwo)
+{
+    auto cfg = make_hc_cfg({"energy", "zcr", "entropy", "teager", "jitter", "shimmer"}, 2);
+    std::mt19937 rng(5u);
+    std::normal_distribution<double> noise(0.0, 1.0);
+    std::vector<double> sig(3000);
+    for (double& x : sig) x = noise(rng);
+    std::vector<double> padded(sig);
+    padded.resize(4096, 0.0);
+    EXPECT_EQ(extract_handcrafted(sig, cfg, 44100.0), extract_handcrafted(padded, cfg, 44100.0));
+}
+
+// Too few frames for the delta-delta is refused, not padded.
+TEST(ThesisHandcrafteExtract, FrameTransformsRefuseTooFewFrames)
+{
+    auto cfg = make_hc_cfg({"energy"}, 2);
+    cfg.transform = "dtwpt_frames_delta";
+    cfg.frame_samples = 256;
+    cfg.hop_samples = 256;
+    std::vector<double> five_frames(5 * 256, 1.0);
+    EXPECT_THROW((void) extract_handcrafted(five_frames, cfg, 44100.0), std::invalid_argument);
+    std::vector<double> short_sig(100, 1.0);
+    cfg.transform = "dtwpt_frames";
+    EXPECT_THROW((void) extract_handcrafted(short_sig, cfg, 44100.0), std::invalid_argument);
+}
+
 TEST(ThesisHandcrafteExtract, Level3GivesMoreBands)
 {
     auto cfg2 = make_hc_cfg({"energy"}, 2);

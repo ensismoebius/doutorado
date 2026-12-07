@@ -226,3 +226,38 @@ TEST(ThesisStrictConfig, DeclaredJsonIsTheProfile)
             EXPECT_EQ(declared[key], value) << key;
     }
 }
+
+// The frame transforms (2026-12-07): frame_samples and hop_samples are read only by them, and
+// each is checked (power-of-two frame, at least 2^dtwpt_level, hop in [1, frame]).
+TEST(ThesisStrictConfig, FrameTransformsDeclareTheirFrameAndOnlyThey)
+{
+    auto j = handcrafted_eeg();
+    auto& hc = j["feature_extraction"]["handcrafted"];
+    EXPECT_EQ(refusal(j), "");
+
+    hc["frame_samples"] = 1024;
+    expect_refused(j, "feature_extraction.handcrafted.frame_samples", "never reads");
+    hc.erase("frame_samples");
+
+    hc["transform"] = "dtwpt_frames";
+    expect_refused(j, "feature_extraction.handcrafted.frame_samples", "does not declare");
+    hc["frame_samples"] = 1024;
+    expect_refused(j, "feature_extraction.handcrafted.hop_samples", "does not declare");
+    hc["hop_samples"] = 441;
+    EXPECT_EQ(refusal(j), "");
+    hc["transform"] = "dtwpt_frames_delta";
+    EXPECT_EQ(refusal(j), "");
+
+    hc["transform"] = "dtwpt_window";
+    expect_refused(j, "transform", "dtwpt_frames_delta");
+    hc["transform"] = "dtwpt_frames";
+    hc["frame_samples"] = 1000;
+    expect_refused(j, "frame_samples", "power of two");
+    hc["frame_samples"] = 8; // < 2^4
+    expect_refused(j, "frame_samples", "2^dtwpt_level");
+    hc["frame_samples"] = 1024;
+    hc["hop_samples"] = 2048;
+    expect_refused(j, "hop_samples", "[1, frame_samples]");
+    hc["hop_samples"] = 0;
+    expect_refused(j, "hop_samples", "[1, frame_samples]");
+}

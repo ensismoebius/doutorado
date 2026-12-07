@@ -1,0 +1,44 @@
+{
+  "experiment": {
+    "run_tag": "e05_p00f_hc_daub8_mel_c2_voice",
+    "seed": 42,
+    "repeats": 3,
+    "seed_deterministic": false
+  },
+  "dataset": {
+    "source": "coretto2017",
+    "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+    "results_dir": "results/thesis/p00frm",
+    "modality": "voice",
+    "max_samples": 0
+  },
+  "feature_extraction": {
+    "strategy": "handcrafted",
+    "handcrafted": {
+      "transform": "dtwpt_frames",
+      "scale": "mel",
+      "wavelet": "daub8",
+      "cepstral": true,
+      "descriptors": [
+        "zcr",
+        "entropy",
+        "teager",
+        "jitter",
+        "shimmer"
+      ],
+      "dtwpt_level": 4,
+      "frame_samples": 2048,
+      "hop_samples": 441
+    }
+  },
+  "paraconsistent": {
+    "enabled": true,
+    "speaker_subsets": true,
+    "fold_k": 5,
+    "fold_seed": 42,
+    "fold_repeats": 3
+  },
+  "classifier": {
+    "enabled": false
+  }
+}

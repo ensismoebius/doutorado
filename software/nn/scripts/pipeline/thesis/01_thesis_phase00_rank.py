@@ -124,7 +124,15 @@ def extractor_label(fe):
     if strategy == "handcrafted":
         hc = fe["handcrafted"]
         cat = "c2" if hc["cepstral"] else "c1"
-        return f"handcrafted/{hc['wavelet']}/{hc['scale']}/{cat}"
+        label = f"handcrafted/{hc['wavelet']}/{hc['scale']}/{cat}"
+        # The frame test (p00frm) ranks the whole window against two frame transforms of the
+        # same configuration; the whole window keeps its old label.
+        transform = hc["transform"]
+        if transform == "dtwpt":
+            return label
+        if transform in ("dtwpt_frames", "dtwpt_frames_delta"):
+            return f"{label}/{transform.removeprefix('dtwpt_')}"
+        raise ValueError(f"unknown handcrafted.transform {transform!r}")
     if strategy == "autoencoder":
         ae = fe["autoencoder"]
         parts = [f"autoencoder/{ae['model']}"]

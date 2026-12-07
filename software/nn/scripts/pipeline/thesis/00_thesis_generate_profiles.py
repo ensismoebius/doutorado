@@ -254,6 +254,47 @@ def _level_profiles(phase, levels, signals):
                     "classifier": {"enabled": False}}
 
 
+# The frame test (decided 2026-12-07, page-by-page review of ch. 2 p. 34): the extractor always
+# read the whole 4 s window as one vector, so no delta coefficient was ever defined, and that
+# choice had no recorded reason, while the speaker literature adds the frame-to-frame dynamics
+# with deltas (Kinnunen & Li 2010, §3.3). Three arms over every handcrafted VOICE configuration of
+# Phase 00, ranked by the same paraconsistent criterion:
+#   p00w   "dtwpt"              the whole window (the current extractor): same binary as the other
+#                               two arms, and a reproduction check of the committed Phase 00;
+#   p00f   "dtwpt_frames"       frames, [mean, std] of the per-frame vectors: the effect of framing;
+#   p00fd  "dtwpt_frames_delta" frames + std of delta and delta-delta: the effect of the deltas.
+# Voice only: at the EEG's 1024 Hz a 25 ms frame holds 25 samples. FRAME_SAMPLES 2048 = 46.4 ms
+# at 44.1 kHz (a power of two: a frame is not zero-padded); HOP_SAMPLES 441 = 10 ms. Not the usual
+# 1024 (23.2 ms): jitter and shimmer compare consecutive cycles and need 3 peaks, so a frame must
+# hold 3 periods of the voice, F0 >= 3 / frame length = 129.2 Hz at 1024. The Coretto voices go
+# lower (2026-12-07, 198 utterances, every tenth: 54 of 78 804 frames undefined, in 7 utterances,
+# median F0 of those frames 114 Hz by autocorrelation); at 2048 the bound is 64.6 Hz and none of
+# those frames failed. Decided with the user the same day; skipping the frames was not an option.
+FRAME_ARMS = (("p00w", "dtwpt"), ("p00f", "dtwpt_frames"), ("p00fd", "dtwpt_frames_delta"))
+FRAME_SAMPLES = 2048
+HOP_SAMPLES = 441
+
+
+def phase00_frames():
+    for prefix, transform in FRAME_ARMS:
+        for ext_name, fe in phase00_extractors("voice"):
+            if fe["strategy"] != "handcrafted":
+                continue
+            fe = json.loads(json.dumps(fe))
+            fe["handcrafted"]["transform"] = transform
+            if transform != "dtwpt":
+                fe["handcrafted"]["frame_samples"] = FRAME_SAMPLES
+                fe["handcrafted"]["hop_samples"] = HOP_SAMPLES
+            name = f"{prefix}_{ext_name}_voice"
+            yield f"p00frm/{name}.json", {
+                "experiment": experiment(name), "dataset": dataset("voice", "p00frm"),
+                "feature_extraction": fe,
+                "paraconsistent": {"enabled": True, "speaker_subsets": True,
+                                   "fold_k": FOLD_K, "fold_seed": SEED,
+                                   "fold_repeats": REPEATS},
+                "classifier": {"enabled": False}}
+
+
 # ── Phase 01 ─────────────────────────────────────────────────────────────────────
 def classifier(kind, text, selects=False):
     c = {"type": kind}
@@ -615,7 +656,7 @@ def main(argv=None):
         ap.error("--fused and --calibration apply only with --winners")
 
     # Build everything before touching the tree: a refusal leaves the profiles as they were.
-    rows = list(phase00()) + list(phase00_levels())
+    rows = list(phase00()) + list(phase00_levels()) + list(phase00_frames())
     header = ["# Written by scripts/pipeline/thesis/00_thesis_generate_profiles.py; do not edit."]
     if args.winners:
         winners = load_winners(args.winners)
@@ -635,7 +676,7 @@ def main(argv=None):
             raise SystemExit(f"[generate] {rel} would be written twice")
         seen.add(rel)
 
-    for sub in ("phase00", "p00lvl", "p00lvle", "phase01", "biomex", "pilot", *WORLD_GRIDS, *PER_FOLD_DIRS):
+    for sub in ("phase00", "p00lvl", "p00lvle", "p00frm", "phase01", "biomex", "pilot", *WORLD_GRIDS, *PER_FOLD_DIRS):
         shutil.rmtree(os.path.join(PROFILES, sub), ignore_errors=True)
     for sub in sorted({rel.split("/")[0] for rel, _ in rows}):
         os.makedirs(os.path.join(PROFILES, sub))
@@ -651,12 +692,13 @@ def main(argv=None):
             f.write(rel + "\n")
     n00 = sum(r.startswith("phase00/") for r in written)
     nlv = sum(r.split("/")[0] in ("p00lvl", "p00lvle") for r in written)
+    nfr = sum(r.startswith("p00frm/") for r in written)
     n01 = sum(r.startswith("phase01/") for r in written)
     nbx = sum(r.startswith("biomex/") for r in written)
     npi = sum(r.startswith("pilot/") for r in written)
     nw = {g: sum(r.startswith(f"{g}/") for r in written) for g in WORLD_GRIDS}
     npf = sum(r.split("/")[0] in PER_FOLD_DIRS for r in written)
-    print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
+    print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {nfr} frame-test + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
           f"{nw['world']} WORLD + {nw['bxworld']} BIOMEX-DB WORLD + {npf} per-fold profiles "
           f"-> {PROFILES}")
 

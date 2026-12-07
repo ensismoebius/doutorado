@@ -141,6 +141,12 @@ void for_each_field(Cfg& c, Row&& row)
     { return has_extractor(k) && k.feature_extraction.strategy == "handcrafted"; };
     auto& hc = fe.handcrafted;
     row(hc.transform, kHandcrafted, handcrafted);
+    constexpr const char* kFrames =
+        "feature_extraction.handcrafted.transform is \"dtwpt_frames\" or \"dtwpt_frames_delta\"";
+    const auto framed = [handcrafted](K k)
+    { return handcrafted(k) && k.feature_extraction.handcrafted.transform != "dtwpt"; };
+    row(hc.frame_samples, kFrames, framed);
+    row(hc.hop_samples, kFrames, framed);
     row(hc.scale, kHandcrafted, handcrafted);
     row(hc.descriptors, kHandcrafted, handcrafted);
     row(hc.dtwpt_level, kHandcrafted, handcrafted);
@@ -492,8 +498,34 @@ void validate_degradation(const ThesisConfig& cfg)
 void validate_handcrafted(
     const ThesisConfig::HandcraftedConfig& handcrafted, const ThesisConfig::Dataset& dataset)
 {
-    if (handcrafted.transform != "dtwpt")
-        throw std::invalid_argument("ThesisConfig: handcrafted.transform must be dtwpt");
+    const std::string& transform = handcrafted.transform;
+    if (transform != "dtwpt" && transform != "dtwpt_frames" && transform != "dtwpt_frames_delta")
+        throw std::invalid_argument(
+            "ThesisConfig: handcrafted.transform must be dtwpt, "
+            "dtwpt_frames or dtwpt_frames_delta; got \"" +
+            transform + "\"");
+    if (transform != "dtwpt")
+    {
+        const int frame = handcrafted.frame_samples;
+        const int hop = handcrafted.hop_samples;
+        const auto uframe = static_cast<unsigned int>(frame);
+        if (frame < 1 || (uframe & (uframe - 1U)) != 0U)
+            throw std::invalid_argument(
+                "ThesisConfig: handcrafted.frame_samples must be a power of two (the DTWPT "
+                "halves the frame at every level, and a frame is not zero-padded); got " +
+                std::to_string(frame));
+        const int level = handcrafted.dtwpt_level;
+        if (level >= 1 && level < 31 && uframe < (1U << static_cast<unsigned int>(level)))
+            throw std::invalid_argument("ThesisConfig: handcrafted.frame_samples (" +
+                                        std::to_string(frame) +
+                                        ") is shorter than 2^dtwpt_level (" +
+                                        std::to_string(1U << static_cast<unsigned int>(level)) +
+                                        "): a sub-band would have no coefficient");
+        if (hop < 1 || hop > frame)
+            throw std::invalid_argument(
+                "ThesisConfig: handcrafted.hop_samples must be in [1, frame_samples]; got " +
+                std::to_string(hop));
+    }
 
     const bool valid_scale =
         handcrafted.scale == "bark" || handcrafted.scale == "mel" || handcrafted.scale == "lfcc";

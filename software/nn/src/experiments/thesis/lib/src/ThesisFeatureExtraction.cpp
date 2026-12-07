@@ -79,11 +79,8 @@ FeatureSet extract_handcrafted_feature_set(const ThesisDatasetView& view,
             std::vector<double> sig = get_signal(sample);
             if (sig.empty()) throw std::runtime_error("ThesisFeatureExtraction: empty signal");
 
-            // Zero-pad to next power of two for DTWPT.
-            size_t n = 1;
-            while (n < sig.size()) n <<= 1U;
-            sig.resize(n, 0.0);
-
+            // extract_handcrafted zero-pads the whole window to a power of two ("dtwpt") or
+            // cuts it into power-of-two frames (the frame transforms).
             fs.vectors[static_cast<size_t>(i)] =
                 extract_handcrafted(sig, cfg.handcrafted, sample_rate);
         }

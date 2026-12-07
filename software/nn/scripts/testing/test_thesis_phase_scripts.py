@@ -52,6 +52,7 @@ def _load(path, name):
 
 
 GEN = _load(GENERATE, "thesis_generate_profiles")
+RANK_MOD = _load(RANK, "thesis_phase00_rank")
 
 
 def generated(phase, winners=None, fused="voice"):
@@ -354,7 +355,7 @@ class GeneratedTree(unittest.TestCase):
         self.assertEqual(len(controls), (5 + 3) * 2)
 
     def test_every_tracked_profile_is_what_the_generator_writes(self):
-        rows = list(GEN.phase00()) + list(GEN.phase00_levels())
+        rows = list(GEN.phase00()) + list(GEN.phase00_levels()) + list(GEN.phase00_frames())
         if not self.phase00_only():
             _, _, fused = GEN.manifest_winners()
             winners = GEN.load_winners(TRACKED_WINNERS)
@@ -480,6 +481,50 @@ class LevelSweepProfiles(unittest.TestCase):
             twin["dataset"]["results_dir"] = "results/thesis/" + rel.split("/")[0]
             twin["feature_extraction"]["handcrafted"]["dtwpt_level"] = level
             self.assertEqual(prof, twin, rel)
+
+
+class FrameTestProfiles(unittest.TestCase):
+    """The frame test (p00frm/, 2026-12-07): the 138 handcrafted voice configurations of Phase 00
+    in three arms -- whole window (identical to Phase 00 but for tag and folder), frames, frames +
+    deltas -- that differ from their Phase 00 twin only in transform and the frame keys."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = list(GEN.phase00_frames())
+        cls.phase00 = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00()}
+
+    def test_count_arms_and_frame(self):
+        self.assertEqual(len(self.rows), 3 * 138)
+        self.assertEqual(GEN.FRAME_ARMS, (("p00w", "dtwpt"), ("p00f", "dtwpt_frames"),
+                                          ("p00fd", "dtwpt_frames_delta")))
+        self.assertEqual((GEN.FRAME_SAMPLES, GEN.HOP_SAMPLES), (2048, 441))
+        self.assertEqual({rel.split("/")[0] for rel, _ in self.rows}, {"p00frm"})
+
+    def test_each_profile_is_its_phase00_twin_but_for_the_transform(self):
+        arms = dict(GEN.FRAME_ARMS)
+        for rel, prof in self.rows:
+            name = os.path.basename(rel)[:-5]
+            prefix, rest = name.split("_", 1)
+            twin = json.loads(json.dumps(self.phase00["p00_" + rest]))
+            twin["experiment"]["run_tag"] = "e05_" + name
+            twin["dataset"]["results_dir"] = "results/thesis/p00frm"
+            hc = twin["feature_extraction"]["handcrafted"]
+            hc["transform"] = arms[prefix]
+            if arms[prefix] != "dtwpt":
+                hc["frame_samples"], hc["hop_samples"] = 2048, 441
+            self.assertEqual(prof, twin, rel)
+            self.assertEqual(prof["dataset"]["modality"], "voice", rel)
+
+    def test_rank_labels_tell_the_arms_apart(self):
+        labels = {}
+        for rel, prof in self.rows:
+            labels.setdefault(RANK_MOD.extractor_label(prof["feature_extraction"]), []).append(rel)
+        self.assertEqual(len(labels), len(self.rows))
+        window = [l for l in labels if not l.endswith(("/frames", "/frames_delta"))]
+        self.assertEqual(len(window), 138)  # the whole window keeps the Phase 00 label
+        for rel, prof in GEN.phase00():
+            if prof["feature_extraction"]["strategy"] == "handcrafted" and "voice" in rel:
+                self.assertIn(RANK_MOD.extractor_label(prof["feature_extraction"]), window)
 
 
 class WorldFloor(unittest.TestCase):

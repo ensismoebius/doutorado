@@ -270,11 +270,11 @@ std::vector<std::vector<double>> group_by_scale(const wavelets::WaveletTransform
     return groups;
 }
 
-} // namespace
-
 // ─── handcrafted extraction ─────────────────────────────────────────────────
 
-auto extract_handcrafted(const std::vector<double>& signal,
+// One DTWPT over the given signal (a power-of-two length) and the descriptors of each group:
+// the "dtwpt" vector s of one window, or of one frame.
+auto extract_window(const std::vector<double>& signal,
     const ThesisConfig::HandcraftedConfig& cfg,
     double sample_rate) -> std::vector<double>
 {
@@ -332,6 +332,109 @@ auto extract_handcrafted(const std::vector<double>& signal,
         if (want_shimmer) features.push_back(compute_shimmer(group, sample_rate));
     }
 
+    return features;
+}
+
+// Population standard deviation over t of rows[t][j], for every column j.
+auto column_std(const std::vector<std::vector<double>>& rows) -> std::vector<double>
+{
+    const std::size_t n = rows.size();
+    const std::size_t d = rows.front().size();
+    std::vector<double> mean(d, 0.0);
+    for (const auto& r : rows)
+        for (std::size_t j = 0; j < d; ++j) mean[j] += r[j];
+    for (auto& m : mean) m /= static_cast<double>(n);
+    std::vector<double> var(d, 0.0);
+    for (const auto& r : rows)
+        for (std::size_t j = 0; j < d; ++j) var[j] += (r[j] - mean[j]) * (r[j] - mean[j]);
+    for (auto& v : var) v = std::sqrt(v / static_cast<double>(n));
+    return var;
+}
+
+// Central difference over t: out[t-1] = (rows[t+1] - rows[t-1]) / 2, t = 1 .. n-2.
+auto central_difference(const std::vector<std::vector<double>>& rows)
+    -> std::vector<std::vector<double>>
+{
+    std::vector<std::vector<double>> out;
+    out.reserve(rows.size() - 2);
+    for (std::size_t t = 1; t + 1 < rows.size(); ++t)
+    {
+        std::vector<double> d(rows[t].size());
+        for (std::size_t j = 0; j < d.size(); ++j) d[j] = (rows[t + 1][j] - rows[t - 1][j]) / 2.0;
+        out.push_back(std::move(d));
+    }
+    return out;
+}
+
+} // namespace
+
+auto extract_handcrafted(const std::vector<double>& signal,
+    const ThesisConfig::HandcraftedConfig& cfg,
+    double sample_rate) -> std::vector<double>
+{
+    const std::string& transform = cfg.transform;
+    if (transform == "dtwpt")
+    {
+        // Zero-pad to the next power of two for the DTWPT (a no-op on a power-of-two length).
+        std::size_t n = 1;
+        while (n < signal.size()) n <<= 1U;
+        if (n == signal.size()) return extract_window(signal, cfg, sample_rate);
+        std::vector<double> padded(signal);
+        padded.resize(n, 0.0);
+        return extract_window(padded, cfg, sample_rate);
+    }
+    if (transform != "dtwpt_frames" && transform != "dtwpt_frames_delta")
+        throw std::invalid_argument("extract_handcrafted: unknown transform \"" + transform + "\"");
+
+    const auto frame = static_cast<std::size_t>(cfg.frame_samples.get());
+    const auto hop = static_cast<std::size_t>(cfg.hop_samples.get());
+    const bool deltas = transform == "dtwpt_frames_delta";
+    // Delta-delta needs 2 frames past each edge twice, and its std at least 2 values.
+    const std::size_t min_frames = deltas ? 6 : 2;
+    if (signal.size() < frame)
+        throw std::invalid_argument("extract_handcrafted: a signal of " +
+                                    std::to_string(signal.size()) +
+                                    " samples is shorter than one "
+                                    "frame (" +
+                                    std::to_string(frame) + ")");
+    const std::size_t n_frames = (signal.size() - frame) / hop + 1;
+    if (n_frames < min_frames)
+        throw std::invalid_argument("extract_handcrafted: " + transform + " needs at least " +
+                                    std::to_string(min_frames) + " frames; a signal of " +
+                                    std::to_string(signal.size()) + " samples gives " +
+                                    std::to_string(n_frames));
+
+    // Frames that do not fit whole are left out (the trailing signal.size() - ((n_frames - 1)
+    // * hop + frame) samples), as in the usual short-time analysis; nothing is zero-padded.
+    std::vector<std::vector<double>> s;
+    s.reserve(n_frames);
+    for (std::size_t t = 0; t < n_frames; ++t)
+    {
+        const auto first = signal.begin() + static_cast<std::ptrdiff_t>(t * hop);
+        const std::vector<double> x(first, first + static_cast<std::ptrdiff_t>(frame));
+        s.push_back(extract_window(x, cfg, sample_rate));
+        if (s.back().size() != s.front().size())
+            throw std::logic_error("extract_handcrafted: frame " + std::to_string(t) + " gave " +
+                                   std::to_string(s.back().size()) + " values, frame 0 gave " +
+                                   std::to_string(s.front().size()));
+    }
+
+    const std::size_t d = s.front().size();
+    std::vector<double> features(d, 0.0);
+    for (const auto& r : s)
+        for (std::size_t j = 0; j < d; ++j) features[j] += r[j];
+    for (auto& m : features) m /= static_cast<double>(n_frames);
+    const auto std_s = column_std(s);
+    features.insert(features.end(), std_s.begin(), std_s.end());
+    if (deltas)
+    {
+        const auto delta = central_difference(s);
+        const auto delta2 = central_difference(delta);
+        const auto std_d = column_std(delta);
+        const auto std_dd = column_std(delta2);
+        features.insert(features.end(), std_d.begin(), std_d.end());
+        features.insert(features.end(), std_dd.begin(), std_dd.end());
+    }
     return features;
 }
 
