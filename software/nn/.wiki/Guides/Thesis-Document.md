@@ -88,8 +88,8 @@ committed.
 
 1. Find the key: `python3 software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py <the arguments of § Results to text> --list`.
    The key families are listed in the script's docstring (`p00.*`, `p01.*`, `bx.*`, `sig.*`,
-   `base.*`, `aeinput.*`, and the per-fold `pf01.*`, `pfsig.*`, `pfbx.*`, `pfbxsig.*`,
-   `world.pf.*`).
+   `base.*`, `aeinput.*`, `lvl.*` (the DTWPT level sweep, `levels()`), and the per-fold `pf01.*`,
+   `pfsig.*`, `pfbx.*`, `pfbxsig.*`, `world.pf.*`).
 2. If it does not exist, add it to the function of that family in the script (it reads the
    same collectors as the table scripts, so it refuses an incomplete result set), regenerate,
    and run `python3 software/nn/scripts/testing/test_thesis_phase_scripts.py`.
@@ -144,6 +144,7 @@ python3 scripts/pipeline/thesis/thesis_build_text_numbers.py \
   --world-analysis results/thesis/world_analysis \
   --profiles-manifest src/experiments/thesis/profiles/profiles.manifest \
   --eeg-band-power results/thesis/eeg_band_power.csv \
+  --level-profiles src/experiments/thesis/profiles --level-results results/thesis \
   --out ../../documentation/00-thesis/monography/tables/thesis_numbers.tex
 
 # 5. the PDF (§ Building the PDF)

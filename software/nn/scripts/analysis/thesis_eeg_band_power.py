@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Where the power of the thesis EEG lies, and what that means for its 32 Hz sub-bands.
 
-WHY. The handcrafted EEG features are energies of 16 DTWPT sub-bands of 32 Hz each
-(level 4 at 1024 Hz). Whether the 50 Hz mains line, the classic rhythms or nothing at all
+WHY. The handcrafted EEG features are descriptors of DTWPT sub-bands at 1024 Hz: 4 of 128 Hz
+for the pronounced EEG (level 2), 8 of 64 Hz for the imagined EEG (level 3); level 4 (16 of
+32 Hz) is the voice's level and the one the level sweep started from. Whether the 50 Hz mains line, the classic rhythms or nothing at all
 sits in each sub-band decides what those features can carry. This script measures it on
 the distributed database instead of assuming it (scipy only, none of the C++).
 
@@ -28,7 +29,10 @@ from scipy.signal import welch
 FS = 1024.0
 CHANNELS = ("F3", "F4", "C3", "C4", "P3", "P4")
 PROBES = (1, 2, 4, 8, 10, 12, 16, 20, 25, 30, 35, 40, 44, 46, 48, 50, 52, 54, 60, 64, 100, 200, 500)
-RANGES = ((0, 4), (4, 8), (8, 13), (13, 30), (0, 32), (32, 64), (64, 512))
+# The first sub-band of each DTWPT level the thesis uses on the EEG (Nyquist 512 Hz): level 4
+# 0-32 Hz, level 3 (imagined EEG) 0-64 Hz, level 2 (pronounced EEG) 0-128 Hz.
+RANGES = ((0, 4), (4, 8), (8, 13), (13, 30), (0, 32), (32, 64), (64, 512),
+          (0, 64), (64, 128), (0, 128), (128, 512))
 
 
 def main() -> None:

@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-07 — per-fold phases re-run at the per-signal levels; thesis text on the levels
+
+- perfold (300/300) and pfbiomex (144/144) re-run at revision 4f2a2e6e: non-EEG-handcrafted
+  units identical to level 4 except timing; significance (`10_`, `11_`) redone, one flip (BIOMEX
+  per-fold DSNN vs cosine, pronounced EEG, unseen: p_Holm 0.0014 -> 0.131).
+- `thesis_build_text_numbers.py`: `levels()` (keys `lvl.*`: the sweeps, the probe, the chosen
+  level), `eeg_level_effect()` (keys `lvl.eer.*`), per-fold selection keys
+  `<prefix>.sel.<group>.{choices,mode.choices,others,others.n}`; new required args
+  `--level-profiles`, `--level-results`, `--eeg-level-effect`; claims for the level choice and its
+  EER effect; the BIOMEX EEG selection claim now allows the cepstral variant (84/90 folds chose
+  the winner). New `scripts/analysis/thesis_eeg_level_effect.py` (level-4 EER read from git
+  8f362c196); `thesis_eeg_band_power.py` measures the 0-64 and 0-128 Hz sub-bands.
+- Thesis: ch. 3 (`08-proposedApproach.tex`) `sec:nivelDtwpt` (the measurement in four steps, table
+  `tab:niveisDtwpt`, the choice, the re-run, the leakage caveat); ch. 4 `sec:nivelEer` (EER
+  rises on Coretto, falls on BIOMEX-DB); ch. 2, introduction and conclusions use the per-signal
+  levels; ch. 4 Q2 (on EEG the non-cepstral category now wins in the mean too).
+
 ## 2026-12-03 — phase01 and biomex re-run at the per-signal levels
 
 - GridUnesp arrays 5351603 (phase01, 426/426) and 5351604 (biomex, 144/144), revision 4f2a2e6e.

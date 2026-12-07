@@ -102,6 +102,9 @@ Usage:
         --world-analysis results/thesis/world_analysis \\
         --profiles-manifest src/experiments/thesis/profiles/profiles.manifest \\
         --eeg-band-power results/thesis/eeg_band_power.csv \\
+        --level-profiles src/experiments/thesis/profiles \\
+        --level-results results/thesis \\
+        --eeg-level-effect results/thesis/eeg_level_effect.csv \\
         --out ../../documentation/00-thesis/monography/tables/thesis_numbers.tex [--list]
 """
 
@@ -193,6 +196,161 @@ class Numbers:
 
     def text(self, key: str, value: str) -> None:
         self.put(key, value)
+
+
+RANK = load("01_thesis_phase00_rank")
+# The Coretto rates the DTWPT works at (ThesisDatasetView; BIOMEX-DB is written at the same):
+# a level-L sub-band is f_Nyq / 2^L wide.
+NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
+
+
+def levels(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path,
+           phase00_profiles: pathlib.Path) -> None:
+    """The DTWPT level the handcrafted extractors use, and why (ch. 2 and ch. 8, tab:niveisDtwpt).
+
+    Three runs measured it with the Phase 00 criterion (mean D_penalized over 3 repetitions):
+    p00lvl (every handcrafted Phase 00 configuration at levels 3-6), p00lvle (the EEG at 1-3,
+    because its minimum was at the edge of the first sweep) and p00probe (haar/lfcc/c1 from
+    level 6 up to the level the descriptors refuse). Keys lvl.*; the level Phase 00 uses is read
+    from its profiles, and a claim checks it is the minimum, bracketed on both sides."""
+    sweeps = {"p00lvl": "p00l", "p00lvle": "p00l"}
+    best: dict[str, dict[int, tuple[float, str]]] = {s: {} for s in SIGNALS}
+    subsets: dict[str, dict[tuple[int, str], dict[str, float]]] = {s: {} for s in SIGNALS}
+    counts = {}
+    for phase, prefix in sweeps.items():
+        files = sorted((profiles_root / phase).glob("*.json"))
+        if not files:
+            fail(f"no profiles in {profiles_root / phase}")
+        counts[phase] = len(files)
+        for path in files:
+            m = re.fullmatch(prefix + r"(\d+)_hc_(\w+?)_(bark|mel|lfcc)_(c[12])_(voice|eegpron|eegimag)",
+                             path.stem)
+            if not m:
+                fail(f"{path}: not a level-sweep profile name")
+            level, label, sig = int(m[1]), f"{m[2]}/{m[3]}/{m[4]}", m[5]
+            tag = f"e05_{path.stem}"
+            d = [RANK.load_scores(results_root / phase / f"e05_{tag}_rep{k}_paraconsistent.csv")[1]
+                 for k in range(3)]
+            sub = [RANK.load_subset_scores(
+                results_root / phase / f"e05_{tag}_rep{k}_paraconsistent_subsets.csv") for k in range(3)]
+            mean = sum(d) / 3
+            key = (level, label)
+            if key in subsets[sig]:  # level 3 of the EEG is in both sweeps: the bridge
+                continue
+            subsets[sig][key] = {k: sum(x[k] for x in sub) / 3 for k in sub[0]}
+            if level not in best[sig] or mean < best[sig][level][0]:
+                best[sig][level] = (mean, label)
+    n.count("lvl.n.sweep", counts["p00lvl"])
+    n.count("lvl.n.sweepeeg", counts["p00lvle"])
+    chosen = {}
+    for sig in SIGNALS:
+        lv = {json_level(p) for p in phase00_profiles.glob(f"p00_hc_*_{sig}.json")}
+        if len(lv) != 1:
+            fail(f"Phase 00 handcrafted profiles of {sig} use levels {sorted(lv)}, not one")
+        chosen[sig] = lv.pop()
+        L = chosen[sig]
+        n.count(f"lvl.{sig}.chosen", L)
+        n.count(f"lvl.{sig}.chosen.bands", 2 ** L)
+        width = NYQUIST_HZ[sig] / 2 ** L
+        if width == int(width):  # 128 Hz, not "128,0 Hz"
+            n.count(f"lvl.{sig}.chosen.width", int(width))
+        else:
+            n.num(f"lvl.{sig}.chosen.width", width, 1)
+        n.count(f"lvl.{sig}.chosen.values", 2 ** L * 6)
+        n.count(f"lvl.{sig}.min", min(best[sig]))
+        n.count(f"lvl.{sig}.max", max(best[sig]))
+        for level, (d, label) in sorted(best[sig].items()):
+            n.num(f"lvl.{sig}.{level}.best", d)
+            n.text(f"lvl.{sig}.{level}.label", label)
+        names = sorted(next(iter(subsets[sig].values())))
+        if len(names) != 30:
+            fail(f"{sig}: {len(names)} speaker subsets in the level sweep, expected 30")
+        wins = sum(1 for k in names if min(subsets[sig], key=lambda c: subsets[sig][c][k])[0] == L)
+        n.count(f"lvl.{sig}.subsets.wins", wins)
+        n.count(f"lvl.{sig}.subsets.n", len(names))
+    # The probe beyond level 6: one configuration, the winner of every signal.
+    probe = results_root / "p00probe"
+    status = sorted((probe / "probe_status").glob("*.status"))
+    if len(status) != 21:
+        fail(f"{probe}/probe_status holds {len(status)} status files, expected 21")
+    n.count("lvl.n.probe", len(status))
+    ok: dict[str, list[int]] = {s: [] for s in SIGNALS}
+    bad: dict[str, list[tuple[int, str]]] = {s: [] for s in SIGNALS}
+    for st in status:
+        m = re.fullmatch(r"p00h(\d+)_hc_haar_lfcc_c1_(voice|eegpron|eegimag)", st.stem)
+        if not m:
+            fail(f"{st}: not a probe unit")
+        level, sig = int(m[1]), m[2]
+        rc = re.search(r"\brc=(\d+)", st.read_text())
+        if not rc:
+            fail(f"{st}: no rc=")
+        # /usr/bin/time -f "%e %M": seconds and peak KB on the last line (a failed command
+        # adds a "Command exited with non-zero status" line before it).
+        secs = float((probe / "probe_status" / f"{st.stem}.time").read_text().splitlines()[-1].split()[0])
+        if rc[1] == "0":
+            tag = f"e05_{st.stem}"
+            d = [RANK.load_scores(probe / f"e05_{tag}_rep{k}_paraconsistent.csv")[1] for k in range(3)]
+            n.num(f"lvl.probe.{sig}.{level}", sum(d) / 3)
+            n.count(f"lvl.probe.{sig}.{level}.seconds", int(round(secs)))
+            ok[sig].append(level)
+        else:
+            log = (probe / "probe_logs" / f"{st.stem}.log").read_text()
+            why = re.search(r"ThesisHandcraftedFeatures: (\w+) is undefined", log)
+            if not why:
+                fail(f"{st}: rc={rc[1]} without an undefined-descriptor message in its log")
+            bad[sig].append((level, why[1]))
+    for sig in SIGNALS:
+        top, refused = max(ok[sig]), sorted(bad[sig])
+        if not refused or refused[0][0] != top + 1:
+            fail(f"probe {sig}: the levels that run ({sorted(ok[sig])}) and those refused "
+                 f"({refused}) do not meet at one limit")
+        n.count(f"lvl.probe.{sig}.maxok", top)
+        n.count(f"lvl.probe.{sig}.firstfail", refused[0][0])
+        n.text(f"lvl.probe.{sig}.firstfail.why", refused[0][1])
+        n.count(f"lvl.probe.{sig}.lastfail", refused[-1][0])
+        n.text(f"lvl.probe.{sig}.lastfail.why", refused[-1][1])
+    n.count("lvl.probe.voice.from", min(ok["voice"]))
+
+
+def eeg_level_effect(n: Numbers, path: pathlib.Path) -> None:
+    """The EER of each EEG cell at level 4 and at the per-signal level (ch. 9; written by
+    scripts/analysis/thesis_eeg_level_effect.py from the level-4 commit and the current results).
+    Keys lvl.eer.<phase>.{n,worse,better,mean,min,max} (EER now minus EER at level 4, over the
+    grid and control cells), and lvl.eer.<phase>.<cell>.{old,new} for the cells the text names."""
+    if not path.is_file():
+        fail(f"{path} is missing; run scripts/analysis/thesis_eeg_level_effect.py --ref <level-4 "
+             f"commit> --results results/thesis --out {path}")
+    with path.open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows or set(rows[0]) != {"phase", "cell", "eer_level4", "eer_now"}:
+        fail(f"{path}: expected the columns phase,cell,eer_level4,eer_now")
+    short = {"phase01": "p01", "biomex": "bx", "perfold": "pf01", "pfbiomex": "pfbx"}
+    for phase, key in short.items():
+        mine = [r for r in rows if r["phase"] == phase]
+        if not mine:
+            fail(f"{path}: no {phase} rows")
+        d = [float(r["eer_now"]) - float(r["eer_level4"]) for r in mine]
+        n.count(f"lvl.eer.{key}.n", len(d))
+        n.count(f"lvl.eer.{key}.worse", sum(x > 0 for x in d))
+        n.count(f"lvl.eer.{key}.better", sum(x < 0 for x in d))
+        # Differences at 3 decimals: the text prints the cells' EER at 4, and a difference at 4
+        # could disagree in the last digit with the one a reader computes from them.
+        n.num(f"lvl.eer.{key}.mean", statistics.mean(d), 3)
+        n.num(f"lvl.eer.{key}.min", min(d), 3)
+        n.num(f"lvl.eer.{key}.max", max(d), 3)
+        for r in mine:
+            m = re.match(r"e05_[a-z0-9]+_(dsnn|ann|cosine)_(eegpron|eegimag)_(dep|indep)", r["cell"])
+            if not m:
+                fail(f"{path}: cell {r['cell']} is not a grid or control EEG cell")
+            cell = f"{m[1]}.{m[2]}.{m[3]}"
+            n.num(f"lvl.eer.{key}.{cell}.old", float(r["eer_level4"]))
+            n.num(f"lvl.eer.{key}.{cell}.new", float(r["eer_now"]))
+
+
+def json_level(path: pathlib.Path) -> int:
+    import json
+    with path.open(encoding="utf-8") as fh:
+        return int(json.load(fh)["feature_extraction"]["handcrafted"]["dtwpt_level"])
 
 
 def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
@@ -611,6 +769,16 @@ def selection_summary(n: Numbers, prefix: str, sets: dict) -> None:
         n.count(f"{prefix}.sel.{group}.mode.folds.min", min(tops))
         n.count(f"{prefix}.sel.{group}.mode.folds.max", max(tops))
         n.count(f"{prefix}.sel.{group}.folds", len(runs[0]["choices"]))
+        # Every (cell, fold) choice of the group: how many took the group's mode, and which
+        # other extractors were taken (ch. 9 quotes them when the folds do not all agree).
+        every = [c["extractor"] for r in runs for c in r["choices"]]
+        n.count(f"{prefix}.sel.{group}.choices", len(every))
+        if f"{prefix}.sel.{group}.mode.label" in n.values:
+            mode = n.values[f"{prefix}.sel.{group}.mode.label"][1]
+            n.count(f"{prefix}.sel.{group}.mode.choices", sum(e == mode for e in every))
+            others = sorted({e for e in every if e != mode})
+            n.count(f"{prefix}.sel.{group}.others.n", len(others))
+            n.text(f"{prefix}.sel.{group}.others", ", ".join(others) if others else "---")
     chosen = {c["extractor"] for r in groups["voice"] for c in r["choices"]}
     n.count(f"{prefix}.sel.voice.distinct", len(chosen))
     n.count(f"{prefix}.sel.voice.c1only", int(all(e.endswith("(c1)") for e in chosen)))
@@ -1148,6 +1316,40 @@ _HC_STD_CELLS += [f"pf01.grid.{{}}.{m}.eer" for m in ("dep", "indep")]
 _HC_STD_CELLS += [f"{p}.cmp.{{}}.{m}.hc.eer" for p in ("p01", "pf01") for m in ("dep", "indep")]
 
 CLAIMS = [
+    ("ch9: per-fold Coretto, the largest EER rise is DSNN pronounced unseen and the largest fall "
+     "is cosine imagined seen",
+     lambda v, t: abs((v("lvl.eer.pf01.dsnn.eegpron.indep.new") - v("lvl.eer.pf01.dsnn.eegpron.indep.old"))
+                      - v("lvl.eer.pf01.max")) < 6e-4
+     and abs((v("lvl.eer.pf01.cosine.eegimag.dep.new") - v("lvl.eer.pf01.cosine.eegimag.dep.old"))
+             - v("lvl.eer.pf01.min")) < 6e-4),
+    ("ch9: on Coretto the EEG levels chosen by D_penalized raised the EER in most EEG cells, "
+     "under both protocols, and lowered it in a few",
+     lambda v, t: all(v(f"lvl.eer.{p}.worse") > v(f"lvl.eer.{p}.n") / 2 and v(f"lvl.eer.{p}.mean") > 0
+                      and v(f"lvl.eer.{p}.better") > 0 for p in ("p01", "pf01"))),
+    ("ch9: on BIOMEX-DB the new level lowered the EER in every fixed-protocol EEG cell, and on "
+     "average under the per-fold protocol",
+     lambda v, t: v("lvl.eer.bx.better") == v("lvl.eer.bx.n") and v("lvl.eer.pfbx.mean") < 0),
+    ("ch8: each signal uses the DTWPT level whose best configuration has the smallest "
+     "D_penalized in the sweeps, and both neighbouring levels were measured and are worse",
+     lambda v, t: all(
+         v(f"lvl.{s}.{int(v(f'lvl.{s}.chosen'))}.best") == min(
+             v(f"lvl.{s}.{L}.best") for L in range(int(v(f"lvl.{s}.min")), int(v(f"lvl.{s}.max")) + 1))
+         and v(f"lvl.{s}.min") < v(f"lvl.{s}.chosen") < v(f"lvl.{s}.max")
+         and v(f"lvl.{s}.{int(v(f'lvl.{s}.chosen')) - 1}.best") > v(f"lvl.{s}.{int(v(f'lvl.{s}.chosen'))}.best")
+         and v(f"lvl.{s}.{int(v(f'lvl.{s}.chosen')) + 1}.best") > v(f"lvl.{s}.{int(v(f'lvl.{s}.chosen'))}.best")
+         for s in S3)),
+    ("ch8: the voice keeps level 4, the pronounced EEG takes 2 and the imagined EEG 3",
+     lambda v, t: (v("lvl.voice.chosen"), v("lvl.eegpron.chosen"), v("lvl.eegimag.chosen")) == (4, 2, 3)),
+    ("ch8: at the chosen level the best configuration is haar/lfcc/c1, the Phase 00 winner",
+     lambda v, t: all(t(f"lvl.{s}.{int(v(f'lvl.{s}.chosen'))}.label") == "haar/lfcc/c1" for s in S3)),
+    ("ch8: beyond level 6 the probe only gets worse, level after level, up to the limit",
+     lambda v, t: all(v(f"lvl.probe.{s}.{L + 1}") > v(f"lvl.probe.{s}.{L}")
+                      for s in S3 for L in range(6, int(v(f"lvl.probe.{s}.maxok"))))),
+    ("ch8: the probe's level 6 is the sweep's level 6 (same number), and the limit is the jitter",
+     lambda v, t: all(v(f"lvl.probe.{s}.6") == v(f"lvl.{s}.6.best")
+                      and t(f"lvl.probe.{s}.firstfail.why") == "jitter" for s in S3)),
+    ("ch2/ch8: at the EEG's new levels all of its power (> 99.9 %) is in sub-band 0",
+     lambda v, t: v("eegpow.share.0-64") > 99.9 and v("eegpow.share.0-128") > 99.9),
     ("ch4: the DSNN fires in about a third of its spike slots, which the text calls not sparse",
      lambda v, t: 25 <= v("p01.energy.voice.spike.share") <= 45),
     ("ch2/ch5: almost all EEG power (> 95 %) lies in sub-band 0 (0-32 Hz), and practically none "
@@ -1175,8 +1377,9 @@ CLAIMS = [
                       and v(f"p00.{s}.best.pca.dpen") < v(f"p00.{s}.best.ae.dpen") for s in S3)),
     ("ch9: the handcrafted winner is ahead of the best automated extractor on the three signals",
      lambda v, t: all(v(f"p00.{s}.winner.dpen") < v(f"p00.{s}.best.pca.dpen") for s in S3)),
-    ("ch9: that gap is 8-11 times the winner's sigma_loc, the larger sigma_loc of the two",
-     lambda v, t: 8 <= v("p00.gapratio.min") and v("p00.gapratio.max") <= 11
+    ("ch9: that gap is several (at least 5) times the winner's sigma_loc, the larger sigma_loc "
+     "of the two",
+     lambda v, t: 5 <= v("p00.gapratio.min")
      and all(v(f"p00.{s}.winner.loso") >= max(v(f"p00.{s}.best.ae.loso"),
                                               v(f"p00.{s}.best.pca.loso")) for s in S3)),
     ("ch9 EEG caveat: with the handcrafted extractor and standardized features, both EEG "
@@ -1201,9 +1404,11 @@ CLAIMS = [
      < v("p00.voice.scale.bark.best")),
     ("ch9 Q2: for voice no cepstral extractor beats the worst non-cepstral one",
      lambda v, t: v("p00.voice.c2.better_than_worst_c1") == 0),
-    ("ch9 Q2: on EEG the best is non-cepstral but the cepstral mean is (slightly) lower",
+    ("ch9 Q2: on EEG the non-cepstral category wins in the best and in the mean, but the two "
+     "overlap (some cepstral configurations beat the worst non-cepstral one)",
      lambda v, t: all(v(f"p00.{s}.c1.best") < v(f"p00.{s}.c2.best")
-                      and v(f"p00.{s}.c2.mean") < v(f"p00.{s}.c1.mean")
+                      and v(f"p00.{s}.c1.mean") < v(f"p00.{s}.c2.mean")
+                      and v(f"p00.{s}.c2.better_than_worst_c1") > 0
                       for s in ("eegpron", "eegimag"))),
     ("ch9: standardization lowers the EER in every cell",
      lambda v, t: v("p01.std.better") == v("p01.std.pairs")),
@@ -1321,9 +1526,12 @@ CLAIMS = [
      and v("world.floor.bx.r") > 0 and v("world.floor.co.r") > 0
      and v("world.floor.bx.r") < v("world.floor.bx.power.r")),
     # --- The per-fold protocol (the primary result since 2026-11-18) ---------------------
-    ("pf ch9: on EEG every fold of every cell chose the same extractor, the Phase 00 winner; on "
-     "voice the 15 folds chose several, all non-cepstral handcrafted, the winner the most often",
-     lambda v, t: v("pf01.sel.eeg.extractors.max") == 1
+    ("pf ch9: on EEG the Phase 00 winner is the most-chosen extractor in every cell, by the same "
+     "margin, though not unanimous; on voice the 15 folds chose several, all non-cepstral "
+     "handcrafted, the winner the most often",
+     lambda v, t: v("pf01.sel.eeg.extractors.min") == v("pf01.sel.eeg.extractors.max")
+     and v("pf01.sel.eeg.mode.folds.min") == v("pf01.sel.eeg.mode.folds.max")
+     and v("pf01.sel.eeg.mode.folds.max") > v("pf01.sel.eeg.folds") / 2
      and t("pf01.sel.eeg.mode.label") == t("p00.eegpron.winner.label")
      and v("pf01.sel.voice.extractors.min") > 1 and v("pf01.sel.voice.c1only") == 1
      and t("pf01.sel.voice.mode.label") == t("p00.voice.winner.label")),
@@ -1345,13 +1553,14 @@ CLAIMS = [
     ("pf ch9: DSNN and ANN tie on average (within 0.005 EER), both ahead of cosine",
      lambda v, t: abs(v("pf01.ctrl.mean.dsnn") - v("pf01.ctrl.mean.ann")) < 0.005
      and max(v("pf01.ctrl.mean.dsnn"), v("pf01.ctrl.mean.ann")) < v("pf01.ctrl.mean.cosine")),
-    ("pf ch9: the DSNN is the costlier network under the primary count and every memory check; "
-     "only arithmetic alone, on imagined EEG, puts it below its twin (the two networks the "
-     "folds chose differ in size)",
+    ("pf ch9: the DSNN is the costlier network under every count and every check, without "
+     "exception; the gap narrows most, but does not invert, on arithmetic alone, on imagined "
+     "EEG (the two networks the folds chose differ in size)",
      lambda v, t: v("pf01.energy.ratio.nj.min") > 1
      and all(v(f"pf01.energy.ratio.{k}.min") > 1
              for k in ("nj_as_executed", "nj_sram8k", "nj_sram32k", "nj_sram1m"))
-     and v("pf01.energy.dsnn_cheaper") == 1 and v("pf01.energy.eegimag.ratio.ops_nj") < 1),
+     and v("pf01.energy.dsnn_cheaper") == 0 and v("pf01.energy.ratio.ops_nj.min") > 1
+     and v("pf01.energy.eegimag.ratio.ops_nj") == v("pf01.energy.ratio.ops_nj.min")),
     ("pf ch9: under full whisper voice rises more than any fusion, whose largest rise is late "
      "fusion (pronounced), enrolment and probes; no degradation effect is significant",
      lambda v, t: all(v("pf01.dysph.latepron.test.rise") >= v(f"pf01.dysph.{s}.{sc}.rise")
@@ -1385,10 +1594,14 @@ CLAIMS = [
      "protocols (no family significant in either)",
      lambda v, t: all(v(f"pfsiggroup.{g}.significant") == 0 and v(f"siggroup.{g}.significant") == 0
                       for g in ("vsvoice", "fusion", "cond", "ctrl", "cmp", "dysph", "text"))),
-    ("pf ch9 bx: on BIOMEX-DB too every EEG fold chose the Phase 00 winner, and voice folds "
-     "chose several extractors, PCA among them",
-     lambda v, t: v("pfbx.sel.eeg.extractors.max") == 1
-     and t("pfbx.sel.eeg.mode.label") == t("p00.eegpron.winner.label")
+    ("pf ch9 bx: on BIOMEX-DB the EEG folds chose the Phase 00 winner in most cases and only "
+     "its cepstral variant otherwise, and voice folds chose several extractors, PCA among them",
+     lambda v, t: t("pfbx.sel.eeg.mode.label") == t("p00.eegpron.winner.label")
+     and v("pfbx.sel.eeg.mode.choices") > v("pfbx.sel.eeg.choices") / 2
+     and v("pfbx.sel.eeg.others.n") <= 1
+     and (v("pfbx.sel.eeg.others.n") == 0
+          or (t("pfbx.sel.eeg.others").split(" + ")[0] == t("p00.eegpron.winner.label").split(" + ")[0]
+              and t("pfbx.sel.eeg.others").endswith("(c2)")))
      and v("pfbx.sel.voice.extractors.min") > 1 and v("pfbx.sel.voice.c1only") == 0),
     ("pf ch9 bx: the worst cell is the same on both bases (voice, unseen phrases), the best is not",
      lambda v, t: v("pfbx.same_worst_as_coretto") == 1 and v("pfbx.same_best_as_coretto") == 0
@@ -1481,7 +1694,8 @@ def main() -> int:
                 "--pfbiomex-results",
                 "--ae-input-reference", "--base-facts", "--dysphonia-calibration",
                 "--identity-pilot", "--identity-margin", "--world-analysis", "--profiles-manifest",
-                "--eeg-band-power", "--out"):
+                "--eeg-band-power", "--level-profiles", "--level-results",
+                "--eeg-level-effect", "--out"):
         ap.add_argument(arg, required=True)
     ap.add_argument("--list", action="store_true", help="also print every key and value")
     args = ap.parse_args()
@@ -1507,6 +1721,9 @@ def main() -> int:
     world_perfold(n, pathlib.Path(args.world_analysis))
     manifest_counts(n, pathlib.Path(args.profiles_manifest))
     eeg_band_power(n, pathlib.Path(args.eeg_band_power))
+    levels(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results),
+           pathlib.Path(args.phase00_profiles))
+    eeg_level_effect(n, pathlib.Path(args.eeg_level_effect))
     check_claims(n)
 
     lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",

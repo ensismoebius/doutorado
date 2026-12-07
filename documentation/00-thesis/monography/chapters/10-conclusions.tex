@@ -214,12 +214,16 @@
 			características --- que, para a \ac{DTWPT} de um sinal de 176400
 			amostras, provavelmente domina o do classificador --- não foi medido;
 			\item \textbf{As características manuais do \ac{EEG} têm resolução
-			espectral grossa.} Com a \ac{DTWPT} de nível~4 a 1024\,Hz, cada
-			sub-banda tem 32\,Hz. Como a base já distribui o \ac{EEG} filtrado
-			entre 2 e 40\,Hz, \tn{eegpow.share.0-32}\% da potência cai na primeira sub-banda, que
-			contém juntos os ritmos $\delta$, $\theta$, $\alpha$ e $\beta$, e as
-			sub-bandas 2 a 15 ficam praticamente sem sinal
-			(\autoref{tab:potenciaEeg}). O \ac{EEG} também não passa por
+			espectral grossa.} Os níveis de decomposição que a varredura escolheu
+			para o \ac{EEG}, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$
+			(\autoref{sec:nivelDtwpt}), dão a 1024\,Hz sub-bandas de
+			$\tn{lvl.eegpron.chosen.width}$ e $\tn{lvl.eegimag.chosen.width}$\,Hz.
+			Como a base já distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, toda a
+			potência cai na primeira sub-banda, que contém juntos os ritmos
+			$\delta$, $\theta$, $\alpha$ e $\beta$, e as demais ficam sem sinal
+			(\autoref{tab:particaoEspectral}). Os níveis foram escolhidos, além
+			disso, com os rótulos da base inteira, e o protocolo por dobra não os
+			escolhe de novo (\autoref{sec:nivelDtwpt}). O \ac{EEG} também não passa por
 			referência pela média comum nem por análise de componentes
 			independentes, e as tentativas com piscada não são excluídas
 			(\autoref{sec:trabalhosMaisRecentes});

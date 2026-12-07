@@ -334,6 +334,17 @@ pronounced, and a fusion uses the voice winner (level 4) for both halves. Every 
 reads an EEG extractor (phase00, phase01, biomex, perfold, pfbiomex) is re-run whole, at one
 revision; the WORLD phases read only the voice winner and are unchanged.
 
+Re-run result (2026-12-03/07, revision 4f2a2e6e; arrays 5351481 phase00, 5351603 phase01, 5351604
+biomex, 5351809 warm, 5351810 perfold, pfbiomex): every unit that does not read an EEG
+handcrafted extractor is identical to the level-4 run except timing columns. Effect on the EEG
+grid/control cells (`scripts/analysis/thesis_eeg_level_effect.py`, keys `lvl.eer.*`, thesis
+ch. 9 `sec:nivelEer`): Coretto EER rises in 9/12 per-fold cells (mean +0.004, -0.033..+0.024)
+and 8/12 fixed cells; BIOMEX-DB falls in 6/6 fixed cells and 4/6 per-fold (mean -0.007). The
+paraconsistent criterion and the EER disagree on the base the level was chosen on. Significance:
+no verdict flips except BIOMEX per-fold DSNN vs cosine, pronounced EEG, unseen stimuli
+(p_Holm 0.0014 -> 0.131). Per-fold EEG folds: Coretto 144/180 choices the winner (was 180/180),
+BIOMEX 84/90 (was 90/90), the rest its cepstral variant (Haar + LFCC (c2)).
+
 **No placeholder (2026-11-13).** The Phase 01 and BIOMEX-DB profiles used to ship a placeholder
 extractor that `02_thesis_apply_winner.py` then replaced. Regenerating the tree without
 re-applying put every profile back on the placeholder, and the failure was silent: the

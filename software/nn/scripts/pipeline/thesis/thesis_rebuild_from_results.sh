@@ -138,6 +138,9 @@ step "facts about the bases, the AE-input reference, the EEG band power"
   --out $RES/base_facts.csv
 "$PY" $A/thesis_ae_input_reference.py --db "$DB/database.sqlite" --out $RES/ae_input_reference.csv
 "$PY" $A/thesis_eeg_band_power.py --db "$DB/database.sqlite" --out $RES/eeg_band_power.csv
+# The level-4 EEG EER per cell is read from git: 8f362c196 is the last commit whose
+# phase01/biomex/perfold/pfbiomex results were extracted at DTWPT level 4 for the EEG.
+"$PY" $A/thesis_eeg_level_effect.py --ref 8f362c196 --results $RES --out $RES/eeg_level_effect.csv
 
 step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
 "$PY" $T/thesis_build_text_numbers.py \
@@ -153,6 +156,8 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --world-analysis $RES/world_analysis \
   --profiles-manifest $PROF/profiles.manifest \
   --eeg-band-power $RES/eeg_band_power.csv \
+  --level-profiles $PROF --level-results $RES \
+  --eeg-level-effect $RES/eeg_level_effect.csv \
   --out $TABLES/thesis_numbers.tex
 
 if [[ $PDF -eq 1 ]]; then

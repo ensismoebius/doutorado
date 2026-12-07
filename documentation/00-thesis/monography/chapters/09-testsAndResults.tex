@@ -324,17 +324,20 @@
 	controles e da comparação de extratores, o extrator e o ponto da busca que as 15 dobras escolheram: o
 	mais escolhido, em quantas dobras, e quantos diferentes apareceram.
 
-	\par \textbf{No \ac{EEG}, a escolha do extrator é a mesma em todas as dobras;
-	na voz, não.} Nas duas condições do \ac{EEG}, as \tn{pf01.sel.eeg.folds}
-	dobras de todas as células da grade e dos controles escolheram o \tn{pf01.sel.eeg.mode.label}, o mesmo
-	vencedor da Fase~00 na base inteira. Na voz (e nas fusões, que leem a voz
-	com o extrator da voz), as dobras escolheram \tn{pf01.sel.voice.distinct}
+	\par \textbf{No \ac{EEG}, o vencedor da Fase~00 domina toda célula, mas sem
+	unanimidade; na voz, a escolha varia mais.} Nas duas condições do
+	\ac{EEG}, cada célula da grade e dos controles escolheu entre
+	\tn{pf01.sel.eeg.extractors.max} extratores diferentes nas suas
+	\tn{pf01.sel.eeg.folds} dobras; o \tn{pf01.sel.eeg.mode.label}, o mesmo
+	vencedor da Fase~00 na base inteira, é o mais escolhido, em
+	\tn{pf01.sel.eeg.mode.folds.max} delas. Na voz (e nas fusões, que leem a
+	voz com o extrator da voz), as dobras escolheram \tn{pf01.sel.voice.distinct}
 	extratores diferentes, todos manuais de Categoria~1; o
 	\tn{pf01.sel.voice.mode.label}, vencedor da Fase~00, é o mais escolhido, em
 	\tn{pf01.sel.voice.mode.folds.max} das \tn{pf01.sel.voice.folds} dobras. É o
 	que a estabilidade da Fase~00 antecipava
 	(\autoref{chap:testsResults:sec:Fase00}): a família e a escala são firmes, a
-	\textit{wavelet} varia.
+	\textit{wavelet} varia --- e no \ac{EEG}, raramente.
 
 	\par \textbf{Os hiperparâmetros variam de dobra para dobra.} Cada célula
 	de rede escolheu de \tn{pf01.sel.grid.points.min} a
@@ -425,14 +428,15 @@
 	$\tn{pf01.energy.voice.dsnn.nj}$\,nJ contra
 	$\tn{pf01.energy.voice.ann.nj}$\,nJ por amostra), e o mesmo vale sob todas as
 	hipóteses de memória (a razão vai até $\tn{pf01.energy.ratio.all.max}$). A
-	única exceção é a contagem que ignora a memória: contando apenas a
-	aritmética, as duas redes quase empatam (de
+	diferença encolhe, mas não inverte, na contagem que ignora a memória:
+	contando apenas a aritmética, as duas redes quase empatam (de
 	$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$
-	vezes), e no \ac{EEG} de fala imaginada a \ac{DSNN} fica um pouco abaixo da
-	gêmea ($\tn{pf01.energy.eegimag.ratio.ops_nj}$). Essa exceção vem do tamanho,
-	e não do neurônio: as buscas das duas redes escolheram, nessa fonte, redes
-	de tamanhos diferentes. A diferença que decide vem dos acessos à memória,
-	que o modelo cobra a cada evento de disparo.
+	vezes), com o menor hiato no \ac{EEG} de fala imaginada
+	($\tn{pf01.energy.eegimag.ratio.ops_nj}$) --- ainda a favor da gêmea, mas por
+	pouco. Essa proximidade vem do tamanho, e não do neurônio: as buscas das
+	duas redes escolheram, nessa fonte, redes de tamanhos diferentes. A
+	diferença que decide, nos outros casos, vem dos acessos à memória, que o
+	modelo cobra a cada evento de disparo.
 
 	\par A razão desse resultado é aritmética, e não um defeito da medição. A
 	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = 16$
@@ -691,6 +695,52 @@
 	}
 	\vspace{\TableGap}
 
+	\subsection{O nível de decomposição do \ac{EEG} e a autenticação}
+	\label{sec:nivelEer}
+
+	\par O nível de decomposição da \ac{DTWPT} de cada sinal foi escolhido pelo
+	critério da Fase~00, o menor $D_{\text{penalizado}}$
+	(\autoref{sec:nivelDtwpt}). Para o \ac{EEG}, os níveis escolhidos (2 na
+	fala pronunciada, 3 na imaginada) baixaram o $\bar{d}_{\text{pen}}$ do
+	vencedor em relação ao nível~4 que os experimentos usavam antes. Um
+	$D_{\text{penalizado}}$ menor diz que as classes ficaram mais separáveis
+	antes de qualquer classificador; não garante que o classificador erre menos
+	com locutores que não viu. Como todas as fases do \ac{EEG} foram executadas
+	nos dois níveis, a pergunta pode ser respondida célula a célula: o \ac{EER}
+	de cada célula de \ac{EEG} da grade principal e dos controles (\ac{DSNN},
+	\ac{ANN} e cosseno) no nível escolhido, menos o mesmo \ac{EER} no nível~4.
+	A comparação é descritiva; nenhum teste foi declarado para ela.
+
+	\par \textbf{Na base de Coretto, o nível escolhido piorou a autenticação na
+	maioria das células.} No protocolo por dobra, o \ac{EER} subiu em
+	\tn{lvl.eer.pf01.worse} das \tn{lvl.eer.pf01.n} células e caiu em
+	\tn{lvl.eer.pf01.better}, em média $\tn{lvl.eer.pf01.mean}$ (de
+	$\tn{lvl.eer.pf01.min}$ a $\tn{lvl.eer.pf01.max}$). A maior alta é a da
+	\ac{DSNN} no \ac{EEG} de fala pronunciada com estímulos não vistos, de
+	$\tn{lvl.eer.pf01.dsnn.eegpron.indep.old}$ para
+	$\tn{lvl.eer.pf01.dsnn.eegpron.indep.new}$; a maior queda, a do cosseno no
+	\ac{EEG} de fala imaginada com estímulos vistos, de
+	$\tn{lvl.eer.pf01.cosine.eegimag.dep.old}$ para
+	$\tn{lvl.eer.pf01.cosine.eegimag.dep.new}$. Na configuração fixa o quadro é
+	o mesmo: \tn{lvl.eer.p01.worse} das \tn{lvl.eer.p01.n} células sobem, em
+	média $\tn{lvl.eer.p01.mean}$.
+
+	\par \textbf{Na BIOMEX-DB, melhorou.} Na configuração fixa, o \ac{EER} caiu
+	em todas as \tn{lvl.eer.bx.n} células de \ac{EEG} (de
+	$\tn{lvl.eer.bx.min}$ a $\tn{lvl.eer.bx.max}$); no protocolo por dobra,
+	caiu em \tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n}, em média
+	$\tn{lvl.eer.pfbx.mean}$.
+
+	\par \textbf{O que isso diz sobre o critério.} Na base em que o nível foi
+	escolhido, o critério paraconsistente e o \ac{EER} discordaram: o nível que
+	separa melhor as classes antes do classificador não foi o que autenticou
+	melhor. Na base independente, concordaram. As diferenças são de poucos
+	pontos percentuais e nenhuma foi testada, de modo que a leitura é uma
+	tendência, não um resultado. A tese mantém os níveis medidos, porque a regra
+	de escolha foi fixada antes de qualquer \ac{EER} ser visto; escolher o
+	nível pelo \ac{EER} seria selecionar pelo resultado de teste, o vício que o
+	protocolo por dobra existe para evitar.
+
 	\subsection{Comparação com a configuração fixa}
 	\label{sec:perfoldVsFixed}
 
@@ -792,9 +842,12 @@
 	número da replicação ser lido. A Tabela~\ref{tab:pfbiomexAuth} põe cada
 	célula ao lado da mesma célula da base de Coretto, sob o mesmo protocolo.
 
-	\par \textbf{As escolhas das dobras repetem o padrão.} No \ac{EEG}, as
-	\tn{pfbx.sel.eeg.folds} dobras de todas as células escolheram o
-	\tn{pfbx.sel.eeg.mode.label}, como na outra base. Na voz, as dobras
+	\par \textbf{As escolhas das dobras repetem o padrão.} No \ac{EEG}, o
+	\tn{pfbx.sel.eeg.mode.label}, vencedor da Fase~00, foi o mais escolhido em
+	todas as células, em \tn{pfbx.sel.eeg.mode.choices} das
+	\tn{pfbx.sel.eeg.choices} escolhas (células $\times$ dobras); as demais
+	ficaram com a mesma \textit{wavelet} com a etapa cepstral
+	(\tn{pfbx.sel.eeg.others}), como na outra base. Na voz, as dobras
 	escolheram \tn{pfbx.sel.voice.distinct} extratores diferentes, e aqui a
 	\ac{PCA} está entre eles (Tabela~\ref{tab:pfbiomexSelection}).
 
@@ -962,8 +1015,8 @@
 
 	\subsection*{Questão 2 --- A transformação cepstral melhora a representação?}
 
-	\par \textbf{Não para a voz, onde ela piora a representação sem exceção; no
-	\ac{EEG}, o efeito é ambíguo.} Na voz, as \tn{p00.voice.c1.n} configurações
+	\par \textbf{Não. Na voz ela piora a representação sem exceção; no \ac{EEG}
+	ela também piora, mas por pouco e não em toda configuração.} Na voz, as \tn{p00.voice.c1.n} configurações
 	de Categoria~1 têm $\bar{d}_{\text{pen}}$ médio de $\tn{p00.voice.c1.mean}$
 	(melhor: $\tn{p00.voice.c1.best}$), contra $\tn{p00.voice.c2.mean}$ (melhor:
 	$\tn{p00.voice.c2.best}$) nas \tn{p00.voice.c2.n} de Categoria~2. A
@@ -973,16 +1026,18 @@
 	diferença entre cada par é a etapa de logaritmo mais \ac{DCT}, o resultado é
 	atribuível a ela.
 
-	\par No \ac{EEG} o quadro é outro, nas duas condições. A melhor configuração
-	continua sendo de Categoria~1 ($\tn{p00.eegpron.c1.best}$ contra
+	\par No \ac{EEG} o quadro é mais fraco, nas duas condições. A Categoria~1
+	vence no melhor extrator ($\tn{p00.eegpron.c1.best}$ contra
 	$\tn{p00.eegpron.c2.best}$ na fala pronunciada; $\tn{p00.eegimag.c1.best}$
-	contra $\tn{p00.eegimag.c2.best}$ na imaginada), mas na \emph{média} das
-	\tn{p00.eegpron.c1.n} configurações de cada categoria as duas praticamente
-	empatam, com leve vantagem cepstral ($\tn{p00.eegpron.c2.mean}$ contra
-	$\tn{p00.eegpron.c1.mean}$, e $\tn{p00.eegimag.c2.mean}$ contra
-	$\tn{p00.eegimag.c1.mean}$). No \ac{EEG}, a etapa cepstral não custa
-	desempenho de forma sistemática; ela apenas não produz o melhor extrator. A
-	conclusão forte da Questão~2 vale para a voz, e não para os dois sinais.
+	contra $\tn{p00.eegimag.c2.best}$ na imaginada) e também na \emph{média}
+	das \tn{p00.eegpron.c1.n} configurações de cada categoria
+	($\tn{p00.eegpron.c1.mean}$ contra $\tn{p00.eegpron.c2.mean}$, e
+	$\tn{p00.eegimag.c1.mean}$ contra $\tn{p00.eegimag.c2.mean}$), mas as duas
+	categorias se sobrepõem: $\tn{p00.eegpron.c2.better_than_worst_c1}$ e
+	$\tn{p00.eegimag.c2.better_than_worst_c1}$ das configurações cepstrais
+	superam a pior não cepstral. No \ac{EEG}, a etapa cepstral não produz o
+	melhor extrator e custa pouco na média; a conclusão forte da Questão~2 vale
+	para a voz.
 
 	\par A etapa cepstral desta tese não descarta informação: a \ac{DCT} é
 	aplicada por inteiro, sem truncar coeficientes (\autoref{sec:descritores}),
