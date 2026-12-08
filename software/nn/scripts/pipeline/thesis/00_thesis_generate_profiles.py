@@ -263,15 +263,16 @@ def _level_profiles(phase, levels, signals):
 #                               two arms, and a reproduction check of the committed Phase 00;
 #   p00f   "dtwpt_frames"       frames, [mean, std] of the per-frame vectors: the effect of framing;
 #   p00fd  "dtwpt_frames_delta" frames + std of delta and delta-delta: the effect of the deltas.
-# Voice only: at the EEG's 1024 Hz a 25 ms frame holds 25 samples. FRAME_SAMPLES 2048 = 46.4 ms
-# at 44.1 kHz (a power of two: a frame is not zero-padded); HOP_SAMPLES 441 = 10 ms. Not the usual
-# 1024 (23.2 ms): jitter and shimmer compare consecutive cycles and need 3 peaks, so a frame must
-# hold 3 periods of the voice, F0 >= 3 / frame length = 129.2 Hz at 1024. The Coretto voices go
-# lower (2026-12-07, 198 utterances, every tenth: 54 of 78 804 frames undefined, in 7 utterances,
-# median F0 of those frames 114 Hz by autocorrelation); at 2048 the bound is 64.6 Hz and none of
-# those frames failed. Decided with the user the same day; skipping the frames was not an option.
+# Voice only: at the EEG's 1024 Hz a 25 ms frame holds 25 samples. FRAME_SAMPLES 1024 = 23.2 ms
+# at 44.1 kHz (the usual short-time frame; a power of two, so a frame is not zero-padded);
+# HOP_SAMPLES 441 = 10 ms. Jitter and shimmer are read from the whole window, not per frame
+# (ThesisConfig.hpp, transform): they compare cycles and need 3 peaks in every band, and no frame
+# length guarantees that (2026-12-07: at 1024, F0 < 129 Hz leaves fewer than 3 periods; at 2048
+# every Daubechies wavelet still failed on 1-5 ordinary frames of 198 utterances, and job 5356384
+# failed on it). Decided with the user the same day: the other descriptors per frame, those two
+# per window.
 FRAME_ARMS = (("p00w", "dtwpt"), ("p00f", "dtwpt_frames"), ("p00fd", "dtwpt_frames_delta"))
-FRAME_SAMPLES = 2048
+FRAME_SAMPLES = 1024
 HOP_SAMPLES = 441
 
 

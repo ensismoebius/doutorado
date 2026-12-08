@@ -128,10 +128,13 @@ struct ThesisConfig
         /// frame-to-frame dynamics through delta coefficients):
         ///  "dtwpt"              one DTWPT over the whole window: s, one vector of D values;
         ///  "dtwpt_frames"       the window cut into frames (frame_samples, every hop_samples),
-        ///                       each frame's "dtwpt" vector s_t; the sample is
-        ///                       [mean_t s_t, std_t s_t]: 2D values;
+        ///                       each frame's "dtwpt" vector s_t of the SHORT-TERM descriptors
+        ///                       (energy or cepstral, zcr, entropy, teager); the sample is
+        ///                       [mean_t s_t, std_t s_t, w]: w = jitter and shimmer of the
+        ///                       whole window (they compare cycles and need 3 peaks per band,
+        ///                       which a frame does not guarantee);
         ///  "dtwpt_frames_delta" as dtwpt_frames, plus std_t of d_t = (s_{t+1} - s_{t-1})/2 and
-        ///                       of dd_t = (d_{t+1} - d_{t-1})/2: 4D values. The MEAN of d_t is
+        ///                       of dd_t = (d_{t+1} - d_{t-1})/2, before w. The MEAN of d_t is
         ///                       left out: its sum telescopes to (s_{T-1} + s_{T-2} - s_1 -
         ///                       s_0)/2, the two edges of the window only.
         Required<std::string> transform{"feature_extraction.handcrafted.transform"};

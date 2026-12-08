@@ -497,7 +497,7 @@ class FrameTestProfiles(unittest.TestCase):
         self.assertEqual(len(self.rows), 3 * 138)
         self.assertEqual(GEN.FRAME_ARMS, (("p00w", "dtwpt"), ("p00f", "dtwpt_frames"),
                                           ("p00fd", "dtwpt_frames_delta")))
-        self.assertEqual((GEN.FRAME_SAMPLES, GEN.HOP_SAMPLES), (2048, 441))
+        self.assertEqual((GEN.FRAME_SAMPLES, GEN.HOP_SAMPLES), (1024, 441))
         self.assertEqual({rel.split("/")[0] for rel, _ in self.rows}, {"p00frm"})
 
     def test_each_profile_is_its_phase00_twin_but_for_the_transform(self):
@@ -511,7 +511,7 @@ class FrameTestProfiles(unittest.TestCase):
             hc = twin["feature_extraction"]["handcrafted"]
             hc["transform"] = arms[prefix]
             if arms[prefix] != "dtwpt":
-                hc["frame_samples"], hc["hop_samples"] = 2048, 441
+                hc["frame_samples"], hc["hop_samples"] = 1024, 441
             self.assertEqual(prof, twin, rel)
             self.assertEqual(prof["dataset"]["modality"], "voice", rel)
 

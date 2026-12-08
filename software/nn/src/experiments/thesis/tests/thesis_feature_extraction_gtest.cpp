@@ -227,12 +227,15 @@ TEST(ThesisHandcrafteExtract, UndefinedJitterThrowsInsteadOfZero)
 }
 
 // The frame transforms (2026-12-07), against a hand computation: every frame is the "dtwpt"
-// vector of its own samples; the sample is [mean, std] of those (dtwpt_frames), plus the std of
-// the central differences d_t = (s_{t+1} - s_{t-1})/2 and of their own differences
-// (dtwpt_frames_delta). Population std (divided by the count).
+// vector of its own samples with the SHORT-TERM descriptors; the sample is [mean, std] of those
+// (dtwpt_frames), plus the std of the central differences d_t = (s_{t+1} - s_{t-1})/2 and of
+// their own differences (dtwpt_frames_delta), and then the jitter and shimmer of the WHOLE window
+// (a frame does not guarantee the 3 peaks they need). Population std (divided by the count).
 TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
 {
-    auto window = make_hc_cfg({"energy", "zcr", "entropy", "teager", "jitter", "shimmer"}, 2);
+    auto all = make_hc_cfg({"energy", "zcr", "entropy", "teager", "jitter", "shimmer"}, 2);
+    auto short_term = make_hc_cfg({"energy", "zcr", "entropy", "teager"}, 2);
+    auto long_term = make_hc_cfg({"jitter", "shimmer"}, 2);
     std::mt19937 rng(11u);
     std::normal_distribution<double> noise(0.0, 1.0);
     std::vector<double> sig(4096 + 300); // 300 trailing samples do not fill a frame
@@ -247,10 +250,12 @@ TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
         s.push_back(
             extract_handcrafted(std::vector<double>(sig.begin() + static_cast<long>(t * hop),
                                     sig.begin() + static_cast<long>(t * hop + frame)),
-                window,
+                short_term,
                 44100.0));
     const std::size_t D = s[0].size();
-    ASSERT_EQ(D, 24u);
+    ASSERT_EQ(D, 16u); // 4 Mel groups x 4 short-term descriptors
+    const auto w = extract_handcrafted(sig, long_term, 44100.0);
+    ASSERT_EQ(w.size(), 8u); // 4 groups x jitter, shimmer, from the whole (padded) window
     auto mean_of = [](const std::vector<std::vector<double>>& r, std::size_t j)
     {
         double m = 0.0;
@@ -280,16 +285,16 @@ TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
     ASSERT_EQ(d1.size(), 5u);
     ASSERT_EQ(d2.size(), 3u);
 
-    auto frames = window;
+    auto frames = all;
     frames.transform = "dtwpt_frames";
     frames.frame_samples = static_cast<int>(frame);
     frames.hop_samples = static_cast<int>(hop);
     const auto f = extract_handcrafted(sig, frames, 44100.0);
-    ASSERT_EQ(f.size(), 2 * D);
+    ASSERT_EQ(f.size(), 2 * D + w.size());
     auto delta = frames;
     delta.transform = "dtwpt_frames_delta";
     const auto g = extract_handcrafted(sig, delta, 44100.0);
-    ASSERT_EQ(g.size(), 4 * D);
+    ASSERT_EQ(g.size(), 4 * D + w.size());
     for (std::size_t j = 0; j < D; ++j)
     {
         const double tol = 1e-12 * (1.0 + std::abs(mean_of(s, j)));
@@ -300,6 +305,22 @@ TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
         EXPECT_NEAR(g[2 * D + j], std_of(d1, j), tol) << "std delta " << j;
         EXPECT_NEAR(g[3 * D + j], std_of(d2, j), tol) << "std delta-delta " << j;
     }
+    for (std::size_t j = 0; j < w.size(); ++j)
+    {
+        EXPECT_DOUBLE_EQ(f[2 * D + j], w[j]) << "window jitter/shimmer " << j;
+        EXPECT_DOUBLE_EQ(g[4 * D + j], w[j]) << "window jitter/shimmer " << j;
+    }
+}
+
+// A frame transform with only long-term descriptors has nothing to read per frame: refused.
+TEST(ThesisHandcrafteExtract, FrameTransformsRefuseOnlyLongTermDescriptors)
+{
+    auto cfg = make_hc_cfg({"jitter", "shimmer"}, 2);
+    cfg.transform = "dtwpt_frames";
+    cfg.frame_samples = 1024;
+    cfg.hop_samples = 512;
+    std::vector<double> sig(4096, 0.5);
+    EXPECT_THROW((void) extract_handcrafted(sig, cfg, 44100.0), std::invalid_argument);
 }
 
 // The "dtwpt" path pads the window to a power of two itself (the caller used to): a padded

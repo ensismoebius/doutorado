@@ -142,7 +142,7 @@ double hz_to_bark(double f)
     return 13.0 * std::atan(0.00076 * f) + 3.5 * std::atan(std::pow(f / 7500.0, 2.0));
 }
 
-// O'Shaughnessy MEL formula.
+// Mel scale, Makhoul & Cosell (1976), ICASSP p. 467 eq. 3 (the thesis cites it there).
 double hz_to_mel(double f)
 {
     return 2595.0 * std::log10(1.0 + f / 700.0);
@@ -404,6 +404,30 @@ auto extract_handcrafted(const std::vector<double>& signal,
                                     std::to_string(signal.size()) + " samples gives " +
                                     std::to_string(n_frames));
 
+    // Jitter and shimmer compare consecutive cycles: they need 3 positive peaks in every band,
+    // and a short frame does not guarantee them (2026-12-07: at 1024 samples, F0 < 129 Hz leaves
+    // fewer than 3 periods; at 2048, Daubechies sub-bands of ordinary frames still had 0-2
+    // peaks). They are long-term measures, so they are read once from the whole window, as the
+    // "dtwpt" transform reads them; every other descriptor is read per frame.
+    const std::vector<std::string> long_term = {"jitter", "shimmer"};
+    ThesisConfig::HandcraftedConfig per_frame = cfg;
+    ThesisConfig::HandcraftedConfig whole = cfg;
+    std::vector<std::string> short_desc;
+    std::vector<std::string> long_desc;
+    for (const auto& name : *cfg.descriptors)
+    {
+        const bool is_long = std::find(long_term.begin(), long_term.end(), name) != long_term.end();
+        (is_long ? long_desc : short_desc).push_back(name);
+    }
+    if (short_desc.empty() && !cfg.cepstral)
+        throw std::invalid_argument("extract_handcrafted: " + transform +
+                                    " has no short-term descriptor to read per frame (only "
+                                    "jitter/shimmer, which are read from the whole window)");
+    per_frame.descriptors = short_desc;
+    whole.transform = "dtwpt";
+    whole.descriptors = long_desc;
+    whole.cepstral = false;
+
     // Frames that do not fit whole are left out (the trailing signal.size() - ((n_frames - 1)
     // * hop + frame) samples), as in the usual short-time analysis; nothing is zero-padded.
     std::vector<std::vector<double>> s;
@@ -412,7 +436,7 @@ auto extract_handcrafted(const std::vector<double>& signal,
     {
         const auto first = signal.begin() + static_cast<std::ptrdiff_t>(t * hop);
         const std::vector<double> x(first, first + static_cast<std::ptrdiff_t>(frame));
-        s.push_back(extract_window(x, cfg, sample_rate));
+        s.push_back(extract_window(x, per_frame, sample_rate));
         if (s.back().size() != s.front().size())
             throw std::logic_error("extract_handcrafted: frame " + std::to_string(t) + " gave " +
                                    std::to_string(s.back().size()) + " values, frame 0 gave " +
@@ -434,6 +458,11 @@ auto extract_handcrafted(const std::vector<double>& signal,
         const auto std_dd = column_std(delta2);
         features.insert(features.end(), std_d.begin(), std_d.end());
         features.insert(features.end(), std_dd.begin(), std_dd.end());
+    }
+    if (!long_desc.empty())
+    {
+        const auto window = extract_handcrafted(signal, whole, sample_rate);
+        features.insert(features.end(), window.begin(), window.end());
     }
     return features;
 }
