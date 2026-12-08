@@ -1,0 +1,48 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=4.6cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 0.8cm
+]
+
+\node[startstop] (start) {Vetores de todas as configurações\\ do sinal (base inteira)};
+\node[proc, below left=0.8cm and -1.0cm of start] (loso)
+    {15 subconjuntos que deixam\\ um locutor de fora};
+\node[proc, below right=0.8cm and -1.0cm of start] (folds)
+    {15 conjuntos de treino das dobras\\ da Fase~01 (5 dobras $\times$ 3 repetições)};
+\path (loso.south) -- (folds.south) coordinate[pos=0.5] (mid);
+\node[proc, anchor=north, text width=10.5cm] (all) at ($(mid)+(0,-0.7cm)$) {30 subconjuntos de locutores};
+\node[dec, below=of all] (loop) {resta\\ subconjunto?};
+\node[proc, below=0.9cm of loop] (score)
+    {só os locutores do subconjunto: $D_{\text{penalizado}}$ de cada configuração; a ordenação refeita};
+\node[proc, below=of score] (record)
+    {anotar o vencedor do subconjunto e a posição nele do vencedor da base inteira};
+\node[proc, right=1.2cm of loop] (report)
+    {relatar: desvio nos 15 de\\ ``deixa um de fora'', vitórias\\ nas 15 dobras, pior posição};
+\node[startstop, below=of report] (stop) {Quão estável é a escolha};
+
+\draw[arr] (start) -- (loso);
+\draw[arr] (start) -- (folds);
+\draw[arr] (loso) -- (loso |- all.north);
+\draw[arr] (folds) -- (folds |- all.north);
+\draw[arr] (all) -- (loop);
+\draw[arr] (loop) -- node[lbl, right] {sim} (score);
+\draw[arr] (score) -- (record);
+\draw[arr] (record.west) -- ++(-0.6cm,0) |- (loop.west);
+\draw[arr] (loop) -- node[lbl, above] {não} (report);
+\draw[arr] (report) -- (stop);
+\end{tikzpicture}

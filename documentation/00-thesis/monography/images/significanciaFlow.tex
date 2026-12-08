@@ -1,0 +1,38 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.6cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.0cm
+]
+
+\node[startstop] (start) {Família de configurações e a referência,\\ fixada antes dos resultados};
+\node[dec, below=of start] (same) {dobras externas\\ com os mesmos\\ dados?};
+\node[startstop, right=of same] (refuse) {Comparação recusada};
+\node[proc, below=0.9cm of same] (diff)
+    {15 diferenças de EER, pareadas por (repetição, dobra)};
+\node[proc, below=of diff] (t)
+    {$t = \bar{d} \,/\, \sqrt{(1/15 + 1/4)\, s_d^2}$, 14 graus de liberdade (Nadeau e Bengio)};
+\node[proc, below=of t] (holm) {correção de Holm sobre a família};
+\node[startstop, below=of holm] (stop) {Significativo se $p_{\text{Holm}} < 0{,}05$};
+
+\draw[arr] (start) -- (same);
+\draw[arr] (same) -- node[lbl, above] {não} (refuse);
+\draw[arr] (same) -- node[lbl, right] {sim} (diff);
+\draw[arr] (diff) -- (t);
+\draw[arr] (t) -- (holm);
+\draw[arr] (holm) -- (stop);
+\end{tikzpicture}

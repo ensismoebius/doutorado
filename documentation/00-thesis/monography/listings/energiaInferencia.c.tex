@@ -1,0 +1,36 @@
+\begin{lstlisting}[language=C, caption={Energia de inferência por amostra, contada a partir da atividade observada na passagem de teste (modelo de Lemaire et al., 2022, com os custos de Horowitz, 2014; \texttt{inference\_ledger} da DSNN).}, label={lst:energiaInferencia}]
+/* T = 16 passos; D entradas, H largura, C saidas           */
+/* e: contas de operacoes e de acessos a memoria por tipo   */
+
+double energia_dsnn(Eventos ev, Variante var)
+{
+    Contas e = zero();
+    /* 1a camada: entrada analogica igual em todos os passos: */
+    /* a corrente e calculada uma vez, gravada e relida (a   */
+    /* variante "recalculada a cada passo" e uma das checagens) */
+    densa(&e, D, H, var.primeira_uma_vez ? 1 : T);
+    lif(&e, T, H, ev.disparos_entrada);  /* fuga, limiar,     */
+                                         /* reset por disparo */
+    for (int i = 0; i < n_blocos; i++) {
+        /* Linear de pulsos: custo por evento de entrada (cada */
+        /* disparo e roteado a H destinos), nao por produto    */
+        por_evento(&e, ev.entrada_bloco[i], H);
+        lif(&e, T, H, ev.disparos_bloco[i]);
+    }
+    por_evento(&e, ev.entrada_saida, C);
+    media_no_tempo(&e, T, C);            /* a leitura         */
+    return preco(e, var.memoria);        /* pJ por operacao e */
+}                                        /* por acesso        */
+
+void compara(void)    /* na passagem de teste de cada dobra   */
+{
+    for (Variante var : {PADRAO, PRIMEIRA_A_CADA_PASSO,
+                         SRAM_8KB, SRAM_32KB, SRAM_1MB,
+                         SO_ARITMETICA}) {
+        dsnn_gasta_menos[var] =
+            energia_dsnn(ev, var) < energia_gemea(var);
+    }
+    /* relatado: se a ordem entre as duas redes se mantem em  */
+    /* todas as variantes (o extrator fica fora: e o mesmo)   */
+}
+\end{lstlisting}

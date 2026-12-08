@@ -1,0 +1,25 @@
+\begin{lstlisting}[language=C, caption={Efeito da troca de nível do EEG sobre o EER: cada célula comparada consigo mesma, antes e depois (\texttt{thesis\_eeg\_level\_effect.py}). Comparação descritiva, sem teste declarado.}, label={lst:nivelEer}]
+/* FASES: configuracao fixa, BIOMEX-DB, por dobra, BIOMEX-DB  */
+/*        por dobra                                           */
+/* CELULAS: as de EEG da grade principal e dos controles      */
+/*          (DSNN, rede gemea, cosseno)                       */
+/* nivel 4: lido do commit que ainda guardava esses          */
+/*          resultados; escolhido: os resultados atuais       */
+
+void efeito_do_nivel(void)
+{
+    for (Fase f : FASES) {
+        Lista d = vazia();
+        for (Celula c : CELULAS(f)) {
+            /* uma celula presente numa versao e ausente na   */
+            /* outra e recusada                               */
+            exige(existe(f, c, NIVEL_4) && existe(f, c, ESCOLHIDO));
+            double antes  = eer_medio(f, c, NIVEL_4);
+            double depois = eer_medio(f, c, ESCOLHIDO);
+            adiciona(&d, depois - antes);   /* < 0: melhora */
+        }
+        relata(f, tamanho(d), conta(d > 0), conta(d < 0),
+               media(d), minimo(d), maximo(d));
+    }
+}
+\end{lstlisting}

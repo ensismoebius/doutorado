@@ -1,0 +1,37 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=3.9cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    node distance=0.5cm and 0.4cm
+]
+
+\node[startstop] (start) {Características do extrator da dobra\\ (treino: 12 locutores; teste: 3)};
+\node[proc, below=1.0cm of start] (twin)
+    {\textbf{rede gêmea (ANN)}\\ ReLU no lugar do LIF;\\ a sua busca nos 36 pontos\\ $\rightarrow$ logits};
+\node[proc, left=of twin] (dsnn)
+    {\textbf{DSNN}\\ busca nos 36 pontos,\\ treino nos 12 locutores\\ $\rightarrow$ logits};
+\node[proc, right=of twin] (cos)
+    {\textbf{cosseno direto}\\ sem rede, sem busca:\\ características padronizadas pelo treino};
+\node[proc, below=1.0cm of twin, text width=12.6cm] (score)
+    {mesma pontuação para os três: a 1ª amostra de cada locutor de teste é o cadastro (o modelo); cada outra amostra é uma sonda comparada pelo cosseno com o modelo de todos os locutores de teste (genuína com o seu, impostora com os demais)};
+\node[proc, below=of score, text width=12.6cm] (eer)
+    {EER: limiar varrido sobre as pontuações, FAR $=$ FRR; AUC: $P(\text{genuína} > \text{impostora}) + \frac{1}{2}P(\text{empate})$};
+\node[startstop, below=of eer] (stop) {DSNN $\times$ gêmea: o efeito do pulso;\\ redes $\times$ cosseno: o efeito de treinar uma rede};
+
+\draw[arr] (start) -- (twin);
+\draw[arr] (start) -| (dsnn);
+\draw[arr] (start) -| (cos);
+\draw[arr] (dsnn) -- (dsnn |- score.north);
+\draw[arr] (twin) -- (score);
+\draw[arr] (cos) -- (cos |- score.north);
+\draw[arr] (score) -- (eer);
+\draw[arr] (eer) -- (stop);
+\end{tikzpicture}

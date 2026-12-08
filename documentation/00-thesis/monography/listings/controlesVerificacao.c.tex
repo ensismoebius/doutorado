@@ -1,0 +1,45 @@
+\begin{lstlisting}[language=C, caption={Os dois controles da DSNN e a pontuação comum aos três classificadores numa dobra externa: o mesmo extrator, as mesmas dobras e o mesmo protocolo de verificação; muda só o que produz o vetor comparado.}, label={lst:controlesVerificacao}]
+/* x: caracteristicas do extrator que a dobra escolheu      */
+/* genuinas, impostoras: listas de pontuacoes (+= acrescenta) */
+
+Vetor representacao(Classificador k, Modelo m, Vetor x)
+{
+    switch (k) {
+    case DSNN:    return logits(m, x);   /* antes da softmax  */
+    case GEMEA:   return logits(m, x);   /* ReLU no lugar LIF */
+    case COSSENO: return padroniza_pelo_treino(x); /* sem rede */
+    }
+}
+
+Metricas pontua(Classificador k, Modelo m, Amostra teste[])
+{
+    for (Locutor l : LOCUTORES(teste)) {
+        /* a 1a amostra de l e o cadastro; o vetor normalizado */
+        /* e o modelo (template) do locutor                    */
+        modelo[l] = normaliza(representacao(k, m, primeira(l)));
+    }
+    for (Amostra s : sondas(teste))     /* as demais amostras */
+        for (Locutor l : LOCUTORES(teste)) {
+            double c = cosseno(representacao(k, m, s), modelo[l]);
+            if (l == locutor(s)) genuinas += c;
+            else                 impostoras += c;
+        }
+    /* EER: limiar varrido; FAR = FRR, interpolado no cruzamento */
+    /* AUC: P(genuina > impostora) + P(empate) / 2             */
+    return (Metricas){ eer(genuinas, impostoras),
+                       auc(genuinas, impostoras) };
+}
+
+void controles(Amostra treino[], Amostra teste[])
+{
+    /* DSNN e gemea: cada uma com a sua busca nos 36 pontos,   */
+    /* as mesmas dobras internas e a mesma regra de escolha    */
+    Modelo d = busca_e_treina(DSNN,  treino);
+    Modelo g = busca_e_treina(GEMEA, treino);
+    eer_dsnn    = pontua(DSNN,    d, teste);
+    eer_gemea   = pontua(GEMEA,   g, teste);
+    eer_cosseno = pontua(COSSENO, nenhum, teste); /* sem busca */
+    /* DSNN x gemea: efeito do pulso; redes x cosseno: efeito  */
+    /* de treinar uma rede (ablacao)                           */
+}
+\end{lstlisting}

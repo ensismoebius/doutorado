@@ -1,0 +1,52 @@
+\begin{lstlisting}[language=C, caption={BIOMEX-DB: a regra que decide quais voluntários e pares entram (\texttt{biomex\_to\_sqlite.py}) e a conferência por caminhos que o conversor não usa (\texttt{biomex\_verify.py}).}, label={lst:biomexBase}]
+/* SESSOES = {01G10: 10 series de 10 digitos,                 */
+/*            01G04: 10 series de 4 digitos}                  */
+/* MARGEM = 788 amostras: o alcance do filtro de cada lado    */
+
+void converte(void)
+{
+    for (Voluntario v : PASTAS) {
+        for (Sessao s : SESSOES) {
+            /* gravacoes com o nome de v; as sem digito nenhum */
+            /* (inicios abortados) sao ignoradas               */
+            Lista g = gravacoes_com_digitos(v, s);
+            if (alguma_incompleta(g) || tamanho(g) != 1) {
+                exclui(v, motivo(g));   /* o voluntario inteiro */
+                goto proximo;           /* sem palpite          */
+            }
+        }
+        for (Serie r : series(v)) {
+            /* EEG e voz em relogios diferentes: cada um e    */
+            /* recortado no seu e pareado pela ordem na serie */
+            exige(digitos_marcador(r) == palavras_rotuladas(r));
+            for (int k = 0; k < tamanho(r); k++) {
+                Epoca e  = eeg_apos_marcador(r, k, 2.0); /* 2 s */
+                Janela j = voz_desde_inicio(r, k, 1.0);  /* 1 s */
+                if (alcanca_proxima_palavra(j))
+                    j = antecipa_ate_caber(j);
+                exige(cabe(j));       /* senao a conversao para */
+                if (perto_da_ponta(e, MARGEM)) continue;
+                if (sem_rotulo(r, k))          continue;
+                if (na_lista_sem_vozeado(v, r, k)) continue;
+                grava_par(v, filtro_coretto(e), j);
+            }
+        }
+    proximo: ;
+    }
+}
+
+void confere(void)    /* caminhos que o conversor nao usa  */
+{
+    exige(edf_igual_csv_exportado());  /* outro programa     */
+    exige(sequencias_iguais_tabela1());/* marcadores e voz   */
+    exige(regra_reimplementada_da_os_mesmos_voluntarios());
+    exige(cada_par_igual_ao_reconstruido_dos_originais());
+    exige(contagens_por_digito_como_tabela1());
+    exige(world_recusa_exatamente_as_janelas_listadas());
+                                 /* a lista do converte() */
+    grava_selo_verified();     /* o envio recusa base sem ele */
+}
+/* Teste de mutacao (numa copia da base, sem programa          */
+/* versionado): voz trocada, rotulo alterado, epoca trocada;   */
+/* confere() acusou cada uma                                   */
+\end{lstlisting}

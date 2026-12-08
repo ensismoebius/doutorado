@@ -1,0 +1,48 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.6cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.0cm
+]
+
+\node[startstop] (start) {Cada locução da voz: limpa, controle\\ e sussurro de 25\,\%};
+\node[proc, below=of start] (margin)
+    {margem $=$ cosseno com o seu locutor (as outras locuções da mesma palavra) $-$ o maior cosseno com outro locutor};
+\node[proc, below=of margin] (diff)
+    {variação da margem: controle $-$ limpa,\\ sussurro $-$ limpa};
+\node[proc, below=of diff] (unit) {média por locutor (15);\\ intervalos de 95\,\% ($t$, 14 g.l.)};
+\node[dec, below=of unit] (ruler) {o sussurro\\ baixa a margem?};
+\node[startstop, right=of ruler] (void) {Régua nula:\\ sem veredito};
+\node[proc, below=0.9cm of ruler] (delta) {$\delta$ $=$ metade do efeito médio do sussurro};
+\node[dec, below=of delta] (inside) {intervalo do\\ controle dentro\\ de $\pm\delta$?};
+\node[startstop, right=of inside] (yes) {Transparente};
+\node[dec, below=of inside] (outside) {inteiro fora?};
+\node[startstop, right=of outside] (no) {Não transparente};
+\node[startstop, below=of outside] (maybe) {Inconclusivo};
+
+\draw[arr] (start) -- (margin);
+\draw[arr] (margin) -- (diff);
+\draw[arr] (diff) -- (unit);
+\draw[arr] (unit) -- (ruler);
+\draw[arr] (ruler) -- node[lbl, above] {não} (void);
+\draw[arr] (ruler) -- node[lbl, right] {sim} (delta);
+\draw[arr] (delta) -- (inside);
+\draw[arr] (inside) -- node[lbl, above] {sim} (yes);
+\draw[arr] (inside) -- node[lbl, right] {não} (outside);
+\draw[arr] (outside) -- node[lbl, above] {sim} (no);
+\draw[arr] (outside) -- node[lbl, right] {não} (maybe);
+\end{tikzpicture}

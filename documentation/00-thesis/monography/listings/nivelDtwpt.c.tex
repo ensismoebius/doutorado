@@ -1,0 +1,50 @@
+\begin{lstlisting}[language=C, caption={Escolha do nível de decomposição da DTWPT de um sinal: varredura, extensão até o mínimo ter vizinhos piores dos dois lados, sondagem dos níveis profundos e escolha.}, label={lst:nivelDtwpt}]
+/* CONFIGS(s): as configuracoes manuais da Fase 00 do sinal s */
+/*             (138 na voz, 46 em cada condicao do EEG)       */
+/* d_pen(c, r): D_penalizado dos vetores de todas as amostras */
+/*             do sinal, extraidos com c, repeticao r         */
+
+double melhor_no_nivel(Sinal s, int L)  /* o menor d_pen em L */
+{
+    double m = INFINITO;
+    for (int i = 0; i < n_configs(s); i++) {
+        Config c = com_nivel(CONFIGS(s)[i], L);
+        double d = 0.0;
+        for (int r = 0; r < 3; r++)           /* 3 repeticoes */
+            d += d_pen(c, r) / 3.0;
+        if (d < m) m = d;
+    }
+    return m;
+}
+
+int escolhe_nivel(Sinal s)
+{
+    /* Etapa 1: varredura nos niveis 3 a 6 (o 4 era o fixo)   */
+    int baixo = 3, alto = 6;
+    for (int L = baixo; L <= alto; L++)
+        melhor[L] = melhor_no_nivel(s, L);
+
+    /* Etapa 2: um minimo na borda de baixo pode estar alem   */
+    /* dela: acrescenta os niveis abaixo (no EEG, 1 e 2)      */
+    if (argmin(melhor, baixo, alto) == baixo) {
+        for (int L = 1; L < baixo; L++)
+            melhor[L] = melhor_no_nivel(s, L);
+        baixo = 1;
+    }
+
+    /* Etapa 3: sondagem acima do 6, so com a vencedora       */
+    /* (haar/lfcc/c1). Cada nivel roda isolado; uma recusa do */
+    /* extrator (jitter sem 3 picos, zcr de uma amostra) e o  */
+    /* resultado do nivel, e nao um erro escondido            */
+    for (int L = 7; L <= nivel_maximo_sondado(s); L++)
+        sonda[L] = d_pen_ou_recusa(com_nivel(VENCEDORA, L));
+
+    /* Etapa 4: o nivel de menor d_pen; ele precisa ter       */
+    /* vizinhos piores dos dois lados, ou o minimo nao foi    */
+    /* encontrado                                             */
+    int L_esc = argmin(melhor, baixo, alto);
+    exige(L_esc > baixo && L_esc < alto);
+    exige(nenhuma_sonda_melhor(sonda, melhor[L_esc]));
+    return L_esc;     /* voz 4; EEG pronunc. 2; imaginado 3 */
+}
+\end{lstlisting}

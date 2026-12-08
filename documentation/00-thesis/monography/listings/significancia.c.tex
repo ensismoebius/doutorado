@@ -1,0 +1,29 @@
+\begin{lstlisting}[language=C, caption={Comparação entre configurações: o teste $t$ corrigido para validação cruzada repetida, contra uma referência fixada antes dos resultados, com a correção de Holm sobre a família.}, label={lst:significancia}]
+/* Cada configuracao: 3 repeticoes x 5 dobras = 15 EER,     */
+/* pareadas por (repeticao, dobra) com as da referencia.    */
+/* O pareamento e recusado se as dobras externas nao forem  */
+/* os mesmos dados (mesma base, semente, k, modo de texto)  */
+
+double p_corrigido(double c[15], double ref[15])
+{
+    int n = 15, k = 5;
+    double d[15];
+    for (int i = 0; i < n; i++) d[i] = c[i] - ref[i];
+    /* as 15 diferencas nao sao independentes: a variancia   */
+    /* e inflada por n_teste/n_treino = 1/(k - 1)            */
+    double t = media(d) / raiz((1.0 / n + 1.0 / (k - 1))
+                               * variancia(d));
+    return p_bilateral_t(t, n - 1);          /* 14 g.l.     */
+}
+
+void familia(Config ref, Lista conds)    /* ref fixada antes */
+{
+    for (int j = 0; j < tamanho(conds); j++)
+        p[j] = p_corrigido(eer(conds.item[j]), eer(ref));
+    /* Holm: ordena os p; o j-esimo menor e multiplicado por */
+    /* (m - j + 1), mantendo a ordem (nao decresce)          */
+    p_holm = holm(p, tamanho(conds));
+    for (int j = 0; j < tamanho(conds); j++)
+        significativo[j] = p_holm[j] < 0.05;
+}
+\end{lstlisting}

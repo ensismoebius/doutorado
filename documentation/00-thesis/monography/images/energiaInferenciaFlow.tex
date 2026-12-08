@@ -1,0 +1,41 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.0cm
+]
+
+\node[startstop] (start) {Passagem de teste de uma dobra};
+\node[proc, below=of start] (count)
+    {contar os disparos de cada camada da DSNN, por amostra};
+\node[proc, below=of count] (ops)
+    {operações e acessos à memória de cada camada: densa na entrada, por evento nas camadas de pulsos, fuga e limiar nos LIF};
+\node[proc, below=of ops] (price)
+    {preço por operação e por acesso (45\,nm): energia por amostra da DSNN e da rede gêmea};
+\node[dec, below=of price] (var) {resta\\ variação?};
+\node[proc, right=of var] (next)
+    {repetir com a próxima: primeira camada a cada passo; SRAM de 8\,KB, 32\,KB ou 1\,MB; só aritmética};
+\node[startstop, below=of var] (stop) {A ordem entre as duas redes\\ se mantém em todas?};
+
+\draw[arr] (start) -- (count);
+\draw[arr] (count) -- (ops);
+\draw[arr] (ops) -- (price);
+\draw[arr] (price) -- (var);
+\draw[arr] (var) -- node[lbl, above] {sim} (next);
+\draw[arr] (next) |- (price.east);
+\draw[arr] (var) -- node[lbl, right] {não} (stop);
+\end{tikzpicture}

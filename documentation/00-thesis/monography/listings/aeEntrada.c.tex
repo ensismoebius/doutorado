@@ -1,0 +1,40 @@
+\begin{lstlisting}[language=C, caption={Referência da entrada dos \textit{autoencoders} e da PCA: um classificador linear tenta identificar o locutor a partir dos 256 valores de cada entrada (\texttt{thesis\_ae\_input\_reference.py}, sem nenhum componente do \textit{pipeline} em C++).}, label={lst:aeEntrada}]
+/* Tentativas: as 1974 pronunciadas (as unicas com audio)     */
+/* Sinais: voz com pre-enfase 0,97; EEG = 6 canais seguidos;  */
+/*         fusao precoce = voz seguida do EEG                 */
+
+Vetor forma_em_blocos(Sinal x)        /* a entrada descartada */
+{
+    for (int b = 0; b < 256; b++)     /* 256 blocos contiguos */
+        v[b] = media(bloco(x, b, 256));
+    return min_max(v);
+}
+
+Vetor espectro(Sinal x)               /* a entrada adotada    */
+{
+    /* Welch: quadros de 512, passo 256, janela de Hann;      */
+    /* potencia media; bins 1..256 (sem a componente continua) */
+    return min_max(log10(welch(x, 512, 256)));
+}
+
+double acuracia(Matriz X, Rotulos locutor)      /* 15 classes */
+{
+    double soma = 0.0;
+    for (int f = 0; f < 5; f++) {     /* 5 dobras estratificadas */
+        Dobra d = dobra_estratificada(locutor, f, SEMENTE_42);
+        padroniza_pelo_treino(X, d);
+        /* ridge (lambda = 1) sobre os locutores em one-hot  */
+        Matriz W = ridge(X[d.treino], one_hot(locutor[d.treino]));
+        soma += fracao_certa(argmax(X[d.teste] * W),
+                             locutor[d.teste]) / 5.0;
+    }
+    return soma;                      /* acaso: 1/15 = 0,067  */
+}
+
+void referencia(void)
+{
+    for (Sinal s : {VOZ, EEG, FUSAO_PRECOCE})
+        for (Entrada e : {forma_em_blocos, espectro})
+            tabela[s][e] = acuracia(aplica(e, s), LOCUTOR);
+}
+\end{lstlisting}

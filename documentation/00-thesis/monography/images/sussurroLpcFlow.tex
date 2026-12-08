@@ -1,0 +1,45 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.0cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.2cm
+]
+
+\node[startstop] (start) {Locução $x$ (44,1\,kHz) e nível $m$};
+\node[dec, below=of start] (loop) {resta\\ quadro?};
+\node[proc, below=0.9cm of loop] (frame)
+    {quadro de 25\,ms, passo de 12,5\,ms, janela de Hann;\\ sorteia o ruído branco do quadro};
+\node[dec, below=of frame] (silent) {quadro\\ sem energia?};
+\node[proc, below=0.9cm of silent] (lpc)
+    {\ac{LPC} de ordem 46 (autocorrelação, Levinson--Durbin): o filtro $1/A(z)$ do quadro};
+\node[proc, below=of lpc] (synth)
+    {ruído filtrado por $1/A(z)$, janela $\sqrt{\text{Hann}}$, escalado à energia do quadro; somado ao sussurro $w$};
+\node[proc, right=of loop] (mix)
+    {$y = \sqrt{1-m}\,x + \sqrt{m}\,w$:\\ a potência de $y$ é a de $x$};
+\node[startstop, below=of mix] (stop) {Voz degradada $y$};
+
+\draw[arr] (start) -- (loop);
+\draw[arr] (loop) -- node[lbl, right] {sim} (frame);
+\draw[arr] (frame) -- (silent);
+\draw[arr] (silent) -- node[lbl, right] {não} (lpc);
+\draw[arr] (lpc) -- (synth);
+\coordinate (back) at ($(synth.west)+(-0.6cm,0)$);
+\draw[arr] (synth.west) -- (back) |- (loop.west);
+\draw[arr] (silent.west) -- node[lbl, above] {sim} (silent.west -| back);
+\draw[arr] (loop) -- node[lbl, above] {não} (mix);
+\draw[arr] (mix) -- (stop);
+\end{tikzpicture}

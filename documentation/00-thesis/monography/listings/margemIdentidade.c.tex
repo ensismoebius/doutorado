@@ -1,0 +1,36 @@
+\begin{lstlisting}[language=C, caption={Teste da margem de verificação: a ressíntese afasta cada locução do seu locutor mais que o sussurro mais leve? Regra fixada antes de qualquer resultado (\texttt{07\_thesis\_identity\_margin.py}).}, label={lst:margemIdentidade}]
+/* f: caracteristicas do vencedor da Fase 00, padronizadas  */
+/*    pela media e desvio da voz limpa                      */
+
+double margem(Vetor f, Locucao u)
+{
+    /* centroide das OUTRAS locucoes limpas do mesmo locutor */
+    /* e da mesma palavra (u fica de fora)                   */
+    double proprio = cosseno(f, centroide_proprio(u));
+    double outro = -INFINITO;     /* o impostor mais proximo */
+    for (Locutor s : LOCUTORES) if (s != locutor(u))
+        outro = max(outro, cosseno(f, centroide(s, palavra(u))));
+    return proprio - outro;            /* > 0: perto do seu    */
+}
+
+Veredito teste_da_margem(void)
+{
+    for (Locucao u : LOCUCOES) {                    /* 1974  */
+        double m = margem(limpa(u), u);
+        d_ctrl[u] = margem(controle(u), u) - m;
+        d_sus[u]  = margem(sussurro_25(u), u) - m;
+    }
+    /* unidade: a media de cada um dos 15 locutores (t de     */
+    /* Student, 14 graus de liberdade)                        */
+    Lista D_sus  = medias_por_locutor(d_sus);
+    Lista D_ctrl = medias_por_locutor(d_ctrl);
+    Intervalo ic_sus  = t_95(D_sus);
+    Intervalo ic_ctrl = t_95(D_ctrl);
+    exige(ic_sus.alto < 0);   /* a regua precisa baixar a margem */
+    double delta = abs(media(D_sus)) / 2;
+    if (dentro(ic_ctrl, -delta, delta)) return TRANSPARENTE;
+    if (todo_fora(ic_ctrl, -delta, delta))
+        return NAO_TRANSPARENTE;
+    return INCONCLUSIVO;
+}
+\end{lstlisting}

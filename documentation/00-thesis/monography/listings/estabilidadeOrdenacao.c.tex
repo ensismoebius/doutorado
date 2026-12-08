@@ -1,0 +1,34 @@
+\begin{lstlisting}[language=C, caption={Estabilidade da ordenação da Fase~00: cada configuração é pontuada de novo em 30 subconjuntos de locutores, e a ordenação é refeita em cada um.}, label={lst:estabilidadeOrdenacao}]
+/* Os vetores sao os da base inteira (extraidos uma vez); so  */
+/* a pontuacao paraconsistente e refeita em cada subconjunto  */
+
+Lista subconjuntos(Amostras a)
+{
+    Lista S = vazia();
+    for (Locutor l : LOCUTORES(a))      /* 15: deixa l de fora */
+        adiciona(&S, amostras_sem(a, l));
+    for (int r = 0; r < 3; r++) {       /* as dobras da Fase 01 */
+        /* 5 dobras por grupo (locutor), semente 42 + r      */
+        Dobras d = dobras_por_locutor(a, 5, 42 + r);
+        for (int f = 0; f < 5; f++)     /* 15: treino da dobra */
+            adiciona(&S, d.treino[f]);
+    }
+    return S;                           /* 30 subconjuntos     */
+}
+
+void estabilidade(Sinal s)
+{
+    Lista S = subconjuntos(AMOSTRAS(s));
+    for (Config c : CONFIGS(s))
+        for (int k = 0; k < 30; k++)   /* media das 3 repeticoes */
+            d_sub[c][k] = d_penalizado(vetores(c), S.item[k]);
+    Config v = vencedor_base_inteira(s);
+    for (int k = 0; k < 30; k++) {
+        vencedor_sub[k] = argmin_c(d_sub[c][k]);
+        posicao_de_v[k] = 1 + conta(c : d_sub[c][k] < d_sub[v][k]);
+    }
+    /* Relatado: desvio de d_pen nos 15 "deixa um de fora";    */
+    /* em quantas das 15 dobras v seria o escolhido; a pior    */
+    /* posicao de v; quantos outros vencem algum subconjunto   */
+}
+\end{lstlisting}

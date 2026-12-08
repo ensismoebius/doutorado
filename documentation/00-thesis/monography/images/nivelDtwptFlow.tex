@@ -1,0 +1,46 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.2cm
+]
+
+\node[startstop] (start) {Sinal (voz, EEG pronunciado\\ ou EEG imaginado)};
+\node[proc, below=of start] (sweep)
+    {\textbf{1. Varredura:} todas as configurações manuais da Fase~00 nos níveis 3, 4, 5 e 6;\\ em cada nível, o menor $D_{\text{penalizado}}$};
+\node[dec, below=of sweep] (edge) {mínimo na\\ borda de baixo?};
+\node[proc, right=of edge] (extend)
+    {\textbf{2. Extensão:} os mesmos extratores nos níveis abaixo (no EEG, 1 e 2)};
+\node[proc, below=0.9cm of edge] (probe)
+    {\textbf{3. Sondagem:} só a vencedora, nível a nível acima do~6, até o extrator recusar (\textit{jitter} sem três picos)};
+\node[dec, below=of probe] (bracket) {vizinhos piores\\ dos dois lados?};
+\node[proc, right=of bracket] (fail) {o mínimo não foi encontrado:\\ estender a varredura};
+\node[proc, below=0.9cm of bracket] (choose)
+    {\textbf{4. Escolha:} o nível de menor $D_{\text{penalizado}}$\\ (e quantos dos 30 subconjuntos de locutores o repetem)};
+\node[startstop, below=of choose] (stop) {Nível do sinal};
+
+\draw[arr] (start) -- (sweep);
+\draw[arr] (sweep) -- (edge);
+\draw[arr] (edge) -- node[lbl, above] {sim} (extend);
+\draw[arr] (extend.south) |- (probe.east);
+\draw[arr] (edge) -- node[lbl, right] {não} (probe);
+\draw[arr] (probe) -- (bracket);
+\draw[arr] (bracket) -- node[lbl, above] {não} (fail);
+\draw[arr] (fail.east) -- ++(0.5cm,0) |- (extend.east);
+\draw[arr] (bracket) -- node[lbl, right] {sim} (choose);
+\draw[arr] (choose) -- (stop);
+\end{tikzpicture}

@@ -1,0 +1,21 @@
+\begin{lstlisting}[language=C, caption={Piloto de identidade: a ressíntese sozinha muda o EER? Regra fixada antes de qualquer resultado (\texttt{06\_thesis\_identity\_pilot.py}).}, label={lst:pilotoIdentidade}]
+/* Dois bracos com as mesmas 3 x 5 divisoes: voz original e  */
+/* controle (so analise e ressintese). MARGEM = 0,01 de EER  */
+
+Veredito piloto(Classificador k)     /* COSSENO decide;      */
+{                                    /* DSNN so e relatada   */
+    for (int r = 0; r < 3; r++)
+        for (int f = 0; f < 5; f++)          /* 15 pares     */
+            d[r][f] = eer(k, CONTROLE, r, f)
+                    - eer(k, ORIGINAL, r, f);
+    /* t corrigido de Nadeau e Bengio: variancia x (1/15 +   */
+    /* n_teste/n_treino), 14 graus de liberdade              */
+    Intervalo ic = t_corrigido_95(d);
+    if (dentro(ic, -MARGEM, MARGEM) &&
+        cada_repeticao_dentro(d, MARGEM))
+        return TRANSPARENTE;
+    if (todo_fora(ic, -MARGEM, MARGEM))
+        return NAO_TRANSPARENTE;
+    return INCONCLUSIVO;
+}
+\end{lstlisting}

@@ -1,0 +1,39 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.6cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.0cm
+]
+
+\node[startstop] (start) {Uma fase do \ac{EEG}, executada\\ no nível~4 e no nível escolhido};
+\node[dec, below=of start] (loop) {resta\\ célula?};
+\node[dec, below=0.9cm of loop] (both) {a célula existe\\ nas duas\\ versões?};
+\node[startstop, right=of both] (refuse) {Recusa};
+\node[proc, below=0.9cm of both] (diff)
+    {diferença $=$ \ac{EER} no nível escolhido $-$ \ac{EER} no nível~4 (negativa é melhora)};
+\node[proc, right=of loop] (report)
+    {quantas pioram, quantas melhoram;\\ média, mínimo e máximo};
+\node[startstop, above=of report] (stop) {Efeito descritivo do nível\\ (sem teste declarado)};
+
+\draw[arr] (start) -- (loop);
+\draw[arr] (loop) -- node[lbl, right] {sim} (both);
+\draw[arr] (both) -- node[lbl, above] {não} (refuse);
+\draw[arr] (both) -- node[lbl, right] {sim} (diff);
+\draw[arr] (diff.west) -- ++(-0.6cm,0) |- (loop.west);
+\draw[arr] (loop) -- node[lbl, above] {não} (report);
+\draw[arr] (report) -- (stop);
+\end{tikzpicture}

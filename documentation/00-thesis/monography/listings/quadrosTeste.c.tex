@@ -1,0 +1,55 @@
+\begin{lstlisting}[language=C, caption={Teste de quadros --- as configurações manuais da voz extraídas de três formas (janela inteira, quadros, quadros com derivadas) e comparadas pelo mesmo critério da Fase~00.}, label={lst:quadrosTeste}]
+/* CONFIGS: as 138 configuracoes manuais da voz da Fase 00    */
+/* QUADRO = 1024 amostras (23,2 ms); PASSO = 441 (10 ms)      */
+/* CURTOS = {energia, zcr, entropia, teager}: por quadro      */
+/* LONGOS = {jitter, shimmer}: da janela inteira, porque      */
+/*          precisam de 3 picos por sub-banda                 */
+
+Vetor extrai(Sinal x, Config c, Braco b)  /* x: 176400 amostras */
+{
+    if (b == JANELA)                      /* o extrator da tese */
+        return descritores(dtwpt(completa_pot2(x), c), c, TODOS);
+
+    int T = (tamanho(x) - QUADRO) / PASSO + 1;         /* 398 */
+    Matriz s;                             /* uma linha por quadro */
+    for (int t = 0; t < T; t++) {
+        Sinal q = trecho(x, t * PASSO, QUADRO);
+        s.linha[t] = descritores(dtwpt(q, c), c, CURTOS);
+    }
+    Vetor v = junta(media(s), desvio(s));  /* entre os quadros */
+
+    if (b == QUADROS_DELTA) {
+        /* d[t] = (s[t+1] - s[t-1]) / 2, quadros interiores    */
+        Matriz d  = diferenca_central(s);
+        Matriz dd = diferenca_central(d);
+        /* a media de d nao serve: a soma se cancela e sobra   */
+        /* (s[T-1] + s[T-2] - s[1] - s[0]) / 2, so as bordas   */
+        v = junta(v, desvio(d), desvio(dd));
+    }
+    Vetor w = descritores(dtwpt(completa_pot2(x), c), c, LONGOS);
+    return junta(v, w);
+}
+
+/* d_pen(c, b, r): D_penalizado dos vetores de todas as        */
+/*   locucoes da voz, extraidos por extrai(., c, b), repeticao r */
+/* d_pen_sub(c, b, k): o mesmo, so com os locutores do         */
+/*   subconjunto k                                             */
+void teste_de_quadros(void)
+{
+    for (int i = 0; i < 138; i++)
+        for (Braco b = JANELA; b <= QUADROS_DELTA; b++) {
+            nota[b][i] = 0.0;
+            for (int r = 0; r < 3; r++)       /* 3 repeticoes */
+                nota[b][i] += d_pen(CONFIGS[i], b, r) / 3.0;
+            for (int k = 0; k < 30; k++)      /* subconjuntos */
+                sub[b][i][k] = d_pen_sub(CONFIGS[i], b, k);
+        }
+    /* Comparacao (menor e melhor):                            */
+    /*  - o melhor de cada braco e a mediana das 138;          */
+    /*  - configuracao a configuracao: quadros x janela,       */
+    /*    quadros+delta x quadros;                             */
+    /*  - por braco, o melhor de cada familia (escala x cat.); */
+    /*  - em cada subconjunto, a que braco pertence o rank 1.  */
+    compara_bracos(nota, sub);
+}
+\end{lstlisting}

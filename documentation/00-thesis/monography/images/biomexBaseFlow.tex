@@ -1,0 +1,47 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.0cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.2cm
+]
+
+\node[startstop] (start) {Pasta de um voluntário};
+\node[dec, below=of start] (rule)
+    {uma gravação\\ completa de cada\\ sessão, com o\\ próprio nome?};
+\node[startstop, right=of rule] (out) {Voluntário excluído,\\ com o motivo};
+\node[proc, below=of rule] (pair)
+    {cada série: dígitos dos marcadores $=$ palavras rotuladas; pares pela ordem; \ac{EEG} 2\,s após o marcador, voz 1\,s desde o início da palavra};
+\node[dec, below=of pair] (keep)
+    {época longe\\ das pontas, rótulo\\ e trecho vozeado?};
+\node[proc, right=of keep] (drop) {par fora da base\\ (para todos os perfis)};
+\node[proc, below=0.9cm of keep] (store)
+    {par gravado: \ac{EEG} com o filtro de Coretto, voz e \ac{EEG} nas taxas da outra base};
+\node[dec, below=of store] (verify)
+    {conferência:\\ CSV, Tabela~1,\\ regra e pares\\ reconstruídos?};
+\node[startstop, right=of verify] (refuse) {Sem selo:\\ a base não é enviada};
+\node[startstop, below=of verify] (stop) {Selo \texttt{.verified}};
+
+\draw[arr] (start) -- (rule);
+\draw[arr] (rule) -- node[lbl, above] {não} (out);
+\draw[arr] (rule) -- node[lbl, right] {sim} (pair);
+\draw[arr] (pair) -- (keep);
+\draw[arr] (keep) -- node[lbl, above] {não} (drop);
+\draw[arr] (keep) -- node[lbl, right] {sim} (store);
+\draw[arr] (store) -- (verify);
+\draw[arr] (verify) -- node[lbl, above] {não} (refuse);
+\draw[arr] (verify) -- node[lbl, right] {sim} (stop);
+\end{tikzpicture}

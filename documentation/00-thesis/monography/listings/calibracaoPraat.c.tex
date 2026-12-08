@@ -1,0 +1,34 @@
+\begin{lstlisting}[language=C, caption={Calibração dos perfis de disfonia por edição da fonte: o pedido que produz, medido pelo Praat, o valor-alvo (\texttt{05\_thesis\_dysphonia\_calibration.py}).}, label={lst:calibracaoPraat}]
+/* VOZES: as tentativas de vogais pronunciadas de S10 (grave) */
+/*        e S03 (aguda)                                       */
+/* degrada(): o proprio C++ da tese (degrade_voice_f0), nao   */
+/*            uma reimplementacao                             */
+/* mede(): Praat, o mesmo programa para a voz original e a    */
+/*         degradada, no maior trecho vozeado da original     */
+/*         (30 ms aparados em cada ponta)                     */
+
+double calibra(Parametro p, double alvo)
+{
+    for (int i = 0; i < n_pedidos(p); i++) {   /* varredura */
+        curva[i] = 0.0;
+        for (Voz v : VOZES)
+            curva[i] += mede(degrada(v, p, PEDIDOS[i]))
+                        / tamanho(VOZES);
+    }
+    /* o pedido cuja media medida atinge o alvo (interpolado) */
+    double pedido = inverte(curva, PEDIDOS, alvo);
+    int dentro = 0;
+    for (Voz v : VOZES)                 /* reaplicado, voz a voz */
+        dentro += abs(mede(degrada(v, p, pedido)) - alvo)
+                  <= TOLERANCIA * alvo;           /* 15 %      */
+    relata(p, alvo, pedido, dentro, tamanho(VOZES));
+    return pedido;  /* alvo nao atingido: relatado, nao forcado */
+}
+
+void controle(void)    /* ressintese sem edicao */
+{
+    for (Voz v : VOZES)
+        relata(diferenca_rms(v, ressintetiza(v)),
+               diferenca_hnr(v, ressintetiza(v)));
+}
+\end{lstlisting}

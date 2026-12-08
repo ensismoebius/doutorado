@@ -1,0 +1,29 @@
+\begin{lstlisting}[language=C, caption={Conferência da base de \citeonline{10.1117/12.2255697}: contra as contagens do artigo e, tentativa a tentativa, contra a cópia independente do EEG.}, label={lst:conferenciaCoretto}]
+/* Etapa 1: contra o artigo (Tabelas 3 e 4). A contagem e uma */
+/* consulta a base; a comparacao com as tabelas foi feita uma */
+/* vez, sem programa versionado                               */
+for (Locutor l : LOCUTORES)
+    for (Modalidade m : {IMAGINADA, PRONUNCIADA})
+        for (Estimulo e : ESTIMULOS)
+            if (conta(l, m, e) != TABELA_ARTIGO[l][m][e])
+                anota_diferenca(l, m, e); /* so S01, pron., /o/ */
+
+/* Etapa 2: contra a copia do Zenodo, linha a linha           */
+/* (scripts/data/coretto_verify_mirror.py)                    */
+int iguais = 0, total = 0;
+for (Locutor l : LOCUTORES) {
+    Matriz M = le_mat(copia_zenodo(l)); /* 6 x 4096 + 3 rotulos */
+    for (int r = 0; r < linhas(M); r++, total++) {
+        exige(na_base_uma_vez(l, r));   /* nem falta, nem dobra */
+        bool ok = true;
+        for (int c = 0; c < 6; c++)     /* F3 F4 C3 C4 P3 P4    */
+            /* a base guarda float32: arredonda e exige == */
+            ok &= base_canal(l, r, c) == float32(canal(M, r, c));
+        ok &= rotulos_base(l, r) == rotulos(M, r); /* mod., est., */
+        iguais += ok;                              /* piscada    */
+    }
+    exige(nenhuma_linha_da_base_sobrando(l));
+}
+if (iguais == total)        /* qualquer diferenca: sem selo */
+    grava_selo(sha256(base), iguais);
+\end{lstlisting}

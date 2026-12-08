@@ -1,0 +1,36 @@
+\begin{lstlisting}[language=C, caption={Grade de perfis por edição da fonte: cada nível comparado com o controle da mesma célula (\texttt{08\_thesis\_world\_analysis.py}). A pergunta confirmatória é a da parte A; a parte B é descritiva.}, label={lst:gradeWorld}]
+/* NIVEIS: os 14 calibrados (rugosidade 5, tremor 3,        */
+/*         saltos de altura 3, trechos afonicos 3)          */
+/* margem(): a do teste da margem de verificacao            */
+
+void parte_a(Base b)                /* confirmatoria, voz     */
+{
+    for (Nivel L : NIVEIS) {
+        for (Locucao u : LOCUCOES(b))
+            d[u] = margem(nivel(L, u), u)
+                 - margem(controle(u), u);
+        /* unidade: a media de cada locutor (15 ou 45)       */
+        p[L] = t_bilateral(medias_por_locutor(d), 0.0);
+        sinal[L] = media(d) > 0 ? SOBE : DESCE;
+    }
+    p_holm = holm(p, 14);           /* familia: os 14 niveis */
+    for (Nivel L : NIVEIS)
+        altera[b][L] = p_holm[L] < 0.05;
+}
+
+void replicacao(void)   /* nada e escolhido na BIOMEX-DB     */
+{
+    for (Nivel L : NIVEIS)
+        replica[L] = altera[CORETTO][L] && altera[BIOMEX][L]
+                     && sinal_igual(CORETTO, BIOMEX, L);
+}
+
+void parte_b(Base b)                /* descritiva: o EER     */
+{
+    for (Fonte s : FONTES(b)) for (Cenario c : CENARIOS)
+        for (Nivel L : NIVEIS)      /* 15 pares (rep., dobra) */
+            p[L] = t_corrigido(eer(s, c, L)
+                               - eer(s, c, CONTROLE));
+    /* Holm sobre as 28 comparacoes de cada (base, fonte)    */
+}
+\end{lstlisting}

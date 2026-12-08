@@ -1,0 +1,31 @@
+\begin{lstlisting}[language=C, caption={Disfonia simulada: o sussurro com o envelope de cada quadro (predição linear) e a mistura com potência preservada (\texttt{VoiceDegradation.cpp}).}, label={lst:sussurroLpc}]
+/* a 44,1 kHz: QUADRO = 1102 (25 ms), PASSO = 551,             */
+/* ORDEM = 2 + fs/1000 = 46                                    */
+/* jan = Hann periodica; sin = raiz(jan): sin^2 somado = 1     */
+
+Sinal sussurro(Sinal x, Semente sem)
+{
+    Sinal w = zeros(tamanho(x));
+    Aleatorio g = gauss(sem);        /* uma semente por locucao */
+    /* quadros a partir de -PASSO: cada amostra e coberta 2x   */
+    for (int i = -PASSO; i < tamanho(x); i += PASSO) {
+        Sinal q = trecho(x, i, QUADRO) * jan;  /* zero fora de x */
+        double energia = soma(trecho(x, i, QUADRO)^2 * jan);
+        Sinal e = sorteia(g, QUADRO);  /* sempre: a sequencia  */
+        if (energia == 0.0) continue;  /* nao depende do quadro */
+        /* autocorrelacao + Levinson-Durbin: o filtro 1/A(z)   */
+        Coefs a = levinson(autocorrelacao(q, ORDEM));
+        Sinal y = filtra_so_polos(a, e) * sin;
+        double ganho = raiz(energia / soma(y^2));
+        soma_em(&w, i, ganho * y);   /* sobrepoe e soma       */
+    }
+    return w;      /* potencia esperada = a de x              */
+}
+
+Sinal degrada(Sinal x, double m, Semente sem)  /* 0 < m <= 1 */
+{
+    Sinal w = sussurro(x, sem);
+    /* x e w nao correlacionados: a potencia de y e a de x    */
+    return raiz(1 - m) * x + raiz(m) * w;
+}
+\end{lstlisting}

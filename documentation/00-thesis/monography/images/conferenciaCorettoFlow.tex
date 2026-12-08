@@ -1,0 +1,42 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.0cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.2cm
+]
+
+\node[startstop] (start) {Base SQLite, importada\\ dos arquivos \texttt{.mat}};
+\node[proc, below=of start] (count)
+    {\textbf{1. Contra o artigo:} tentativas por locutor, modalidade e estímulo};
+\node[dec, below=of count] (paper) {iguais às\\ Tabelas 3 e 4?};
+\node[proc, right=of paper] (diff)
+    {examinar a célula: as tentativas são distintas e nenhum bloco se repete?\\ $\Rightarrow$ a diferença é do artigo};
+\node[proc, below=0.9cm of paper] (mirror)
+    {\textbf{2. Contra a cópia do Zenodo:} cada linha da matriz, uma vez na base; seis canais arredondados a 32 bits; modalidade, estímulo e piscada};
+\node[dec, below=of mirror] (equal) {todas as\\ tentativas iguais?};
+\node[startstop, right=of equal] (refuse) {Sem selo:\\ a base não é usada};
+\node[startstop, below=of equal] (stop) {Selo: \texttt{sha256} da base\\ e as contagens};
+
+\draw[arr] (start) -- (count);
+\draw[arr] (count) -- (paper);
+\draw[arr] (paper) -- node[lbl, above] {não} (diff);
+\draw[arr] (diff.south) |- (mirror.east);
+\draw[arr] (paper) -- node[lbl, right] {sim} (mirror);
+\draw[arr] (mirror) -- (equal);
+\draw[arr] (equal) -- node[lbl, above] {não} (refuse);
+\draw[arr] (equal) -- node[lbl, right] {sim} (stop);
+\end{tikzpicture}

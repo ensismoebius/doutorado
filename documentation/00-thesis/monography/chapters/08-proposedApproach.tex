@@ -63,6 +63,18 @@
 
 			\par \textbf{Contra uma cópia independente.} A pasta original dos autores passou a exigir autenticação, o que impede baixá-la de novo. A única outra cópia pública é uma redistribuição apenas do \ac{EEG}, feita por terceiros no repositório Zenodo \cite{pressel2026zenodo}. Cada uma das \tn{base.coretto.trials} tentativas da base foi comparada com a linha correspondente dessa cópia: os seis canais, depois de arredondados para a precisão em que a base os guarda (ponto flutuante de 32 bits), a modalidade, o estímulo e a marcação de piscada. Resultado: \tn{base.coretto.mirror.equal} de \tn{base.coretto.trials} tentativas iguais. Uma primeira comparação, feita sem o arredondamento, acusou diferenças em todos os canais, todas do tamanho do arredondamento para 32 bits, o que mostra que a conferência enxerga diferenças mínimas. Dois limites: a cópia não é dos autores, de modo que a concordância significa que duas derivações independentes coincidem, e não que alguma delas foi certificada; e o áudio, que não tem segunda cópia, não pôde ser conferido.
 
+			\par O \autoref{lst:conferenciaCoretto} descreve as duas conferências e a \autoref{fig:conferenciaCorettoFlow} mostra o fluxo. A contagem da primeira é uma consulta à base; a comparação com as tabelas do artigo foi feita uma vez, sem um programa versionado. A segunda é o programa \texttt{coretto\_verify\_mirror.py}, que só grava o selo da base quando nenhuma tentativa difere.
+
+			\input{listings/conferenciaCoretto.c.tex}
+
+			\begin{figure}[htb]
+				\centering
+				\caption[Fluxograma da conferência da base de Coretto]{Conferência da base de \citeonline{10.1117/12.2255697} contra o artigo e contra a cópia independente do \ac{EEG}}
+				\scalebox{0.85}{\input{images/conferenciaCorettoFlow.tex}}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:conferenciaCorettoFlow}
+			\end{figure}
+
 	\section{A segunda base: replicação confirmatória na BIOMEX-DB}
 		\label{sec:biomex}
 
@@ -81,6 +93,18 @@
 		\par \textbf{Os pares que saem.} O filtro calcula cada amostra a partir de 788 amostras de cada lado. Em \tn{base.biomex.pairs.edge} voluntários (\tn{base.biomex.pairs.edge.list}) a gravação termina antes dessa margem depois do último dígito, e o filtro leria zeros no lugar do \ac{EEG} no fim dessa época. A regra é a mesma para todos: sai o par cuja época de \ac{EEG} fica a menos de 788 amostras de uma das pontas da sessão. Sai também \tn{base.biomex.pairs.unlabelled} par cujo dígito foi falado, mas não tem rótulo no arquivo de anotação do áudio. Saem, por fim, \tn{base.biomex.pairs.unanalysable} pares (dos voluntários \tn{base.biomex.pairs.unanalysable.list}) cuja janela de voz não tem nenhum trecho que o estimador de $F_0$ do vocoder WORLD \cite{morise2016world} reconheça como vozeado: uma janela só com um zumbido fraco, sem a palavra, e duas com um ``seis'' muito curto. Os perfis de disfonia por edição da fonte (\autoref{sec:disfoniaSimulada}) precisam de uma altura para editar e recusam essas vozes, em vez de deixá-las passar sem degradação; os pares saem da base inteira, e não só desses perfis, para que todos os resultados na BIOMEX-DB usem o mesmo conjunto de pares. A base fica com \tn{base.biomex.pairs} pares.
 
 		\par \textbf{Conferência.} Um conversor não vê os próprios erros, de modo que a base convertida é conferida contra fontes que o conversor não lê. O \ac{EEG} lido do arquivo EDF é comparado com a exportação em CSV da mesma sessão, gerada por outro programa, exceto em \tn{base.biomex.csv.missing} sessões que não têm exportação. A sequência de dígitos de cada série, tanto nos marcadores quanto nas palavras rotuladas, é comparada com a Tabela~1 do artigo. Cada par é reconstruído dos arquivos originais por outro caminho de leitura. A regra de inclusão e a regra da margem do filtro são reimplementadas na conferência, que precisa chegar aos mesmos voluntários e aos mesmos pares. Resultado: os \tn{base.biomex.pairs} pares são iguais aos reconstruídos dos originais. Um teste de mutação (uma voz trocada, um rótulo alterado e uma época de \ac{EEG} trocada numa cópia da base) mostrou que a conferência acusa cada uma dessas falhas. Só uma base que passou na conferência é enviada ao ambiente de execução.
+
+		\par O \autoref{lst:biomexBase} descreve a regra de inclusão, a formação dos pares e a conferência, e a \autoref{fig:biomexBaseFlow} mostra o fluxo de um voluntário até o selo da base. O teste de mutação foi feito uma vez, numa cópia da base, sem um programa versionado.
+
+		\input{listings/biomexBase.c.tex}
+
+		\begin{figure}[htb]
+			\centering
+			\caption[Fluxograma da montagem e da conferência da BIOMEX-DB]{Montagem e conferência da BIOMEX-DB: de um voluntário aos pares gravados e ao selo da base}
+			\scalebox{0.85}{\input{images/biomexBaseFlow.tex}}
+			\legend{Fonte: Elaborado pelo autor, 2026.}
+			\label{fig:biomexBaseFlow}
+		\end{figure}
 
 		\par \textbf{Uma ressalva que vale para as duas bases.} O \ac{EEG} gravado durante a fala carrega atividade muscular do rosto e dos olhos. Parte do que o \ac{EEG} de fala pronunciada identifica pode ser, portanto, movimento, e não atividade cerebral.
 
@@ -179,7 +203,7 @@
 
 \par \textbf{Por que a resposta pode ser diferente para cada sinal.} Tome o \ac{EEG} de fala pronunciada no nível~4. São 16 sub-bandas de 32\,Hz, mas a base distribui o \ac{EEG} já filtrado entre 2 e 40\,Hz, e $\tn{eegpow.share.0-32}\%$ da sua potência está na primeira sub-banda, a de 0 a 32\,Hz (\autoref{tab:potenciaEeg}). As outras 15 sub-bandas descrevem quase só o resíduo do filtro, e com elas $15 \times 6 = 90$ dos 96 valores do vetor. No nível~2, o mesmo sinal tem 4 sub-bandas de 128\,Hz; a primeira, de 0 a 128\,Hz, guarda $\tn{eegpow.share.0-128}\%$ da potência (arredondado), mas os valores de resíduo caem para $3 \times 6 = 18$ de 24. Na voz não há esse desperdício: a energia da fala se espalha por milhares de hertz, e sub-bandas mais estreitas podem separar informação útil. O nível bom para a voz não é, portanto, necessariamente o bom para o \ac{EEG}. (Essa é uma leitura da distribuição da potência; o conteúdo de cada sub-banda não foi medido.)
 
-\par \textbf{Como o nível foi escolhido.} Em vez de fixar um nível, a Fase~00 foi repetida em vários níveis, e cada sinal ficou com o nível em que o seu melhor extrator teve o menor $D_{\text{penalizado}}$ --- o mesmo critério que escolhe o extrator (\autoref{sec:dPenalizado}). A \autoref{tab:niveisPassos} resume as quatro etapas.
+\par \textbf{Como o nível foi escolhido.} Em vez de fixar um nível, a Fase~00 foi repetida em vários níveis, e cada sinal ficou com o nível em que o seu melhor extrator teve o menor $D_{\text{penalizado}}$ --- o mesmo critério que escolhe o extrator (\autoref{sec:dPenalizado}). A \autoref{tab:niveisPassos} resume as quatro etapas, o \autoref{lst:nivelDtwpt} as descreve passo a passo e a \autoref{fig:nivelDtwptFlow} mostra o fluxo, com as duas decisões que fazem a varredura crescer.
 
 \begin{table}[htb]
 	\centering
@@ -197,6 +221,16 @@
 	\end{tabular}
 	\legend{Fonte: Elaborado pelo autor, 2026.}
 \end{table}
+
+\input{listings/nivelDtwpt.c.tex}
+
+\begin{figure}[htb]
+	\centering
+	\caption[Fluxograma da escolha do nível da DTWPT]{Escolha do nível de decomposição da \ac{DTWPT} de um sinal}
+	\scalebox{0.85}{\input{images/nivelDtwptFlow.tex}}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+	\label{fig:nivelDtwptFlow}
+\end{figure}
 
 \par \textbf{Como ler os resultados.} A \autoref{tab:niveisDtwpt} traz, para cada nível e cada sinal, o $D_{\text{penalizado}}$ do melhor extrator. Cada coluna se lê de cima para baixo, procurando o menor número. Na coluna do \ac{EEG} de fala pronunciada: $\tn{lvl.eegpron.1.best}$ no nível~1, $\tn{lvl.eegpron.2.best}$ no nível~2, $\tn{lvl.eegpron.3.best}$ no nível~3, e daí para baixo só aumenta. O menor está no nível~2, e os seus dois vizinhos são piores: é isso que permite dizer que o mínimo foi encontrado, e não apenas que é o menor entre os níveis testados. Foi por falta desse vizinho que a etapa~2 existiu: na primeira varredura, o menor valor do \ac{EEG} estava no nível~3, a primeira linha medida, e nada garantia que o nível~2 não fosse ainda melhor.
 
@@ -268,7 +302,18 @@
 	\legend{Fonte: Elaborado pelo autor, 2026.}
 \end{table}
 
-\par \textbf{Duas escolhas do desenho.} A primeira: \textit{jitter} e \textit{shimmer} não são lidos por quadro. Os dois comparam ciclos consecutivos da vibração das pregas vocais e precisam de três picos em cada sub-banda; em $\tn{frm.frame.ms}$\,ms cabem menos de três períodos quando a frequência fundamental está abaixo de $\tn{frm.jitter.f0min}$\,Hz, e o extrator recusaria a amostra em vez de inventar um valor. São medidas de longo prazo, e vêm da janela inteira nos três braços. A segunda: o braço com derivadas guarda o desvio padrão de $\Delta$, e não a sua média, porque a média não diz nada do meio da locução. Com $\Delta_t = (s_{t+1} - s_{t-1})/2$, a soma das $\Delta_t$ ao longo da janela se cancela termo a termo e sobra $(s_{T-1} + s_{T-2} - s_1 - s_0)/2$, que depende só dos dois quadros de cada borda.
+\par \textbf{Duas escolhas do desenho.} A primeira: \textit{jitter} e \textit{shimmer} não são lidos por quadro. Os dois comparam ciclos consecutivos da vibração das pregas vocais e precisam de três picos em cada sub-banda; em $\tn{frm.frame.ms}$\,ms cabem menos de três períodos quando a frequência fundamental está abaixo de $\tn{frm.jitter.f0min}$\,Hz, e o extrator recusaria a amostra em vez de inventar um valor. São medidas de longo prazo, e vêm da janela inteira nos três braços. A segunda: o braço com derivadas guarda o desvio padrão de $\Delta$, e não a sua média, porque a média não diz nada do meio da locução. Com $\Delta_t = (s_{t+1} - s_{t-1})/2$, a soma das $\Delta_t$ ao longo da janela se cancela termo a termo e sobra $(s_{T-1} + s_{T-2} - s_1 - s_0)/2$, que depende só dos dois quadros de cada borda. O \autoref{lst:quadrosTeste} descreve como cada braço monta o vetor e como os três são comparados, e a \autoref{fig:quadrosTesteFlow} mostra o fluxo.
+
+\input{listings/quadrosTeste.c.tex}
+
+\begin{figure}[htb]
+	\centering
+	\caption[Fluxograma do teste de quadros]{Teste de quadros: cada configuração manual da voz extraída nos três braços e pontuada pelo mesmo critério}
+	\scalebox{0.82}{\input{images/quadrosTesteFlow.tex}}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+	\label{fig:quadrosTesteFlow}
+\end{figure}
+
 
 \par \textbf{O resultado.} Os três braços coroam a mesma configuração, a vencedora da Fase~00 (\tn{p00.voice.best.hc.label}), e a ordem entre eles está na \autoref{tab:quadrosResultado}: a janela inteira tem o menor $D_{\text{penalizado}}$, os quadros vêm em seguida, e os quadros com derivadas por último. O braço da janela inteira repete o $D_{\text{penalizado}}$ da Fase~00: é a conferência de que o extrator da tese não mudou ao ganhar os outros dois modos.
 
@@ -312,6 +357,18 @@
 \end{table}
 
 \par Com a forma de onda em blocos na entrada, todos os \textit{autoencoders} treinam, todos os classificadores convergem no treino, e o único sintoma é um \ac{EER} de teste entre $0{,}48$ e $0{,}52$ para todo extrator automatizado --- um resultado que se lê como ``\textit{autoencoders} são extratores ruins'' quando o que faltava era informação na entrada. A implementação do espectro é verificada contra a função \texttt{welch} da biblioteca SciPy, e a \ac{PCA} sobre ele contra a decomposição em valores singulares da biblioteca PyTorch, em testes automatizados.
+
+\par O \autoref{lst:aeEntrada} descreve a medida da \autoref{tab:aeInput}, e a \autoref{fig:aeEntradaFlow} mostra o fluxo: as duas entradas saem das mesmas tentativas e passam pelo mesmo classificador, de modo que a diferença entre as linhas da tabela vem só da entrada.
+
+\input{listings/aeEntrada.c.tex}
+
+\begin{figure}[htb]
+	\centering
+	\caption[Fluxograma da referência da entrada dos autoencoders]{Referência da entrada dos \textit{autoencoders} e da \ac{PCA}: as duas entradas, o mesmo classificador linear}
+	\scalebox{0.85}{\input{images/aeEntradaFlow.tex}}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+	\label{fig:aeEntradaFlow}
+\end{figure}
 
 \textbf{SNN-AE} (codificador \texttt{Linear}$\to$\texttt{LIF}, decodificador \texttt{Linear}$\to$\texttt{LIF-integrador}) só carrega informação através de pulsos: um único vetor analógico apresentado em um só passo (equivalente a $T=1$) deixa o neurônio LIF quase sempre abaixo do limiar de disparo, colapsando o latente a zero. Por isso cada amostra normalizada é expandida em $T$ (padrão $16$) quadros de pulso por uma de duas codificações temporais, comparadas nesta tese com a apresentação direta do vetor, sem pulsos (\autoref{fig:codificacoesTemporais}) --- $27 = 3~\text{tamanhos} \times 3~\text{codificações} \times 3~\text{sinais}$:
 \begin{itemize}
@@ -358,6 +415,18 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\par Considerando os três sinais, a Fase 00 tem $(138 + 12 + 3) = \tn{p00.n.voice}$ configurações para a voz e $(46 + 12 + 3) = \tn{p00.n.eegpron}$ para cada condição do \ac{EEG}, isto é, $\tn{p00.n.voice} + 2 \times \tn{p00.n.eegpron} = \tn{p00.n.total}$ configurações, cada uma executada três vezes. O vetor fundido não é varrido aqui: ele é montado na Fase 01, com o extrator que cada dobra escolhe para a voz.
 
 				\paragraph{Quão estável é a ordenação.} Na base inteira, a ordenação olha os rótulos de todos os locutores, inclusive os que cada dobra da Fase~01 usa como teste; por isso a Fase~01 não a usa para escolher, e a refaz em cada dobra (\autoref{sec:fase01}). Além disso, os extratores manuais e a \ac{PCA} são determinísticos: suas três repetições produzem o mesmo número, e o desvio entre elas, que é zero, nada diz sobre a incerteza da escolha. Para medir essa incerteza, cada configuração é pontuada também em 30 subconjuntos de locutores: os 15 conjuntos que deixam um locutor de fora, e os conjuntos de locutores de treino de cada uma das 15 dobras externas da Fase~01 (5 dobras $\times$ 3 repetições). O ranking é refeito em cada subconjunto. As tabelas do \autoref{chap:testsResults} trazem, para cada configuração, o desvio padrão de $d_{\text{pen}}$ entre os 15 primeiros e em quantas das 15 dobras ela seria a escolhida se a seleção olhasse apenas os locutores de treino daquela dobra --- o que a Fase~01 faz.
+
+				\par O \autoref{lst:estabilidadeOrdenacao} descreve como os subconjuntos são formados e pontuados, e a \autoref{fig:estabilidadeOrdenacaoFlow} mostra o fluxo. Os vetores não são extraídos de novo em cada subconjunto: são os da base inteira, e só a pontuação é refeita com os locutores que o subconjunto mantém.
+
+				\input{listings/estabilidadeOrdenacao.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma da estabilidade da ordenação]{Estabilidade da ordenação da Fase~00: a pontuação refeita em 30 subconjuntos de locutores}
+					\scalebox{0.85}{\input{images/estabilidadeOrdenacaoFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:estabilidadeOrdenacaoFlow}
+				\end{figure}
 
 			\subsubsection{Fase 01 --- autenticação com extrator e hiperparâmetros escolhidos em cada dobra}
 				\label{sec:fase01}
@@ -447,6 +516,18 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{enumerate}
 				É por isso que as métricas de conjunto fechado não são calculadas nos resultados: elas exigiriam que a identidade de teste estivesse entre as classes treinadas, o que este protocolo deliberadamente proíbe.
 
+				\par O \autoref{lst:controlesVerificacao} reúne os dois controles e a pontuação comum aos três classificadores, e a \autoref{fig:controlesVerificacaoFlow} mostra o fluxo de uma dobra: o que muda entre os três é só o vetor que chega ao cosseno.
+
+				\input{listings/controlesVerificacao.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma dos controles e da pontuação]{Os dois controles da \ac{DSNN} e a pontuação comum aos três classificadores numa dobra externa}
+					\scalebox{0.85}{\input{images/controlesVerificacaoFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:controlesVerificacaoFlow}
+				\end{figure}
+
 				\paragraph{Os eixos da grade principal.} A grade principal é o produto de dois eixos:
 				\begin{itemize}
 					\item \textbf{Fonte} (7 níveis): voz; \ac{EEG} de fala pronunciada; \ac{EEG} de fala imaginada; e as fusões precoce e tardia, cada uma com o \ac{EEG} em uma das duas condições (\autoref{sec:estruturaDaEstrategiaProposta});
@@ -491,6 +572,18 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\label{fig:disfoniaSimulada}
 				\end{figure}
 
+				\par O \autoref{lst:sussurroLpc} descreve a síntese do sussurro e a mistura, e a \autoref{fig:sussurroLpcFlow} mostra o fluxo de uma locução.
+
+				\input{listings/sussurroLpc.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma da disfonia simulada]{Disfonia simulada: o sussurro quadro a quadro e a mistura com potência preservada}
+					\scalebox{0.85}{\input{images/sussurroLpcFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:sussurroLpcFlow}
+				\end{figure}
+
 				\par \textbf{Onde a degradação entra no protocolo.} Ela é aplicada à forma de onda armazenada, antes da pré-ênfase e da extração, e as características da voz degradada são extraídas pelo mesmo extrator que a dobra escolheu para a voz limpa; quando esse extrator é ajustado aos dados (um \textit{autoencoder} ou a \ac{PCA}), o ajuste é o feito sobre a voz limpa de treino. O treino usa sempre voz limpa: o sistema é treinado com vozes saudáveis e encontra, no teste, uma voz que falha. As características de teste degradadas são padronizadas com as médias e os desvios do treino limpo. Nos locutores de teste há dois cenários: \textit{só sondas}, em que o cadastro de cada locutor --- a sua primeira locução de teste --- permanece limpo (alguém cadastrado antes de adoecer), e \textit{cadastro e sondas}, em que toda a voz de teste é degradada. Nas fusões, apenas a metade de voz é degradada; o \ac{EEG} nunca é alterado. Os níveis avaliados são 0,25, 0,5, 0,75 e 1, e o nível 0 é a execução com voz limpa. Cada locução recebe uma semente de ruído própria, derivada da semente do perfil, de modo que o resultado não depende da ordem de execução.
 
 				\par \textbf{O que o modelo não cobre.} É um modelo de voz soprosa ou afônica, e não de toda disfonia: a rouquidão (irregularidade de ciclo a ciclo da vibração), a aspereza, o tremor e as quebras de sonoridade não são simulados por ele (os perfis descritos a seguir os simulam, numa grade própria); o ruído de excitação é branco, e não o ruído turbulento real da glote; e o esforço compensatório de quem tenta falar com a voz comprometida também não. Os resultados sob disfonia simulada medem, portanto, a perda da vibração das pregas vocais, e não a voz de pacientes.
@@ -508,19 +601,91 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{itemize}
 				Daí a regra do desenho: o efeito de cada perfil é a diferença entre o perfil e o controle, e nunca entre o perfil e a voz original, que teria embutida a mudança causada pela própria ressíntese. Os valores medidos não são graus de severidade: a percepção de \textit{jitter} e \textit{shimmer} por ouvintes é pouco confiável \cite{kreiman2005perception}, vozes disfônicas reais são tomadas por sintéticas em mais de um terço das escutas, mesmo por fonoaudiólogos especialistas em voz \cite{englert2017perceptual}, e nenhum ouvinte avaliou estes perfis.
 
+				\par O \autoref{lst:calibracaoPraat} descreve o laço de calibração de um parâmetro, e a \autoref{fig:calibracaoPraatFlow} mostra o fluxo.
+
+				\input{listings/calibracaoPraat.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma da calibração dos perfis]{Calibração de um parâmetro dos perfis de disfonia por edição da fonte, medida pelo Praat}
+					\scalebox{0.85}{\input{images/calibracaoPraatFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:calibracaoPraatFlow}
+				\end{figure}
+
 				\par \textbf{O controle preserva o locutor? Um piloto.} Uma voz mais periódica que a original ainda pode ser a mesma pessoa; o que importa à autenticação é se a ressíntese, sozinha, muda o \ac{EER}. Antes da grade, um piloto comparou a voz original com o controle, na base de \citeonline{10.1117/12.2255697}, na configuração fixa da Fase~01 (\autoref{sec:fase01}), com estímulos vistos, validação plana, características padronizadas e as mesmas $3 \times 5$ divisões nos dois braços, em dois classificadores: o de cosseno, sem treino, em que só as características de teste mudam entre os braços e que por isso decide, e a \ac{DSNN}, treinada com voz limpa nos dois braços. A regra foi fixada antes de qualquer resultado: o controle seria transparente se o intervalo de 95\,\% da diferença média de \ac{EER} (controle menos original), pelo teste $t$ corrigido \cite{nadeau2003inference}, e a média de cada repetição ficassem dentro de $\pm\tn{pilot.margin}$, metade do menor efeito do sussurro que se queria detectar; não transparente, se o intervalo ficasse inteiro fora; inconclusivo, nos demais casos. O resultado foi \textbf{\tn{pilot.overall}}. No cosseno, a diferença média foi de $\tn{pilot.cosine.probes.delta}$ com o cadastro limpo (intervalo de $\tn{pilot.cosine.probes.lo}$ a $\tn{pilot.cosine.probes.hi}$) e de $\tn{pilot.cosine.test.delta}$ com toda a voz de teste ressintetizada ($\tn{pilot.cosine.test.lo}$ a $\tn{pilot.cosine.test.hi}$): a meia largura do intervalo, cerca de $\tn{pilot.cosine.probes.half}$, é cerca de quatro vezes a margem, e com 15 medidas dependentes o piloto não tinha como demonstrar a transparência. Na \ac{DSNN}, a ressíntese elevou o \ac{EER} médio de $\tn{pilot.dsnn.probes.raw}$ para $\tn{pilot.dsnn.probes.control}$, nos dois cenários e em todas as repetições --- mais do que o sussurro completo no mesmo cenário (de $\tn{p01.grid.voice.dep.flat.std.eer}$ para $\tn{p01.dysph.voice.probes.100.eer}$ na mesma configuração fixa) ---, embora também sem significância. Pela regra do desenho, o piloto não autorizou a grade.
 
+				\par O \autoref{lst:pilotoIdentidade} descreve a regra do piloto, e a \autoref{fig:pilotoIdentidadeFlow} mostra os três vereditos possíveis.
+
+				\input{listings/pilotoIdentidade.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma do piloto de identidade]{Piloto de identidade: a regra que decide se a ressíntese sozinha muda o \ac{EER}}
+					\scalebox{0.85}{\input{images/pilotoIdentidadeFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:pilotoIdentidadeFlow}
+				\end{figure}
+
 				\par \textbf{Um teste com poder: a margem de verificação de cada locução.} O \ac{EER} reúne todas as locuções de uma dobra num só número; o teste seguinte mantém a locução. Para cada uma das \tn{margin.utterances} locuções, com as características do classificador de cosseno --- as do vencedor da Fase~00 na base inteira, porque a margem precisa de um único extrator para as locuções de todas as dobras ---, padronizadas pela média e pelo desvio da voz limpa, mede-se a margem de verificação: a semelhança de cosseno com o centroide das outras locuções limpas do mesmo locutor e da mesma palavra, menos a maior semelhança com o centroide de outro locutor na mesma palavra. Na voz limpa, a margem média é \tn{margin.clean.mean}, positiva em \tn{margin.clean.positive}\,\% das locuções. O que se compara é a variação da margem de cada locução quando ela passa pelo controle e quando passa pelo sussurro no menor nível da grade (25\,\%). Como cada locutor contribui com cerca de 130 locuções, que não são independentes, a inferência é feita sobre as médias dos \tn{margin.speakers} locutores (teste $t$ de Student, 14 graus de liberdade). A régua e a regra foram fixadas antes de qualquer resultado: o sussurro de 25\,\% precisava reduzir a margem (reduziu: variação média de $\tn{margin.whisper.mean}$, intervalo de 95\,\% de $\tn{margin.whisper.lo}$ a $\tn{margin.whisper.hi}$); a margem de equivalência é metade desse efeito, $\pm\tn{margin.delta}$; o controle seria transparente com o intervalo inteiro dentro dela e não transparente com o intervalo inteiro fora. O controle foi \textbf{\tn{margin.verdict}}: reduziu a margem, com variação média de $\tn{margin.control.mean}$ (intervalo de $\tn{margin.control.lo}$ a $\tn{margin.control.hi}$), cerca de \tn{margin.control.times} vezes o efeito do sussurro mais leve, em \tn{margin.control.below} dos \tn{margin.speakers} locutores.
+
+				\par O \autoref{lst:margemIdentidade} descreve a margem e a regra do teste, e a \autoref{fig:margemIdentidadeFlow} mostra o fluxo, inclusive o caso em que a régua não serve e não há veredito.
+
+				\input{listings/margemIdentidade.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma do teste da margem de verificação]{Teste da margem de verificação: a régua (o sussurro mais leve) e o veredito sobre o controle}
+					\scalebox{0.85}{\input{images/margemIdentidadeFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:margemIdentidadeFlow}
+				\end{figure}
 
 				\par Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das 16 sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de 25\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$), mas a do sussurro também ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$): a informação de locutor que a ressíntese perturba está nos mesmos descritores pelos quais o sussurro age, e que os perfis de disfonia editariam. A ressíntese pelo WORLD não é, portanto, neutra para o extrator vencedor: um perfil por edição da fonte só pode ser lido contra o controle (perfil menos controle), nunca contra a voz original.
 
 				\par \textbf{A grade de perfis por edição da fonte.} Por isso, cada nível de disfonia é comparado com o controle da mesma célula, e não com a voz original: os dois passam pelo mesmo caminho de análise e ressíntese, e a diferença entre eles é só a edição da fonte. A célula é a mesma do sussurro (\ac{DSNN}, estímulos vistos, três repetições), em cada fonte que contém voz, nos dois cenários de degradação, com o controle e os \tn{world.levels} níveis calibrados: rugosidade com \textit{jitter} de 0,5, 1, 2, 4 e 7\,\% (\textit{shimmer} de 0,5, 1 e 1,5\,dB), tremor de 2, 4 e 10\,\%, e saltos de altura ou trechos afônicos de 80\,ms a 0,5, 1 e 2 por segundo. A diplofonia, que a calibração não validou, ficou fora da grade. Na base de \citeonline{10.1117/12.2255697} são cinco fontes; na BIOMEX-DB, três. A pergunta confirmatória, fixada antes de qualquer resultado da grade, é feita sobre a margem de verificação por locução, que o teste anterior mostrou ter poder: para cada nível, a variação da margem em relação ao controle, na fonte de voz, com a média de cada locutor como unidade, teste $t$ de Student e correção de Holm sobre os \tn{world.levels} níveis de cada base. Um nível \emph{altera a identidade além da ressíntese} numa base quando $p_{\text{Holm}} < 0{,}05$, e \emph{se replica} quando isso ocorre nas duas bases com o mesmo sinal. O \ac{EER} de todas as células é reportado, com o teste $t$ corrigido e Holm por fonte, mas só como descrição: o piloto mostrou que o seu intervalo é largo demais para essa pergunta. Os dois braços da grade não são lidos pelo mesmo sistema. O \ac{EER} é medido sob o protocolo por dobra, com extrator e hiperparâmetros escolhidos em cada dobra, e também na configuração fixa, como comparação. A margem, que é por locução e não passa pelo classificador, usa o vencedor da Fase~00 na base inteira, pois uma configuração por dobra não tem um extrator único para todas as locuções. A pergunta confirmatória é, por isso, sobre a representação vencedora, e não sobre o sistema que cada dobra monta.
 
+				\par O \autoref{lst:gradeWorld} descreve as duas partes da análise da grade, e a \autoref{fig:gradeWorldFlow} mostra o fluxo da pergunta confirmatória.
+
+				\input{listings/gradeWorld.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma da grade de perfis por edição da fonte]{Grade de perfis por edição da fonte: cada nível contra o controle da mesma célula, numa base, e a replicação na outra}
+					\scalebox{0.85}{\input{images/gradeWorldFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:gradeWorldFlow}
+				\end{figure}
+
 				\paragraph{Comparação de extratores pelo classificador.} Em cada dobra, o melhor membro de cada família (manual, \textit{autoencoder}, \ac{PCA}), pela ordenação sobre os locutores de treino da dobra, alimenta a mesma busca e a mesma \ac{DSNN}, para cada um dos três sinais e cada modo de texto. Cada candidato carrega o seu próprio orçamento de treino: um \textit{autoencoder} treina as 100 épocas com que a Fase~00 o ordenou, e o classificador, as 50 da grade. Na configuração fixa, um único valor de épocas governava os dois treinos, e as execuções de comparação usavam, por isso, 100 épocas também na \ac{DSNN}.
 
 				\paragraph{Energia de inferência estimada.} A justificativa para uma rede de pulsos é o consumo de energia, e ele é estimado a partir da atividade observada, em vez de presumido. Na passagem de teste de cada dobra, contam-se os disparos de cada camada da \ac{DSNN}; a partir deles, e das operações de ponto flutuante e dos acessos à memória que cada camada executa, estima-se a energia por amostra pelo modelo analítico de \citeonline{lemaire2022analytical}, com os custos por operação de \citeonline{horowitz2014computing} (tecnologia de 45\,nm). A energia da rede gêmea não pulsante é estimada pelo mesmo modelo. O extrator de características fica fora da conta, por ser o mesmo para os dois classificadores. Como a estimativa depende de hipóteses de \textit{hardware}, a comparação é repetida sob cinco variações --- a primeira camada recalculada a cada passo, toda a memória em um único tamanho de SRAM (8\,KB, 32\,KB ou 1\,MB), e apenas a aritmética --- e o texto relata se a ordem entre as duas redes se mantém em todas. Sob o protocolo por dobra, as duas redes podem ter escolhido tamanhos diferentes; a comparação é então entre as redes que as dobras escolheram, e não entre redes do mesmo tamanho.
 
+				\par O \autoref{lst:energiaInferencia} descreve a contagem e as variações, e a \autoref{fig:energiaInferenciaFlow} mostra o fluxo de uma dobra.
+
+				\input{listings/energiaInferencia.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma da estimativa de energia]{Estimativa da energia de inferência a partir da atividade observada, e as variações de \textit{hardware}}
+					\scalebox{0.85}{\input{images/energiaInferenciaFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:energiaInferenciaFlow}
+				\end{figure}
+
 				\paragraph{Protocolo de treino, de repetição e de comparação.} Todas as execuções usam o otimizador Adam, 50 épocas e lotes de 32 amostras; a taxa de aprendizado e o decaimento de peso são os que a busca de cada dobra escolhe. Na configuração fixa, eram $10^{-3}$ e zero, com parada antecipada apenas na validação cruzada aninhada, já que a plana não reserva conjunto de validação. Cada configuração é executada \textbf{três vezes}, com sementes distintas derivadas da semente base $42$; os valores reportados no \autoref{chap:testsResults} são as médias sobre essas três repetições, e o desvio padrão ali tabelado é calculado entre elas. Como cada repetição percorre $k=5$ dobras, cada configuração contribui com 15 medidas de \ac{EER}. Essas 15 medidas \textbf{não são independentes}: as dobras de uma repetição compartilham dados de treino, e as repetições reutilizam os mesmos locutores. Um teste que as trate como 15 amostras independentes produz $p$-valores otimistas. As comparações entre configurações usam, por isso, o teste $t$ corrigido para validação cruzada repetida \cite{nadeau2003inference}, que infla a variância pela razão entre os tamanhos de teste e de treino, com a correção de Holm \cite{holm1979simple} sobre a família de comparações, e com a configuração de referência fixada antes de olhar os resultados.
+
+				\par O \autoref{lst:significancia} descreve o teste e a correção, como o programa \texttt{thesis\_cross\_profile\_significance.py} os aplica, e a \autoref{fig:significanciaFlow} mostra o fluxo de uma família de comparações.
+
+				\input{listings/significancia.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Fluxograma das comparações entre configurações]{Comparação de uma família de configurações com a referência: o teste $t$ corrigido e a correção de Holm}
+					\scalebox{0.85}{\input{images/significanciaFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:significanciaFlow}
+				\end{figure}
 
 				\input{listings/e05Phase01Auth.c.tex}
 

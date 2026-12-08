@@ -308,7 +308,7 @@
 
 			\begin{table}[htb]
 				\centering
-				\caption[Grupos Bark e Mel das sub-bandas da voz]{Grupo Bark (de 24) e grupo Mel (de 20) que recebe cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$ (\autoref{eq:binEscala}). Sub-bandas na mesma linha caem nos mesmos grupos}
+				\caption[Grupos Bark e Mel das sub-bandas da voz]{Grupo Bark (de 24) e grupo Mel (de 20) que recebe cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$ (\autoref{eq:binEscala}). Sub-bandas na mesma linha caem nos mesmos grupos. Aqui sub-bandas e grupos são contados a partir de 1, como as 24 bandas críticas; a \autoref{eq:binEscala} e a \autoref{sec:barkMelEeg} contam a partir de 0, como o código: o grupo~$g$ desta tabela é o bin~$g-1$ da equação, e a sub-banda~$k$ é a sub-banda~$p = k-1$}
 				\label{tab:gruposEscala}
 				\tableZebraStripe
 				\small
@@ -409,6 +409,18 @@
 			\par Com $95{,}9\%$ de linearidade (Bark) sobre a faixa do EEG, a \autoref{eq:binEscala} vira uma função praticamente afim e monótona, e como há $24$ (ou $20$) bins para apenas $16$ sub-bandas, o mapeamento resulta \textbf{injetor}: os bins obtidos são $[0, 2, 3, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 21, 23]$ para Bark e $[0, 2, 3, 5, 6, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19]$ para Mel --- todos distintos. Nenhuma sub-banda funde com outra, cada grupo contém exatamente uma sub-banda, e o agrupamento coincide \emph{termo a termo} com o da escala \textit{lfcc}. Já para a voz, a compressão em altas frequências faz as sub-bandas superiores se aglomerarem: os bins da Bark são $[6, 12, 15, 17, 19, 20, 21, 21, 22, 22, 23, 23, 23, 23, 23, 23]$ --- as seis últimas sub-bandas caem todas no bin $23$ --- restando $9$ grupos; a Mel deixa $11$. Aí, sim, a escala carrega informação: ela decide \emph{quais} sub-bandas são somadas.
 
 			\par \textbf{Consequência.} Para o EEG, a ``escala Bark'' nunca foi Bark: era uma reescala linear disfarçada, produzindo um vetor de características idêntico ao da escala linear. Isso foi confirmado empiricamente sobre as execuções da Fase 00 (a escolha do extrator, \autoref{sec:protocoloDuasFases}): nos $46$ pares \textit{wavelet}~$\times$~categoria do EEG, as três escalas produziram $D_{\text{verdade}}$ (a distância ao vértice \textit{Verdade} do critério paraconsistente, $D_{1,0}$ na \autoref{sec:analiseParaconsistente}) idêntico \emph{bit a bit} --- $46$ de $46$. As únicas exceções aparentes, da \textit{wavelet} \texttt{daub32}, diferiam em $\approx\!1{,}5\times10^{-6}$, ruído de ponto flutuante originado da reexecução isolada daquelas configurações. Das $138$ configurações manuais de EEG, portanto, apenas $46$ eram genuinamente distintas: $92$ execuções eram duplicatas exatas. Por esse motivo o eixo da escala é aplicado somente à voz, e o EEG usa apenas a escala linear (\autoref{chap:propApproach}): $46$ configurações manuais por condição de \ac{EEG}, em vez de $138$, sem perda de informação alguma.
+
+			\par O teste tem, portanto, duas etapas: uma pelos bins, que mostra que no \ac{EEG} nenhuma sub-banda se funde com outra, e outra pelos resultados da Fase~00, que confirma que os vetores são de fato os mesmos. O \autoref{lst:escalaEeg} descreve as duas, e a \autoref{fig:escalaEegFlow} mostra o fluxo.
+
+			\input{listings/escalaEeg.c.tex}
+
+			\begin{figure}[htb]
+				\centering
+				\caption[Fluxograma do teste das escalas no EEG]{Teste das escalas Bark e Mel: o agrupamento de um sinal e, no \ac{EEG}, a conferência pelos resultados da Fase~00}
+				\scalebox{0.85}{\input{images/escalaEegFlow.tex}}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:escalaEegFlow}
+			\end{figure}
 
 			\par Há uma consequência para a leitura dos resultados: quando três variantes empatam exatamente, o ``vencedor'' é decidido pela ordem de desempate, e um rótulo como ``a escala Bark venceu para o EEG'' seria falso. Por isso a rotina de ranqueamento reporta empates exatos de forma explícita, para que um desempate arbitrário não seja confundido com um resultado experimental.
 

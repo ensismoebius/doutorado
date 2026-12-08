@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-08 — thesis: a flowchart and a pseudocode for every programmed test
+
+- Each test the thesis describes to justify a value or a choice now has a pseudocode
+  (`listings/<name>.c.tex`, simplified C, read against the script or C++ that ran) and a TikZ
+  flowchart (`images/<name>Flow.tex`, the visualStyle flow colours): DTWPT level choice, frame
+  test, Bark/Mel on EEG, Coretto base check, BIOMEX-DB rule and verification, autoencoder input
+  reference, ranking stability, DSNN controls + verification scoring, LPC whisper, Praat
+  calibration, identity pilot, verification-margin test, WORLD grid, inference energy, corrected
+  t + Holm, level effect on the EER (16 pairs; ch. 2, 3 and 4).
+- tab:gruposEscala states its 1-based numbering against eq:binEscala's 0-based bins.
+- Found while writing them: the Coretto count comparison against the paper's Tables 3-4 and the
+  BIOMEX-DB verifier mutation test have no versioned script (the thesis now says so).
+
 ## 2026-12-07 — frame test results; thesis text on frames and deltas
 
 - `p00frm` (GridUnesp array 5356651, 100/100 units, 1242 result files) brought home: the window

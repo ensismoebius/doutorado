@@ -1,0 +1,40 @@
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.4cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw, fill=flowProcessColor,
+        text width=5.2cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
+        minimum width=3.0cm, inner sep=1pt,
+        font=\scriptsize\sffamily\bfseries, align=center
+    },
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
+    node distance=0.5cm and 1.2cm
+]
+
+\node[startstop] (start) {Parâmetro do perfil e valor-alvo};
+\node[proc, below=of start] (sweep)
+    {varredura de pedidos: cada vogal degradada pelo C++ da tese e medida pelo Praat};
+\node[proc, below=of sweep] (curve)
+    {curva: média medida $\times$ pedido;\\ o pedido cuja média atinge o alvo};
+\node[proc, below=of curve] (again)
+    {reaplica esse pedido, voz a voz;\\ mede de novo};
+\node[dec, below=of again] (within) {cada voz a até\\ $\tn{cal.tolerance.pct}$\,\% do alvo?};
+\node[proc, right=of within] (count) {conta e relata as vozes fora;\\ alvo não atingido é relatado,\\ não forçado};
+\node[startstop, below=of within] (stop) {Pedido calibrado e quantas\\ vozes o atingem};
+
+\draw[arr] (start) -- (sweep);
+\draw[arr] (sweep) -- (curve);
+\draw[arr] (curve) -- (again);
+\draw[arr] (again) -- (within);
+\draw[arr] (within) -- node[lbl, above] {não} (count);
+\draw[arr] (count) |- (stop);
+\draw[arr] (within) -- node[lbl, right] {sim} (stop);
+\end{tikzpicture}
