@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-08 — thesis: one Portuguese term per concept for "bin"
+
+- "bin" had two senses in the thesis and "grupo" had two more. Now: the B = 24 (Bark) / 20 (Mel)
+  equal slots of eq:binEscala are "intervalos" (the equation reads `intervalo(p)`); "grupo" is
+  only an occupied interval; the Welch spectrum points read by the autoencoders/PCA are
+  "frequências k = 1 a 256 do espectro" (k = 0, DC, dropped; k x 86.13 Hz voice, k x 2 Hz EEG),
+  no longer "bins" (listing/flowchart) or "bandas" (ch. 3). The other "intervalo" uses nearby
+  (classic Mel table, [0, f_Nyq]) became "faixa". ch. 2 + 3, listings escalaEeg/aeEntrada,
+  flowcharts escalaEegFlow/aeEntradaFlow, and the scale-groups figure labels
+  (`scripts/analysis/thesis_scale_groups_figure.py`, regenerated). Code and wiki keep "bin".
+
 ## 2026-12-08 — thesis: a flowchart and a pseudocode for every programmed test
 
 - Each test the thesis describes to justify a value or a choice now has a pseudocode

@@ -1,28 +1,28 @@
-\begin{lstlisting}[language=C, caption={Agrupamento das sub-bandas pela escala (\autoref{eq:binEscala}) e o teste de que, no EEG, Bark e Mel reproduzem a escala linear: primeiro pelos bins, depois pelos resultados da Fase~00.}, label={lst:escalaEeg}]
+\begin{lstlisting}[language=C, caption={Agrupamento das sub-bandas pela escala (\autoref{eq:binEscala}) e o teste de que, no EEG, Bark e Mel reproduzem a escala linear: primeiro pelos intervalos, depois pelos resultados da Fase~00.}, label={lst:escalaEeg}]
 /* S(f): bark(f) = 13 atan(0,00076 f) + 3,5 atan((f/7500)^2)  */
 /*       mel(f)  = 2595 log10(1 + f/700)                      */
 /* B = 24 (Bark) ou 20 (Mel); P = 2^L sub-bandas              */
 
-void agrupa(double f_nyq, int P, Escala S, int B, int bin[])
+void agrupa(double f_nyq, int P, Escala S, int B, int iv[])
 {
     for (int p = 0; p < P; p++) {
         double f_p = (p + 0.5) * f_nyq / P;     /* centro de p */
         int b = (int)(S(f_p) / S(f_nyq) * B);    /* trunca     */
-        bin[p] = limita(b, 0, B - 1);
+        iv[p] = limita(b, 0, B - 1);        /* intervalo  */
     }
-    /* sub-bandas no mesmo bin formam um grupo; bins vazios   */
-    /* sao descartados; a escala lfcc pula este passo         */
+    /* sub-bandas no mesmo intervalo formam um grupo; os     */
+    /* intervalos vazios sao descartados; lfcc pula o passo  */
 }
 
 void teste_escala_eeg(void)
 {
-    /* 1) pelos bins: EEG (f_nyq = 512 Hz) e voz (22050 Hz)   */
+    /* 1) pelos intervalos: EEG (512 Hz) e voz (22050 Hz)     */
     for (Escala S in {BARK, MEL}) {
-        agrupa(512.0, 16, S, B(S), bin_eeg);
-        agrupa(22050.0, 16, S, B(S), bin_voz);
+        agrupa(512.0, 16, S, B(S), iv_eeg);
+        agrupa(22050.0, 16, S, B(S), iv_voz);
         /* todos distintos -> um grupo por sub-banda, como lfcc */
-        eeg_igual_lfcc[S] = todos_distintos(bin_eeg, 16);
-        grupos_voz[S]     = n_distintos(bin_voz, 16);
+        eeg_igual_lfcc[S] = todos_distintos(iv_eeg, 16);
+        grupos_voz[S]     = n_distintos(iv_voz, 16);
     }
     /* 2) pelos resultados da Fase 00 do EEG (46 pares)       */
     int iguais = 0;

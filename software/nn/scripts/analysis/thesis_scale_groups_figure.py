@@ -74,7 +74,7 @@ def panel(name: str, level: int, y0: float, unit: float) -> list[str]:
         out.append(f"\\node[font=\\tiny, text={txt}] at ({(b + 0.5) * unit:.3f},{bin_y + h / 2:.3f}) "
                    f"{{{b + 1}}};")
     out.append(f"\\node[anchor=east, font=\\footnotesize, align=right] at (-0.15,{bin_y + h / 2:.3f}) "
-               f"{{grupos {NAMES[name]}\\\\({len(used)} de {n_bins} ocupados)}};")
+               f"{{intervalos {NAMES[name]}\\\\({len(used)} de {n_bins} ocupados)}};")
     out.append(f"\\node[anchor=east, font=\\footnotesize, align=right] at (-0.15,{bar_y + 0.3:.3f}) "
                f"{{sub-bandas\\\\da \\acs{{DTWPT}}}};")
     return out

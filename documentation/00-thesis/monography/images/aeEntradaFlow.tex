@@ -17,7 +17,7 @@
 \node[proc, below left=0.8cm and -1.2cm of start] (old)
     {\textbf{forma de onda em blocos}\\ média de 256 blocos contíguos\\ $\rightarrow$ min-max\\ (descartada)};
 \node[proc, below right=0.8cm and -1.2cm of start] (new)
-    {\textbf{espectro de potência}\\ Welch (512/256, Hann), bins 1 a 256\\ $\rightarrow$ $\log_{10}$ $\rightarrow$ min-max\\ (adotada)};
+    {\textbf{espectro de potência}\\ Welch (512/256, Hann),\\ frequências $k = 1$ a $256$\\ $\rightarrow$ $\log_{10}$ $\rightarrow$ min-max\\ (adotada)};
 \path (old.south) -- (new.south) coordinate[pos=0.5] (mid);
 \node[proc, text width=9.0cm, anchor=north] (clf) at ($(mid)+(0,-0.9cm)$)
     {mesmo classificador linear para as duas: 5 dobras estratificadas; padronização pelo treino; regressão \textit{ridge} sobre o locutor em \textit{one-hot}; o locutor de maior saída};

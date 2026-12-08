@@ -13,7 +13,8 @@ Vetor forma_em_blocos(Sinal x)        /* a entrada descartada */
 Vetor espectro(Sinal x)               /* a entrada adotada    */
 {
     /* Welch: quadros de 512, passo 256, janela de Hann;      */
-    /* potencia media; bins 1..256 (sem a componente continua) */
+    /* potencia media; frequencias k = 1..256 do espectro     */
+    /* (k = 0, a componente continua, e descartada)           */
     return min_max(log10(welch(x, 512, 256)));
 }
 
