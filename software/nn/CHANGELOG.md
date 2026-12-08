@@ -13,7 +13,12 @@ All notable changes to this project will be documented in this file.
   t + Holm, level effect on the EER (16 pairs; ch. 2, 3 and 4).
 - tab:gruposEscala states its 1-based numbering against eq:binEscala's 0-based bins.
 - Found while writing them: the Coretto count comparison against the paper's Tables 3-4 and the
-  BIOMEX-DB verifier mutation test have no versioned script (the thesis now says so).
+  BIOMEX-DB verifier mutation test had no versioned script. Now they do:
+  `scripts/data/coretto_verify_paper.py` (330 cells, transcription checked against the printed
+  totals, one declared difference checked every run, stamp `<db>.paper-verified`, which
+  `thesis_base_facts.py` now reads instead of a typed constant; new keys
+  `base.coretto.paper.{cells,trials}`) and
+  `test_biomex_convert.py::test_the_verifier_catches_a_swapped_voice_a_changed_label_and_a_swapped_epoch`.
 
 ## 2026-12-07 — frame test results; thesis text on frames and deltas
 

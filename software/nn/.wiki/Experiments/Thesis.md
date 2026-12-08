@@ -508,7 +508,7 @@ python3 scripts/pipeline/thesis/thesis_build_text_numbers.py \
 ```
 
 `--base-facts` is written by `scripts/analysis/thesis_base_facts.py` from both bases and the
-verifiers' stamps (`<db>.verified`, `<db>.mirror-verified`; refused when a stamp is for another
+verifiers' stamps (`<db>.verified`, `<db>.mirror-verified`, `<db>.paper-verified`; refused when a stamp is for another
 version of its base): the `base.*` keys chapter 8 quotes.
 
 Both checks are tested on small bases in the real schemas (`scripts/testing/test_thesis_base_checks.py`, run by CI): the mirror check must fail on a value
@@ -750,7 +750,10 @@ identification can be partly jaw and eyes, on both bases.
 **And the Coretto base?** Its counts match Tables 3 and 4 of its paper in every cell but one:
 S01 /o/ pronounced has 11 trials in `~/Documentos/academico/UNESP/doutorado/databases/database.sqlite`, 10 in the paper (whose column sums to
 175, consistent with 10). The 11 are distinct trials from distinct rows of the original matrix,
-so the difference is between the paper and the distributed data, not the import. The authors'
+so the difference is between the paper and the distributed data, not the import
+(`scripts/data/coretto_verify_paper.py` checks all 330 cells against Tables 3-4 and accepts only
+this declared difference, with distinct rows and EEG blocks, on every run; stamp
+`<db>.paper-verified`). The authors'
 Google Drive folder now requires a sign-in (`gdown` fails), so the blobs are compared with the
 only other copy: an EEG-only re-host on Zenodo (record 19502780, uploaded for MOABB by a third
 party, files renamed `sub-NN_eeg.mat`). `scripts/data/coretto_verify_mirror.py` checks every

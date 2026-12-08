@@ -17,9 +17,11 @@ Sources, and why each is trusted (all in the databases directory,
   database.sqlite            the Coretto base
   database.sqlite.mirror-verified
                              scripts/data/coretto_verify_mirror.py's stamp (same layout)
-
-One constant is not read from a file: the paper's own count of S01's pronounced /o/ trials
-(Pressel Coretto et al. 2017, Table 4: 10), quoted next to the base's count.
+  database.sqlite.paper-verified
+                             scripts/data/coretto_verify_paper.py's stamp (same layout): every
+                             trial count against the paper's Tables 3 and 4, and the one
+                             declared difference (S01's pronounced /o/), whose paper count the
+                             thesis quotes next to the base's
 
 Power below 2 Hz: every pronounced epoch of each base (no sample: an 80-epoch draw moved the
 BIOMEX value from 3.3% to 2.5% between two seeds), the periodogram of each channel over the
@@ -48,7 +50,6 @@ from databases_dir import in_databases  # noqa: E402
 # the excluded ones too, for completeness; see the comment where `kept` is read.
 KEPT_PAIRS = "FROM pair JOIN speaker ON speaker.id = pair.speaker_id WHERE speaker.excluded = 0"
 
-PAPER_S01_O_PRONOUNCED = 10    # Pressel Coretto et al. (2017), Table 4
 PROTOCOL_PAIRS = 140           # Moreno-Rodriguez et al. (2021), Table 1: 10x10 + 10x4 digits
 
 
@@ -190,7 +191,18 @@ def main() -> int:
     put("base.coretto.trials", "count", sum(by_mod.values()))
     put("base.coretto.mirror.equal", "count", mf["trials_equal"])
     put("base.coretto.s01o.base", "count", s01o)
-    put("base.coretto.s01o.paper", "count", PAPER_S01_O_PRONOUNCED)
+    pf = stamp(co_db, ".paper-verified")
+    if pf["trials_base"] != sum(by_mod.values()):
+        fail(f"the paper stamp covers {pf['trials_base']} trials; the base has "
+             f"{sum(by_mod.values())}")
+    s01o_paper = [d for d in pf["declared"]
+                  if (d["subject"], d["modality"], d["stimulus"]) == ("S01", "Pronounced", "O")]
+    if len(s01o_paper) != 1 or s01o_paper[0]["base"] != s01o:
+        fail(f"the paper stamp does not declare S01/Pronounced/O with the base's {s01o} trials "
+             f"(declared: {pf['declared']}); the thesis sentence about it would be wrong")
+    put("base.coretto.s01o.paper", "count", s01o_paper[0]["paper"])
+    put("base.coretto.paper.cells", "count", pf["cells"])
+    put("base.coretto.paper.trials", "count", pf["trials_paper"])
     co_low = [below_2hz_share(np.array([blob(b, 4096) for b in r]), 1024) for r in con.execute(
         "SELECT e.F3, e.F4, e.C3, e.C4, e.P3, e.P4 FROM eeg_samples e "
         "JOIN trial t ON t.id = e.trial_id JOIN modalities mo ON mo.id = t.modality_id "

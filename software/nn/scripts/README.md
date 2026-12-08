@@ -125,6 +125,7 @@ Full procedure: [Data Bases](../.wiki/Guides/Data-Bases.md).
 |---|---|
 | `import_mat_dataset_to_sqlite.py <root> <db>` | Coretto `.mat` (S01..S15) → `~/Documentos/academico/UNESP/doutorado/databases/database.sqlite` |
 | `coretto_verify_mirror.py --db --mirror` | the Coretto SQLite against the Zenodo EEG copy → stamp `<db>.mirror-verified` |
+| `coretto_verify_paper.py --db` | the Coretto trial counts against the paper's Tables 3-4 (330 cells, one declared difference) → stamp `<db>.paper-verified` |
 | `biomex_download.py --dest` | BIOMEX-DB from Mendeley Data (SHA-256 checked; EEG + voice only) |
 | `biomex_inventory.py --src [--csv]` | what each BIOMEX volunteer folder holds (read before changing a rule) |
 | `biomex_to_sqlite.py --src --out` | the paired BIOMEX SQLite (`~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite`) |
@@ -152,7 +153,7 @@ Details on the ground-truth fixtures: [`testing/README.md`](testing/README.md) a
 |---|---|---|---|
 | `test_thesis_phase_scripts.py` | the thesis pipeline scripts, and `GeneratedTree` (the tracked profiles are the generator's output) | `python3 <file>` (stdlib unittest) | yes |
 | `test_biomex_convert.py` | `biomex_to_sqlite.py` on a synthetic volunteer | `python3 <file>` | yes |
-| `test_thesis_base_checks.py` | `coretto_verify_mirror.py`, `thesis_base_facts.py` | `python3 <file>` | yes |
+| `test_thesis_base_checks.py` | `coretto_verify_mirror.py`, `coretto_verify_paper.py`, `thesis_base_facts.py` | `python3 <file>` | yes |
 | `test_downsample.py`, `test_ga_cache.py`, `test_sweep_state.py`, `test_meeting01_dashboard_data.py`, `test_remote_ga_collect.py` | the Meeting01 monitoring tools | `python3 -m pytest scripts/testing/test_<name>.py` | yes |
 
 **Ground-truth fixture generators** (developer steps; the fixtures are committed and the C++

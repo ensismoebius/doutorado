@@ -466,6 +466,55 @@ class BiomexConvert(unittest.TestCase):
         self.assertIn("the WORLD path refuses its rebuilt window", log)
         self.assertIn("139 stored voice windows checked, 0 refused", log)
 
+    def test_the_verifier_catches_a_swapped_voice_a_changed_label_and_a_swapped_epoch(self):
+        # The mutation test of the thesis (ch. 3, BIOMEX-DB "Conferência"): a verifier that
+        # passes the clean base must refuse a copy with one defect of each kind a converter
+        # bug would leave, and name the pair. Each defect leaves every count intact, so only
+        # the pair-by-pair comparison can see it.
+        truth = make_volunteer(self.src)
+        with mock.patch.object(sys, "argv", ["x", "--src", self.src, "--out", self.out]):
+            bx.main()
+        status, log = self._verify(truth, set())
+        self.assertEqual(status, 0, log)
+        clean = self.out
+        con = sqlite3.connect(clean)
+        (a, b), = [tuple(r) for r in con.execute(
+            "SELECT p1.id, p2.id FROM pair p1, pair p2 WHERE p1.session = '01G10' "
+            "AND p1.series = 1 AND p1.position = 1 AND p2.session = '01G10' "
+            "AND p2.series = 1 AND p2.position = 2")]
+        stim_a, = con.execute("SELECT stimulus_id FROM pair WHERE id = ?", (a,)).fetchone()
+        n_stim, = con.execute("SELECT count(*) FROM stimulus").fetchone()
+        con.close()
+        mutations = {
+            "voice swapped": (lambda c: [c.execute(f"CREATE TEMP TABLE t AS SELECT id, voice "
+                                                   f"FROM pair WHERE id IN ({a}, {b})"),
+                                         c.execute("UPDATE pair SET voice = (SELECT voice FROM t "
+                                                   "WHERE t.id != pair.id) WHERE id IN (?, ?)",
+                                                   (a, b))],
+                              "voice differs from the rebuilt window"),
+            "label changed": (lambda c: c.execute("UPDATE pair SET stimulus_id = ? WHERE id = ?",
+                                                  (stim_a % n_stim + 1, a)),
+                              "the marker says"),
+            "epoch swapped": (lambda c: [c.execute(f"CREATE TEMP TABLE t AS SELECT id, eeg "
+                                                   f"FROM pair WHERE id IN ({a}, {b})"),
+                                         c.execute("UPDATE pair SET eeg = (SELECT eeg FROM t "
+                                                   "WHERE t.id != pair.id) WHERE id IN (?, ?)",
+                                                   (a, b))],
+                              "EEG differs from the rebuilt epoch"),
+        }
+        for name, (mutate, expected) in mutations.items():
+            with self.subTest(mutation=name):
+                self.out = os.path.join(self.tmp.name, name.replace(" ", "_") + ".sqlite")
+                shutil.copyfile(clean, self.out)
+                con = sqlite3.connect(self.out)
+                mutate(con)
+                con.commit()
+                con.close()
+                status, log = self._verify(truth, set())
+                self.assertEqual(status, 1, f"{name} passed the verifier:\n{log}")
+                self.assertIn(expected, log)
+        self.out = clean
+
     def test_a_listed_voice_world_can_analyse_is_refused_by_the_verifier(self):
         truth = make_volunteer(self.src)
         key = ("F999", "01G10", 2, 5)           # a normal 200 Hz word: WORLD analyses it

@@ -73,7 +73,8 @@ class DatabasesDir(unittest.TestCase):
 
     def test_scripts_default_into_it(self):
         for rel in ("biomex_download.py", "biomex_to_sqlite.py", "biomex_verify.py",
-                    "biomex_inventory.py", "coretto_verify_mirror.py"):
+                    "biomex_inventory.py", "coretto_verify_mirror.py",
+                    "coretto_verify_paper.py"):
             # a wide terminal, so argparse does not wrap the path across two lines
             out = subprocess.run([sys.executable, os.path.join(NN, "scripts", "data", rel), "--help"],
                                  capture_output=True, text=True, check=True,

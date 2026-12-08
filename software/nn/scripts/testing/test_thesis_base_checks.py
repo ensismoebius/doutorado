@@ -2,6 +2,7 @@
 """Tests for the checks of the two thesis bases:
 
   scripts/data/coretto_verify_mirror.py     the Coretto SQLite against the Zenodo EEG copy
+  scripts/data/coretto_verify_paper.py      its trial counts against the paper's Tables 3-4
   scripts/analysis/thesis_base_facts.py      the facts chapter 8 quotes, read from the bases
                                              and the verifiers' stamps
 
@@ -11,6 +12,7 @@ small bases in the real schemas (2 Coretto trials, a few BIOMEX-DB pairs).
 
 Run:  python3 scripts/testing/test_thesis_base_checks.py
 """
+import contextlib
 import csv
 import hashlib
 import io
@@ -23,6 +25,7 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 import numpy as np
 from scipy.io import savemat
@@ -30,6 +33,9 @@ from scipy.io import savemat
 HERE = os.path.dirname(os.path.abspath(__file__))
 NN = os.path.dirname(os.path.dirname(HERE))
 MIRROR = os.path.join(NN, "scripts", "data", "coretto_verify_mirror.py")
+sys.path.insert(0, os.path.join(NN, "scripts", "data"))
+import coretto_verify_paper as cvp  # noqa: E402
+
 FACTS = os.path.join(NN, "scripts", "analysis", "thesis_base_facts.py")
 N = 4096
 CHANNELS = ("F3", "F4", "C3", "C4", "P3", "P4")
@@ -185,6 +191,105 @@ def stamp(db, facts):
         f.write(sha256(db) + "\n" + json.dumps(facts) + "\n")
 
 
+class CorettoPaper(unittest.TestCase):
+    """coretto_verify_paper.py on a small base, with the paper's tables cut to two subjects.
+
+    The real tables (330 cells, 9314 trials) are checked by test_the_transcription_*: their
+    totals. The comparison itself is tested on a 2-subject excerpt, so the fixture stays small."""
+    T3 = "\nS01 1 2 0 0 0 0 0 0 0 0 3\nS02 0 1 0 0 0 0 0 0 0 0 1\nTotal 1 3 0 0 0 0 0 0 0 0 4\n"
+    T4 = ("\nS01 0 0 0 0 0 0 0 0 0 0 0 0 0\nS02 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+          "Total 0 0 0 0 0 0 0 0 0 0 0 0 0\n")
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.db = os.path.join(self.tmp, "database.sqlite")
+        rng = np.random.default_rng(2)
+        self.eeg = [rng.normal(0, 20, (6, N)) for _ in range(6)]
+        # S01: 1 imagined /a/, 2 pronounced /a/; S02: 1 pronounced /a/. Stimulus 1 = A.
+        self.trials = [("S01", 0, 1, 1, 0, self.eeg[0]), ("S01", 1, 2, 1, 0, self.eeg[1]),
+                       ("S01", 2, 2, 1, 0, self.eeg[2]), ("S02", 0, 2, 1, 0, self.eeg[3])]
+        self.known = {}
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def check(self, trials=None):
+        if os.path.exists(self.db):
+            os.remove(self.db)
+        coretto_db(self.db, self.trials if trials is None else trials)
+        out = io.StringIO()
+        with mock.patch.object(cvp, "TABLE3", self.T3), mock.patch.object(cvp, "TABLE4", self.T4), \
+                mock.patch.object(cvp, "KNOWN_DIFFERENCES", self.known), \
+                mock.patch.object(sys, "argv", ["x", "--db", self.db]), \
+                contextlib.redirect_stdout(out):
+            status = cvp.main()
+        return status, out.getvalue()
+
+    def stamp(self):
+        with open(self.db + ".paper-verified") as f:
+            lines = f.read().splitlines()
+        self.assertEqual(lines[0], sha256(self.db))
+        return json.loads(lines[1])
+
+    def test_the_transcription_of_both_tables_matches_the_printed_totals(self):
+        cells = cvp.paper_cells()
+        self.assertEqual(len(cells), 15 * 2 * 11)
+        self.assertEqual(sum(v for (s, m, st), v in cells.items() if st in cvp.TABLE3_STIMULI), 4201)
+        self.assertEqual(sum(v for (s, m, st), v in cells.items() if st in cvp.TABLE4_STIMULI), 5113)
+        self.assertEqual(cells[("S01", "Pronounced", "O")], 10)
+
+    def test_a_mistyped_cell_breaks_the_totals(self):
+        bad = cvp.TABLE3.replace("S07 44 12 37 11", "S07 44 12 38 11")
+        with self.assertRaises(cvp.TranscriptionError) as e:
+            cvp.parse(bad, cvp.TABLE3_STIMULI, "Table 3")
+        self.assertIn("S07", str(e.exception))
+
+    def test_counts_equal_to_the_paper_pass_and_stamp(self):
+        status, log = self.check()
+        self.assertEqual(status, 0, log)
+        facts = self.stamp()
+        self.assertEqual((facts["differences"], facts["trials_paper"], facts["trials_base"],
+                          facts["declared"]), (0, 4, 4, []))
+
+    def test_an_undeclared_difference_fails_and_removes_the_old_stamp(self):
+        self.check()
+        self.assertTrue(os.path.exists(self.db + ".paper-verified"))
+        status, log = self.check(self.trials[:-1])           # S02 loses its trial
+        self.assertEqual(status, 1, log)
+        self.assertIn("S02/Pronounced/A: 0 trials in the base, the paper's table has 1", log)
+        self.assertFalse(os.path.exists(self.db + ".paper-verified"))
+
+    def test_a_cell_the_paper_does_not_have_fails(self):
+        status, log = self.check(self.trials + [("S03", 0, 2, 1, 0, self.eeg[4])])
+        self.assertEqual(status, 1, log)
+        self.assertIn("S03/Pronounced/A: 1 trials in the base, a cell the paper does not have", log)
+
+    def test_a_declared_difference_passes_with_distinct_rows_and_blocks(self):
+        self.known = {("S02", "Pronounced", "A"): (2, "test")}
+        status, log = self.check(self.trials + [("S02", 1, 2, 1, 0, self.eeg[4])])
+        self.assertEqual(status, 0, log)
+        self.assertEqual(self.stamp()["declared"], [{"subject": "S02", "modality": "Pronounced",
+                                                     "stimulus": "A", "base": 2, "paper": 1}])
+
+    def test_a_declared_difference_from_a_repeated_block_fails(self):
+        self.known = {("S02", "Pronounced", "A"): (2, "test")}
+        status, log = self.check(self.trials + [("S02", 1, 2, 1, 0, self.eeg[3])])
+        self.assertEqual(status, 1, log)
+        self.assertIn("two trials hold the same EEG block", log)
+
+    def test_a_declared_difference_with_another_count_fails(self):
+        self.known = {("S02", "Pronounced", "A"): (3, "test")}
+        status, log = self.check(self.trials + [("S02", 1, 2, 1, 0, self.eeg[4])])
+        self.assertEqual(status, 1, log)
+        self.assertIn("KNOWN_DIFFERENCES declares 3", log)
+
+    def test_a_stale_declared_difference_fails(self):
+        self.known = {("S02", "Pronounced", "A"): (2, "test")}
+        status, log = self.check()                            # the base agrees with the paper
+        self.assertEqual(status, 1, log)
+        self.assertIn("the entry is stale", log)
+
+
 class BaseFacts(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -218,6 +323,15 @@ class BaseFacts(unittest.TestCase):
         with open(self.co + ".mirror-verified", "w") as f:
             f.write(sha256(self.co) + "\n" + json.dumps(
                 {"trials_equal": 4, "differences": 0, "subjects": 2}) + "\n")
+        self.paper_facts = {"differences": 0, "cells": 330, "trials_paper": 3,
+                            "trials_base": 4, "declared": [
+                                {"subject": "S01", "modality": "Pronounced", "stimulus": "O",
+                                 "base": 2, "paper": 1}]}
+        self.paper_stamp(self.paper_facts)
+
+    def paper_stamp(self, facts):
+        with open(self.co + ".paper-verified", "w") as f:
+            f.write(sha256(self.co) + "\n" + json.dumps(facts) + "\n")
 
     def facts(self):
         return run(FACTS, "--biomex", self.bx, "--coretto", self.co, "--out", self.out)
@@ -238,7 +352,8 @@ class BaseFacts(unittest.TestCase):
                 "base.biomex.csv.missing": "1", "base.biomex.voice.shifted": "3",
                 "base.coretto.subjects": "2", "base.coretto.trials": "4",
                 "base.coretto.trials.imagined": "1", "base.coretto.s01o.base": "2",
-                "base.coretto.mirror.equal": "4"}
+                "base.coretto.s01o.paper": "1", "base.coretto.mirror.equal": "4",
+                "base.coretto.paper.cells": "330", "base.coretto.paper.trials": "3"}
         self.assertEqual({k: got[k] for k in want}, want)
         # 12 Hz tone vs 0.5 Hz drift: the shares say which is which.
         self.assertLess(float(got["base.biomex.below2hz.pct"]), 5.0)
@@ -260,6 +375,18 @@ class BaseFacts(unittest.TestCase):
         r = self.facts()
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("expected a sha256 line and a JSON line", r.stderr)
+
+    def test_a_missing_paper_stamp_is_refused(self):
+        os.remove(self.co + ".paper-verified")
+        r = self.facts()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("paper-verified is missing", r.stderr)
+
+    def test_a_paper_stamp_without_the_s01_difference_is_refused(self):
+        self.paper_stamp(dict(self.paper_facts, declared=[]))
+        r = self.facts()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("does not declare S01/Pronounced/O", r.stderr)
 
     def test_counts_the_verifier_did_not_pass_are_refused(self):
         stamp(self.bx, dict(self.bx_facts, pairs_equal=137))

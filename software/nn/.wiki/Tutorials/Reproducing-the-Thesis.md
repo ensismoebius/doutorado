@@ -67,7 +67,7 @@ you to get them from the source). They live in one directory, written `<database
 <databases> = ~/Documentos/academico/UNESP/doutorado/databases
   database.sqlite        Coretto et al. 2017: 15 speakers, voice + EEG, pronounced and imagined speech
   biomex.sqlite          BIOMEX-DB 2021: 45 volunteers, pronounced digits (the replication)
-  *.mirror-verified, *.verified     the verification stamps the thesis quotes
+  *.mirror-verified, *.paper-verified, *.verified     the verification stamps the thesis quotes
 ```
 
 Build and verify them with [Data Bases](../Guides/Data-Bases.md). In short:
@@ -75,6 +75,7 @@ Build and verify them with [Data Bases](../Guides/Data-Bases.md). In short:
 ```bash
 python3 scripts/data/import_mat_dataset_to_sqlite.py <folder with S01..S15> <databases>/database.sqlite
 python3 scripts/data/coretto_verify_mirror.py        # EEG against the Zenodo copy -> stamp
+python3 scripts/data/coretto_verify_paper.py         # trial counts against the paper -> stamp
 python3 scripts/data/biomex_download.py              # 51 archives, SHA-256 checked
 python3 scripts/data/biomex_to_sqlite.py             # inclusion rule, filter, resampling, pairing
 python3 scripts/data/biomex_verify.py                # second derivation of every pair -> stamp

@@ -15,6 +15,7 @@ too.
  source files                  converter                     SQLite                 verifier → stamp
  ─────────────                 ─────────                     ──────                 ────────────────
  Coretto .mat (S01..S15)  ──►  import_mat_dataset_to_sqlite ─► database.sqlite  ──► coretto_verify_mirror  ─► database.sqlite.mirror-verified
+                                                                                ──► coretto_verify_paper   ─► database.sqlite.paper-verified
  BIOMEX RAR (51 vols.)    ──►  biomex_download + biomex_to_sqlite ─► biomex.sqlite ──► biomex_verify ─► biomex.sqlite.verified
                                                                          │
                                        thesis_base_facts reads both bases + stamps
@@ -30,7 +31,7 @@ Every base, the thesis's and the Meeting01 paper's, is in one directory, written
 <databases> = ~/Documentos/academico/UNESP/doutorado/databases
 
 <databases>/
-  database.sqlite                  Coretto et al.        (+ database.sqlite.mirror-verified, the stamp)
+  database.sqlite                  Coretto et al.        (+ database.sqlite.mirror-verified and .paper-verified, the stamps)
   database.sqlite.pronounced.e05dscache, .imagined-<seed>.e05dscache      decoded caches, 1.6 GB each
   coretto_zenodo/                  the Coretto EEG mirror, S01.zip ... S15.zip (verification only)
   biomex.sqlite                    BIOMEX-DB             (+ biomex.sqlite.verified, the stamp)
@@ -128,6 +129,22 @@ stimulus and blink label. Exit status 1 on any difference. On success it writes 
 `<databases>/database.sqlite.mirror-verified`: line 1 is the sha256 of the SQLite, line 2 the counts as
 JSON (the run of record: 9315 / 9315 trials equal). **The audio cannot be checked this way**: it
 is not in the mirror. Thesis ch. 8 says so.
+
+**Verify** the trial counts against the paper's own tables (Pressel Coretto et al. 2017,
+Appendix A, Tables 3 and 4; transcribed in the script and checked against the totals the paper
+prints, so a typo fails instead of becoming a "difference"):
+
+```bash
+python3 scripts/data/coretto_verify_paper.py         # --db defaults to <databases>
+```
+
+Every one of the 330 cells (subject x modality x stimulus) must equal the paper, except the one
+declared in `KNOWN_DIFFERENCES`: S01's pronounced /o/, 11 trials in the base against the paper's
+10, checked on every run (the 11 come from distinct `.mat` rows and hold distinct EEG blocks; a
+declaration the base no longer needs is refused as stale). On success: the stamp
+`<databases>/database.sqlite.paper-verified` (same layout), from which
+`thesis_base_facts.py` reads the paper's count the thesis quotes. Run of record (2026-12-08):
+330 cells, paper 9314 trials, base 9315, 0 differences besides the declared one.
 
 ## BIOMEX-DB (`<databases>/biomex.sqlite`)
 
