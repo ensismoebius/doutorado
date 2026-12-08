@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-08 — thesis: every numeric example and count shown as displayed equations
+
+- Worked examples (pre-emphasis, octave loss, the six descriptors, vector sizes, ln(eps), LFCC
+  centres, DCT, scale linearity, F/beta/G1/G2, D_penalizado, standardization, LIF exact vs
+  Euler, surrogate gradient, BPTT sum, tdBN, firing-rate gradient, Kaiming bound, residual,
+  learning-rate scale, appendix L2/decay/sparsity/firing-rate) and design counts (ch. 3 and 4
+  configuration, fold and vector-size products, Welch frequency spacing) moved from inline math
+  in paragraphs to unnumbered `align*`/`equation*` blocks, one step per line. Every number
+  re-checked with NumPy from the printed rounded values.
+- Fixed while re-checking: 5(1 - e^{-0.2}) is 0.9063, not 0.9066 (and 5 x 0.1813 gave 0.9065);
+  5 x 0.3679 is 1.8395, so the surrogate example now shows 0.36788; entropy slices printed to
+  4 decimals (with 3, -p4 log2 p4 gave 0.195, not the 0.197 the text printed).
+
 ## 2026-12-08 — thesis: one Portuguese term per concept for "bin"
 
 - "bin" had two senses in the thesis and "grupo" had two more. Now: the B = 24 (Bark) / 20 (Mel)

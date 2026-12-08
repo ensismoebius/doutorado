@@ -49,7 +49,13 @@
 			\subsubsection{Pré-ênfase do sinal de voz}
 				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. Uma \emph{oitava} é o intervalo em que a frequência dobra (125, 250, 500, 1000~Hz, \ldots). O \emph{decibel} (dB) compara duas intensidades em escala logarítmica, e o sinal negativo indica perda: $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude.
 
-				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De 125~Hz, perto da frequência fundamental de uma voz grave, a 4~kHz são cinco oitavas, e a perda chega a cerca de 30~dB, um milésimo da potência. As formantes superiores --- justamente as mais discriminativas entre locutores (\autoref{sec:formantes}) --- chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
+				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De 125~Hz, perto da frequência fundamental de uma voz grave, a 4~kHz são cinco oitavas, e a perda chega a cerca de 30~dB, um milésimo da potência:
+				\begin{align*}
+					\log_2\frac{4000}{125} &= \log_2 32 = 5 \text{ oitavas} \qquad,\\
+					5 \text{ oitavas} \times (-6~\text{dB por oitava}) &= -30~\text{dB} \qquad,\\
+					10^{-30/10} &= 10^{-3} = \frac{1}{1000} \text{ da potência} \qquad.
+				\end{align*}
+				 As formantes superiores --- justamente as mais discriminativas entre locutores (\autoref{sec:formantes}) --- chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
 
 				\par Sejam $x[n]$ a amostra de áudio no instante $n$, $y[n]$ a amostra após a pré-ênfase e $\alpha$ o coeficiente de pré-ênfase (tipicamente $0{,}95 \leqslant \alpha \leqslant 0{,}97$; este trabalho usa $\alpha=0{,}97$). O filtro é de primeira ordem:
 				\begin{equation}
@@ -57,7 +63,12 @@
 					y[n] = x[n] - \alpha\, x[n-1] \qquad.
 				\end{equation}
 
-				\par \textbf{Exemplo numérico.} Para $\alpha=0{,}97$ e as amostras $x=[1{,}0,\ 0{,}9,\ 0{,}6]$: $y[1] = 0{,}9 - 0{,}97\times1{,}0 = -0{,}07$ e $y[2] = 0{,}6 - 0{,}97\times0{,}9 = -0{,}273$. Trechos de variação lenta (baixa frequência) produzem saída pequena; transições rápidas (alta frequência) são realçadas.
+				\par \textbf{Exemplo numérico.} Para $\alpha=0{,}97$ e as amostras $x=[1{,}0,\ 0{,}9,\ 0{,}6]$, a \autoref{eq:preemphasis} dá
+				\begin{align*}
+					y[1] &= x[1] - \alpha\, x[0] = 0{,}9 - 0{,}97\times1{,}0 = -0{,}07 \qquad,\\
+					y[2] &= x[2] - \alpha\, x[1] = 0{,}6 - 0{,}97\times0{,}9 = 0{,}6 - 0{,}873 = -0{,}273 \qquad.
+				\end{align*}
+				Trechos de variação lenta (baixa frequência) produzem saída pequena; transições rápidas (alta frequência) são realçadas.
 
 				\par A \autoref{fig:preEnfase}b mostra o ganho desse filtro em cada frequência, para $\alpha = 0{,}97$ e a taxa de 44100~Hz da voz: ele atenua os graves muito mais do que os agudos ($-29$~dB a 125~Hz, $-17$~dB a 1~kHz, $-5$~dB a 4~kHz) e, de cerca de 1~kHz para cima, cresce cerca de 6~dB por oitava, a inclinação oposta à da voz. Somado à queda de $-6$~dB por oitava, o resultado é um espectro aproximadamente plano nessa faixa, onde estão as formantes. A \autoref{fig:preEnfase}c mostra o efeito numa vogal da base: de 2 a 8~kHz, o espectro, que antes da pré-ênfase ficava de 43 a 63~dB abaixo do máximo, passa a ficar de 22 a 37~dB abaixo.
 
@@ -121,9 +132,12 @@
 				Cada descritor abaixo é definido e, logo em seguida, calculado sobre esse grupo.
 
 				\par \textbf{1. Energia.} Quanto sinal há no grupo: é a $E$ da \autoref{eq:energia}, com os coeficientes do grupo no lugar de $c_i$.
-				\begin{itemize}
-					\item \textit{Exemplo:} $E = 0^2 + 0{,}6^2 + (-0{,}2)^2 + 0{,}4^2 + (-0{,}1)^2 + (-0{,}3)^2 + 0{,}7^2 + 0^2 = 0{,}36 + 0{,}04 + 0{,}16 + 0{,}01 + 0{,}09 + 0{,}49 = 1{,}15$.
-				\end{itemize}
+				\par \textit{Exemplo:}
+				\begin{align*}
+					E &= 0^2 + 0{,}6^2 + (-0{,}2)^2 + 0{,}4^2 + (-0{,}1)^2 + (-0{,}3)^2 + 0{,}7^2 + 0^2\\
+					  &= 0 + 0{,}36 + 0{,}04 + 0{,}16 + 0{,}01 + 0{,}09 + 0{,}49 + 0\\
+					  &= 1{,}15 \qquad.
+				\end{align*}
 
 				\par \textbf{2. Taxa de cruzamentos por zero.} Quão depressa o grupo oscila \cite{GUIDO2016248}: a fração dos pares de coeficientes vizinhos que trocam de sinal,
 				\begin{equation}
@@ -131,9 +145,10 @@
 					Z = \frac{1}{M-1} \sum_{i=1}^{M-1} \mathbf{1}\big[\, \text{sinal}(c_i) \neq \text{sinal}(c_{i-1}) \,\big] \qquad,
 				\end{equation}
 				em que $\text{sinal}(c)$ vale $+$ quando $c \geq 0$ e $-$ quando $c < 0$ (o zero conta como positivo), e $\mathbf{1}[\cdot]$ vale $1$ quando a condição entre colchetes é verdadeira e $0$ quando é falsa. A soma conta as trocas de sinal entre os $M-1$ pares vizinhos $(c_{i-1}, c_i)$, e a divisão por $M-1$ a transforma em fração: $Z = 0$ quando o grupo nunca troca de sinal e $Z = 1$ quando troca a cada coeficiente.
-				\begin{itemize}
-					\item \textit{Exemplo:} os sinais são $+,+,-,+,-,-,+,+$. Há troca nos pares $(1,2)$, $(2,3)$, $(3,4)$ e $(5,6)$: 4 trocas em 7 pares, $Z = 4/7 \approx 0{,}571$.
-				\end{itemize}
+				\par \textit{Exemplo:} os sinais são $+,+,-,+,-,-,+,+$. Há troca nos pares $(1,2)$, $(2,3)$, $(3,4)$ e $(5,6)$, e a \autoref{eq:zcr} dá
+				\begin{equation*}
+					Z = \frac{\text{trocas}}{M-1} = \frac{4}{8-1} = \frac{4}{7} \approx 0{,}571 \qquad.
+				\end{equation*}
 
 				\par \textbf{3. Entropia.} Se a amplitude do grupo está concentrada em poucos coeficientes ou espalhada por muitos. Primeiro, cada coeficiente recebe a sua \textbf{fatia} da amplitude total:
 				\begin{equation}
@@ -154,9 +169,15 @@
 					\end{tabular}
 				\end{center}
 				$H$ é, portanto, baixa quando poucos coeficientes concentram a amplitude e alta quando ela se espalha. Um grupo todo nulo não tem fatias (o denominador é zero), e a entropia não existe para ele.
-				\begin{itemize}
-					\item \textit{Exemplo:} a amplitude total é $0 + 0{,}6 + 0{,}2 + 0{,}4 + 0{,}1 + 0{,}3 + 0{,}7 + 0 = 2{,}3$. As seis fatias não nulas são $0{,}6/2{,}3 = 0{,}261$; $0{,}087$; $0{,}174$; $0{,}043$; $0{,}130$ e $0{,}304$. As parcelas $-p_i\log_2 p_i$ são $0{,}506$; $0{,}306$; $0{,}439$; $0{,}197$; $0{,}383$ e $0{,}522$, e a soma dá $H \approx 2{,}353$ bits: entre os dois extremos, mais perto do espalhado, já que seis dos oito coeficientes carregam amplitude.
-				\end{itemize}
+				\par \textit{Exemplo:} a amplitude total, as seis fatias não nulas (\autoref{eq:fatiaEntropia}; $c_0$ e $c_7$ são nulos) e a entropia (\autoref{eq:entropia}) são
+				\begin{align*}
+					\textstyle\sum_{j} |c_j| &= 0 + 0{,}6 + 0{,}2 + 0{,}4 + 0{,}1 + 0{,}3 + 0{,}7 + 0 = 2{,}3 \qquad,\\
+					p_1 &= \tfrac{0{,}6}{2{,}3} = 0{,}2609, \quad p_2 = \tfrac{0{,}2}{2{,}3} = 0{,}0870, \quad p_3 = \tfrac{0{,}4}{2{,}3} = 0{,}1739 \qquad,\\
+					p_4 &= \tfrac{0{,}1}{2{,}3} = 0{,}0435, \quad p_5 = \tfrac{0{,}3}{2{,}3} = 0{,}1304, \quad p_6 = \tfrac{0{,}7}{2{,}3} = 0{,}3043 \qquad,\\
+					-p_1\log_2 p_1 &= -0{,}2609 \times \log_2 0{,}2609 = 0{,}506 \quad \text{(e assim para as outras cinco)} \qquad,\\
+					H &= 0{,}506 + 0{,}306 + 0{,}439 + 0{,}197 + 0{,}383 + 0{,}522 \approx 2{,}353 \text{ bits} \qquad,
+				\end{align*}
+				entre os dois extremos, mais perto do espalhado, já que seis dos oito coeficientes carregam amplitude.
 
 				\par \textbf{4. Energia de Teager.} A energia da \autoref{eq:energia} só enxerga a amplitude: uma oscilação lenta e uma rápida com a mesma amplitude têm a mesma $E$. O operador de Teager--Kaiser \cite{kaiser1990teager} mede a amplitude \emph{junto com} a rapidez da oscilação. Para cada coeficiente interno ($i = 1, \ldots, M-2$, que tem um vizinho de cada lado),
 				\begin{equation}
@@ -172,9 +193,17 @@
 					\end{tabular}
 				\end{center}
 				A energia é quase a mesma; o operador de Teager é cem vezes maior na oscilação rápida.
-				\begin{itemize}
-					\item \textit{Exemplo:} $\Psi_1 = 0{,}6^2 - 0 \times (-0{,}2) = 0{,}36$; $\Psi_2 = (-0{,}2)^2 - 0{,}6 \times 0{,}4 = -0{,}20$; $\Psi_3 = 0{,}16 - (-0{,}2)(-0{,}1) = 0{,}14$; $\Psi_4 = 0{,}01 - 0{,}4 \times (-0{,}3) = 0{,}13$; $\Psi_5 = 0{,}09 - (-0{,}1) \times 0{,}7 = 0{,}16$; $\Psi_6 = 0{,}49 - (-0{,}3) \times 0 = 0{,}49$. A média dos seis é $\bar{\Psi} = 1{,}08/6 = 0{,}18$. Um $\Psi_i$ pode ser negativo, como $\Psi_2$: o operador só garante $A^2\sin^2\Omega \geq 0$ numa oscilação pura.
-				\end{itemize}
+				\par \textit{Exemplo:} pela \autoref{eq:teager},
+				\begin{align*}
+					\Psi_1 &= c_1^2 - c_0\,c_2 = 0{,}6^2 - 0 \times (-0{,}2) = 0{,}36 \qquad,\\
+					\Psi_2 &= c_2^2 - c_1\,c_3 = (-0{,}2)^2 - 0{,}6 \times 0{,}4 = 0{,}04 - 0{,}24 = -0{,}20 \qquad,\\
+					\Psi_3 &= c_3^2 - c_2\,c_4 = 0{,}4^2 - (-0{,}2) \times (-0{,}1) = 0{,}16 - 0{,}02 = 0{,}14 \qquad,\\
+					\Psi_4 &= c_4^2 - c_3\,c_5 = (-0{,}1)^2 - 0{,}4 \times (-0{,}3) = 0{,}01 + 0{,}12 = 0{,}13 \qquad,\\
+					\Psi_5 &= c_5^2 - c_4\,c_6 = (-0{,}3)^2 - (-0{,}1) \times 0{,}7 = 0{,}09 + 0{,}07 = 0{,}16 \qquad,\\
+					\Psi_6 &= c_6^2 - c_5\,c_7 = 0{,}7^2 - (-0{,}3) \times 0 = 0{,}49 \qquad,\\
+					\bar{\Psi} &= \frac{0{,}36 - 0{,}20 + 0{,}14 + 0{,}13 + 0{,}16 + 0{,}49}{6} = \frac{1{,}08}{6} = 0{,}18 \qquad.
+				\end{align*}
+				Um $\Psi_i$ pode ser negativo, como $\Psi_2$: o operador só garante $A^2\sin^2\Omega \geq 0$ numa oscilação pura.
 
 				\par \textbf{5 e 6. \textit{Jitter} e \textit{shimmer}.} Quão irregulares são os picos do grupo: o \textit{jitter} mede a irregularidade dos \emph{intervalos} entre picos, e o \textit{shimmer}, a das \emph{alturas} dos picos. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes de uma sub-banda, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}). As variáveis são:
 				\begin{itemize}
@@ -191,16 +220,33 @@
 					\text{\textit{shimmer}} = \frac{\frac{1}{K-1}\sum_{k=2}^{K} |A_k - A_{k-1}|}{\bar{A}} \qquad.
 				\end{equation}
 				\textbf{Como ler:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
-				\begin{itemize}
-					\item \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Os intervalos são $T_1 = 2$ e $T_2 = 3$, com média $\bar{T} = 2{,}5$, e o \textit{jitter} é $|3-2| / 2{,}5 = 0{,}4$. As variações de altura são $|0{,}4 - 0{,}6| = 0{,}2$ e $|0{,}7 - 0{,}4| = 0{,}3$, com média $0{,}25$; a altura média é $\bar{A} = 1{,}7/3 \approx 0{,}567$, e o \textit{shimmer} é $0{,}25 / 0{,}567 \approx 0{,}441$.
-				\end{itemize}
+				\par \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Pela \autoref{eq:jitterShimmer},
+				\begin{align*}
+					T_1 &= n_2 - n_1 = 3 - 1 = 2, \qquad T_2 = n_3 - n_2 = 6 - 3 = 3, \qquad \bar{T} = \frac{2 + 3}{2} = 2{,}5 \qquad,\\
+					\text{\textit{jitter}} &= \frac{\frac{1}{K-2}\,|T_2 - T_1|}{\bar{T}} = \frac{\frac{1}{1}\,|3 - 2|}{2{,}5} = \frac{1}{2{,}5} = 0{,}4 \qquad,\\
+					\bar{A} &= \frac{0{,}6 + 0{,}4 + 0{,}7}{3} = \frac{1{,}7}{3} \approx 0{,}567 \qquad,\\
+					\text{\textit{shimmer}} &= \frac{\frac{1}{K-1}\big(|A_2 - A_1| + |A_3 - A_2|\big)}{\bar{A}} = \frac{\frac{1}{2}\big(|0{,}4 - 0{,}6| + |0{,}7 - 0{,}4|\big)}{0{,}567}\\
+					&= \frac{\frac{1}{2}(0{,}2 + 0{,}3)}{0{,}567} = \frac{0{,}25}{0{,}567} \approx 0{,}441 \qquad.
+				\end{align*}
 
 				\par \textbf{O grupo inteiro.} O grupo do exemplo contribui com o vetor
 				\begin{equation*}
 					[E;\ Z;\ H;\ \bar{\Psi};\ \text{\textit{jitter}};\ \text{\textit{shimmer}}] = [1{,}15;\ 0{,}571;\ 2{,}353;\ 0{,}18;\ 0{,}4;\ 0{,}441] \qquad.
 				\end{equation*}
 
-				\par \textbf{O vetor de uma amostra.} Os descritores de cada grupo são postos lado a lado, grupo após grupo. Com a escala linear, cada sub-banda da \ac{DTWPT} é um grupo, e o número de sub-bandas depende do nível de decomposição de cada sinal, escolhido por medição (\autoref{sec:nivelDtwpt}): na voz, as $\tn{lvl.voice.chosen.bands}$ sub-bandas do nível~$\tn{lvl.voice.chosen}$ dão $\tn{lvl.voice.chosen.bands} \times 6 = \tn{lvl.voice.chosen.values}$ valores; no \ac{EEG} de fala pronunciada, nível~$\tn{lvl.eegpron.chosen}$, $\tn{lvl.eegpron.chosen.bands} \times 6 = \tn{lvl.eegpron.chosen.values}$; no de fala imaginada, nível~$\tn{lvl.eegimag.chosen}$, $\tn{lvl.eegimag.chosen.bands} \times 6 = \tn{lvl.eegimag.chosen.values}$. Na voz, a escala Bark forma 9 grupos (54 valores) e a Mel, 11 (66 valores) (\autoref{sec:barkMelEeg}). Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O \ac{EEG} entra como um único sinal, os seis canais um após o outro, e a voz recebe antes a pré-ênfase; os dois são completados com zeros até a potência de dois seguinte, como a \ac{DTWPT} exige (de 176400 para 262144 amostras na voz, de 24576 para 32768 no \ac{EEG}). Um descritor que não existe num grupo --- \textit{jitter} ou \textit{shimmer} com menos de três picos, entropia de um grupo todo nulo --- interrompe a execução, que nomeia a amostra e o grupo, em vez de ser trocado por zero. Já uma energia nula é uma medida válida (um trecho de silêncio digital, por exemplo), e a etapa cepstral precisa do seu logaritmo: antes do logaritmo, soma-se a cada energia a constante $\varepsilon = 10^{-10}$, isto é, calcula-se $\ln(E + \varepsilon)$. Uma energia nula passa a valer $\ln(10^{-10}) \approx -23{,}03$, um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
+				\par \textbf{O vetor de uma amostra.} Os descritores de cada grupo são postos lado a lado, grupo após grupo. Com a escala linear, cada sub-banda da \ac{DTWPT} é um grupo, e o número de sub-bandas depende do nível de decomposição de cada sinal, escolhido por medição (\autoref{sec:nivelDtwpt}). O tamanho do vetor é o número de grupos vezes os seis descritores:
+				\begin{align*}
+					\text{voz, escala linear (nível~$\tn{lvl.voice.chosen}$):} &\quad \tn{lvl.voice.chosen.bands} \times 6 = \tn{lvl.voice.chosen.values} \text{ valores} \qquad,\\
+					\text{voz, escala Bark:} &\quad 9 \times 6 = 54 \text{ valores} \qquad,\\
+					\text{voz, escala Mel:} &\quad 11 \times 6 = 66 \text{ valores} \qquad,\\
+					\text{EEG de fala pronunciada (nível~$\tn{lvl.eegpron.chosen}$):} &\quad \tn{lvl.eegpron.chosen.bands} \times 6 = \tn{lvl.eegpron.chosen.values} \text{ valores} \qquad,\\
+					\text{EEG de fala imaginada (nível~$\tn{lvl.eegimag.chosen}$):} &\quad \tn{lvl.eegimag.chosen.bands} \times 6 = \tn{lvl.eegimag.chosen.values} \text{ valores} \qquad.
+				\end{align*}
+				Os grupos Bark e Mel da voz são os da \autoref{sec:barkMelEeg}. Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O \ac{EEG} entra como um único sinal, os seis canais um após o outro, e a voz recebe antes a pré-ênfase; os dois são completados com zeros até a potência de dois seguinte, como a \ac{DTWPT} exige (de 176400 para 262144 amostras na voz, de 24576 para 32768 no \ac{EEG}). Um descritor que não existe num grupo --- \textit{jitter} ou \textit{shimmer} com menos de três picos, entropia de um grupo todo nulo --- interrompe a execução, que nomeia a amostra e o grupo, em vez de ser trocado por zero. Já uma energia nula é uma medida válida (um trecho de silêncio digital, por exemplo), e a etapa cepstral precisa do seu logaritmo: antes do logaritmo, soma-se a cada energia a constante $\varepsilon = 10^{-10}$, isto é, calcula-se $\ln(E + \varepsilon)$. Uma energia nula passa a valer
+				\begin{equation*}
+					\ln(0 + 10^{-10}) = -10 \times \ln 10 \approx -10 \times 2{,}3026 \approx -23{,}03 \qquad,
+				\end{equation*}
+				um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
 
 		\subsubsection{Energias em bandas lineares}
 			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda, e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Quantas sub-bandas existem depende do nível de decomposição: $2^L$ no nível~$L$, cada uma com $1/2^L$ da faixa até a frequência de Nyquist. A voz usa o nível~$\tn{lvl.voice.chosen}$ ($\tn{lvl.voice.chosen.bands}$ bandas de $\tn{lvl.voice.chosen.width}$\,Hz), o \ac{EEG} de fala pronunciada o nível~$\tn{lvl.eegpron.chosen}$ ($\tn{lvl.eegpron.chosen.bands}$ bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz) e o de fala imaginada o nível~$\tn{lvl.eegimag.chosen}$ ($\tn{lvl.eegimag.chosen.bands}$ bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz). Esses níveis não foram fixados de antemão: cada um é o que deu o melhor vetor de características do seu sinal numa varredura de níveis feita com o mesmo critério da Fase~00 (\autoref{sec:nivelDtwpt}).
@@ -243,15 +289,23 @@
 			\begin{equation}
 				f_k = f_{\min} + k\,\frac{f_{\max} - f_{\min}}{K + 1}, \qquad k = 1, \ldots, K \qquad.
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para $f_{\min}=300$~Hz, $f_{\max}=3400$~Hz e $K=4$ filtros, tem-se $f_k = 300 + k\cdot\frac{3400-300}{5} = 300+620k$, resultando em $f_1=920$~Hz, $f_2=1540$~Hz, $f_3=2160$~Hz e $f_4=2780$~Hz.
+			\par \textbf{Exemplo numérico.} Para $f_{\min}=300$~Hz, $f_{\max}=3400$~Hz e $K=4$ filtros,
+				\begin{align*}
+					f_k &= 300 + k\,\frac{3400-300}{4+1} = 300 + k\,\frac{3100}{5} = 300 + 620\,k \qquad,\\
+					f_1 &= 300 + 620 \times 1 = 920~\text{Hz}, \qquad f_2 = 300 + 620 \times 2 = 1540~\text{Hz} \qquad,\\
+					f_3 &= 300 + 620 \times 3 = 2160~\text{Hz}, \qquad f_4 = 300 + 620 \times 4 = 2780~\text{Hz} \qquad.
+				\end{align*}
 			Seja $E_k$ a energia da banda $k$ (\autoref{eq:energia}) e $N$ o número de coeficientes cepstrais desejado ($N \leqslant K$). O logaritmo de $E_k$ é então decorrelacionado pela Transformada Discreta de Cosseno (DCT) \cite{ali2022speech}, produzindo o coeficiente cepstral $C_n$ de cada ordem $n$ (em maiúscula, para não confundir com os coeficientes $c_i$ da \ac{DTWPT}):
 			\begin{equation}
 				C_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$, logo $C_0 = 1+2+0{,}5+0 = 3{,}5$. Para $n=1$ os pesos $\cos\!\big(\pi(2k-1)/8\big)$ valem, para $k=1,2,3,4$: $0{,}9239$, $0{,}3827$, $-0{,}3827$ e $-0{,}9239$; logo
-			\begin{equation*}
-				C_1 = 1(0{,}9239) + 2(0{,}3827) + 0{,}5(-0{,}3827) + 0(-0{,}9239) = 0{,}9239+0{,}7654-0{,}1914 = 1{,}4979
-			\end{equation*}
+			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$; para $n=1$ o peso de cada banda é $\cos\!\big(\pi(2k-1)/8\big)$:
+			\begin{align*}
+				C_0 &= 1 \times 1 + 2 \times 1 + 0{,}5 \times 1 + 0 \times 1 = 3{,}5 \qquad,\\
+				\cos\tfrac{\pi}{8} &= 0{,}9239, \quad \cos\tfrac{3\pi}{8} = 0{,}3827, \quad \cos\tfrac{5\pi}{8} = -0{,}3827, \quad \cos\tfrac{7\pi}{8} = -0{,}9239 \qquad,\\
+				C_1 &= 1 \times 0{,}9239 + 2 \times 0{,}3827 + 0{,}5 \times (-0{,}3827) + 0 \times (-0{,}9239)\\
+				    &= 0{,}9239 + 0{,}7654 - 0{,}1914 = 1{,}4979 \qquad,
+			\end{align*}
 			resultando no vetor final $[C_0, C_1, \ldots, C_{N-1}]$ de coeficientes LFCC. \textbf{Nesta tese} não há \ac{DFT} nem filtros triangulares: as ``bandas'' são as $2^L$ sub-bandas da \ac{DTWPT} no nível~$L$ do sinal (16 na voz; \autoref{sec:nivelDtwpt}), $E_k$ é a energia de cada uma, o logaritmo é o natural, aplicado a $E_k + \varepsilon$ com $\varepsilon = 10^{-10}$ (\autoref{sec:descritores}), e a DCT-II é calculada com todos os $N = K = 2^L$ coeficientes (16 na voz), de modo que nenhuma informação das energias é descartada (a DCT completa é inversível). Os $K$ coeficientes tomam o lugar das $K$ energias; os outros cinco descritores de cada sub-banda permanecem.
 
 			\begin{figure}[h]
@@ -381,12 +435,19 @@
 
 			\par Sub-bandas que caem no mesmo intervalo têm seus coeficientes concatenados num único grupo; intervalos vazios são descartados. A escala \textit{lfcc} --- nome que o código dá ao particionamento linear, o mesmo dos coeficientes \ac{LFCC} --- não passa por isso: cada sub-banda é um grupo, dando sempre $2^L$ grupos ($16$ no nível~$4$). A normalização por $\mathcal{S}(f_{Nyq})$ em \autoref{eq:binEscala} é decisiva --- ela remove qualquer ancoragem \emph{absoluta} em Hz e estica a curva para preencher os $B$ intervalos seja qual for a taxa de amostragem.
 
-			\par \textbf{Por que o EEG degenera.} Tanto Bark quanto Mel são aproximadamente \emph{lineares} perto da origem ($\arctan x \approx x$ e $\log_{10}(1+x) \approx x/\ln 10$ para $x \ll 1$) e só se tornam fortemente compressivas em altas frequências. A faixa do EEG ($0$--$512$~Hz) está inteiramente nesse trecho quase-linear; a da voz ($0$--$22$~kHz) cobre justamente o trecho compressivo. A \autoref{tab:escalaValores} quantifica isso: mede-se, no nível~$4$, a razão entre o valor da escala no centro da última e da primeira sub-banda (no \ac{EEG}, $496$ e $16$\,Hz; na voz, $21360{,}9$ e $689{,}06$\,Hz) e compara-se com a razão que uma escala perfeitamente linear daria ($496/16 = 21360{,}9/689{,}06 = 31$). A coluna \textbf{Linearidade} da tabela é a razão entre as duas, em porcentagem:
+			\par \textbf{Por que o EEG degenera.} Tanto Bark quanto Mel são aproximadamente \emph{lineares} perto da origem ($\arctan x \approx x$ e $\log_{10}(1+x) \approx x/\ln 10$ para $x \ll 1$) e só se tornam fortemente compressivas em altas frequências. A faixa do EEG ($0$--$512$~Hz) está inteiramente nesse trecho quase-linear; a da voz ($0$--$22$~kHz) cobre justamente o trecho compressivo. A \autoref{tab:escalaValores} quantifica isso: mede-se, no nível~$4$, a razão entre o valor da escala no centro da última e da primeira sub-banda (no \ac{EEG}, $496$ e $16$\,Hz; na voz, $21360{,}9$ e $689{,}06$\,Hz) e compara-se com a razão que uma escala perfeitamente linear daria:
+			\begin{equation*}
+				\frac{496}{16} = 31 \qquad\text{e}\qquad \frac{21360{,}9}{689{,}06} = 31 \qquad.
+			\end{equation*}
+			A coluna \textbf{Linearidade} da tabela é a razão entre as duas, em porcentagem:
 			\begin{equation}
 				\label{eq:linearidadeEscala}
 				\text{Linearidade} = \frac{\mathcal{S}(\text{centro}_{15}) / \mathcal{S}(\text{centro}_0)}{31} \times 100\% \qquad,
 			\end{equation}
-			em que $\mathcal{S}(\text{centro}_p)$ é o valor da escala na frequência central $f_p$ da sub-banda $p$. Uma escala linear dá $100\%$; quanto mais a escala comprime as frequências altas, menor a porcentagem. Por exemplo, para o EEG na escala Bark, $(4{,}702/0{,}1581)/31 \times 100\% \approx 95{,}9\%$.
+			em que $\mathcal{S}(\text{centro}_p)$ é o valor da escala na frequência central $f_p$ da sub-banda $p$. Uma escala linear dá $100\%$; quanto mais a escala comprime as frequências altas, menor a porcentagem. Por exemplo, para o EEG na escala Bark, com $\mathcal{S}(16~\text{Hz}) = 0{,}1581$ e $\mathcal{S}(496~\text{Hz}) = 4{,}702$,
+			\begin{equation*}
+				\text{Linearidade} = \frac{4{,}702 / 0{,}1581}{31} \times 100\% = \frac{29{,}74}{31} \times 100\% \approx 95{,}9\% \qquad.
+			\end{equation*}
 
 			\begin{table}[H]
 				\centering
@@ -408,7 +469,12 @@
 
 			\par Com $95{,}9\%$ de linearidade (Bark) sobre a faixa do EEG, a \autoref{eq:binEscala} vira uma função praticamente afim e monótona, e como há $24$ (ou $20$) intervalos para apenas $16$ sub-bandas, o mapeamento resulta \textbf{injetor}: os intervalos obtidos são $[0, 2, 3, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 21, 23]$ para Bark e $[0, 2, 3, 5, 6, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19]$ para Mel --- todos distintos. Nenhuma sub-banda funde com outra, cada grupo contém exatamente uma sub-banda, e o agrupamento coincide \emph{termo a termo} com o da escala \textit{lfcc}. Já para a voz, a compressão em altas frequências faz as sub-bandas superiores se aglomerarem: os intervalos da Bark são $[6, 12, 15, 17, 19, 20, 21, 21, 22, 22, 23, 23, 23, 23, 23, 23]$ --- as seis últimas sub-bandas caem todas no intervalo $23$ --- restando $9$ grupos; a Mel deixa $11$. Aí, sim, a escala carrega informação: ela decide \emph{quais} sub-bandas são somadas.
 
-			\par \textbf{Consequência.} Para o EEG, a ``escala Bark'' nunca foi Bark: era uma reescala linear disfarçada, produzindo um vetor de características idêntico ao da escala linear. Isso foi confirmado empiricamente sobre as execuções da Fase 00 (a escolha do extrator, \autoref{sec:protocoloDuasFases}): nos $46$ pares \textit{wavelet}~$\times$~categoria do EEG, as três escalas produziram $D_{\text{verdade}}$ (a distância ao vértice \textit{Verdade} do critério paraconsistente, $D_{1,0}$ na \autoref{sec:analiseParaconsistente}) idêntico \emph{bit a bit} --- $46$ de $46$. As únicas exceções aparentes, da \textit{wavelet} \texttt{daub32}, diferiam em $\approx\!1{,}5\times10^{-6}$, ruído de ponto flutuante originado da reexecução isolada daquelas configurações. Das $138$ configurações manuais de EEG, portanto, apenas $46$ eram genuinamente distintas: $92$ execuções eram duplicatas exatas. Por esse motivo o eixo da escala é aplicado somente à voz, e o EEG usa apenas a escala linear (\autoref{chap:propApproach}): $46$ configurações manuais por condição de \ac{EEG}, em vez de $138$, sem perda de informação alguma.
+			\par \textbf{Consequência.} Para o EEG, a ``escala Bark'' nunca foi Bark: era uma reescala linear disfarçada, produzindo um vetor de características idêntico ao da escala linear. Isso foi confirmado empiricamente sobre as execuções da Fase 00 (a escolha do extrator, \autoref{sec:protocoloDuasFases}): nos $46$ pares \textit{wavelet}~$\times$~categoria do EEG, as três escalas produziram $D_{\text{verdade}}$ (a distância ao vértice \textit{Verdade} do critério paraconsistente, $D_{1,0}$ na \autoref{sec:analiseParaconsistente}) idêntico \emph{bit a bit} --- $46$ de $46$. As únicas exceções aparentes, da \textit{wavelet} \texttt{daub32}, diferiam em $\approx\!1{,}5\times10^{-6}$, ruído de ponto flutuante originado da reexecução isolada daquelas configurações. Das configurações manuais de EEG, portanto, só um terço era genuinamente distinto:
+			\begin{align*}
+				\text{configurações:} &\quad 23~\text{wavelets} \times 2~\text{categorias} \times 3~\text{escalas} = 138 \qquad,\\
+				\text{distintas:} &\quad 23~\text{wavelets} \times 2~\text{categorias} = 46 \qquad,\\
+				\text{duplicatas exatas:} &\quad 138 - 46 = 92 \qquad.
+			\end{align*} Por esse motivo o eixo da escala é aplicado somente à voz, e o EEG usa apenas a escala linear (\autoref{chap:propApproach}): $46$ configurações manuais por condição de \ac{EEG}, em vez de $138$, sem perda de informação alguma.
 
 			\par O teste tem, portanto, duas etapas: uma pelos intervalos, que mostra que no \ac{EEG} nenhuma sub-banda se funde com outra, e outra pelos resultados da Fase~00, que confirma que os vetores são de fato os mesmos. O \autoref{lst:escalaEeg} descreve as duas, e a \autoref{fig:escalaEegFlow} mostra o fluxo.
 
@@ -599,7 +665,11 @@
 			\begin{equation}
 				\beta=\dfrac{R}{F} \qquad.
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para $N=4$ classes, $X=10$ vetores por classe e $T=5$ características por vetor, $F = 4\times3\times10\times5 = 600$. Se $R=45$ sobreposições forem contadas, $\beta = 45/600 = 0{,}075$.
+			\par \textbf{Exemplo numérico.} Para $N=4$ classes, $X=10$ vetores por classe e $T=5$ características por vetor, se $R=45$ sobreposições forem contadas,
+			\begin{align*}
+				F &= N\,(N-1)\,X\,T = 4 \times 3 \times 10 \times 5 = 600 \qquad,\\
+				\beta &= \frac{R}{F} = \frac{45}{600} = 0{,}075 \qquad.
+			\end{align*}
 	
 			\par Neste ponto, é importante notar que $\alpha=1$ indica que os vetores de características de cada classe são iguais entre si, e $\beta=0$, que os vetores de classes diferentes não se sobrepõem \cite{8588433}. Só os dois juntos indicam classes bem representadas e separadas: $\alpha$ alto com $\beta$ também alto descreve vetores todos iguais, de qualquer classe (\autoref{sec:dPenalizado}).
 			
@@ -642,7 +712,12 @@
 				\label{eq:g2reuse}
 				G_2=\alpha+\beta-1 \qquad,
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Continuando o exemplo anterior, seja $\alpha=0{,}92$ (menor similaridade intraclasse medida) e $\beta=0{,}075$ (calculado acima). Então $G_1 = 0{,}92-0{,}075 = 0{,}845$ e $G_2 = 0{,}92+0{,}075-1 = -0{,}005$: o ponto $(G_1,G_2)$ fica próximo de $(1,0)$, indicando boa separação entre classes.
+			\par \textbf{Exemplo numérico.} Continuando o exemplo anterior, seja $\alpha=0{,}92$ (menor similaridade intraclasse medida) e $\beta=0{,}075$ (calculado acima). Então
+			\begin{align*}
+				G_1 &= \alpha - \beta = 0{,}92 - 0{,}075 = 0{,}845 \qquad,\\
+				G_2 &= \alpha + \beta - 1 = 0{,}92 + 0{,}075 - 1 = -0{,}005 \qquad,
+			\end{align*}
+			e o ponto $(G_1,G_2)$ fica próximo de $(1,0)$, indicando boa separação entre classes.
 			Os dois graus variam em $-1 \leqslant G_1 \leqslant 1$ e $-1 \leqslant G_2 \leqslant 1$.
 			
 			\par Os valores de $G_1$ e $G_2$, em conjunto, definem os graus entre verdade ($G_1=1$) e falsidade ($G_1=-1$) e também os graus entre indefinição ($G_2=-1$) e ambiguidade ($G_2=1$). Novamente, raramente tais valores inteiros serão alcançados já que $G_1$ e $G_2$ dependem de $\alpha$ e $\beta$.
@@ -709,7 +784,15 @@
 				\end{equation}
 				valor que torna os três vértices degenerados igualmente penalizados ($D_{\text{penalizado}}=2$), preservando $D_{\text{penalizado}}=0$ apenas em \textit{Verdade}.
 
-				\par \textbf{Exemplo numérico.} Para o caso degenerado discutido acima ($\alpha=\beta=1$, $G_1=0$, $G_2=1$, $D_{1,0}=\sqrt2$): $D_{\text{penalizado}} = \sqrt2 + (2-\sqrt2)\times1 = 2$ --- o pior valor possível, o mesmo de Falsidade e Indefinição, e não mais um dos melhores. Já para o exemplo numérico apresentado mais acima nesta seção ($G_1=0{,}845$, $G_2=-0{,}005$, $D_{1,0}\approx0{,}1551$): $D_{\text{penalizado}} \approx 0{,}1551 + 0{,}5858\times0{,}005 \approx 0{,}1580$ --- praticamente inalterado, pois esse ponto já está longe do eixo Ambiguidade--Indefinição.
+				\par \textbf{Exemplo numérico.} Para o caso degenerado discutido acima ($\alpha=\beta=1$, $G_1=0$, $G_2=1$, $D_{1,0}=\sqrt2$):
+				\begin{equation*}
+					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| = \sqrt2 + (2-\sqrt2)\times|1| = 2 \qquad,
+				\end{equation*}
+				o pior valor possível, o mesmo de Falsidade e Indefinição, e não mais um dos melhores. Já para o exemplo numérico apresentado mais acima nesta seção ($G_1=0{,}845$, $G_2=-0{,}005$, $D_{1,0}\approx0{,}1551$):
+				\begin{equation*}
+					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| \approx 0{,}1551 + 0{,}5858\times|-0{,}005| = 0{,}1551 + 0{,}0029 \approx 0{,}1580 \qquad,
+				\end{equation*}
+				praticamente inalterado, pois esse ponto já está longe do eixo Ambiguidade--Indefinição.
 
 				\par Como $D_{\text{penalizado}}$ é função apenas de $\alpha$ e $\beta$, ele pode ser recalculado sobre resultados já obtidos sem repetir experimento algum. Todos os \textit{rankings} do \autoref{chap:testsResults} usam $D_{\text{penalizado}}$, e o efeito da penalização sobre o vencedor de cada sinal é discutido ali.
 
@@ -897,9 +980,24 @@
 
 			\subsubsection{Exemplo numérico}
 
-				\par \textbf{Por característica.} Seja a característica $j$ observada em $M=4$ amostras de treino: $x_{\cdot,j} = [2,\ 4,\ 4,\ 6]$. Tem-se $\mu_j = (2+4+4+6)/4 = 4$ e $\sigma_j^2 = \big[(2-4)^2+(4-4)^2+(4-4)^2+(6-4)^2\big]/4 = 8/4 = 2$, logo $\sqrt{\sigma_j^2+\varepsilon}\approx 1{,}4142$. Uma amostra de teste com $x_{i,j}=5$ (nunca vista no ajuste) é normalizada com essas mesmas constantes: $x'_{i,j} = (5-4)/1{,}4142 \approx 0{,}7071$.
+				\par \textbf{Por característica.} Seja a característica $j$ observada em $M=4$ amostras de treino: $x_{\cdot,j} = [2,\ 4,\ 4,\ 6]$. Uma amostra de teste com $x_{i,j}=5$ (nunca vista no ajuste) é normalizada com as constantes do treino:
+				\begin{align*}
+					\mu_j &= \frac{2+4+4+6}{4} = \frac{16}{4} = 4 \qquad,\\
+					\sigma_j^2 &= \frac{(2-4)^2+(4-4)^2+(4-4)^2+(6-4)^2}{4}\\
+					&= \frac{4+0+0+4}{4} = \frac{8}{4} = 2 \qquad,\\
+					\sqrt{\sigma_j^2+\varepsilon} &\approx \sqrt{2} \approx 1{,}4142 \qquad,\\
+					x'_{i,j} &= \frac{x_{i,j}-\mu_j}{\sqrt{\sigma_j^2+\varepsilon}} = \frac{5-4}{1{,}4142} \approx 0{,}7071 \qquad.
+				\end{align*}
 
-				\par \textbf{Por janela.} Seja uma janela com $F=4$ pontos: $x_{i,\cdot} = [10,\ 12,\ 14,\ 16]\,\mu V$. Tem-se $\mu_i = 13$ e $\sigma_i^2 = \big[(10-13)^2+(12-13)^2+(14-13)^2+(16-13)^2\big]/4 = 20/4 = 5$, logo $\sqrt{\sigma_i^2+\varepsilon}\approx 2{,}2361$. Cada ponto é normalizado com as estatísticas \textbf{da própria janela}: $x'_{i,1} = (10-13)/2{,}2361 \approx -1{,}3416$, e assim por diante --- se a próxima janela chegar com um deslocamento de linha de base de $+50\,\mu V$ (artefato comum entre sessões), ela recalcula sua própria $\mu_i$ e o resultado normalizado permanece na mesma escala, sem estatística herdada da janela anterior.
+				\par \textbf{Por janela.} Seja uma janela com $F=4$ pontos: $x_{i,\cdot} = [10,\ 12,\ 14,\ 16]\,\mu V$. Cada ponto é normalizado com as estatísticas \textbf{da própria janela}:
+				\begin{align*}
+					\mu_i &= \frac{10+12+14+16}{4} = \frac{52}{4} = 13 \qquad,\\
+					\sigma_i^2 &= \frac{(10-13)^2+(12-13)^2+(14-13)^2+(16-13)^2}{4}\\
+					&= \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad,\\
+					\sqrt{\sigma_i^2+\varepsilon} &\approx \sqrt{5} \approx 2{,}2361 \qquad,\\
+					x'_{i,1} &= \frac{x_{i,1}-\mu_i}{\sqrt{\sigma_i^2+\varepsilon}} = \frac{10-13}{2{,}2361} \approx -1{,}3416 \qquad,
+				\end{align*}
+				e assim por diante --- se a próxima janela chegar com um deslocamento de linha de base de $+50\,\mu V$ (artefato comum entre sessões), ela recalcula sua própria $\mu_i$ e o resultado normalizado permanece na mesma escala, sem estatística herdada da janela anterior.
 
 		\subsection{Redes Neurais de Pulsos (Spiking Neural Networks)}
 
@@ -1026,7 +1124,10 @@
 					\Aboxed{\tau.\dfrac{dV_{mem}(t)}{dt} &= R.I_{in}(t) - V_{mem}(t)}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para $R=5\,\Omega$ e $C=1\,F$ (os mesmos valores usados nas implementações a seguir), a constante de tempo é $\tau = R.C = 5\times1 = 5$.
+			\par \textbf{Exemplo numérico.} Para $R=5\,\Omega$ e $C=1\,F$ (os mesmos valores usados nas implementações a seguir), a constante de tempo é
+			\begin{equation*}
+				\tau = R.C = 5 \times 1 = 5 \qquad.
+			\end{equation*}
 			
 			\par Quando não há corrente de entrada no neurônio $I_{in} = 0$ ocorre um decaimento em sua voltagem que pode ser modelado, além disso, $R$ e $C$ não mudam e podem ser resumidos em $\tau = R.C$ que é uma constante. Portanto, atribuindo um potencial inicial $V_{mem}(0)$, se obtêm uma curva exponencial, como visto na \autoref{eq:expmembrane}.
 			
@@ -1046,7 +1147,11 @@
 					\Aboxed{V_{mem}(t) &= V_{mem}(0).e^{-\frac{t}{\tau}}}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, o potencial em $t=1$ é $V_{mem}(1) = 1\times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187$. Repetindo a operação implementada no \autoref{lst:membranepotentialdecay}, a discretização de Euler com $dt=1$ dá $V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}(-V_{mem}(0)) = 1 + \frac{1}{5}(-1) = 0{,}8$, próximo do valor exato $0{,}8187$.
+			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, o potencial em $t=1$ é o da solução exata; repetindo a operação implementada no \autoref{lst:membranepotentialdecay}, a discretização de Euler com $dt=1$ dá um valor próximo:
+			\begin{align*}
+				\text{exata:} &\quad V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,\\
+				\text{Euler:} &\quad V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}\big(-V_{mem}(0)\big) = 1 + \frac{1}{5}\times(-1) = 1 - 0{,}2 = 0{,}8 \qquad.
+			\end{align*}
 			
 			\par Então, pode-se dizer que: Na ausência de uma entrada $I_{in}$, o potencial da membrana decai exponencialmente, como ilustrado na  \autoref{fig:membranepotentialdecay} e implementado no \autoref{lst:membranepotentialdecay}.
 			
@@ -1113,9 +1218,13 @@
 			
 			\par \textbf{Exemplo numérico.} Usando os mesmos valores do \autoref{lst:membranepotentialincrease} ($R=5$, $C=1$, logo $\tau=R.C=5$) com $I_{in}=1$ e $V_{mem}(0)=0$, o potencial em $t=1$ pela solução exata é
 			\begin{equation*}
-				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-0{,}8187) = 5 \times 0{,}1813 \approx 0{,}9066.
+				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-0{,}818731) = 5 \times 0{,}181269 \approx 0{,}9063 \qquad.
 			\end{equation*}
-			Já a iteração discreta do \autoref{lst:membranepotentialincrease}, com passo $dt=1$, calcula $V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}\big(-V_{mem}(0) + I_{in}.R\big) = 0 + \frac{1}{5}(0+5) = 1{,}0$: um único passo de Euler ($dt=\tau/5$) já se aproxima da assíntota $R.I_{in}=5$, superestimando ligeiramente o valor exato $0{,}9066$ --- a diferença entre as duas soluções é retomada na \autoref{eq:membraneDerivative}.
+			Já a iteração discreta do \autoref{lst:membranepotentialincrease}, com passo $dt=1$, calcula
+			\begin{equation*}
+				V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}\big(-V_{mem}(0) + I_{in}.R\big) = 0 + \frac{1}{5}\times(-0 + 1 \times 5) = \frac{5}{5} = 1{,}0 \qquad:
+			\end{equation*}
+			um único passo de Euler ($dt=\tau/5$) já se aproxima da assíntota $R.I_{in}=5$, superestimando ligeiramente o valor exato $0{,}9063$ --- a diferença entre as duas soluções é retomada na \autoref{eq:membraneDerivative}.
 
 			\par Note que quando os potenciais de ação aumentam, ainda há um comportamento exponencial, como se pode notar na   \autoref{fig:membranepotentialincrease} e no  \autoref{lst:membranepotentialincrease}.
 			
@@ -1160,7 +1269,11 @@
 					\Aboxed{V_{\text{mem}}(t+\Delta t) &= V_{\text{mem}}(t) + \frac{\Delta t}{\tau} . (R.I_{\text{in}}(t) - V_{\text{mem}}(t))}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $R=5$, $\tau=5$, $I_{\text{in}}=1$, $\Delta t=1$ e partindo de $V_{\text{mem}}(0)=0$: $V_{\text{mem}}(1) = 0 + \frac{1}{5}(5\times1 - 0) = 1{,}0$. Este é exatamente o passo de Euler já calculado ao final da seção anterior --- a \autoref{eq:membraneDerivative} é a regra geral por trás daquela iteração, e do \autoref{lst:membranepotentialfull}.
+			\par \textbf{Exemplo numérico.} Com $R=5$, $\tau=5$, $I_{\text{in}}=1$, $\Delta t=1$ e partindo de $V_{\text{mem}}(0)=0$:
+			\begin{equation*}
+				V_{\text{mem}}(1) = V_{\text{mem}}(0) + \frac{\Delta t}{\tau}\big(R.I_{\text{in}} - V_{\text{mem}}(0)\big) = 0 + \frac{1}{5}\times(5\times1 - 0) = 1{,}0 \qquad.
+			\end{equation*}
+			Este é exatamente o passo de Euler já calculado ao final da seção anterior --- a \autoref{eq:membraneDerivative} é a regra geral por trás daquela iteração, e do \autoref{lst:membranepotentialfull}.
 
 			\par \textbf{Nota de implementação.} A \autoref{eq:membraneDerivative} e o \autoref{lst:membranepotentialfull} têm propósito didático: expõem o circuito RC subjacente e sua discretização por Euler explícito, na qual a corrente de entrada é escalada por $R$. A implementação do neurônio LIF de fato usada para gerar todos os resultados experimentais deste trabalho --- tanto na forma de passo único quanto na variante desenrolada no tempo usada para a Retropropagação Através do Tempo (\textit{Backpropagation Through Time}, BPTT; próxima seção) --- adota, em vez disso, a recorrência exata do decaimento exponencial por passo:
 			\begin{equation}
@@ -1196,7 +1309,10 @@
 			\begin{equation}
 				\frac{\partial \mathcal{L}}{\partial \mathbf{W}} = \sum_{t=1}^{T} \frac{\partial \mathcal{L}_t}{\partial \mathbf{W}}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para uma sequência com $T=3$ passos e gradientes por passo $\partial\mathcal{L}_1/\partial W=0{,}2$, $\partial\mathcal{L}_2/\partial W=-0{,}5$ e $\partial\mathcal{L}_3/\partial W=0{,}9$, o gradiente total acumulado é $\partial\mathcal{L}/\partial W = 0{,}2-0{,}5+0{,}9 = 0{,}6$.
+			\par \textbf{Exemplo numérico.} Para uma sequência com $T=3$ passos e gradientes por passo $\partial\mathcal{L}_1/\partial W=0{,}2$, $\partial\mathcal{L}_2/\partial W=-0{,}5$ e $\partial\mathcal{L}_3/\partial W=0{,}9$, o gradiente total acumulado é
+			\begin{equation*}
+				\frac{\partial\mathcal{L}}{\partial W} = \sum_{t=1}^{3} \frac{\partial\mathcal{L}_t}{\partial W} = 0{,}2 + (-0{,}5) + 0{,}9 = 0{,}6 \qquad.
+			\end{equation*}
 			
 			\begin{figure}[H]
 				\centering
@@ -1225,7 +1341,12 @@
 			\begin{equation}
 				\frac{\partial \tilde{S}}{\partial V_{mem}} = \kappa \cdot e^{-\kappa \left| V_{mem} - V_{th} \right|}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $\kappa=5$ e $V_{th}=1{,}0$: exatamente no limiar ($V_{mem}=1{,}0$) o gradiente vale seu máximo, $5\times e^{0} = 5{,}0$; a $0{,}2$ do limiar ($V_{mem}=1{,}2$) ele cai para $5\times e^{-5\times0{,}2} = 5\times e^{-1} \approx 5\times0{,}3679 = 1{,}8394$ --- ilustrando o decaimento rápido da influência do gradiente à medida que o potencial se afasta do limiar de disparo.
+			\par \textbf{Exemplo numérico.} Com $\kappa=5$ e $V_{th}=1{,}0$: exatamente no limiar ($V_{mem}=1{,}0$) o gradiente vale seu máximo, e a $0{,}2$ do limiar ($V_{mem}=1{,}2$) ele já cai a pouco mais de um terço:
+			\begin{align*}
+				V_{mem} = 1{,}0: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = 5 \times e^{-5 \times |1{,}0 - 1{,}0|} = 5 \times e^{0} = 5{,}0 \qquad,\\
+				V_{mem} = 1{,}2: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = 5 \times e^{-5 \times |1{,}2 - 1{,}0|} = 5 \times e^{-1} \approx 5 \times 0{,}36788 \approx 1{,}8394 \qquad,
+			\end{align*}
+			ilustrando o decaimento rápido da influência do gradiente à medida que o potencial se afasta do limiar de disparo.
 
 			\par Valores maiores de $\kappa$ produzem uma função mais próxima da derivada da função em degrau, enquanto valores menores resultam em uma aproximação mais suave e numericamente estável. A função é centrada em $V_{th}$ e decai exponencialmente ao se afastar do ponto de disparo, ponderando mais os gradientes próximos ao limiar do neurônio e atenuando contribuições distantes do mesmo.
 
@@ -1261,20 +1382,26 @@
 					P\big(\alpha V_{th}\,\hat{X} > V_{th}\big) = P\!\left(\hat{X} > \tfrac{1}{\alpha}\right) = 1 - \Phi\!\left(\tfrac{1}{\alpha}\right),
 				\end{equation}
 
-				\par onde $\Phi$ é a função de distribuição acumulada da normal padrão. Essa fração depende \textbf{somente} de $\alpha$ --- não da profundidade, de $T$ ou da escala da entrada. Para $\alpha=1$ obtém-se $1-\Phi(1)\approx 15{,}9\%$ de neurônios acima do limiar, um regime de disparo saudável e não-saturado. \citeonline{zheng2021goingdeeper} demonstram ainda, via teoria da \textit{Block Dynamical Isometry}, que esse fator $\alpha V_{th}$ mantém a norma do gradiente de cada bloco próxima da unidade, evitando o seu desaparecimento ou explosão e permitindo o treinamento de redes com dezenas de camadas.
+				\par onde $\Phi$ é a função de distribuição acumulada da normal padrão. Essa fração depende \textbf{somente} de $\alpha$ --- não da profundidade, de $T$ ou da escala da entrada. Para $\alpha=1$, a fração de neurônios acima do limiar é
+				\begin{equation*}
+					1-\Phi\!\left(\tfrac{1}{1}\right) = 1-\Phi(1) \approx 1 - 0{,}8413 = 0{,}1587 \approx 15{,}9\% \qquad,
+				\end{equation*}
+				um regime de disparo saudável e não-saturado. \citeonline{zheng2021goingdeeper} demonstram ainda, via teoria da \textit{Block Dynamical Isometry}, que esse fator $\alpha V_{th}$ mantém a norma do gradiente de cada bloco próxima da unidade, evitando o seu desaparecimento ou explosão e permitindo o treinamento de redes com dezenas de camadas.
 
 				\par \textbf{Exemplo numérico.} Considere-se um único canal ($F=1$), com $T=2$, $B=2$ (logo $N=4$), $\gamma=1$, $\beta=0$ e $\varepsilon=10^{-5}$. Sejam as entradas $X = [\,0,\ 2,\ 4,\ 6\,]$ (cujos dois passos de tempo têm médias distintas, $1$ e $5$, ilustrando o agrupamento sobre o tempo). Tem-se:
 
-				\begin{equation}
-					\begin{aligned}
-						\mu &= (0+2+4+6)/4 = 3, \\
-						\sigma^2 &= \big[(0-3)^2+(2-3)^2+(4-3)^2+(6-3)^2\big]/4 = 20/4 = 5, \\
-						1/\sqrt{\sigma^2+\varepsilon} &\approx 0{,}447214, \\
-						\hat{X} &= (X-3)\cdot 0{,}447214 = [-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416].
-					\end{aligned}
-				\end{equation}
+				\begin{align*}
+					\mu &= \frac{0+2+4+6}{4} = \frac{12}{4} = 3 \qquad,\\
+					\sigma^2 &= \frac{(0-3)^2+(2-3)^2+(4-3)^2+(6-3)^2}{4} = \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad,\\
+					\hat{X} &= \frac{X-\mu}{\sqrt{\sigma^2+\varepsilon}} \approx \frac{[-3,\ -1,\ 1,\ 3]}{\sqrt{5}} \approx [-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416] \qquad.
+				\end{align*}
 
-				\par Aplicando a escala dependente do limiar com $\alpha=1$: para $V_{th}=1$ (escala $1$) obtém-se $Y=[-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416]$, ou seja, $N(0,1)$; para $V_{th}=2$ (escala $2$) obtém-se $Y=[-2{,}6833,\ -0{,}8944,\ 0{,}8944,\ 2{,}6833]$, com desvio-padrão exatamente igual a $\alpha V_{th}=2$, isto é, $N(0,4)=N(0,(\alpha V_{th})^2)$. A \autoref{fig:tdbn} ilustra esse efeito: a tdBN recentra e reescala a corrente de modo que uma fração controlada da distribuição ultrapasse o limiar.
+				\par Aplicando a escala dependente do limiar com $\alpha=1$, $\gamma=1$ e $\beta=0$, a saída é $Y = \alpha V_{th}\,\hat{X}$:
+				\begin{align*}
+					V_{th}=1: &\quad Y = 1 \times \hat{X} \approx [-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416] \qquad,\\
+					V_{th}=2: &\quad Y = 2 \times \hat{X} \approx \frac{[-6,\ -2,\ 2,\ 6]}{\sqrt{5}} \approx [-2{,}6833,\ -0{,}8944,\ 0{,}8944,\ 2{,}6833] \qquad.
+				\end{align*}
+				Com $V_{th}=1$ a saída segue $N(0,1)$; com $V_{th}=2$, o desvio-padrão é exatamente $\alpha V_{th}=2$, isto é, $N(0,4)=N\big(0,(\alpha V_{th})^2\big)$. A \autoref{fig:tdbn} ilustra esse efeito: a tdBN recentra e reescala a corrente de modo que uma fração controlada da distribuição ultrapasse o limiar.
 
 				\begin{figure}[h]
 					\centering
@@ -1316,10 +1443,12 @@
 
 				\par ou seja, o efeito da regularização sobre o \textit{backward} é somar essa mesma constante a todo elemento do gradiente que chega na saída da camada pulsante $l$, imediatamente antes de retropropagá-lo através do neurônio LIF. Quando $r_l$ já está dentro da faixa, o gradiente adicional é zero e a regularização não interfere no treinamento.
 
-				\par \textbf{Exemplo numérico.} Considere $\lambda=0{,}1$, faixa $[r_{min}, r_{max}] = [0{,}05,\ 0{,}80]$ e uma camada com $N_l=1024$ elementos disparando a uma taxa $r_l=0{,}02$ (abaixo da borda inferior, sinal de colapso). O termo de clamp vale $\operatorname{clamp}(0{,}02;\,0{,}05;\,0{,}80)=0{,}05$, e o gradiente adicional é
-				\begin{equation}
-					\frac{2\times0{,}1\times(0{,}02-0{,}05)}{1024} = \frac{2\times0{,}1\times(-0{,}03)}{1024} \approx -5{,}86\times10^{-6},
-				\end{equation}
+				\par \textbf{Exemplo numérico.} Considere $\lambda=0{,}1$, faixa $[r_{min}, r_{max}] = [0{,}05,\ 0{,}80]$ e uma camada com $N_l=1024$ elementos disparando a uma taxa $r_l=0{,}02$ (abaixo da borda inferior, sinal de colapso). O termo de clamp e o gradiente adicional (\autoref{eq:frreggrad}) são
+				\begin{align*}
+					\operatorname{clamp}(0{,}02;\,0{,}05;\,0{,}80) &= 0{,}05 \qquad,\\
+					\frac{\partial \mathcal{L}_{fr}}{\partial S_{l,i}} &= \frac{2\times0{,}1\times(0{,}02-0{,}05)}{1024} = \frac{2\times0{,}1\times(-0{,}03)}{1024}\\
+					&= \frac{-0{,}006}{1024} \approx -5{,}86\times10^{-6} \qquad,
+				\end{align*}
 				\par um empurrão negativo (uniforme, em todo elemento do gradiente) que incentiva o otimizador a aumentar a corrente de entrada da camada, elevando a taxa de disparo até que ela reentre na faixa-alvo.
 
 				\par \textbf{Limitação conhecida.} A penalidade opera sobre a taxa \textbf{média} da camada, um sinal agregado. Uma camada pode satisfazer $r_l \in [r_{min}, r_{max}]$ mesmo com uma distribuição desigual entre neurônios --- alguns disparando muito, outros nunca --- sem que a média o revele. A eficácia depende também de $r_{min}$ estar acima do ponto de equilíbrio para o qual o treinamento convergeria de outra forma: se a rede já converge, sem regularização, para uma taxa dentro da faixa, a penalidade permanece inerte durante boa parte do treinamento e só atua quando a taxa realmente cruza a borda. Por isso $r_{min}$ é posto acima da taxa medida na inicialização de He/Kaiming ($8{,}3\%$, \autoref{sec:snnAeFrReg}): ali a taxa começa fora da faixa, e a penalidade atua desde o início.
@@ -1349,7 +1478,11 @@
 
 				\par A escolha de $\ell = \sqrt{6/n_{in}}$ não é arbitrária. Para a distribuição uniforme em $[-\ell,\ell]$, a variância de cada peso é $\ell^2/3 = 2/n_{in}$. Esse valor é justamente o que \citeonline{he2015delving} demonstram manter a variância das ativações estável entre camadas quando a não-linearidade descarta cerca de metade dos sinais, como faz o retificador. O disparo de um neurônio de pulso também deixa passar apenas parte das entradas, e é essa semelhança que motiva usar a mesma escala nele. Assim, quanto mais entradas um neurônio possui (maior $n_{in}$), menor o intervalo de sorteio --- evitando que a soma de muitas entradas cresça sem controle.
 
-				\par \textbf{Exemplo numérico.} Para uma camada com $n_{in}=64$ entradas, tem-se $\ell = \sqrt{6/64} = \sqrt{0{,}09375} \approx 0{,}306$. Portanto cada peso é sorteado uniformemente no intervalo $[-0{,}306,\ +0{,}306]$, como ilustra a \autoref{fig:kaimingdist}, e todos os vieses iniciam em $0$.
+				\par \textbf{Exemplo numérico.} Para uma camada com $n_{in}=64$ entradas, a \autoref{eq:kaiming} dá
+				\begin{equation*}
+					\ell = \sqrt{\frac{6}{n_{in}}} = \sqrt{\frac{6}{64}} = \sqrt{0{,}09375} \approx 0{,}306 \qquad.
+				\end{equation*}
+				Portanto cada peso é sorteado uniformemente no intervalo $[-0{,}306,\ +0{,}306]$, como ilustra a \autoref{fig:kaimingdist}, e todos os vieses iniciam em $0$.
 
 				\begin{figure}[h]
 					\centering
@@ -1376,7 +1509,11 @@
 			\subsubsection{Taxa de aprendizado por grupo de parâmetros}
 				\label{sec:snnLrScale}
 
-				\par Uma RNP treinada por retropropagação tem dois tipos de parâmetro qualitativamente distintos: os pesos e vieses das camadas Lineares, de um lado, e os parâmetros biofísicos do neurônio LIF ($R$, $C$ e $V_{th}$), do outro. Os primeiros só aparecem multiplicando ou somando o sinal; os segundos entram na constante de tempo $\tau=R\cdot C$ (\autoref{eq:finalMem}) e no próprio limiar de disparo --- uma atualização grande demais pode levar $\tau$ a um valor absurdo ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho usa uma taxa de aprendizado menor para o segundo grupo: um fator de escala interno de $0{,}1$ aplicado sobre a taxa global, isto é, $\eta_{\text{biofísico}} \approx 10^{-4}$ quando $\eta_{\text{global}} = 10^{-3}$. Esse fator $0{,}1$ é uma escolha de engenharia deste trabalho, e não um valor extraído da literatura.
+				\par Uma RNP treinada por retropropagação tem dois tipos de parâmetro qualitativamente distintos: os pesos e vieses das camadas Lineares, de um lado, e os parâmetros biofísicos do neurônio LIF ($R$, $C$ e $V_{th}$), do outro. Os primeiros só aparecem multiplicando ou somando o sinal; os segundos entram na constante de tempo $\tau=R\cdot C$ (\autoref{eq:finalMem}) e no próprio limiar de disparo --- uma atualização grande demais pode levar $\tau$ a um valor absurdo ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho usa uma taxa de aprendizado menor para o segundo grupo: um fator de escala interno de $0{,}1$ aplicado sobre a taxa global; com $\eta_{\text{global}} = 10^{-3}$,
+				\begin{equation*}
+					\eta_{\text{biofísico}} = 0{,}1 \times \eta_{\text{global}} = 0{,}1 \times 10^{-3} = 10^{-4} \qquad.
+				\end{equation*}
+				Esse fator $0{,}1$ é uma escolha de engenharia deste trabalho, e não um valor extraído da literatura.
 
 				\par \textbf{Mecanismo.} O otimizador Adam implementado aceita um multiplicador de taxa de aprendizado por parâmetro: dado o vetor achatado de parâmetros do modelo $\theta_1,\dots,\theta_n$ e um vetor de escalas $s_1,\dots,s_n$, a taxa efetiva do parâmetro $i$ é
 
@@ -1485,7 +1622,10 @@
 					\end{tabular}
 				\end{center}
 
-				\par Na escala da inicialização ($1\times$), apenas $8{,}3\%$ das combinações neurônio$\times$amostra disparam ($85$ de $1024$). É o \textbf{problema da ausência de disparos} de \autoref{sec:tdbn}: pré-ativação quase sempre abaixo do limiar $\Rightarrow$ poucos disparos $\Rightarrow$ gradiente substituto próximo de zero na maioria dos neurônios $\Rightarrow$ esses neurônios deixam de ser ajustados e permanecem mudos.
+				\par Na escala da inicialização ($1\times$), apenas $8{,}3\%$ das combinações neurônio$\times$amostra disparam:
+				\begin{equation*}
+					\frac{85 \text{ disparos}}{1024 \text{ combinações}} \approx 0{,}083 = 8{,}3\% \qquad.
+				\end{equation*} É o \textbf{problema da ausência de disparos} de \autoref{sec:tdbn}: pré-ativação quase sempre abaixo do limiar $\Rightarrow$ poucos disparos $\Rightarrow$ gradiente substituto próximo de zero na maioria dos neurônios $\Rightarrow$ esses neurônios deixam de ser ajustados e permanecem mudos.
 
 				\par \textbf{O que o treino faz com um latente mudo.} Um \textit{autoencoder} treinado por erro quadrático médio cujo latente carrega pouca informação converge para a solução trivial: o decodificador ignora o latente e emite a média do conjunto de treino, que é a saída de menor erro quadrático quando nada distingue as amostras. A saída fica constante, e o vetor de características também, igual para todas as amostras: dentro de cada classe a amplitude é nula ($\alpha=1$), e cada vetor cai dentro da faixa de todas as outras classes ($\beta=1$) --- o vértice \textit{Ambiguidade} de \autoref{sec:dPenalizado}.
 
@@ -1537,7 +1677,12 @@
 					\label{eq:residuoH}
 					h = r + x
 				\end{equation}
-				\par \textbf{Exemplo numérico.} Sejam $x=[0{,}80,\ 0{,}50]$ a entrada e $h=[0{,}85,\ 0{,}40]$ o estado intermediário desejado. Pela \autoref{eq:residuo}, o resíduo é $r = h-x = [0{,}05,\ -0{,}10]$. Aplicando a \autoref{eq:residuoH}, $h = r+x = [0{,}05+0{,}80,\ -0{,}10+0{,}50] = [0{,}85,\ 0{,}40]$, recuperando exatamente $h$: a camada só precisa aprender o pequeno ajuste $r$, não o estado $h$ inteiro.
+				\par \textbf{Exemplo numérico.} Sejam $x=[0{,}80,\ 0{,}50]$ a entrada e $h=[0{,}85,\ 0{,}40]$ o estado intermediário desejado. Pela \autoref{eq:residuo} e pela \autoref{eq:residuoH},
+				\begin{align*}
+					r &= h-x = [0{,}85-0{,}80,\ 0{,}40-0{,}50] = [0{,}05,\ -0{,}10] \qquad,\\
+					h &= r+x = [0{,}05+0{,}80,\ -0{,}10+0{,}50] = [0{,}85,\ 0{,}40] \qquad,
+				\end{align*}
+				recuperando exatamente $h$: a camada só precisa aprender o pequeno ajuste $r$, não o estado $h$ inteiro.
 			
 				\par Se à rede não profunda forem adicionadas camadas cuja única função é receber uma entrada e devolvê-la sem modificações (função identidade) então é trivial que uma rede possa atingir grandes profundidades. No entanto segundo \citeonline{DBLP:journals/corr/HeZRS15} em redes profundas os otimizadores têm dificuldade em aprender tais funções identidade levando a degradação do desempenho como mostrado na \autoref{fig:teaser}. Nas redes residuais se os mapeamentos identidade (também chamados de conexões de atalho) forem ótimos os otimizadores podem simplesmente zerar todos os pesos das camadas intermediárias de um bloco residual.
 				

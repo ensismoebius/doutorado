@@ -471,8 +471,13 @@
 			1 & 0{,}5 \\
 			-0{,}3 & 0{,}8 \\
 		\end{bmatrix} \]
-		Com \( \lambda = 0{,}1 \), o termo de regularização vale \( 0{,}1 \times (1^2 + 0{,}5^2 + (-0{,}3)^2 + 0{,}8^2) = 0{,}1 \times (1 + 0{,}25 + 0{,}09 + 0{,}64) = 0{,}1 \times 1{,}98 = 0{,}198 \).
-		Durante o treinamento, o otimizador atualiza os pesos considerando tanto a perda de dados quanto o termo de regularização. O termo de regularização incentiva pesos menores, prevenindo o sobreajuste.
+		Com \( \lambda = 0{,}1 \), o termo de regularização vale
+		\begin{align*}
+			\lambda \textstyle\sum_{ij} W_{ij}^2 &= 0{,}1 \times \big(1^2 + 0{,}5^2 + (-0{,}3)^2 + 0{,}8^2\big)\\
+			&= 0{,}1 \times (1 + 0{,}25 + 0{,}09 + 0{,}64)\\
+			&= 0{,}1 \times 1{,}98 = 0{,}198 \qquad.
+		\end{align*}
+				Durante o treinamento, o otimizador atualiza os pesos considerando tanto a perda de dados quanto o termo de regularização. O termo de regularização incentiva pesos menores, prevenindo o sobreajuste.
 
 		\par O exemplo acima soma a penalidade diretamente à perda, que é a forma clássica da regularização L2. O \textit{framework} implementa outra forma, equivalente à L2 apenas sob o gradiente descendente simples e, com o otimizador Adam, diferente dela e mais estável: o \textbf{decaimento de peso desacoplado} (\textit{decoupled weight decay}), proposto por \citeonline{loshchilov2019decoupled} no algoritmo AdamW.
 
@@ -480,7 +485,11 @@
 		\begin{equation}
 			\theta \leftarrow \theta - \eta\, \lambda\, \theta,
 		\end{equation}
-		Em outras palavras, a cada iteração o peso perde uma fração $\eta\lambda$ do seu valor. Por exemplo, com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado por $(1 - 0{,}001) = 0{,}999$ a cada passo, sendo lentamente puxado em direção a zero. Pesos realmente úteis recebem gradientes que compensam esse encolhimento e sobrevivem; pesos irrelevantes, que quase não recebem gradiente, definham até desaparecer.
+		Em outras palavras, a cada iteração o peso perde uma fração $\eta\lambda$ do seu valor. Por exemplo, com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
+		\begin{equation*}
+			1 - \eta\,\lambda = 1 - 0{,}01 \times 0{,}1 = 1 - 0{,}001 = 0{,}999 \qquad,
+		\end{equation*}
+		sendo lentamente puxado em direção a zero. Pesos realmente úteis recebem gradientes que compensam esse encolhimento e sobrevivem; pesos irrelevantes, que quase não recebem gradiente, definham até desaparecer.
 
 		\par Por que separar o encolhimento do gradiente? O Adam divide cada gradiente por uma estimativa da sua própria escala (o fator $1/\sqrt{\hat{v}}$). Se a penalidade fosse somada ao gradiente, ela também seria dividida por esse fator e o decaimento ficaria mais forte para alguns pesos e mais fraco para outros. Mantendo o encolhimento à parte, todos os pesos diminuem na mesma proporção.
 
@@ -496,7 +505,11 @@
 			\Omega(h) = \sum_i \left(\rho \log(\rho / \hat{\rho}_i) + (1 - \rho) \log((1 - \rho) / (1 - \hat{\rho}_i))\right)
 		\end{equation}
 
-		\par Seja $\rho = 0{,}2$, e seja uma unidade oculta $i$ cujas ativações em quatro amostras de treino valem $0{,}9$; $0{,}1$; $0{,}8$ e $0{,}2$, de modo que a sua ativação média é $\hat{\rho}_i = (0{,}9+0{,}1+0{,}8+0{,}2)/4 = 0{,}5$. A penalidade de esparsidade dessa unidade, com o logaritmo natural, é:
+		\par Seja $\rho = 0{,}2$, e seja uma unidade oculta $i$ cujas ativações em quatro amostras de treino valem $0{,}9$; $0{,}1$; $0{,}8$ e $0{,}2$, de modo que a sua ativação média é
+		\begin{equation*}
+			\hat{\rho}_i = \frac{0{,}9+0{,}1+0{,}8+0{,}2}{4} = \frac{2{,}0}{4} = 0{,}5 \qquad.
+		\end{equation*}
+		A penalidade de esparsidade dessa unidade, com o logaritmo natural, é:
 		
 		\begin{equation}
 			\begin{aligned}
@@ -533,7 +546,16 @@
 		\begin{equation}
 			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big),
 		\end{equation}
-		\par \textbf{Exemplo numérico.} Continuando o caso $r_\ell=0{,}02$ (quase morta) com $\lambda=0{,}01$, para uma camada de $n=20$ elementos (por exemplo, $4$ neurônios $\times$ $5$ passos de tempo): $\operatorname{clamp}(0{,}02,\,0{,}05,\,0{,}80)=0{,}05$ (satura no limite inferior), logo $\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\times0{,}01}{20}(0{,}02-0{,}05) = 0{,}001\times(-0{,}03) = -3\times10^{-5}$. O gradiente negativo empurra $s_j$ para cima durante a atualização (que subtrai o gradiente), ou seja, incentiva mais disparos --- consistente com a camada estar abaixo de $r_{\min}$.
+		\par \textbf{Exemplo numérico.} Continuando o caso $r_\ell=0{,}02$ (quase morta) com $\lambda=0{,}01$, para uma camada de
+		\begin{equation*}
+			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{elementos} \qquad,
+		\end{equation*}
+		$r_\ell$ satura no limite inferior, e o gradiente é
+		\begin{align*}
+			\operatorname{clamp}(0{,}02,\,0{,}05,\,0{,}80) &= 0{,}05 \qquad,\\
+			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}01}{20}\,(0{,}02-0{,}05) = 0{,}001\times(-0{,}03) = -3\times10^{-5} \qquad.
+		\end{align*}
+		O gradiente negativo empurra $s_j$ para cima durante a atualização (que subtrai o gradiente), ou seja, incentiva mais disparos --- consistente com a camada estar abaixo de $r_{\min}$.
 
 		Esse gradiente é somado ao que já chega a cada camada pulsante durante a retropropagação: se a taxa está baixa, ele empurra os neurônios a disparar mais; se está alta, a disparar menos. Em resumo, esta é uma forma de regularização de esparsidade adaptada ao mundo temporal e binário das RNP, complementar à penalidade de esparsidade da seção anterior.
 
