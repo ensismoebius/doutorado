@@ -214,7 +214,7 @@
 			\end{figure}
 
 		\subsubsection{Energias em bandas Mel}
-			\par A escala Mel, advinda do termo \textit{melody}, é uma escala perceptual independente que mapeia as frequências em bandas tonais percebidas pelo ouvido humano. Uma tabela clássica de limites de banda, em Hz, é: \textbf{20, 160, 394, 670, 1000, 1420, 1900, 2450, 3120, 4000, 5100, 6600, 9000, 14000} \cite{beranek1949acoustic}. Na forma clássica, as energias dos 13 intervalos resultantes constituem o vetor $[E_1, E_2, \ldots, E_{13}]$, como mostrado na \autoref{fig:melbandenergiefig}. \textbf{Nesta tese} não se usa essa tabela: a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão logarítmica usual, $m = 2595 \log_{10}(1 + f/700)$ \pendenteMarca{[PENDENTE: fonte da fórmula]}, e distribuída em 20 grupos (\autoref{eq:binEscala}); na voz restam 11 grupos, cada um descrito pelos seis descritores.
+			\par A escala Mel, advinda do termo \textit{melody}, é uma escala perceptual independente que mapeia as frequências em bandas tonais percebidas pelo ouvido humano. Uma tabela clássica de limites de banda, em Hz, é: \textbf{20, 160, 394, 670, 1000, 1420, 1900, 2450, 3120, 4000, 5100, 6600, 9000, 14000} \cite{beranek1949acoustic}. Na forma clássica, as energias dos 13 intervalos resultantes constituem o vetor $[E_1, E_2, \ldots, E_{13}]$, como mostrado na \autoref{fig:melbandenergiefig}. \textbf{Nesta tese} não se usa essa tabela: a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão logarítmica usual, $m = 2595 \log_{10}(1 + f/700)$ \cite[p.~467, eq.~3]{makhoul1976lpcw}, uma aproximação analítica da escala mel, que \citeonline{stevens1937scale} definiram com ouvintes (1000\,Hz valem 1000 mels, e a fórmula reproduz esse ponto), e distribuída em 20 grupos (\autoref{eq:binEscala}); na voz restam 11 grupos (\autoref{tab:gruposEscala}), cada um descrito pelos seis descritores.
 
 			\begin{figure}[h]
 				\centering
@@ -225,7 +225,7 @@
 			\end{figure}
 
 		\subsubsection{Energias em bandas Bark}
-			\par A escala Bark foi definida tendo em mente vários tipos de sinais acústicos e corresponde às 24 bandas críticas da audição humana, delimitadas por 25 frequências, em Hz: \textbf{20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320, 2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500} \cite{doi:10.1121-1.1908630}. Assim como nos agrupamentos energéticos anteriores o sinal é separado nas bandas de frequências definidas \cite{bosi2002introduction}, resultando, na forma clássica, em um vetor de 24 componentes, como mostrado na \autoref{fig:barkfeaturevect}. \textbf{Nesta tese}, a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão analítica de \citeonline{zwicker1980analytical}, $z = 13 \arctan(0{,}00076 f) + 3{,}5 \arctan\big((f/7500)^2\big)$, e distribuída em 24 grupos (\autoref{eq:binEscala}); na voz restam 9 grupos.
+			\par A escala Bark foi definida tendo em mente vários tipos de sinais acústicos e corresponde às 24 bandas críticas da audição humana, delimitadas por 25 frequências, em Hz: \textbf{20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320, 2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500} \cite{doi:10.1121-1.1908630}. Assim como nos agrupamentos energéticos anteriores o sinal é separado nas bandas de frequências definidas \cite{bosi2002introduction}, resultando, na forma clássica, em um vetor de 24 componentes, como mostrado na \autoref{fig:barkfeaturevect}. \textbf{Nesta tese}, a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão analítica de \citeonline{zwicker1980analytical}, $z = 13 \arctan(0{,}00076 f) + 3{,}5 \arctan\big((f/7500)^2\big)$, e distribuída em 24 grupos (\autoref{eq:binEscala}); na voz restam 9 grupos (\autoref{tab:gruposEscala}).
 
 			\begin{figure}[h]
 				\centering
@@ -263,7 +263,27 @@
 			\end{figure}
 
 		\subsubsection{Coeficientes MFCC}
-			\par Os coeficientes MFCC (\textit{Mel-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Mel e em seguida a Transformada Discreta Cosseno (DCT) \cite{salomon2007data} para decorrelacionar os componentes, resultando em 13 coeficientes cepstrais ($V_1, V_2, \ldots, V_{13}$). Na forma clássica, calculam-se também as primeiras e segundas derivadas temporais ($\Delta$ e $\Delta\Delta$) entre quadros sucessivos, como ilustrado na \autoref{fig:melfeaturevect}. \textbf{Nesta tese} não há derivadas: cada amostra é descrita por um único vetor, sem quadros no tempo, e os coeficientes são a DCT completa do logaritmo das energias dos 11 grupos Mel da voz.
+		\label{sec:mfcc}
+			\par Os coeficientes MFCC (\textit{Mel-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Mel e em seguida a Transformada Discreta Cosseno (DCT) \cite{salomon2007data} para decorrelacionar os componentes, resultando em 13 coeficientes cepstrais ($V_1, V_2, \ldots, V_{13}$). Na forma clássica, calculam-se também as primeiras e segundas derivadas temporais ($\Delta$ e $\Delta\Delta$) entre quadros sucessivos, como ilustrado na \autoref{fig:melfeaturevect}. \textbf{Nesta tese} os coeficientes são a DCT completa do logaritmo das energias dos 11 grupos Mel da voz, e não há derivadas, porque não há o que derivar. A $\Delta$ mede quanto um coeficiente muda de um quadro para o seguinte, e o extrator desta tese não divide a amostra em quadros. Cada amostra da base de \citeonline{10.1117/12.2255697} é uma janela fixa de 4\,s (176\,400 valores de voz a 44,1\,kHz; 4096 por canal de \ac{EEG} a 1024\,Hz), a \ac{DTWPT} é aplicada uma única vez à janela inteira, e cada descritor resume a janela toda. Sai um só vetor por amostra, e uma diferença entre quadros sucessivos não tem dois quadros para comparar (\autoref{tab:mfccClassicoTese}). Se valeria a pena criar quadros só para ter as derivadas foi medido, e não valeu (\autoref{sec:quadrosDtwpt}).
+
+			\begin{table}[htb]
+				\centering
+				\caption[MFCC na forma clássica e nesta tese]{O MFCC na forma clássica e nesta tese, para uma mesma amostra de voz de 4\,s}
+				\label{tab:mfccClassicoTese}
+				\tableZebraStripe
+				\small
+				\begin{tabular}{@{}p{0.26\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
+					\tableHeaderRow & \textbf{Forma clássica} & \textbf{Nesta tese} \\
+					Trecho analisado & quadro de 25\,ms (1102 valores), a cada 10\,ms & a janela inteira de 4\,s \\
+					Vetores por amostra & 398, um por quadro & 1 \\
+					$\Delta$ e $\Delta\Delta$ & diferenças entre quadros vizinhos & não definidas: há um só vetor \\
+					Valores por amostra & $398 \times 39 = 15\,522$ (13 coeficientes, 13 $\Delta$ e 13 $\Delta\Delta$ por quadro) & $11 + 11 \times 5 = 66$ (11 coeficientes e os outros cinco descritores de cada grupo) \\
+					\bottomrule
+				\end{tabular}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{table}
+
+			\par Por que um só vetor, e não quadros? Há duas formas de usar quadros, e cada uma foi afastada por um motivo diferente. A primeira entrega ao classificador a sequência inteira: os 15\,522 valores da forma clássica, para cerca de 130 locuções de cada locutor, é o problema do vetor grande para poucas amostras (\autoref{sec:nivelDtwpt}) em escala muito maior. A segunda resume os quadros em estatísticas de tamanho fixo (a média e o desvio padrão de cada descritor, e o desvio padrão de $\Delta$ e de $\Delta\Delta$) e devolve um vetor do porte do desta tese; essa foi medida (\autoref{sec:quadrosDtwpt}). Pelo mesmo critério que escolhe o extrator, a melhor configuração continua sendo a da janela inteira ($D_{\text{penalizado}} = \tn{frm.window.best}$, contra $\tn{frm.frames.best}$ com quadros e $\tn{frm.delta.best}$ com quadros e derivadas), e acrescentar $\Delta$ e $\Delta\Delta$ piorou os quadros em $\tn{frm.delta.loses.frames}$ das $\tn{frm.n.configs}$ configurações. O que permanece é uma ressalva de nome, e ela é silenciosa: o que esta tese chama de MFCC é o cepstro da janela inteira, e não o MFCC por quadros da literatura de reconhecimento de fala; comparar os seus resultados com os publicados para MFCC com derivadas é comparar representações diferentes, e nenhum número avisa disso.
 
 			\begin{figure}[H]
 				\centering
@@ -274,7 +294,46 @@
 			\end{figure}
 
 		\subsubsection{Coeficientes BFCC}
-			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Bark e em seguida a Transformada Discreta Cosseno (DCT) para decorrelacionar os componentes, resultando, na forma clássica, em 24 coeficientes cepstrais, como ilustrado na \autoref{fig:bfccfeaturevect}; \textbf{nesta tese}, em tantos coeficientes quantos são os grupos Bark (9 na voz), calculados pela DCT completa do logaritmo das energias desses grupos.
+			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) combinam o banco de filtros em escala Bark da análise PLP (\textit{perceptual linear prediction}) de \citeonline{hermansky1990perceptual} com o cálculo do cepstro do MFCC: o espectro passa pelos filtros Bark, o logaritmo das energias das bandas passa pela Transformada Discreta Cosseno (DCT), que decorrelaciona os componentes, e o resultado são os coeficientes cepstrais \cite{rajnoha2011asr}. A DCT devolve tantos coeficientes quantos são os valores que recebe: com as 24 bandas críticas da escala Bark \cite{doi:10.1121-1.1908630}, são 24 energias e, portanto, 24 coeficientes, como ilustrado na \autoref{fig:bfccfeaturevect}. Na prática, o número de bandas depende da faixa de frequências do sinal: com amostragem a 16\,kHz, \citeonline{rajnoha2011asr} usam 19 bandas Bark. Nesse trabalho, que reconhece dígitos falados em ambientes com ruído, o BFCC errou, na média das condições, mais que o MFCC e o PLP. A versão de \citeonline{rajnoha2011asr} mantém ainda dois passos do PLP que imitam a audição (a correção pela curva de igual sonoridade e a compressão de intensidade em sonoridade); a desta tese não os usa: só o logaritmo e a DCT.
+
+			\par \textbf{Nesta tese} as energias não são as das 24 bandas críticas, e sim as dos grupos de sub-bandas da \ac{DTWPT}. Cada sub-banda vai, inteira, para a banda Bark da sua frequência central, e as sub-bandas que caem na mesma banda Bark formam um grupo (\autoref{eq:binEscala}). Na voz, no nível~$\tn{lvl.voice.chosen}$, há $\tn{lvl.voice.chosen.bands}$ sub-bandas de $\tn{lvl.voice.chosen.width}$\,Hz, e elas ocupam só $\tn{scale.voice.bark.groups}$ das 24 bandas Bark (\autoref{fig:gruposEscala}; os números estão na \autoref{tab:gruposEscala}), por dois motivos que puxam no mesmo sentido. Embaixo, uma sub-banda é mais larga que muitas bandas críticas: a primeira, de 0 a $\tn{lvl.voice.chosen.width}$\,Hz, vai de 0 a $\tn{scale.voice.sub1.zbark}$ na escala Bark, tocando sozinha $\tn{scale.voice.sub1.touched}$ das 24 bandas, e entra inteira num único grupo, o $\tn{scale.voice.bark.first}$. Em cima, as bandas críticas são largas, e as $\tn{scale.voice.bark.topn}$ sub-bandas acima de $\tn{scale.voice.bark.top.hz}$\,Hz caem todas no último grupo, o $\tn{scale.voice.bark.last}$. As outras $\tn{scale.voice.bark.dropped}$ bandas Bark não recebem sub-banda nenhuma e são descartadas. Ficam $\tn{scale.voice.bark.groups}$ energias, e a DCT devolve $\tn{scale.voice.bark.groups}$ coeficientes. Pela mesma regra, na escala Mel ficam $\tn{scale.voice.mel.groups}$ dos 20 grupos.
+
+			\begin{figure}[htb]
+				\centering
+				\caption[Para qual grupo Bark e Mel vai cada sub-banda da voz]{Para qual grupo vai cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$. O eixo horizontal é a própria escala (Bark em cima, Mel embaixo), dividida nos grupos da \autoref{eq:binEscala}, os retângulos de baixo de cada painel. Cada barra laranja é uma sub-banda, do começo ao fim da sua faixa na escala; o ponto é o seu centro, e a seta leva a sub-banda inteira ao grupo onde o centro cai. Grupos em azul recebem alguma sub-banda; grupos em branco ficam vazios e são descartados. Embaixo da escala uma sub-banda cobre muitos grupos e ocupa um só; em cima, várias sub-bandas caem no mesmo grupo}
+				\label{fig:gruposEscala}
+				\resizebox{\linewidth}{!}{\input{images/gruposEscala.tex}}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{figure}
+
+			\begin{table}[htb]
+				\centering
+				\caption[Grupos Bark e Mel das sub-bandas da voz]{Grupo Bark (de 24) e grupo Mel (de 20) que recebe cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$ (\autoref{eq:binEscala}). Sub-bandas na mesma linha caem nos mesmos grupos}
+				\label{tab:gruposEscala}
+				\tableZebraStripe
+				\small
+				\begin{tabular}{@{}llcc@{}}
+					\tableHeaderRow \textbf{Sub-banda} & \textbf{Faixa (Hz)} & \textbf{Grupo Bark} & \textbf{Grupo Mel} \\
+					1 & 0 -- 1378,1 & 7 & 4 \\
+					2 & 1378,1 -- 2756,2 & 13 & 8 \\
+					3 & 2756,2 -- 4134,4 & 16 & 11 \\
+					4 & 4134,4 -- 5512,5 & 18 & 12 \\
+					5 & 5512,5 -- 6890,6 & 20 & 14 \\
+					6 & 6890,6 -- 8268,8 & 21 & 15 \\
+					7 e 8 & 8268,8 -- 11\,025,0 & 22 & 16 \\
+					9 & 11\,025,0 -- 12\,403,1 & 23 & 17 \\
+					10 & 12\,403,1 -- 13\,781,2 & 23 & 18 \\
+					11 & 13\,781,2 -- 15\,159,4 & 24 & 18 \\
+					12 e 13 & 15\,159,4 -- 17\,915,6 & 24 & 19 \\
+					14 a 16 & 17\,915,6 -- 22\,050,0 & 24 & 20 \\
+					\midrule
+					\textbf{Grupos ocupados} & & \textbf{9} & \textbf{11} \\
+					\bottomrule
+				\end{tabular}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{table}
+
+			\par Isso tem uma consequência que nenhum número denuncia. A escala Bark existe para dar resolução fina às frequências graves, onde as bandas críticas são estreitas; no nível~$\tn{lvl.voice.chosen}$, é justamente ali que ela não age, porque a sub-banda mais grave já contém $\tn{scale.voice.sub1.full}$ bandas críticas inteiras. O BFCC desta tese é, portanto, mais grosso que o clássico: $\tn{scale.voice.bark.groups}$ coeficientes em vez de 24, e as frequências abaixo de $\tn{lvl.voice.chosen.width}$\,Hz resumidas num só.
 
 			\begin{figure}[H]
 				\centering

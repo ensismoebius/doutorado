@@ -154,19 +154,55 @@
 
 				\par A Fase 00 é aplicada separadamente a três sinais: a voz, o \ac{EEG} de fala pronunciada e o \ac{EEG} de fala imaginada. Para o método manual, varrem-se duas escolhas: a \textbf{wavelet-mãe} da DTWPT (23 opções: \texttt{haar} e \texttt{daub4} a \texttt{daub46}) e a \textbf{escala} de agrupamento espectral (\textit{bark}, \textit{mel}, \textit{lfcc}). Além disso, escolhe-se a \textbf{categoria} do descritor: Categoria~1 usa os seis descritores de cada grupo de bandas (energia, taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}; \autoref{sec:descritores}); Categoria~2 troca só as energias dos grupos, em conjunto, pelos coeficientes cepstrais (logaritmo e DCT sobre as energias de todos os grupos) e mantém os outros cinco (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}), gerando os coeficientes LFCC, MFCC ou BFCC (para escala \textit{lfcc}, \textit{mel} ou \textit{bark}). Para a \textbf{voz}, isso dá $23 \times 3 \times 2 = 138$ combinações manuais. Para o \textbf{EEG}, porém, o eixo da escala não se aplica: \textit{bark} e \textit{mel} são escalas cocleares --- modelam a resolução em frequência da \emph{audição} humana --- e não há base fisiológica para aplicá-las a um sinal que não é som. Essa exclusão é também empiricamente inócua: sobre o agrupamento espectral usado aqui, as três escalas produzem para o EEG exatamente o mesmo particionamento (\autoref{sec:escalaEeg}), de modo que as três variantes eram numericamente idênticas. O EEG usa portanto apenas a escala linear (\textit{lfcc}), dando $23 \times 1 \times 2 = 46$ combinações manuais em cada condição. A cada um dos três sinais somam-se $12$ \textit{autoencoders} compactos, sem wavelet ou escala: $9$ SNN-AE ($3$ tamanhos $\times$ $3$ codificações temporais) e $3$ ANN-AE ($3$ tamanhos) --- e $3$ projeções \ac{PCA}, uma para cada dimensão latente ($k = 8$, $16$ e $32$), sobre a mesma entrada. Ambas as famílias de \textit{autoencoders} consomem um vetor de $256$ valores por amostra (o espectro de potência do sinal, descrito a seguir), usam uma única camada oculta (rasa, adequada a dispositivos de baixo poder) e razão de compressão $2\!:\!1$ entre a camada oculta e o gargalo latente (dimensões latentes $8$, $16$ e $32$, tamanhos \texttt{tiny}/\texttt{small}/\texttt{base}). O latente é o próprio vetor de características, então um gargalo menor gera vetor menor, barateando o classificador a jusante --- princípio da literatura de autoencoders leves para borda.
 
-\paragraph{O nível de decomposição da DTWPT: medido, e não fixado.}\label{sec:nivelDtwpt} Cada nível da \ac{DTWPT} divide cada sub-banda do nível anterior em duas (\autoref{sec:waveletPacket}): no nível~$L$ há $2^L$ sub-bandas, cada uma com $1/2^L$ da faixa entre zero e a frequência de Nyquist. Subir um nível troca, portanto, duas coisas ao mesmo tempo. Cada sub-banda fica com a metade da largura, o que separa melhor as frequências; e o vetor de características dobra de tamanho, com seis descritores por sub-banda, o que dá ao classificador mais números para aprender com os mesmos 15 locutores. Qual dos dois efeitos pesa mais depende do sinal. Na voz a 44100\,Hz, o nível~4 dá 16 sub-bandas de 1378\,Hz cada. No \ac{EEG} a 1024\,Hz, o mesmo nível dá 16 sub-bandas de 32\,Hz, e como a base distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, $\tn{eegpow.share.0-32}\%$ da potência cai na primeira delas (\autoref{tab:potenciaEeg}): quinze das dezesseis descrevem quase só o resíduo do filtro. Um nível que serve à voz não serve necessariamente ao \ac{EEG}.
+\paragraph{O nível de decomposição da DTWPT: medido, e não fixado.}\label{sec:nivelDtwpt}
 
-\par Por isso o nível não foi fixado de antemão, e sim medido com o mesmo critério que escolhe o extrator na Fase~00, o menor $D_{\text{penalizado}}$ médio sobre as três repetições. A medida teve quatro passos:
-\begin{enumerate}
-	\item \textbf{Varredura dos níveis 3 a 6.} Todas as configurações manuais da Fase~00 ($138$ da voz e $46$ de cada condição do \ac{EEG}) foram executadas nos níveis $3$, $4$, $5$ e $6$, num total de $\tn{lvl.n.sweep}$ configurações, com os mesmos 30 subconjuntos de locutores da Fase~00. O nível~4 foi repetido na mesma execução, para que os quatro níveis viessem do mesmo programa compilado, e reproduziu a Fase~00 original número por número;
-	\item \textbf{Extensão no \ac{EEG}.} Na voz, o melhor nível ficou entre dois níveis piores, o que localiza o mínimo. No \ac{EEG}, o $D_{\text{penalizado}}$ caía a cada nível descido, e o mínimo estava na borda da varredura, no nível~3. Os níveis $1$ e $2$ foram então executados para as duas condições do \ac{EEG} ($\tn{lvl.n.sweepeeg}$ configurações, com o nível~3 repetido como ponte entre as duas execuções: os resultados coincidiram);
-	\item \textbf{Sondagem até o limite.} Acima do nível~6, a configuração vencedora de cada sinal (Haar, escala linear, Categoria~1) foi executada nível a nível, até o primeiro que o extrator recusa. O limite não vem do comprimento do sinal (a voz completada até $2^{18}$ amostras admite 18 níveis, o \ac{EEG}, até $2^{15}$, admite 15), e sim do \textit{jitter}, que exige ao menos três picos positivos em cada sub-banda (\autoref{sec:descritores}). A voz roda até o nível~$\tn{lvl.probe.voice.maxok}$ e o \ac{EEG} até o~$\tn{lvl.probe.eegpron.maxok}$; a partir do nível~$\tn{lvl.probe.voice.firstfail}$ na voz e do~$\tn{lvl.probe.eegpron.firstfail}$ no \ac{EEG}, alguma sub-banda de alguma amostra tem menos de três picos, e a execução para, nomeando a amostra, em vez de trocar o descritor por zero. O custo também cresce: na voz, uma configuração leva $\tn{lvl.probe.voice.6.seconds}$\,s no nível~6 e $\tn{lvl.probe.voice.11.seconds}$\,s no nível~$\tn{lvl.probe.voice.maxok}$, em um processador do GridUnesp;
-	\item \textbf{Regra de escolha.} Cada sinal usa o nível em que a sua melhor configuração tem o menor $D_{\text{penalizado}}$. A \autoref{tab:niveisDtwpt} mostra esse valor em cada nível medido.
-\end{enumerate}
+\par \textbf{O problema: até onde decompor?} A \ac{DTWPT} corta o sinal em faixas de frequência, as sub-bandas, e corta de novo cada faixa em duas a cada nível (\autoref{sec:waveletPacket}). Em algum nível é preciso parar, e o ponto de parada decide duas coisas ao mesmo tempo, como mostra a \autoref{tab:niveisEfeito}: quanto mais fundo, mais estreita cada sub-banda (o extrator distingue frequências mais próximas) e maior o vetor de características, porque cada sub-banda contribui com seis descritores (\autoref{sec:descritores}). Um vetor maior não é necessariamente melhor: o número de amostras de treino não cresce com ele, e cada valor a mais que não informa quem fala é ruído a mais para o classificador.
 
 \begin{table}[htb]
 	\centering
-	\caption[$D_{\text{penalizado}}$ por nível de decomposição]{Menor $D_{\text{penalizado}}$ médio (três repetições) entre as configurações manuais de cada sinal, por nível de decomposição da \ac{DTWPT}; quanto menor, melhor. Níveis~1 a~6: todas as configurações manuais da Fase~00; acima do~6: só a vencedora (Haar, escala linear, Categoria~1), até o primeiro nível que o \textit{jitter} recusa. Em negrito, o nível escolhido}
+	\caption[O que cada nível de decomposição faz]{O que cada nível de decomposição da \ac{DTWPT} faz com as sub-bandas e com o vetor de características (escala linear, Categoria~1: seis descritores por sub-banda). A largura é a frequência de Nyquist dividida pelo número de sub-bandas: 22050\,Hz na voz, 512\,Hz no \ac{EEG}}
+	\label{tab:niveisEfeito}
+	\tableZebraStripe
+	\small
+	\begin{tabular}{@{}ccrrr@{}}
+		\tableHeaderRow \textbf{Nível} & \textbf{Sub-bandas} & \textbf{Largura na voz} & \textbf{Largura no \ac{EEG}} & \textbf{Valores no vetor} \\
+		1 & 2 & 11025\,Hz & 256\,Hz & 12 \\
+		2 & 4 & 5512,5\,Hz & 128\,Hz & 24 \\
+		3 & 8 & 2756,3\,Hz & 64\,Hz & 48 \\
+		4 & 16 & 1378,1\,Hz & 32\,Hz & 96 \\
+		5 & 32 & 689,1\,Hz & 16\,Hz & 192 \\
+		6 & 64 & 344,5\,Hz & 8\,Hz & 384 \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
+
+\par \textbf{Por que a resposta pode ser diferente para cada sinal.} Tome o \ac{EEG} de fala pronunciada no nível~4. São 16 sub-bandas de 32\,Hz, mas a base distribui o \ac{EEG} já filtrado entre 2 e 40\,Hz, e $\tn{eegpow.share.0-32}\%$ da sua potência está na primeira sub-banda, a de 0 a 32\,Hz (\autoref{tab:potenciaEeg}). As outras 15 sub-bandas descrevem quase só o resíduo do filtro, e com elas $15 \times 6 = 90$ dos 96 valores do vetor. No nível~2, o mesmo sinal tem 4 sub-bandas de 128\,Hz; a primeira, de 0 a 128\,Hz, guarda $\tn{eegpow.share.0-128}\%$ da potência (arredondado), mas os valores de resíduo caem para $3 \times 6 = 18$ de 24. Na voz não há esse desperdício: a energia da fala se espalha por milhares de hertz, e sub-bandas mais estreitas podem separar informação útil. O nível bom para a voz não é, portanto, necessariamente o bom para o \ac{EEG}. (Essa é uma leitura da distribuição da potência; o conteúdo de cada sub-banda não foi medido.)
+
+\par \textbf{Como o nível foi escolhido.} Em vez de fixar um nível, a Fase~00 foi repetida em vários níveis, e cada sinal ficou com o nível em que o seu melhor extrator teve o menor $D_{\text{penalizado}}$ --- o mesmo critério que escolhe o extrator (\autoref{sec:dPenalizado}). A \autoref{tab:niveisPassos} resume as quatro etapas.
+
+\begin{table}[htb]
+	\centering
+	\caption[As etapas da escolha do nível]{As etapas da escolha do nível de decomposição}
+	\label{tab:niveisPassos}
+	\tableZebraStripe
+	\small
+	\begin{tabular}{@{}p{0.17\linewidth}p{0.36\linewidth}p{0.39\linewidth}@{}}
+		\tableHeaderRow \textbf{Etapa} & \textbf{O que foi executado} & \textbf{Por quê / o que se viu} \\
+		1. Varredura & as $138 + 46 + 46$ configurações manuais da Fase~00 nos níveis 3, 4, 5 e 6 ($\tn{lvl.n.sweep}$ execuções) & mostrar se o nível~4, usado até então sem justificativa, era o melhor. Na voz, era; no \ac{EEG}, o melhor era o~3, na borda da varredura \\
+		2. Extensão no \ac{EEG} & o \ac{EEG} também nos níveis 1 e 2 ($\tn{lvl.n.sweepeeg}$ execuções, repetindo o~3) & um mínimo na borda pode estar além dela. Com os níveis 1 e 2, o mínimo do \ac{EEG} passou a ter níveis piores dos dois lados \\
+		3. Sondagem até o limite & só a configuração vencedora, do nível~6 até o primeiro nível que o extrator recusa & ver se níveis mais fundos voltariam a melhorar. Nenhum melhorou; o limite é o \textit{jitter}, que precisa de três picos por sub-banda: a voz vai até o nível~$\tn{lvl.probe.voice.maxok}$, o \ac{EEG} até o~$\tn{lvl.probe.eegpron.maxok}$ \\
+		4. Escolha & cada sinal no nível de menor $D_{\text{penalizado}}$ & voz no nível~$\tn{lvl.voice.chosen}$, \ac{EEG} de fala pronunciada no~$\tn{lvl.eegpron.chosen}$, de fala imaginada no~$\tn{lvl.eegimag.chosen}$ \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
+
+\par \textbf{Como ler os resultados.} A \autoref{tab:niveisDtwpt} traz, para cada nível e cada sinal, o $D_{\text{penalizado}}$ do melhor extrator. Cada coluna se lê de cima para baixo, procurando o menor número. Na coluna do \ac{EEG} de fala pronunciada: $\tn{lvl.eegpron.1.best}$ no nível~1, $\tn{lvl.eegpron.2.best}$ no nível~2, $\tn{lvl.eegpron.3.best}$ no nível~3, e daí para baixo só aumenta. O menor está no nível~2, e os seus dois vizinhos são piores: é isso que permite dizer que o mínimo foi encontrado, e não apenas que é o menor entre os níveis testados. Foi por falta desse vizinho que a etapa~2 existiu: na primeira varredura, o menor valor do \ac{EEG} estava no nível~3, a primeira linha medida, e nada garantia que o nível~2 não fosse ainda melhor.
+
+\begin{table}[htb]
+	\centering
+	\caption[$D_{\text{penalizado}}$ por nível de decomposição]{Menor $D_{\text{penalizado}}$ médio (três repetições) entre os extratores manuais de cada sinal, por nível de decomposição; quanto menor, melhor. Níveis~1 a~6: todas as configurações manuais da Fase~00; acima do~6: só a vencedora (Haar, escala linear, Categoria~1). Em negrito, o nível escolhido}
 	\label{tab:niveisDtwpt}
 	\tableZebraStripe
 	\small
@@ -187,14 +223,74 @@
 		18 & \textit{zcr} indefinida & & \\
 		\bottomrule
 	\end{tabular}
-	\legend{Fonte: Elaborado pelo autor, 2026. Na voz, o nível~3 tem como melhor configuração ``\tn{lvl.voice.3.label}''; em todos os demais níveis e sinais, ``haar/lfcc/c1''. No nível~18 da voz cada sub-banda tem uma única amostra, e nem a taxa de cruzamentos por zero existe.}
+	\legend{Fonte: Elaborado pelo autor, 2026. ``Indefinido'': em alguma sub-banda de alguma amostra o descritor não existe (menos de três picos para o \textit{jitter}; uma única amostra para a taxa de cruzamentos por zero), e a execução para em vez de trocar o valor por zero. Na voz, a melhor configuração do nível~3 é ``\tn{lvl.voice.3.label}''; em todos os demais níveis e sinais, ``haar/lfcc/c1''.}
 \end{table}
 
-\par \textbf{O que a medida escolheu.} A voz fica no nível~$\tn{lvl.voice.chosen}$, o mesmo usado antes da medida, agora com uma razão: os níveis vizinhos, 3 e 5, são piores, e todo nível acima é pior que o anterior. O \ac{EEG} de fala pronunciada passa ao nível~$\tn{lvl.eegpron.chosen}$ ($\tn{lvl.eegpron.chosen.bands}$ sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz) e o de fala imaginada ao nível~$\tn{lvl.eegimag.chosen}$ ($\tn{lvl.eegimag.chosen.bands}$ sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz), ambos com níveis piores dos dois lados. A escolha é estável entre locutores: refeita em cada um dos 30 subconjuntos de locutores, o nível escolhido vence em $\tn{lvl.voice.subsets.wins}$ deles na voz e em $\tn{lvl.eegpron.subsets.wins}$ e $\tn{lvl.eegimag.subsets.wins}$ nas duas condições do \ac{EEG}. Uma leitura plausível da preferência do \ac{EEG} pelos níveis baixos, não medida diretamente, é a do primeiro parágrafo: nos níveis~2 e~3 toda a potência continua na primeira sub-banda (\autoref{tab:particaoEspectral}), mas há menos sub-bandas de resíduo a descrever (3 de 4 e 7 de 8, contra 15 de 16 no nível~4), e menos números sem informação no vetor. A configuração vencedora não muda com o nível: Haar, escala linear, Categoria~1 é a melhor nos três níveis escolhidos. A BIOMEX-DB, que só tem \ac{EEG} de fala pronunciada, usa o nível desse sinal; a fusão usa o vencedor da voz para as duas partes, e portanto o nível~4 também para o \ac{EEG} que ela contém.
+\par \textbf{O que mudou.} A \autoref{tab:niveisAntesDepois} compara o que os experimentos usavam antes da medida com o que usam agora. A voz não muda; o \ac{EEG} passa a ter menos sub-bandas e um vetor menor. A configuração vencedora (Haar, escala linear, Categoria~1) é a mesma nos três níveis escolhidos. A BIOMEX-DB, que só tem \ac{EEG} de fala pronunciada, segue o nível desse sinal; a fusão extrai as duas partes com o vencedor da voz e, portanto, também o \ac{EEG} que contém no nível~4.
 
-\par \textbf{Consequência prática: todas as fases que leem o \ac{EEG} foram executadas de novo.} A primeira versão dos experimentos usou o nível~4 nos três sinais. Uma vez escolhidos os níveis, todas as fases cujo resultado depende de um extrator manual de \ac{EEG} foram refeitas por inteiro, com um único programa compilado em cada uma: a Fase~00, a configuração fixa da Fase~01, a replicação na BIOMEX-DB e as duas execuções do protocolo por dobra. As unidades que não leem o \ac{EEG} (voz e fusões) e os extratores automatizados do \ac{EEG}, que não usam a \ac{DTWPT}, reproduziram os resultados anteriores número por número; mudaram só as que leem o \ac{EEG} pela \ac{DTWPT}. O efeito sobre a autenticação está na \autoref{sec:nivelEer}.
+\begin{table}[htb]
+	\centering
+	\caption[Nível de decomposição antes e depois da medida]{Nível de decomposição de cada sinal antes e depois da medida, e o que isso dá na escala linear}
+	\label{tab:niveisAntesDepois}
+	\tableZebraStripe
+	\small
+	\begin{tabular}{@{}lccccc@{}}
+		\tableHeaderRow \textbf{Sinal} & \textbf{Antes} & \textbf{Agora} & \textbf{Sub-bandas} & \textbf{Largura} & \textbf{Valores no vetor} \\
+		Voz & 4 & $\tn{lvl.voice.chosen}$ & $\tn{lvl.voice.chosen.bands}$ & $\tn{lvl.voice.chosen.width}$\,Hz & $\tn{lvl.voice.chosen.values}$ \\
+		\ac{EEG} de fala pronunciada & 4 & $\tn{lvl.eegpron.chosen}$ & $\tn{lvl.eegpron.chosen.bands}$ & $\tn{lvl.eegpron.chosen.width}$\,Hz & $\tn{lvl.eegpron.chosen.values}$ \\
+		\ac{EEG} de fala imaginada & 4 & $\tn{lvl.eegimag.chosen}$ & $\tn{lvl.eegimag.chosen.bands}$ & $\tn{lvl.eegimag.chosen.width}$\,Hz & $\tn{lvl.eegimag.chosen.values}$ \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
 
-\par \textbf{Uma ressalva.} O nível foi escolhido com os rótulos de todos os locutores, como o vencedor da configuração fixa, e o protocolo por dobra (\autoref{sec:fase01}) escolhe o extrator dentro de cada dobra, mas sempre entre candidatos já no nível escolhido: a escolha do nível viu os locutores que cada dobra usa como teste. A estabilidade entre subconjuntos (acima) mede o quanto isso poderia pesar, mas não o elimina; refazer a escolha do nível dentro de cada dobra multiplicaria o custo das execuções por dobra pelo número de níveis.
+\par \textbf{Consequência prática.} Como o \ac{EEG} mudou de nível, todas as fases cujo resultado depende do extrator manual de \ac{EEG} foram executadas de novo, por inteiro e com um único programa compilado em cada uma: a Fase~00, a configuração fixa da Fase~01, a replicação na BIOMEX-DB e as duas execuções do protocolo por dobra. Serve de conferência o que não deveria mudar: as unidades que não leem o \ac{EEG} pela \ac{DTWPT} (voz, fusões e os extratores automatizados do \ac{EEG}) reproduziram os resultados anteriores número por número. O efeito da mudança sobre a autenticação está na \autoref{sec:nivelEer}.
+
+\par \textbf{Duas ressalvas.} A primeira é a mais importante. O nível foi escolhido com os rótulos de todos os 15 locutores, inclusive os que cada dobra da Fase~01 usa depois como teste. O protocolo por dobra (\autoref{sec:fase01}) escolhe o extrator dentro de cada dobra, mas sempre entre candidatos já no nível escolhido; ele não escolhe o nível de novo. Uma escolha que viu os locutores de teste pode favorecê-los sem que nenhum número denuncie isso: a falha, se existir, é silenciosa e deixa o resultado otimista. O que se pode medir é o quanto a escolha depende de quais locutores foram vistos: refeita em cada um dos 30 subconjuntos de locutores, ela dá o mesmo nível em $\tn{lvl.voice.subsets.wins}$ deles na voz e em $\tn{lvl.eegpron.subsets.wins}$ e $\tn{lvl.eegimag.subsets.wins}$ nas duas condições do \ac{EEG}. Escolher o nível dentro de cada dobra eliminaria a ressalva, ao custo de multiplicar as execuções por dobra pelo número de níveis. A segunda ressalva é o custo de ir fundo: na voz, uma configuração leva $\tn{lvl.probe.voice.6.seconds}$\,s no nível~6 e $\tn{lvl.probe.voice.11.seconds}$\,s no nível~$\tn{lvl.probe.voice.maxok}$, quase o dobro a cada nível, em um processador do GridUnesp.
+
+\paragraph{A janela inteira ou quadros curtos: medido, e não suposto.}\label{sec:quadrosDtwpt}
+
+\par \textbf{O problema.} O extrator manual aplica a \ac{DTWPT} uma única vez à janela de 4\,s e devolve um vetor que resume a locução inteira. A forma clássica dos coeficientes cepstrais faz outra coisa (\autoref{sec:mfcc}): corta o sinal em quadros de poucos milissegundos, descreve cada quadro e acrescenta as derivadas $\Delta$ e $\Delta\Delta$, que dizem como o espectro muda ao longo da palavra. Se essa mudança carrega parte de quem fala, a janela inteira a descarta sem que nenhum número avise. Em vez de supor que não carrega, a Fase~00 foi repetida com as $\tn{frm.n.configs}$ configurações manuais da voz em três formas, os três \emph{braços} da \autoref{tab:quadrosBracos}, com o mesmo critério que escolhe o extrator ($D_{\text{penalizado}}$, \autoref{sec:dPenalizado}).
+
+\begin{table}[htb]
+	\centering
+	\caption[Os três braços do teste de quadros]{Os três braços do teste de quadros. A última coluna é o tamanho do vetor de uma configuração de escala linear e Categoria~1 no nível~$\tn{frm.level}$ ($\tn{frm.bands}$ sub-bandas), como a vencedora da Fase~00}
+	\label{tab:quadrosBracos}
+	\tableZebraStripe
+	\small
+	\begin{tabular}{@{}p{0.17\linewidth}p{0.62\linewidth}r@{}}
+		\tableHeaderRow \textbf{Braço} & \textbf{O que entra no vetor} & \textbf{Valores} \\
+		Janela inteira (a tese) & os seis descritores de cada sub-banda, lidos uma vez sobre os 4\,s & $\tn{frm.values.window}$ \\
+		Quadros & a janela cortada em $\tn{frm.n.frames}$ quadros de $\tn{frm.frame.samples}$ amostras ($\tn{frm.frame.ms}$\,ms), um a cada $\tn{frm.hop.samples}$ ($\tn{frm.hop.ms}$\,ms); energia, \textit{zcr}, entropia e Teager lidos em cada quadro e resumidos pela média e pelo desvio padrão entre os quadros; \textit{jitter} e \textit{shimmer} lidos da janela inteira & $\tn{frm.values.frames}$ \\
+		Quadros + $\Delta$ & o anterior, mais o desvio padrão de $\Delta$ e de $\Delta\Delta$ de cada descritor lido por quadro & $\tn{frm.values.delta}$ \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
+
+\par \textbf{Duas escolhas do desenho.} A primeira: \textit{jitter} e \textit{shimmer} não são lidos por quadro. Os dois comparam ciclos consecutivos da vibração das pregas vocais e precisam de três picos em cada sub-banda; em $\tn{frm.frame.ms}$\,ms cabem menos de três períodos quando a frequência fundamental está abaixo de $\tn{frm.jitter.f0min}$\,Hz, e o extrator recusaria a amostra em vez de inventar um valor. São medidas de longo prazo, e vêm da janela inteira nos três braços. A segunda: o braço com derivadas guarda o desvio padrão de $\Delta$, e não a sua média, porque a média não diz nada do meio da locução. Com $\Delta_t = (s_{t+1} - s_{t-1})/2$, a soma das $\Delta_t$ ao longo da janela se cancela termo a termo e sobra $(s_{T-1} + s_{T-2} - s_1 - s_0)/2$, que depende só dos dois quadros de cada borda.
+
+\par \textbf{O resultado.} Os três braços coroam a mesma configuração, a vencedora da Fase~00 (\tn{p00.voice.best.hc.label}), e a ordem entre eles está na \autoref{tab:quadrosResultado}: a janela inteira tem o menor $D_{\text{penalizado}}$, os quadros vêm em seguida, e os quadros com derivadas por último. O braço da janela inteira repete o $D_{\text{penalizado}}$ da Fase~00: é a conferência de que o extrator da tese não mudou ao ganhar os outros dois modos.
+
+\begin{table}[htb]
+	\centering
+	\caption[$D_{\text{penalizado}}$ da janela inteira e dos quadros]{$D_{\text{penalizado}}$ dos três braços, médio sobre três repetições; quanto menor, melhor. ``Subconjuntos'': em quantos dos $\tn{frm.subsets.n}$ subconjuntos de locutores a configuração de rank~1 pertence ao braço}
+	\label{tab:quadrosResultado}
+	\tableZebraStripe
+	\small
+	\begin{tabular}{@{}lrrrr@{}}
+		\tableHeaderRow \textbf{Braço} & \textbf{Melhor} & \textbf{Distância à janela} & \textbf{Mediana das $\tn{frm.n.configs}$} & \textbf{Subconjuntos} \\
+		Janela inteira & $\mathbf{\tn{frm.window.best}}$ & --- & $\tn{frm.window.median}$ & $\tn{frm.subsets.window.wins}$ \\
+		Quadros & $\tn{frm.frames.best}$ & $+\tn{frm.frames.gap}$ & $\tn{frm.frames.median}$ & $\tn{frm.subsets.frames.wins}$ \\
+		Quadros + $\Delta$ & $\tn{frm.delta.best}$ & $+\tn{frm.delta.gap}$ & $\tn{frm.delta.median}$ & $\tn{frm.subsets.delta.wins}$ \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
+
+\par \textbf{Como ler a mediana.} A mediana dos quadros é um pouco menor que a da janela, e de fato os quadros ficam à frente da janela em $\tn{frm.frames.beats.window}$ das $\tn{frm.n.configs}$ configurações, comparadas uma a uma. A diferença, porém, é pequena (mediana de $\tn{frm.frames.vs.window.median}$, quadros menos janela) e acontece no meio da tabela, não no topo: das $\tn{frm.fam.n}$ famílias (três escalas $\times$ duas categorias), a melhor configuração é da janela inteira em $\tn{frm.fam.window.wins}$. Os quadros ajudam configurações medianas e não alcançam as melhores. As derivadas pioram os quadros em $\tn{frm.delta.loses.frames}$ das $\tn{frm.n.configs}$ configurações. A janela inteira fica, portanto, por medida.
+
+\par \textbf{Três ressalvas.} A primeira: o critério é o $D_{\text{penalizado}}$; os quadros não foram levados à Fase~01, e o efeito sobre o \ac{EER} não foi medido. A segunda: como o nível de decomposição (\autoref{sec:nivelDtwpt}), a comparação viu os rótulos de todos os locutores; refeita em cada subconjunto, a configuração vencedora geral é a primeira em $\tn{frm.subsets.overall}$ dos $\tn{frm.subsets.n}$, e nenhum subconjunto escolhe os quadros com derivadas. A terceira: foi testado um tamanho de quadro e um resumo (média e desvio padrão). A forma clássica entrega ao classificador a sequência de quadros inteira, e não um resumo; essa forma não foi testada, porque um vetor de cerca de 15 mil valores para cerca de 130 locuções por locutor é o problema do vetor grande para poucas amostras em escala muito maior (\autoref{sec:mfcc}).
 
 \paragraph{O que os \textit{autoencoders} e a \ac{PCA} leem: o espectro, e não a forma de onda.}\label{sec:aeEntrada} Um extrator só pode repassar o que a sua entrada contém, e o que distingue um locutor está no conteúdo em frequência do sinal, não no valor de uma amostra isolada. A entrada é, por isso, o espectro de potência do sinal, estimado pelo método de Welch \cite{welch1967use}: o sinal é cortado em quadros de 512 amostras com sobreposição de metade; cada quadro é multiplicado por uma janela de Hann e transformado por Fourier; a potência é promediada sobre os quadros; descarta-se a componente contínua, restando 256 bandas do zero à frequência de Nyquist (bandas do espectro de potência, que não são as sub-bandas da \ac{DTWPT} dos extratores manuais); toma-se o logaritmo e normaliza-se o vetor para $[0,1]$ (min-max por amostra), faixa que as codificações de pulso leem como taxa ou instante de disparo. O sinal é o mesmo que o extrator manual lê: a voz com pré-ênfase, os seis canais de \ac{EEG} um após o outro. Cada banda é uma fração fixa da frequência de Nyquist, de modo que a banda $k$ cobre cerca de $k \times 86$\,Hz na voz (44100\,Hz) e $k \times 2$\,Hz no \ac{EEG} (1024\,Hz). Na fusão precoce o espectro é o do sinal concatenado (\autoref{sec:estruturaDaEstrategiaProposta}, item fusão precoce): cada uma das 256 bandas soma a potência da voz e a do \ac{EEG} em frequências físicas diferentes, e o \ac{EEG}, 12\% das amostras, pesa na média dos quadros na mesma proporção. Como a posição de um quadro deixa de importar, duas locuções de um mesmo locutor produzem vetores próximos mesmo que comecem em instantes diferentes.
 

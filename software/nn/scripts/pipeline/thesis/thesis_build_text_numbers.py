@@ -32,6 +32,10 @@ The keys (printed with --list):
     p00.<signal>.ae.beta.min|max, .pca.beta.min|max
     p00.<signal>.enc.<direct|latency|poisson>.mean|best
     p00.n.<signal>, p00.n.total             profile counts
+    frm.*                                   the frame test (profiles/p00frm): the 138 handcrafted
+                                            voice configurations as the whole window, as frames
+                                            and as frames + deltas (best, median, paired counts,
+                                            family bests, speaker subsets)
     p00.gapratio.min|max                    (best automated dpen - winner dpen) / winner sigma_loc
     p01.grid.<source>.<text>.<cv>.<std>.<m> the DSNN grid; m eer|eersd|auc|aucsd|rank
     p01.ann.<source>.<text>.<m>, p01.cosine.<source>.<text>.<m>
@@ -111,9 +115,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import math
 import csv
 import importlib.util
+import json
+import math
 import pathlib
 import re
 import statistics
@@ -202,6 +207,51 @@ RANK = load("01_thesis_phase00_rank")
 # The Coretto rates the DTWPT works at (ThesisDatasetView; BIOMEX-DB is written at the same):
 # a level-L sub-band is f_Nyq / 2^L wide.
 NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
+
+
+# The perceptual grouping of the voice sub-bands at the voice's chosen level (ch. 2, Mel/Bark/BFCC
+# and tab:gruposEscala), recomputed exactly as group_by_scale() in ThesisHandcraftedFeatures.cpp:
+# each sub-band's centre (p + 1/2) f_Nyq / 2^L is mapped by the scale, normalised by the scale at
+# Nyquist, times the bin count, truncated, clamped; empty bins are dropped.
+SCALE_BINS = {"bark": 24, "mel": 20}
+
+
+def hz_to_scale(scale: str, f: float) -> float:
+    if scale == "bark":
+        return 13.0 * math.atan(0.00076 * f) + 3.5 * math.atan((f / 7500.0) ** 2)
+    return 2595.0 * math.log10(1.0 + f / 700.0)
+
+
+def scale_bins(level: int) -> dict[str, list[int]]:
+    """1-based bin of every sub-band, per scale, for the voice at `level`."""
+    nyq, parts = NYQUIST_HZ["voice"], 2 ** level
+    out = {}
+    for scale, n_bins in SCALE_BINS.items():
+        top = hz_to_scale(scale, nyq)
+        out[scale] = [min(max(int(hz_to_scale(scale, (p + 0.5) * nyq / parts) / top * n_bins), 0),
+                          n_bins - 1) + 1 for p in range(parts)]
+    return out
+
+
+def scale_groups(n: Numbers) -> None:
+    level = int(n.values["lvl.voice.chosen"][1])
+    bins = scale_bins(level)
+    width = NYQUIST_HZ["voice"] / 2 ** level
+    for scale, b in bins.items():
+        n.count(f"scale.voice.{scale}.groups", len(set(b)))
+        n.count(f"scale.voice.{scale}.dropped", SCALE_BINS[scale] - len(set(b)))
+    bark = bins["bark"]
+    z1 = hz_to_scale("bark", width)  # the first sub-band runs from Bark 0 to z1
+    n.num("scale.voice.sub1.zbark", z1, 1)
+    n.count("scale.voice.sub1.full", math.floor(z1))      # critical bands it holds whole
+    n.count("scale.voice.sub1.touched", math.ceil(z1))    # ... whole or in part
+    n.count("scale.voice.bark.first", bark[0])
+    n.count("scale.voice.bark.last", SCALE_BINS["bark"])
+    top = [p for p, g in enumerate(bark) if g == SCALE_BINS["bark"]]
+    n.count("scale.voice.bark.topn", len(top))
+    n.put("scale.voice.bark.top.hz", f"{top[0] * width:,.0f}".replace(",", "\\,"),
+          f"{top[0] * width:,.0f}")
+    n.num("scale.voice.sub1.hz", width, 0)
 
 
 def levels(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path,
@@ -312,6 +362,113 @@ def levels(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path,
     n.count("lvl.probe.voice.from", min(ok["voice"]))
 
 
+FRAME_ARMS = {"p00w": "window", "p00f": "frames", "p00fd": "delta"}
+VOICE_RATE_HZ = 2 * NYQUIST_HZ["voice"]
+WINDOW_SECONDS = 4  # every Coretto voice window: 1974 blobs of 176400 float32 = 4 s at 44.1 kHz
+
+
+def frames(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path) -> None:
+    """The frame test (ch. 2, MFCC and its derivatives; profiles/p00frm).
+
+    The 138 handcrafted voice configurations of Phase 00, each in three arms: the whole window
+    (the thesis's extractor), frames ([mean, std] over short frames of the short-term
+    descriptors, plus jitter and shimmer of the whole window) and frames + deltas (+ std of
+    delta and delta-delta). Same criterion as Phase 00: mean D_penalized over 3 repetitions,
+    lower is better. Keys frm.*."""
+    files = sorted((profiles_root / "p00frm").glob("*.json"))
+    if not files:
+        fail(f"no profiles in {profiles_root / 'p00frm'}")
+    score: dict[str, dict[str, float]] = {a: {} for a in FRAME_ARMS.values()}
+    subs: dict[str, dict[str, dict[str, float]]] = {a: {} for a in FRAME_ARMS.values()}
+    frame = set()
+    levels_seen: set[int] = set()
+    desc_seen: set[tuple[str, ...]] = set()
+    for path in files:
+        m = re.fullmatch(r"(p00w|p00f|p00fd)_hc_(\w+?)_(bark|mel|lfcc)_(c[12])_voice", path.stem)
+        if not m:
+            fail(f"{path}: not a frame-test profile name")
+        arm, label = FRAME_ARMS[m[1]], f"{m[2]}/{m[3]}/{m[4]}"
+        hc = json.loads(path.read_text(encoding="utf-8"))["feature_extraction"]["handcrafted"]
+        if arm != "window":
+            frame.add((hc["frame_samples"], hc["hop_samples"]))
+        levels_seen.add(hc["dtwpt_level"])
+        if not hc["cepstral"]:  # Category 2 replaces the energy by the cepstral coefficients
+            desc_seen.add(tuple(hc["descriptors"]))
+        tag = f"e05_{path.stem}"
+        d = [RANK.load_scores(results_root / "p00frm" / f"e05_{tag}_rep{k}_paraconsistent.csv")[1]
+             for k in range(3)]
+        sub = [RANK.load_subset_scores(
+            results_root / "p00frm" / f"e05_{tag}_rep{k}_paraconsistent_subsets.csv") for k in range(3)]
+        score[arm][label] = sum(d) / 3
+        subs[arm][label] = {k: sum(x[k] for x in sub) / 3 for k in sub[0]}
+    configs = sorted(score["window"])
+    if any(sorted(score[a]) != configs for a in score):
+        fail("the three frame-test arms do not hold the same configurations")
+    if len(frame) != 1:
+        fail(f"the frame arms use {len(frame)} frame/hop pairs, expected one")
+    (fs, hop), = frame
+    # Values in the vector of a linear-scale Category 1 configuration (every sub-band kept): the
+    # window reads the six descriptors once; the frames read the short-term ones per frame and
+    # keep [mean, std] (+ std of delta and delta-delta), and read jitter/shimmer once.
+    if len(levels_seen) != 1 or len(desc_seen) != 1:
+        fail(f"the frame test uses levels {levels_seen} and Category 1 descriptor lists {desc_seen}, "
+             "expected one each")
+    level = levels_seen.pop()
+    bands = 2 ** level
+    n.count("frm.level", level)
+    n.count("frm.bands", bands)
+    desc = desc_seen.pop()
+    n_long = sum(d in ("jitter", "shimmer") for d in desc)
+    n_short = len(desc) - n_long
+    n.count("frm.values.window", len(desc) * bands)
+    n.count("frm.values.frames", (2 * n_short + n_long) * bands)
+    n.count("frm.values.delta", (4 * n_short + n_long) * bands)
+    n.count("frm.n.frames", (int(WINDOW_SECONDS * VOICE_RATE_HZ) - fs) // hop + 1)
+    # jitter needs consecutive cycles: fewer than 3 periods fit in a frame below this F0.
+    n.num("frm.jitter.f0min", 3 * VOICE_RATE_HZ / fs, 0)
+    n.count("frm.n.configs", len(configs))
+    n.count("frm.n.profiles", len(files))
+    n.count("frm.frame.samples", fs)
+    n.count("frm.hop.samples", hop)
+    n.num("frm.frame.ms", 1000 * fs / VOICE_RATE_HZ, 1)
+    n.count("frm.hop.ms", round(1000 * hop / VOICE_RATE_HZ))
+    for arm, s in score.items():
+        label = min(s, key=s.get)
+        n.num(f"frm.{arm}.best", s[label])
+        n.text(f"frm.{arm}.best.label", label)
+        n.num(f"frm.{arm}.median", statistics.median(s.values()))
+    for arm in ("frames", "delta"):
+        n.num(f"frm.{arm}.gap", min(score[arm].values()) - min(score["window"].values()))
+    pairs = (("frames", "window"), ("delta", "window"), ("delta", "frames"))
+    for a, b in pairs:
+        diff = [score[a][c] - score[b][c] for c in configs]
+        n.count(f"frm.{a}.beats.{b}", sum(x < 0 for x in diff))
+        n.count(f"frm.{a}.loses.{b}", sum(x > 0 for x in diff))
+        n.num(f"frm.{a}.vs.{b}.median", statistics.median(diff))
+    # The best of each family (scale x category) per arm: which arm holds it.
+    fam_wins = {a: 0 for a in score}
+    fams = sorted({c.split("/", 1)[1] for c in configs})
+    for fam in fams:
+        best = {a: min(v for c, v in s.items() if c.endswith("/" + fam)) for a, s in score.items()}
+        fam_wins[min(best, key=best.get)] += 1
+    n.count("frm.fam.n", len(fams))
+    for arm, w in fam_wins.items():
+        n.count(f"frm.fam.{arm}.wins", w)
+    # Speaker subsets: which arm the rank-1 configuration of each subset belongs to.
+    names = sorted(next(iter(subs["window"].values())))
+    if len(names) != 30:
+        fail(f"{len(names)} speaker subsets in the frame test, expected 30")
+    every = {(a, c): subs[a][c] for a in subs for c in configs}
+    overall = min(every, key=lambda k: score[k[0]][k[1]])
+    wins = {a: 0 for a in score}
+    for k in names:
+        wins[min(every, key=lambda x: every[x][k])[0]] += 1
+    n.count("frm.subsets.n", len(names))
+    n.count("frm.subsets.overall", sum(1 for k in names if min(every, key=lambda x: every[x][k]) == overall))
+    for arm, w in wins.items():
+        n.count(f"frm.subsets.{arm}.wins", w)
+
+
 def eeg_level_effect(n: Numbers, path: pathlib.Path) -> None:
     """The EER of each EEG cell at level 4 and at the per-signal level (ch. 9; written by
     scripts/analysis/thesis_eeg_level_effect.py from the level-4 commit and the current results).
@@ -343,8 +500,11 @@ def eeg_level_effect(n: Numbers, path: pathlib.Path) -> None:
             if not m:
                 fail(f"{path}: cell {r['cell']} is not a grid or control EEG cell")
             cell = f"{m[1]}.{m[2]}.{m[3]}"
-            n.num(f"lvl.eer.{key}.{cell}.old", float(r["eer_level4"]))
-            n.num(f"lvl.eer.{key}.{cell}.new", float(r["eer_now"]))
+            old_, new_ = round(float(r["eer_level4"]), 4), round(float(r["eer_now"]), 4)
+            n.num(f"lvl.eer.{key}.{cell}.old", old_)
+            n.num(f"lvl.eer.{key}.{cell}.new", new_)
+            # From the two printed (rounded) values, so it is the subtraction a reader does.
+            n.num(f"lvl.eer.{key}.{cell}.diff", new_ - old_)
 
 
 def json_level(path: pathlib.Path) -> int:
@@ -1316,6 +1476,37 @@ _HC_STD_CELLS += [f"pf01.grid.{{}}.{m}.eer" for m in ("dep", "indep")]
 _HC_STD_CELLS += [f"{p}.cmp.{{}}.{m}.hc.eer" for p in ("p01", "pf01") for m in ("dep", "indep")]
 
 CLAIMS = [
+    ("ch2 frame test: the three arms crown the same configuration, the whole window ahead of "
+     "frames and frames ahead of frames + deltas; the window arm is Phase 00's best handcrafted "
+     "voice extractor",
+     lambda v, t: t("frm.window.best.label") == t("frm.frames.best.label") == t("frm.delta.best.label")
+     and v("frm.window.best") < v("frm.frames.best") < v("frm.delta.best")
+     and abs(v("frm.window.best") - v("p00.voice.best.hc.dpen")) < 1e-4
+     and v("frm.level") == v("lvl.voice.chosen")),
+    ("ch2 frame test: frames are ahead of the window in most configurations, but by a median of "
+     "less than one thousandth (their median is a little lower), and the window keeps the best of most "
+     "scale x category families",
+     lambda v, t: v("frm.frames.beats.window") > v("frm.n.configs") / 2
+     and v("frm.frames.median") < v("frm.window.median")
+     and abs(v("frm.frames.vs.window.median")) < 0.001
+     and v("frm.fam.window.wins") > v("frm.fam.n") / 2),
+    ("ch2 frame test: the deltas make the frames worse in more than nine configurations in ten",
+     lambda v, t: v("frm.delta.loses.frames") > 0.9 * v("frm.n.configs")
+     and v("frm.delta.vs.frames.median") > 0),
+    ("ch2 frame test: a whole-window configuration wins most speaker subsets, frames + deltas none",
+     lambda v, t: v("frm.subsets.window.wins") > v("frm.subsets.n") / 2
+     and v("frm.subsets.delta.wins") == 0),
+    ("ch2: tab:gruposEscala lists the Bark and Mel group of every voice sub-band at the voice's "
+     "chosen level (the table is written by hand: this pins it)",
+     lambda v, t: (int(v("lvl.voice.chosen")) == 4 and scale_bins(4) == {
+         "bark": [7, 13, 16, 18, 20, 21, 22, 22, 23, 23, 24, 24, 24, 24, 24, 24],
+         "mel": [4, 8, 11, 12, 14, 15, 16, 16, 17, 18, 18, 19, 19, 20, 20, 20]})),
+    ("ch3: below each signal's chosen level the best D_penalized only increases, level after "
+     "level, through the sweep and the probe",
+     lambda v, t: all(
+         (v(f"lvl.{s}.{L + 1}.best") if L + 1 <= 6 else v(f"lvl.probe.{s}.{L + 1}"))
+         > (v(f"lvl.{s}.{L}.best") if L <= 6 else v(f"lvl.probe.{s}.{L}"))
+         for s in S3 for L in range(int(v(f"lvl.{s}.chosen")), int(v(f"lvl.probe.{s}.maxok"))))),
     ("ch9: per-fold Coretto, the largest EER rise is DSNN pronounced unseen and the largest fall "
      "is cosine imagined seen",
      lambda v, t: abs((v("lvl.eer.pf01.dsnn.eegpron.indep.new") - v("lvl.eer.pf01.dsnn.eegpron.indep.old"))
@@ -1724,6 +1915,8 @@ def main() -> int:
     levels(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results),
            pathlib.Path(args.phase00_profiles))
     eeg_level_effect(n, pathlib.Path(args.eeg_level_effect))
+    frames(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
+    scale_groups(n)
     check_claims(n)
 
     lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",

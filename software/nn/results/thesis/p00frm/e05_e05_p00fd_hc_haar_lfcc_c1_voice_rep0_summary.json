@@ -1,0 +1,64 @@
+{
+  "best_alpha": 0.3843252244980633,
+  "best_beta": 0.776959626022126,
+  "best_d_penalized": 1.4964211941614216,
+  "best_d_truth": 1.4019427161320122,
+  "best_feature_set": "handcrafted-lfcc",
+  "config": {
+    "classifier": {
+      "enabled": false
+    },
+    "dataset": {
+      "max_samples": 0,
+      "modality": "voice",
+      "results_dir": "results/thesis/p00frm",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+      "source": "coretto2017"
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "e05_p00fd_hc_haar_lfcc_c1_voice_rep0",
+      "seed": 42,
+      "seed_deterministic": false
+    },
+    "feature_extraction": {
+      "handcrafted": {
+        "cepstral": false,
+        "descriptors": [
+          "energy",
+          "zcr",
+          "entropy",
+          "teager",
+          "jitter",
+          "shimmer"
+        ],
+        "dtwpt_level": 4,
+        "frame_samples": 1024,
+        "hop_samples": 441,
+        "scale": "lfcc",
+        "transform": "dtwpt_frames_delta",
+        "wavelet": "haar"
+      },
+      "strategy": "handcrafted"
+    },
+    "paraconsistent": {
+      "enabled": true,
+      "fold_k": 5,
+      "fold_repeats": 3,
+      "fold_seed": 42,
+      "speaker_subsets": true
+    }
+  },
+  "config_hash": 15697271033886928304,
+  "dataset": {
+    "n_samples": 1974,
+    "n_stimuli": 11,
+    "n_subjects": 15
+  },
+  "modality": "voice",
+  "protocol": "fixed",
+  "results": [],
+  "run_tag": "e05_p00fd_hc_haar_lfcc_c1_voice_rep0",
+  "seed": 42,
+  "strategy": "handcrafted"
+}

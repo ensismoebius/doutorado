@@ -345,6 +345,33 @@ no verdict flips except BIOMEX per-fold DSNN vs cosine, pronounced EEG, unseen s
 (p_Holm 0.0014 -> 0.131). Per-fold EEG folds: Coretto 144/180 choices the winner (was 180/180),
 BIOMEX 84/90 (was 90/90), the rest its cepstral variant (Haar + LFCC (c2)).
 
+**Frame test (`p00frm/`, 2026-12-07).** Question: does reading the whole 4 s window once (no
+frames, so no Δ) lose speaker information that the classic per-frame MFCC + Δ/ΔΔ keeps? The 138
+handcrafted voice configurations of Phase 00 in three arms, 414 profiles
+`{p00w,p00f,p00fd}_hc_<wavelet>_<scale>_<cat>_voice`, same Phase 00 criterion (mean
+D_penalized, 3 repetitions):
+
+| Arm | `transform` | Vector (lfcc/c1, L4) |
+|---|---|---|
+| window (the thesis) | `dtwpt` | 6 descriptors x 16 bands = 96 |
+| frames | `dtwpt_frames` | [mean, std] over 398 frames of 1024 samples (23.2 ms), hop 441 (10 ms), of energy/zcr/entropy/teager + jitter/shimmer of the whole window = 160 |
+| frames + deltas | `dtwpt_frames_delta` | + std of Δ and ΔΔ (central difference, interior frames) = 288 |
+
+Jitter/shimmer are read from the whole window in every arm: they need 3 positive peaks per band,
+and below F0 = 3 x 44100/1024 = 129 Hz fewer than 3 periods fit in a frame (a 2048-sample first
+attempt, job 5356384, still failed on Daubechies sub-bands). Δ keeps its std, not its mean: the
+mean telescopes to (s_{T-1} + s_{T-2} - s_1 - s_0)/2, the edge frames only.
+
+Result (GridUnesp array 5356651, 100/100, revision 5068f07a; keys `frm.*`, thesis ch. 3
+`sec:quadrosDtwpt`, ch. 2 `sec:mfcc`): the window arm is byte-identical to Phase 00 (828/828
+files). Same winner (haar/lfcc/c1) in all three arms: window 1.4836 < frames 1.4886 < frames + Δ
+1.4964. Frames beat the window in 88/138 configurations, but by a median of 0.0009 and mid-table:
+the window holds the best of 5/6 scale x category families. Δ worsens the frames in 131/138.
+Speaker subsets: the rank-1 configuration is a window one in 26/30, frames 4, frames + Δ 0. The
+three repetitions are identical (deterministic), so the paired tests over configurations are not
+used (configurations share wavelets and scales). Decision: the whole window stays. Not measured:
+the EER (frames never reached Phase 01) and the full frame sequence as classifier input.
+
 **No placeholder (2026-11-13).** The Phase 01 and BIOMEX-DB profiles used to ship a placeholder
 extractor that `02_thesis_apply_winner.py` then replaced. Regenerating the tree without
 re-applying put every profile back on the placeholder, and the failure was silent: the

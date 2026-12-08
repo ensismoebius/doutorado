@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-07 — frame test results; thesis text on frames and deltas
+
+- `p00frm` (GridUnesp array 5356651, 100/100 units, 1242 result files) brought home: the window
+  arm is byte-identical to Phase 00; same winner in the three arms, window < frames < frames + Δ.
+- `thesis_build_text_numbers.py`: `frames()` (keys `frm.*`: per-arm best/median, paired counts,
+  family bests, speaker subsets, vector sizes, frame geometry), 4 claims; scale-grouping keys
+  `scale.voice.*` and the tab:gruposEscala claim. New `scripts/analysis/thesis_scale_groups_figure.py`.
+- Thesis: ch. 3 `sec:quadrosDtwpt` (design, result, caveats); ch. 2 p. 34 justifies the absence
+  of Δ by the measurement; Mel formula credited to Makhoul & Cosell (1976); BFCC sources
+  (Hermansky 1990, Rajnoha & Pollák 2011), figure + table of the Bark/Mel groups.
+
 ## 2026-12-07 — per-fold phases re-run at the per-signal levels; thesis text on the levels
 
 - perfold (300/300) and pfbiomex (144/144) re-run at revision 4f2a2e6e: non-EEG-handcrafted

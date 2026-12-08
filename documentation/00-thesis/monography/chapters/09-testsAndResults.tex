@@ -698,48 +698,98 @@
 	\subsection{O nível de decomposição do \ac{EEG} e a autenticação}
 	\label{sec:nivelEer}
 
-	\par O nível de decomposição da \ac{DTWPT} de cada sinal foi escolhido pelo
-	critério da Fase~00, o menor $D_{\text{penalizado}}$
-	(\autoref{sec:nivelDtwpt}). Para o \ac{EEG}, os níveis escolhidos (2 na
-	fala pronunciada, 3 na imaginada) baixaram o $\bar{d}_{\text{pen}}$ do
-	vencedor em relação ao nível~4 que os experimentos usavam antes. Um
-	$D_{\text{penalizado}}$ menor diz que as classes ficaram mais separáveis
-	antes de qualquer classificador; não garante que o classificador erre menos
-	com locutores que não viu. Como todas as fases do \ac{EEG} foram executadas
-	nos dois níveis, a pergunta pode ser respondida célula a célula: o \ac{EER}
-	de cada célula de \ac{EEG} da grade principal e dos controles (\ac{DSNN},
-	\ac{ANN} e cosseno) no nível escolhido, menos o mesmo \ac{EER} no nível~4.
-	A comparação é descritiva; nenhum teste foi declarado para ela.
+	\par \textbf{A pergunta.} O nível de decomposição de cada sinal foi
+	escolhido pelo critério da Fase~00 (\autoref{sec:nivelDtwpt}). No
+	\ac{EEG}, os níveis escolhidos (2 na fala pronunciada, 3 na imaginada)
+	baixaram o $D_{\text{penalizado}}$ em relação ao nível~4 usado antes. Pelo
+	critério da Fase~00, isso quer dizer que os vetores de características
+	separam melhor os locutores. Quer dizer também que o classificador erra
+	menos? Não necessariamente, porque as
+	duas grandezas medem coisas diferentes:
 
-	\par \textbf{Na base de Coretto, o nível escolhido piorou a autenticação na
-	maioria das células.} No protocolo por dobra, o \ac{EER} subiu em
-	\tn{lvl.eer.pf01.worse} das \tn{lvl.eer.pf01.n} células e caiu em
-	\tn{lvl.eer.pf01.better}, em média $\tn{lvl.eer.pf01.mean}$ (de
-	$\tn{lvl.eer.pf01.min}$ a $\tn{lvl.eer.pf01.max}$). A maior alta é a da
-	\ac{DSNN} no \ac{EEG} de fala pronunciada com estímulos não vistos, de
-	$\tn{lvl.eer.pf01.dsnn.eegpron.indep.old}$ para
-	$\tn{lvl.eer.pf01.dsnn.eegpron.indep.new}$; a maior queda, a do cosseno no
-	\ac{EEG} de fala imaginada com estímulos vistos, de
-	$\tn{lvl.eer.pf01.cosine.eegimag.dep.old}$ para
-	$\tn{lvl.eer.pf01.cosine.eegimag.dep.new}$. Na configuração fixa o quadro é
-	o mesmo: \tn{lvl.eer.p01.worse} das \tn{lvl.eer.p01.n} células sobem, em
-	média $\tn{lvl.eer.p01.mean}$.
+	\begin{table}[htb]
+		\centering
+		\caption[O que $D_{\text{penalizado}}$ e EER medem]{O que $D_{\text{penalizado}}$ e \ac{EER} medem}
+		\label{tab:dpenVsEer}
+		\tableZebraStripe
+		\small
+		\begin{tabular}{@{}p{0.2\linewidth}p{0.36\linewidth}p{0.36\linewidth}@{}}
+			\tableHeaderRow & \textbf{$D_{\text{penalizado}}$ (Fase~00)} & \textbf{\ac{EER} (Fase~01)} \\
+			Pergunta que responde & os vetores de um mesmo locutor estão próximos entre si e longe dos dos outros? & quanto o sistema erra ao aceitar ou recusar alguém? \\
+			Quando & antes de qualquer classificador & depois de treinar o classificador \\
+			Com quais locutores & todos os 15, com os rótulos de todos & locutores de teste que o classificador não viu \\
+			\bottomrule
+		\end{tabular}
+		\legend{Fonte: Elaborado pelo autor, 2026.}
+	\end{table}
 
-	\par \textbf{Na BIOMEX-DB, melhorou.} Na configuração fixa, o \ac{EER} caiu
-	em todas as \tn{lvl.eer.bx.n} células de \ac{EEG} (de
-	$\tn{lvl.eer.bx.min}$ a $\tn{lvl.eer.bx.max}$); no protocolo por dobra,
-	caiu em \tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n}, em média
-	$\tn{lvl.eer.pfbx.mean}$.
+	\par \textbf{Como foi comparado.} Todas as fases do \ac{EEG} foram executadas
+	nos dois níveis, e nada mais mudou entre as duas execuções. Basta, então,
+	comparar cada célula consigo mesma: o \ac{EER} no nível escolhido menos o
+	\ac{EER} no nível~4. Uma diferença negativa é melhora. A
+	\autoref{tab:nivelEer} faz isso para o protocolo por dobra, o resultado
+	principal, nas células de \ac{EEG} da grade principal e dos controles. A
+	comparação é descritiva: nenhum teste foi declarado para ela.
 
-	\par \textbf{O que isso diz sobre o critério.} Na base em que o nível foi
-	escolhido, o critério paraconsistente e o \ac{EER} discordaram: o nível que
-	separa melhor as classes antes do classificador não foi o que autenticou
-	melhor. Na base independente, concordaram. As diferenças são de poucos
-	pontos percentuais e nenhuma foi testada, de modo que a leitura é uma
-	tendência, não um resultado. A tese mantém os níveis medidos, porque a regra
-	de escolha foi fixada antes de qualquer \ac{EER} ser visto; escolher o
-	nível pelo \ac{EER} seria selecionar pelo resultado de teste, o vício que o
-	protocolo por dobra existe para evitar.
+	\begin{table}[htb]
+		\centering
+		\caption[EER do EEG antes e depois da troca de nível]{\ac{EER} médio de cada célula de \ac{EEG} no protocolo por dobra, com o nível~4 e com o nível escolhido (2 na fala pronunciada, 3 na imaginada). Diferença $=$ novo $-$ nível~4; negativa é melhora}
+		\label{tab:nivelEer}
+		\tableZebraStripe
+		\small
+		\begin{tabular}{@{}lrrr@{}}
+			\tableHeaderRow \textbf{Classificador, \ac{EEG}, estímulos} & \textbf{Nível 4} & \textbf{Nível escolhido} & \textbf{Diferença} \\
+		\multicolumn{4}{@{}l}{\textit{Base de Coretto}} \\
+		DSNN, pronunciada, vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.diff}$ \\
+		DSNN, pronunciada, não vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$ \\
+		DSNN, imaginada, vistos & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.diff}$ \\
+		DSNN, imaginada, não vistos & $\tn{lvl.eer.pf01.dsnn.eegimag.indep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.indep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.indep.diff}$ \\
+		ANN, pronunciada, vistos & $\tn{lvl.eer.pf01.ann.eegpron.dep.old}$ & $\tn{lvl.eer.pf01.ann.eegpron.dep.new}$ & $\tn{lvl.eer.pf01.ann.eegpron.dep.diff}$ \\
+		ANN, pronunciada, não vistos & $\tn{lvl.eer.pf01.ann.eegpron.indep.old}$ & $\tn{lvl.eer.pf01.ann.eegpron.indep.new}$ & $\tn{lvl.eer.pf01.ann.eegpron.indep.diff}$ \\
+		ANN, imaginada, vistos & $\tn{lvl.eer.pf01.ann.eegimag.dep.old}$ & $\tn{lvl.eer.pf01.ann.eegimag.dep.new}$ & $\tn{lvl.eer.pf01.ann.eegimag.dep.diff}$ \\
+		ANN, imaginada, não vistos & $\tn{lvl.eer.pf01.ann.eegimag.indep.old}$ & $\tn{lvl.eer.pf01.ann.eegimag.indep.new}$ & $\tn{lvl.eer.pf01.ann.eegimag.indep.diff}$ \\
+		Cosseno, pronunciada, vistos & $\tn{lvl.eer.pf01.cosine.eegpron.dep.old}$ & $\tn{lvl.eer.pf01.cosine.eegpron.dep.new}$ & $\tn{lvl.eer.pf01.cosine.eegpron.dep.diff}$ \\
+		Cosseno, pronunciada, não vistos & $\tn{lvl.eer.pf01.cosine.eegpron.indep.old}$ & $\tn{lvl.eer.pf01.cosine.eegpron.indep.new}$ & $\tn{lvl.eer.pf01.cosine.eegpron.indep.diff}$ \\
+		Cosseno, imaginada, vistos & $\tn{lvl.eer.pf01.cosine.eegimag.dep.old}$ & $\tn{lvl.eer.pf01.cosine.eegimag.dep.new}$ & $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ \\
+		Cosseno, imaginada, não vistos & $\tn{lvl.eer.pf01.cosine.eegimag.indep.old}$ & $\tn{lvl.eer.pf01.cosine.eegimag.indep.new}$ & $\tn{lvl.eer.pf01.cosine.eegimag.indep.diff}$ \\
+		\multicolumn{4}{@{}l}{\textit{BIOMEX-DB (só fala pronunciada)}} \\
+		DSNN, pronunciada, vistos & $\tn{lvl.eer.pfbx.dsnn.eegpron.dep.old}$ & $\tn{lvl.eer.pfbx.dsnn.eegpron.dep.new}$ & $\tn{lvl.eer.pfbx.dsnn.eegpron.dep.diff}$ \\
+		DSNN, pronunciada, não vistos & $\tn{lvl.eer.pfbx.dsnn.eegpron.indep.old}$ & $\tn{lvl.eer.pfbx.dsnn.eegpron.indep.new}$ & $\tn{lvl.eer.pfbx.dsnn.eegpron.indep.diff}$ \\
+		ANN, pronunciada, vistos & $\tn{lvl.eer.pfbx.ann.eegpron.dep.old}$ & $\tn{lvl.eer.pfbx.ann.eegpron.dep.new}$ & $\tn{lvl.eer.pfbx.ann.eegpron.dep.diff}$ \\
+		ANN, pronunciada, não vistos & $\tn{lvl.eer.pfbx.ann.eegpron.indep.old}$ & $\tn{lvl.eer.pfbx.ann.eegpron.indep.new}$ & $\tn{lvl.eer.pfbx.ann.eegpron.indep.diff}$ \\
+		Cosseno, pronunciada, vistos & $\tn{lvl.eer.pfbx.cosine.eegpron.dep.old}$ & $\tn{lvl.eer.pfbx.cosine.eegpron.dep.new}$ & $\tn{lvl.eer.pfbx.cosine.eegpron.dep.diff}$ \\
+		Cosseno, pronunciada, não vistos & $\tn{lvl.eer.pfbx.cosine.eegpron.indep.old}$ & $\tn{lvl.eer.pfbx.cosine.eegpron.indep.new}$ & $\tn{lvl.eer.pfbx.cosine.eegpron.indep.diff}$ \\
+			\bottomrule
+		\end{tabular}
+		\legend{Fonte: Elaborado pelo autor, 2026.}
+	\end{table}
+
+	\par \textbf{Na base de Coretto, a autenticação piorou na maioria das
+	células.} O \ac{EER} subiu em \tn{lvl.eer.pf01.worse} das
+	\tn{lvl.eer.pf01.n} células e caiu em \tn{lvl.eer.pf01.better}; a diferença média é de
+	$\tn{lvl.eer.pf01.mean}$. A maior alta é a da \ac{DSNN} no \ac{EEG} de fala
+	pronunciada com estímulos não vistos ($\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$);
+	a maior queda, a do cosseno no \ac{EEG} de fala imaginada com estímulos
+	vistos ($\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$). Na configuração fixa
+	o quadro se repete: \tn{lvl.eer.p01.worse} das \tn{lvl.eer.p01.n} células
+	sobem, e a diferença média é de $\tn{lvl.eer.p01.mean}$.
+
+	\par \textbf{Na BIOMEX-DB, melhorou.} No protocolo por dobra, o \ac{EER} caiu
+	em \tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n} células, com diferença média de
+	$\tn{lvl.eer.pfbx.mean}$; na configuração fixa, caiu em todas as
+	\tn{lvl.eer.bx.n}.
+
+	\par \textbf{Leitura.} Na base em que o nível foi escolhido, as duas
+	grandezas da \autoref{tab:dpenVsEer} discordaram: o nível que separa melhor
+	os locutores antes do classificador não foi o que autenticou melhor. Na base
+	independente, concordaram. As diferenças são pequenas (no protocolo por dobra,
+	a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
+	\autoref{tab:nivelEer}) e nenhuma foi testada, de modo que isso é uma tendência, não um resultado. A
+	tese mantém os níveis medidos, por uma razão de método: a regra de escolha
+	foi fixada antes de qualquer \ac{EER} ser visto. Trocar de nível agora,
+	porque o \ac{EER} piorou, seria escolher pelo resultado de teste --- e uma
+	escolha assim deixa o \ac{EER} reportado otimista sem que nenhum número
+	denuncie, a falha silenciosa que o protocolo por dobra existe para evitar.
 
 	\subsection{Comparação com a configuração fixa}
 	\label{sec:perfoldVsFixed}
