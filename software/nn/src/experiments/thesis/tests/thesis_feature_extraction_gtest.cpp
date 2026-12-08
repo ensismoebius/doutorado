@@ -246,6 +246,7 @@ TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
     ASSERT_EQ(T, 7u);
 
     std::vector<std::vector<double>> s;
+    s.reserve(T);
     for (std::size_t t = 0; t < T; ++t)
         s.push_back(
             extract_handcrafted(std::vector<double>(sig.begin() + static_cast<long>(t * hop),
@@ -272,6 +273,7 @@ TEST(ThesisHandcrafteExtract, FrameTransformsMatchAHandComputation)
     auto diff = [](const std::vector<std::vector<double>>& r)
     {
         std::vector<std::vector<double>> out;
+        out.reserve(r.size() - 2);
         for (std::size_t t = 1; t + 1 < r.size(); ++t)
         {
             std::vector<double> d(r[t].size());
@@ -344,7 +346,7 @@ TEST(ThesisHandcrafteExtract, FrameTransformsRefuseTooFewFrames)
     cfg.transform = "dtwpt_frames_delta";
     cfg.frame_samples = 256;
     cfg.hop_samples = 256;
-    std::vector<double> five_frames(5 * 256, 1.0);
+    std::vector<double> five_frames(std::size_t{5} * 256, 1.0);
     EXPECT_THROW((void) extract_handcrafted(five_frames, cfg, 44100.0), std::invalid_argument);
     std::vector<double> short_sig(100, 1.0);
     cfg.transform = "dtwpt_frames";
