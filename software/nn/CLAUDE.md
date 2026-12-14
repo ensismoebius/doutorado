@@ -1,50 +1,36 @@
 # nn project — Claude Code rules
 
-## OpenCode Duo Directives (PERMANENT)
+## OpenCode delegation (optional)
 
-**Role split:**
-- Claude Code = **Planner + Reviewer**. Designs solutions, writes plans, reviews output, synthesizes.
-- OpenCode = **Executor**. Runs tasks via MCP tools (`mcp__opencode__*`). Handles file edits, shell, search.
+OpenCode is available through `mcp__opencode__run_task` and runs on free or cheap models,
+so it can save money on work that splits cleanly: mechanical multi-file edits, bulk search
+or analysis, a second opinion while planning. It is worth it when the piece is sizeable and
+the handoff is narrow; for small or tightly coupled work, doing it directly is cheaper,
+because a delegated task has to re-read its context and its output still has to be reviewed.
 
-**Model priority for OpenCode tasks** (free/low-cost first):
-1. Gemini / Gemma (Google) — prefer for code generation and analysis
-2. Minmax (OpenCode Zen) — prefer for reasoning and debate
-3. Other free models available in OpenCode
-4. Paid models only as last resort
-
-**Workflow:**
-1. Claude plans. Uses free OpenCode models for debate/second-opinion during planning if useful.
-2. Claude delegates execution to OpenCode via MCP (`mcp__opencode__run_task` or equivalent).
-3. Claude reviews OpenCode output, synthesizes, reports to user.
-4. If OpenCode warns about token exhaustion → immediately warn user: "⚠️ OpenCode token limit approaching — reduce scope or start new session."
-
-**Token warning rule:** Any response from OpenCode containing "token", "limit", "context", "quota", or "exhausted" → surface warning to user before continuing.
-
-**MCP not available:** If `mcp__opencode__*` tools absent (OpenCode not running) → warn user: "OpenCode MCP offline. Start OpenCode first, then restart Claude Code." Fall back to solo execution.
+When delegating, prefer models in this order: Gemini / Gemma (code generation and analysis),
+MiniMax on OpenCode Zen (reasoning and debate), other free models, paid models last. Review
+what OpenCode returns before reporting it. If OpenCode reports a quota or token-limit error,
+tell the user. If the `mcp__opencode__*` tools are absent, OpenCode is not running: work
+directly and mention it.
 
 ---
 
-## Code intelligence MCP (default, not skill-gated)
+## Code intelligence MCP
 
-`code_intelligence` is persistent and incremental (`.code-intelligence/index.sqlite3`)
-— prefer it over `Read`/`grep`/raw `git`/raw `cmake`/`ctest` for anything about the
-code itself, whenever it saves tokens, in ANY task here, C++ or Python:
-- Locate: `find_symbol` / `search_text` / `list_symbols` (each hit tagged with its enclosing symbol — replaces `grep`/`find` for indexed files, excludes `build/`/`out/`/`_deps/` automatically)
-- Read narrow: `get_source_range` / `symbol_source` / `outline_symbol` — never a full-file `Read` when a symbol or range answers it (`{"truncated": true, "recommended_ranges": [...]}` on overflow — read what it recommends)
-- Structural pattern (shape, not text): `ast_search` / `ast_replace` — `$VAR`/`$$$VAR` patterns, e.g. `"foo($A, $B)"` matches a 2-arg call to `foo` regardless of formatting/argument names, across cpp/java/php/javascript/python; prefer over a hand-built regex for anything shaped like code structure
-- Impact: `find_references` / `find_dependencies` — tagged `"exact"` (clangd/jedi/etc.) or `"heuristic"` (name-matching); never read a heuristic "0 callers" as dead code — a `run` method matched 0 callers by name once and was actually called everywhere
-- Quality/edit: `get_violations` / `rank_symbols` / `rename_symbol` / `replace_symbol` / `insert_lines` — hash-gated (`expected_hash`), refuses on a stale target instead of silently overwriting
-- Build/test/repo state: `run_build` / `run_tests` / `run_lint` / `run_format` / `git_status` / `git_log` / `git_blame` / `git_diff_stat` / `compare_baseline` — structured `{status, counts, failed_tests}` instead of raw log/diff text (`run_lint`/`run_format` cover Python only; C++ still goes through `analysis-all`/`clang-format-changed.sh`)
-
-`compare_baseline(ref="HEAD~1"|"working-tree")` after any refactor: reports
-`{new_violations, resolved_violations, regressions}` — replaces a manual
-git-stash-and-rebuild diff for confirming a pure refactor changed nothing else.
+`code_intelligence` (`.code-intelligence/index.sqlite3`) is the default tool for code here,
+C++ and Python: `search_text`/`inspect` to locate and read, `impact`/`context_for_task` for
+callers, callees and affected tests, `plan`/`task` for validated edits, `diagnose`/`run_tests`
+for build and test failures. Its server instructions give the workflow. A heuristic
+(name-matched) "0 callers" is not evidence of dead code: a `run` method once matched 0 callers
+by name and was called everywhere. Formatting and static analysis of C++ go through the
+`analysis-all` target and `clang-format-changed.sh`.
 
 ---
 
 ## Build & test
 
-**Always use presets** — never invent raw cmake flags:
+Use the presets rather than hand-written cmake flags (they carry the toolchain, ccache and analysis settings):
 
 ```bash
 # Configure (first time or after CMakeLists change)
@@ -74,7 +60,7 @@ ctest --test-dir out/build/max-performance --output-on-failure -j4
 | `paraconsistentGA_lib` | paraconsistentGA library only |
 | `paraconsistent_ga_gtest` | NSGA-II + genome + config unit tests (dominance, crowding, d_penalized refs) |
 | `thesis_spike_loss_e2e_gtest` | SpikeCount/SpikeTime AE training smoke (encoding<->loss invariant, time-major layout) |
-| `thesis_profile_audit_gtest` | 21699 tests (11795 while the tree is `--phase00-only`; per-signal DTWPT levels since 2026-12-02, `DTWPT_LEVEL` voice 4 / eegpron 2 / eegimag 3): every profile in `profiles/profiles.manifest` (written by `scripts/pipeline/thesis/00_thesis_generate_profiles.py --winners results/thesis/phase00/winners.json --fused voice --calibration results/thesis/dysphonia_calibration/calibration.json`, which writes the Phase 00 winners in (no placeholder; `GeneratedTree` in `test_thesis_phase_scripts.py` refuses a tree that is not its output): phase00 275 = 153 voice + 61 x 2 EEG conditions; p00lvl 920 = the DTWPT level sweep, every handcrafted Phase 00 configuration at levels 3-6; p00lvle 276 = the EEG alone at levels 1-3 (level 3 bridges the two deploys); p00frm 414 = the frame test, the 138 handcrafted voice configurations as the whole window (`transform` dtwpt), as frames (dtwpt_frames: [mean, std] over 1024-sample (23.2 ms) frames every 441 of the short-term descriptors, + jitter/shimmer of the whole window) and as frames + deltas (dtwpt_frames_delta: + std of delta and delta-delta); phase01 142 = grid 56 + controls 28 + dysphonia 40 + extractor comparison 18; biomex 48 = BIOMEX-DB confirmatory replication, grid + controls 24 + dysphonia 24; pilot 6 = the identity pilot of `resynthesis_control`, cosine/DSNN x raw/control_probes/control_test; world 150 + bxworld 90 = the WORLD dysphonia grid, Coretto 5 voice-reading sources / BIOMEX-DB 3 x scope x (control + 14 calibrated levels), every level read against its cell's control; per-fold protocol perfold 100 + pfbiomex 48 + pfworld 150 + pfbxworld 90 = the same cells with the extractor and hyperparameters chosen inside each fold (`selection` block, no `feature_extraction`); debug) parses + validates under the strict config; a profile on disk the manifest does not name fails |
+| `thesis_profile_audit_gtest` | Every profile in `profiles/profiles.manifest` parses and validates under the strict config; a profile on disk the manifest does not name fails. The manifest is written by `scripts/pipeline/thesis/00_thesis_generate_profiles.py --winners results/thesis/phase00/winners.json --fused voice --calibration results/thesis/dysphonia_calibration/calibration.json` (its output only: `GeneratedTree` in `test_thesis_phase_scripts.py` refuses any other tree). Profile families and counts: `.wiki/Experiments/Thesis.md` |
 | `trainer_gtest` | Trainer/EpochResult/TrainerConfig tests |
 | `profile_audit_gtest` | Every profile in `profiles/` parses + validates (directory-wide); fuller hand-maintained checks for `meeting01-loso.json` |
 | `nn_progress` | Progress bar library |
@@ -91,21 +77,21 @@ cmake --build out/build/Clang_20.1.8_x86_64-pc-linux-gnu --target <target> -j$(n
 
 ---
 
-## `time_steps` vs `delta_t` (PERMANENT)
+## `time_steps` vs `delta_t`
 
 - `time_steps` (int) = HOW MANY steps one sample spans. Splits a `(T*B, F)` tensor:
-  `batch_size = rows / time_steps`. **Default 0 = unset and RAISES** — never assume 1,
+  `batch_size = rows / time_steps`. Default 0 = unset and raises; assuming 1
   that silently builds a single-step network with no temporal credit assignment.
 - `delta_t` (float) = HOW LONG one step lasts. Feeds `beta = exp(-delta_t/(R*C))`.
-  Renamed from `time_step` (one letter from `time_steps`) — do not reintroduce that name.
+  Renamed from `time_step` (one letter from `time_steps`), so that name stays retired.
 
 Full explanation: `.wiki/Concepts/Time-Steps.md`.
 
 ---
 
-## No fallbacks (PERMANENT)
+## No fallbacks
 
-**If something does not work, raise an exception. Never fall back.**
+If something does not work, raise an exception rather than fall back.
 
 A fallback turns a broken run into a plausible-looking result, which in this project
 means a published number that nobody can trace. Concretely, do not:

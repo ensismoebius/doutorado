@@ -13,8 +13,11 @@
 # NEVER touches: running built binaries, python scripts, git commit/status/add,
 # pkill, file writes, or any command carrying `# raw-cmake-ok` / `# raw-grep-ok`.
 #
-# The MCP surface is large — the messages below are a map, not the whole list.
-# Full reference: ~/dotfiles/code_intelligence/docs/mcp.md
+# Tool names below are the server's default "agent" tier (`_AGENT_TIER` in
+# ~/dotfiles/code_intelligence/mcp_server/tools/__init__.py). The low-level
+# tools (find_symbol, run_build, ...) exist only with
+# CODE_INTELLIGENCE_API_TIER=full, which is not set here: keep this map in step
+# with `_AGENT_TIER` when the server changes.
 
 set -euo pipefail
 
@@ -22,22 +25,20 @@ input="$(cat)"
 tool="$(printf '%s' "$input" | jq -r '.tool_name // empty')"
 
 # ---- shared guidance map (kept short; grouped by what you are trying to do) ---
-CI_MAP='code_intelligence MCP tools by intent:
-  orient   workspace_snapshot | repository_summary | workspace_status
-  locate   search_text | find_symbol | list_symbols | list_files | ast_search ("foo($A,$B)")
-  read     symbol_source | get_source_range | outline_symbol | get_file_structure | block_range | inspect
-  impact   find_references | find_dependencies | impact | affected_tests | context_for_task | change_summary | clang_references (exact C++)
-  build    run_build | run_tests | diagnose | compare_baseline | run_lint | run_format
-  quality  get_violations | summarize_violations | rank_symbols | file_report
-  edit     edit_and_validate | transaction | replace_symbol | insert_lines | ast_replace | rename_symbol | task/plan/execute_plan
-  repo     git_status | git_log | git_blame | git_diff_stat'
+CI_MAP='code_intelligence MCP tools by intent (default agent tier):
+  orient   workspace_open | workspace_index (if stale) | workspace_snapshot | repository_summary
+  locate   search_text | inspect(symbol)
+  read     inspect(path|symbol) - compact, range-scoped source on request
+  impact   impact | context_for_task | affected_tests | change_summary
+  build    diagnose (build and/or tests, localized failures) | run_tests | failure_context | cppcheck
+  edit     plan -> task (reindex, validate, roll back on failure) | transform | ast_transform | validate_patch
+  repo     git_status | git_log | git_diff_stat'
 
 case "$tool" in
   Bash) cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty')" ;;
   Grep)
     { printf 'code_intelligence MCP preferred over Grep — hits carry their enclosing symbol and skip build/out/_deps:\n'
-      printf '  text -> mcp__code_intelligence__search_text     structural -> mcp__code_intelligence__ast_search\n'
-      printf '  symbol by name -> mcp__code_intelligence__find_symbol\n\n%s\n' "$CI_MAP"
+      printf '  text -> mcp__code_intelligence__search_text     symbol -> mcp__code_intelligence__inspect\n\n%s\n' "$CI_MAP"
       printf '\nIf the index genuinely cannot serve this, rerun as Bash `rg ...` with `# raw-grep-ok`.\n'
     } >&2
     exit 2 ;;
@@ -48,7 +49,7 @@ case "$tool" in
     case "$fp" in
       *.cpp|*.cc|*.cxx|*.hpp|*.hh|*.h|*.py|*.js|*.ts|*.jsx|*.tsx|*.java|*.php|*.go|*.rs)
         if [ -z "$off" ] && [ -z "$lim" ]; then
-          printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Whole-file Read of a source file. Prefer code_intelligence: get_file_structure / outline_symbol for the map, then symbol_source (by name) or get_source_range / block_range for the part you need. inspect(path|symbol) is the one-call adaptive read. Full-file Read is fine when you truly need every line."}}\n'
+          printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Whole-file Read of a source file. Prefer code_intelligence: inspect(path) for the map, inspect(symbol) for the part you need. Full-file Read is fine when you truly need every line."}}\n'
           exit 0
         fi ;;
     esac
@@ -69,29 +70,29 @@ block() { { printf '%s\n\n' "$1"; printf '%s\n' "$CI_MAP"; } >&2; exit 2; }
 
 case "$base" in
   grep|rg|egrep|fgrep)
-    block "code_intelligence MCP preferred: search_text (text, enclosing-symbol tagged) / find_symbol (symbols) / ast_search (structural). Genuinely need raw grep? add \`# raw-grep-ok\`." ;;
+    block "code_intelligence MCP preferred: search_text (text, enclosing-symbol tagged) / inspect (symbols). Genuinely need raw grep? add \`# raw-grep-ok\`." ;;
   find)
     case "$cmd" in
       *" -name "*|*" -iname "*|*" -path "*|*" -regex "*)
-        block "code_intelligence MCP preferred: list_files / find_symbol / search_text over the source tree. Genuinely need raw find? add \`# raw-grep-ok\`." ;;
+        block "code_intelligence MCP preferred: workspace_snapshot (tree) / search_text / inspect over the source tree. Genuinely need raw find? add \`# raw-grep-ok\`." ;;
     esac ;;
   ctest)
     block "code_intelligence MCP preferred: run_tests (structured {status,counts,failed_tests}) or diagnose (failures mapped to enclosing symbol). Genuinely need raw ctest? add \`# raw-cmake-ok\`." ;;
   cmake)
     case "$cmd" in
       *"--build"*|*"--preset"*)
-        block "code_intelligence MCP preferred: run_build (structured errors) or diagnose. Genuinely need raw cmake? add \`# raw-cmake-ok\`." ;;
+        block "code_intelligence MCP preferred: diagnose (runs the build, returns errors mapped to file/line/symbol). Genuinely need raw cmake? add \`# raw-cmake-ok\`." ;;
     esac ;;
   git)
     case "$cmd" in
       "git log"*|"git blame"*|"git diff"*|*" git log "*|*" git blame "*|*" git diff "*)
-        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Prefer code_intelligence: git_log / git_blame / git_diff_stat / git_status, or change_summary / compare_baseline for a semantic diff vs a ref. Raw git is fine when you need exact formatting."}}\n'
+        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Prefer code_intelligence: git_log / git_diff_stat / git_status, or change_summary for a semantic diff. Raw git is fine for blame and when you need exact formatting."}}\n'
         exit 0 ;;
     esac ;;
   cat|sed|head|tail|less|more|bat)
     case "$cmd" in
       *.cpp*|*.cc*|*.cxx*|*.hpp*|*.hh*|*.h\ *|*.h\"*|*.py*|*.js*|*.ts*|*.java*|*.php*)
-        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Reading a source file through the shell. Prefer code_intelligence: get_file_structure then symbol_source / get_source_range / block_range, or inspect(path|symbol). Shell text tools are fine for non-source files, logs, and results/."}}\n'
+        printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"Reading a source file through the shell. Prefer code_intelligence: inspect(path) for the map, inspect(symbol) for the part you need. Shell text tools are fine for non-source files, logs, and results/."}}\n'
         exit 0 ;;
     esac ;;
 esac

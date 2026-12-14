@@ -1,22 +1,19 @@
 # doutorado — Claude Code instructions
 
-## Code intelligence MCP (default, not skill-gated)
+## Code intelligence MCP
 
-`code_intelligence` (auto-loaded skill at `.claude/skills/code-intelligence/`) is
-persistent and incremental — prefer it over `Read`/`grep`/raw `git`/raw
-`cmake`/`ctest` for anything about the code itself, whenever it saves tokens,
-in ANY task, not only when a specific skill below is invoked:
-- Locate: `find_symbol` / `search_text` / `list_symbols` (each hit tagged with its enclosing symbol — replaces `grep`/`find` for indexed files)
-- Read narrow: `get_source_range` / `symbol_source` / `outline_symbol` — never a full-file `Read` when a symbol or range answers it
-- Structural pattern (shape, not text): `ast_search` / `ast_replace` — `foo($A, $B)` matches a 2-arg call regardless of formatting; a regex asked for the same distinction either over- or under-matches
-- Impact: `find_references` / `find_dependencies` — tagged `"exact"`/`"heuristic"`; never read a heuristic "0 callers" as dead code
-- Quality/edit: `get_violations` / `rank_symbols` / `rename_symbol` / `replace_symbol` / `insert_lines` — hash-gated, refuses on a stale target instead of guessing
-- Build/test/repo state: `run_build` / `run_tests` / `run_lint` / `run_format` / `git_status` / `git_log` / `git_blame` / `git_diff_stat` / `compare_baseline` — structured results instead of raw log/diff text
+`code_intelligence` is the default tool for code in this repo (C++ via clangd, Python):
+locating code (`search_text`, `inspect`), impact questions (`impact`, `context_for_task`),
+validated edits (`plan`/`task`) and build/test diagnosis (`diagnose`, `run_tests`), in place
+of whole-file reads and raw logs. Its server instructions give the workflow; the
+`prefer-code-intelligence` hook blocks Grep/find/ctest/`cmake --build` on the source tree
+(a `# raw-*-ok` marker allows a deliberate exception) and nudges on whole-file reads. A heuristic (name-matched) "0 callers" is not evidence of dead code: a `run`
+method once matched 0 callers by name and was called everywhere.
 
-## Python environment: shared `~/.venv` (PERMANENT)
+## Python environment: shared `~/.venv`
 
 The machine has ONE Python env, `~/.venv`, shared by every project. Never create a
-venv/conda env (`python -m venv`, `uv venv`, `virtualenv`, conda/mamba) — not even
+venv/conda env (`python -m venv`, `uv venv`, `virtualenv`, conda/mamba), including
 the `.venv` older docs mention. `software/nn` uses `$HOME/.venv`: CMake
 (`cmake/VendorPythonEnv.cmake`, `cmake/VendorMatplotlibCpp.cmake`) installs
 `scripts/requirements.txt` + numpy/matplotlib into it at configure time and refuses
@@ -29,11 +26,11 @@ GridUnesp cluster follows the same rule: one `~/.venv` there.
 
 Most work happens in `software/nn/`. Detailed CLAUDE.md there covers: build system, module contract, SNN invariants, tensor shapes, serialization, test conventions, wiki maintenance.
 
-**Always `cd software/nn` before cmake/ctest commands** — presets and paths are relative to that dir.
+Run cmake/ctest from `software/nn` — presets and paths are relative to that dir.
 
-## Scope constraints (permanent)
+## Scope constraints
 
-Do NOT treat these as active goals or mention as deliverables:
+These were removed from the project's scope; they are not goals or deliverables:
 - Own database creation — removed from scope 2026-05-12
 - FAMERP partnership — removed from scope 2026-05-12
 
@@ -56,15 +53,15 @@ notebooks/           Jupyter notebooks (audio features, neuron maths prototypes)
 documentation/       Thesis, papers, presentations, reading library (see documentation/README.md)
 software/experiment_microscope/, software/efficient_nn_lab/   inspection GUI; lecture demos
 .claude/
-  commands/          33 slash commands (ML, C++, SNN, research skills)
-  hooks/             PreToolUse: expensive-experiment-guard
-                     PostToolUse: wiki-sync-reminder, completion-gate-reminder
+  commands/          slash commands (ML, C++, SNN, research skills)
+  hooks/             expensive-experiment-guard, prefer-code-intelligence,
+                     wiki-sync-reminder, completion-gate-reminder
 ```
 
-## Formulas and numbers are verified with SymPy/NumPy (PERMANENT)
+## Formulas and numbers are verified with SymPy/NumPy
 
 Every formula and numeric example written into the thesis, papers, wiki or study notes is
-checked before it is presented:
+checked before it is presented, because a wrong number there ends up in a publication:
 - identities and derivations with SymPy;
 - every number with NumPy (`~/.venv/bin/python`);
 - every example recomputed from the rounded values the text prints;
@@ -72,7 +69,7 @@ checked before it is presented:
 
 One OK/FAIL line per claim. A FAIL is fixed before anything is shown.
 
-## Explanations must be didactic (PERMANENT)
+## Explanations are didactic
 
 Any answer to "what does X mean / why is this like this", any wiki page, and any rationale
 comment follows `/didactic-explanation`: problem before definition, one concrete example
@@ -98,7 +95,7 @@ Reference page: `software/nn/.wiki/Concepts/Time-Steps.md`.
 | `/bibliography-verifier` | .bib entry correctness |
 | `/state-of-the-art-code-reference-search` | Paper/method lookup |
 | `/wiki` | Generate/update wiki |
-| `/didactic-explanation` | **Always on** for any explanation, wiki page, or "why" comment |
+| `/didactic-explanation` | Any explanation, wiki page, or "why" comment |
 | `/agent-performance-enforcer` | End-of-task gates |
 | `/validation-sequencing-enforcer` | Fastest-first validation |
 
