@@ -1,0 +1,99 @@
+
+# clear-portuguese-writing
+
+Goal
+- Write Brazilian Portuguese (thesis, papers, chat replies) that a reader understands on the
+  first reading: who did what, and what is new in each sentence, without rereading.
+- The thesis committee is mixed (signal processing, computing, possibly biology and
+  humanities): a reader outside the field already spends attention on vocabulary; the
+  sentence must not charge a second time. Use together with `/didactic-explanation`
+  (what to explain) — this guide is about how each sentence carries it.
+
+Trigger
+- Writing or revising any Portuguese prose meant for a reader: thesis chapters, captions,
+  abstracts, papers, and the page-by-page thesis review.
+- When the user says a passage is "confuso", "truncado", "difícil de ler" or rereads a sentence.
+
+Rules
+
+- RULE: OLD_BEFORE_NEW
+  DO: Start the sentence with what the reader already knows (the link to the previous
+      sentence) and end it with the new information, where the emphasis falls.
+      ("Esse nível dá 16 sub-bandas. Cada sub-banda tem 1378,1 Hz de largura.")
+  AVOID: Opening with a new term or number the reader has no place for yet.
+  Evidence: Gopen & Swan 1990, "The Science of Scientific Writing" (reader-expectation
+      analysis, not an experiment).
+
+- RULE: MAIN_IDEA_IN_MAIN_CLAUSE
+  DO: Put the result or claim in an independent clause; the first or last sentence of the
+      paragraph carries its point.
+  AVOID: Hiding the result in a subordinate clause or a parenthesis.
+  Evidence: Isakson & Spyridakis 1999, Technical Communication 46(3): readers recall topics in
+      independent clauses and in first/last paragraphs more accurately.
+
+- RULE: ACTION_IN_THE_VERB
+  DO: Name the agent and put the action in a verb: "A rede classifica os locutores".
+  AVOID: Nominalizations chained with "de": "é feita a classificação dos locutores pela
+      rede"; "a realização da extração das características".
+  Evidence: 1998 study in J. Technical Writing and Communication 28(2), doi
+      10.2190/01hd-mhu1-qnx9-r3ye (denominalized text helps native readers focus on the
+      important information); Duke scientific-writing lessons.
+
+- RULE: SUBJECT_NEAR_VERB
+  DO: Keep subject and verb close; move long qualifiers to a second sentence.
+  AVOID: "O vetor, que reúne os seis descritores de cada grupo, calculados sobre os
+      coeficientes que a DTWPT deixou em cada sub-banda do nível escolhido, tem 96 valores."
+  Evidence: Gopen & Swan 1990.
+
+- RULE: ONE_IDEA_PER_SENTENCE
+  DO: One idea per sentence; split when a sentence carries two claims or a chain of
+      "que"/"de" whose referent the reader must guess. Vary length for rhythm.
+  AVOID: Treating a word count as a law: the 15-20 words often quoted is guidance, not a
+      measured threshold.
+
+- RULE: DIRECT_ORDER_AND_VISIBLE_AGENT
+  DO: Subject-verb-complement order. In methods, say who does what to what.
+  AVOID: Inversions for elegance and "calcula-se a média" when the reader needs to know of
+      what and by which step. (Portuguese-specific; from analysis of the language, not a
+      cited study.)
+  NOTE: Active voice is preferred, but the evidence on passives is inconclusive (Balling
+      2018); fix a passive when it hides the agent or the object, not by reflex.
+
+- RULE: ONE_TERM_PER_CONCEPT
+  DO: The same name for the same thing from start to end; define each technical term where
+      it first appears; full name before the acronym; no figurative sense.
+  AVOID: Synonyms for variety ("bin", "faixa", "grupo" for one object) and rarely used
+      foreign words when a Portuguese one exists ("intervalo", not "bin").
+  Evidence: Lei 15.263/2025 art. 5 (explain technical terms, full name before acronyms,
+      avoid uncommon foreign words); UFRGS/UEMG scientific-writing guides.
+
+- RULE: ESSENTIAL_FIRST_AND_STRUCTURE_VISIBLE
+  DO: Put what the reader needs first; use lists and tables when items are parallel;
+      calculations go in displayed equations, one step per line, with prose only for the
+      reasoning between steps.
+  Evidence: Lei 15.263/2025 art. 5; ISO 24495-1:2023 (readers get what they need).
+
+- RULE: TEST_WITH_THE_READER
+  DO: Before handing a passage over, read it as an outsider (a biologist reading the wavelet
+      part): can they say who did what and what is new, on the first reading? Readability
+      indices (Flesch adapted to Portuguese, Martins et al. 1996; NILC-Metrix) may flag the
+      heaviest sentences, but they measure the surface only.
+  AVOID: Declaring a text clear because it is grammatical or because a formula scored it well.
+  Evidence: Lei 15.263/2025 and ISO 24495-1 both require testing comprehension with readers.
+
+Checklist before handing over Portuguese prose
+- [ ] Each sentence starts from known information and ends on the new one?
+- [ ] Results and claims in main clauses, not in subordinates or parentheses?
+- [ ] Actions in verbs with a named agent, not in "a realização da ..." nominalizations?
+- [ ] Subject close to its verb; no chain of "que"/"de" with a guessed referent?
+- [ ] One name per concept, every term and acronym defined where it first appears?
+- [ ] Calculations displayed as equations, step by step?
+- [ ] Read as an outsider to the field: understood on the first reading?
+
+Evidence status (2026-12-16 search)
+- Strongest support: order of information (old->new, main clause) and action in the verb.
+- Guidance without solid experimental base: sentence length limits, blanket active voice
+  (Balling 2018, J. Technical Writing and Communication: evidence on writing advice and
+  comprehension is scarce and, for passives, inconclusive).
+- Several sources were read from abstracts or syntheses only; read the originals before
+  citing any of them in a text.

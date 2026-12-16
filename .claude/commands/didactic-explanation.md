@@ -13,6 +13,28 @@ Trigger
 
 Rules
 
+- RULE: KNOW_THE_READER
+  DO: Before writing, name the reader and what they already know, then detail only what lies
+      outside their field. Spell out step by step what is new to them (pre-training: names and
+      meaning of each concept before the mechanism); state plainly and briefly what they
+      already master. THE THESIS COMMITTEE IS MIXED (2026-12-16): signal processing,
+      computing, and possibly biological sciences and humanities. So in the thesis no
+      technical term, symbol or step may be assumed: every explanation must reach a
+      non-specialist (a biologist reading the wavelet part, a signal-processing engineer
+      reading the EEG physiology, a humanities reader reading any of it) — plain words first,
+      each term defined where it first appears, each calculation shown step by step. Being
+      brief is allowed only where the text already explained the idea earlier, with a
+      pointer back to that explanation (the results chapter can cite the background chapter
+      instead of repeating it).
+  AVOID: Never write one level of detail for every reader. Steps that help a novice
+      (redundant representations, every intermediate step) are neutral or harmful for an
+      expert (expertise reversal effect, Kalyuga et al. 2003), and an explanation pitched
+      above the reader's prior knowledge does not work at all (Wittwer & Renkl 2008).
+  Evidence: Wittwer & Renkl 2008, "Why instructional explanations often do not work",
+      Educational Psychologist; Kalyuga, Ayres, Chandler & Sweller 2003, "The expertise
+      reversal effect", Educational Psychologist; Mayer, pre-training principle. Read from
+      abstracts and syntheses (2026-12-16); check the originals before citing them in a text.
+
 - RULE: WHY_BEFORE_WHAT
   DO: Open with the problem the thing exists to solve. ("A spiking neuron can't act on a
       single snapshot — it needs a sequence to charge up in.")
@@ -69,6 +91,8 @@ Rules
   AVOID: Never let a smooth explanation imply evidence you do not have.
 
 Checklist before sending an explanation
+- [ ] Is the reader named, and is the detail matched to what they already know (step by step
+      outside their field, brief inside it)?
 - [ ] Does it open with the problem, not the definition?
 - [ ] Is there one concrete example with real numbers, carried throughout?
 - [ ] Is the structure drawn, not just described?

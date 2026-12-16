@@ -96,6 +96,7 @@ Reference page: `software/nn/.wiki/Concepts/Time-Steps.md`.
 | `/state-of-the-art-code-reference-search` | Paper/method lookup |
 | `/wiki` | Generate/update wiki |
 | `/didactic-explanation` | Any explanation, wiki page, or "why" comment |
+| `/clear-portuguese-writing` | Any Brazilian Portuguese prose for a reader (thesis, papers, review): sentence order, verbs, one term per concept |
 | `/agent-performance-enforcer` | End-of-task gates |
 | `/validation-sequencing-enforcer` | Fastest-first validation |
 
