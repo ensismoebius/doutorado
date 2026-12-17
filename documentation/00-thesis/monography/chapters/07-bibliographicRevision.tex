@@ -1803,67 +1803,165 @@
 			\subsubsection{Normalização em Lote Dependente do Limiar (tdBN)}
 				\label{sec:tdbn}
 
-				\par A \textbf{\ac{TDBN}} é uma camada de normalização proposta por \citeonline{zheng2021goingdeeper} para viabilizar o treinamento direto de RNPs profundas. Trata-se de uma adaptação da \ac{BN} \cite{ioffe2015batchnorm} ao domínio pulsante.
+				\par \textbf{O problema: a escala da corrente.} O neurônio \ac{LIF} só emite um pulso quando o seu potencial passa do limiar $V_{th}$ (\autoref{sec:lifImplementado}). A corrente que carrega o potencial é a saída da camada anterior, e o tamanho dessa corrente depende dos pesos dessa camada. Nada no treinamento obriga esse tamanho a combinar com o limiar. A \autoref{fig:tdbnEscala} mostra o neurônio da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $\beta \approx 0{,}8187$, $V_{th} = 1$) com três correntes constantes:
+				\begin{itemize}
+					\item com $I_{in} = 0{,}02$, o potencial nunca chega ao limiar, e o neurônio não emite pulso algum;
+					\item com $I_{in} = 0{,}45$, o neurônio emite um pulso a cada 3 passos, como no exemplo daquela subseção;
+					\item com $I_{in} = 3$, o potencial passa do limiar logo depois de cada soma, e o neurônio emite um pulso em todos os passos.
+				\end{itemize}
 
-				\par \textbf{Motivação.} A BN clássica normaliza uma pré-ativação para média zero e variância unitária, $N(0,1)$, considerando apenas a dimensão do lote. Em uma RNP, contudo, a corrente de membrana de um neurônio é uma distribuição sobre as amostras \textbf{e} sobre os $T$ passos de tempo, e o disparo depende da comparação dessa corrente com o limiar $V_{th}$. Normalizar para variância unitária é, portanto, cego ao limiar: se $V_{th}\neq 1$, a entrada normalizada ou raramente cruza o limiar (poucos disparos) ou o satura (disparos em excesso) \cite{zheng2021goingdeeper}. Além disso, ao empilhar muitas camadas pulsantes, o potencial de membrana --- e o gradiente retropropagado --- tende a desaparecer ou explodir, o que impede o treinamento de redes profundas e pode levar ao \textbf{problema da ausência de disparos} (\textit{No-Spike Problem}), em que uma camada inteira deixa de disparar e, como o gradiente substituto só é não-nulo em torno do limiar, deixa de ser ajustada \cite{zheng2021goingdeeper}.
-
-				\par \textbf{Formulação matemática.} Seja a pré-ativação em formato \textit{tempo-maior} $X \in \mathbb{R}^{(T\cdot B)\times F}$, em que $T$ é o número de passos de tempo, $B$ é o tamanho do lote e $F$ é o número de canais (características). Para o canal $k$, sejam $X_{k,i}$ os seus $N = T\cdot B$ valores agrupados sobre o lote e o tempo. Definem-se a média e a variância \textbf{por canal}, agrupadas sobre lote e tempo:
-
-				\begin{equation}
-					\label{eq:tdbn-stats}
-					\mu_k = \frac{1}{N}\sum_{i=1}^{N} X_{k,i}, \qquad
-					\sigma_k^2 = \frac{1}{N}\sum_{i=1}^{N}\left(X_{k,i}-\mu_k\right)^2,
-				\end{equation}
-
-				\par onde $\mu_k$ é a média do canal $k$ e $\sigma_k^2$ a sua variância. A normalização e a transformação afim dependente do limiar são
-
-				\begin{equation}
-					\label{eq:tdbn-out}
-					\hat{X}_{k,i} = \frac{X_{k,i}-\mu_k}{\sqrt{\sigma_k^2 + \varepsilon}}, \qquad
-					Y_{k,i} = \gamma_k\,\big(\alpha\,V_{th}\,\hat{X}_{k,i}\big) + \beta_k,
-				\end{equation}
-
-				\par em que $\hat{X}_{k,i}$ é o valor padronizado (média zero, variância unitária); $\varepsilon$ é uma constante de estabilidade numérica (padrão $10^{-5}$); $V_{th}$ é o limiar de disparo do neurônio LIF a jusante; $\alpha$ é um hiperparâmetro que define a dispersão alvo (padrão $\alpha=1$); e $\gamma_k$ e $\beta_k$ são, respectivamente, a escala e o deslocamento aprendíveis do canal $k$. Note-se que o fator $\alpha V_{th}$ multiplica \textbf{apenas} o termo normalizado --- o deslocamento $\beta_k$ não é escalonado. Com $\gamma_k=1$ e $\beta_k=0$, a saída segue a distribuição $N\!\big(0,(\alpha V_{th})^2\big)$, propriedade que define a tdBN \cite{zheng2021goingdeeper}. Os símbolos $\alpha$ e $\beta_k$ seguem \citeonline{zheng2021goingdeeper} e não têm relação com o $\alpha$ e o $\beta$ da engenharia paraconsistente nem com o fator de decaimento $\beta$.
-
-				\par \textbf{Derivação.} A tdBN decorre de duas modificações sobre a BN. Primeiro, as estatísticas (\autoref{eq:tdbn-stats}) são calculadas sobre $N=T\cdot B$ valores --- lote e tempo agrupados --- pois todos eles influenciam decisões de disparo; isso distingue a tdBN de esquemas por passo, como a BNTT \cite{kim2021bntt}. Segundo, deseja-se que uma fração fixa de neurônios dispare, independentemente da profundidade. Se $\hat{X}\sim N(0,1)$, então $\alpha V_{th}\hat{X}\sim N(0,(\alpha V_{th})^2)$ e a probabilidade de ultrapassar o limiar é
-
-				\begin{equation}
-					\label{eq:tdbn-prob}
-					P\big(\alpha V_{th}\,\hat{X} > V_{th}\big) = P\!\left(\hat{X} > \tfrac{1}{\alpha}\right) = 1 - \Phi\!\left(\tfrac{1}{\alpha}\right),
-				\end{equation}
-
-				\par onde $\Phi$ é a função de distribuição acumulada da normal padrão. Essa fração depende \textbf{somente} de $\alpha$ --- não da profundidade, de $T$ ou da escala da entrada. Para $\alpha=1$, a fração de neurônios acima do limiar é
-				\begin{equation*}
-					1-\Phi\!\left(\tfrac{1}{1}\right) = 1-\Phi(1) \approx 1 - 0{,}8413 = 0{,}1587 \approx 15{,}9\% \qquad,
-				\end{equation*}
-				um regime de disparo saudável e não-saturado. \citeonline{zheng2021goingdeeper} demonstram ainda, via teoria da \textit{Block Dynamical Isometry}, que esse fator $\alpha V_{th}$ mantém a norma do gradiente de cada bloco próxima da unidade, evitando o seu desaparecimento ou explosão e permitindo o treinamento de redes com dezenas de camadas.
-
-				\par \textbf{Exemplo numérico.} Considere-se um único canal ($F=1$), com $T=2$, $B=2$ (logo $N=4$), $\gamma=1$, $\beta=0$ e $\varepsilon=10^{-5}$. Sejam as entradas $X = [\,0,\ 2,\ 4,\ 6\,]$ (cujos dois passos de tempo têm médias distintas, $1$ e $5$, ilustrando o agrupamento sobre o tempo). Tem-se:
-
-				\begin{align*}
-					\mu &= \frac{0+2+4+6}{4} = \frac{12}{4} = 3 \qquad,\\
-					\sigma^2 &= \frac{(0-3)^2+(2-3)^2+(4-3)^2+(6-3)^2}{4} = \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad,\\
-					\hat{X} &= \frac{X-\mu}{\sqrt{\sigma^2+\varepsilon}} \approx \frac{[-3,\ -1,\ 1,\ 3]}{\sqrt{5}} \approx [-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416] \qquad.
-				\end{align*}
-
-				\par Aplicando a escala dependente do limiar com $\alpha=1$, $\gamma=1$ e $\beta=0$, a saída é $Y = \alpha V_{th}\,\hat{X}$:
-				\begin{align*}
-					V_{th}=1: &\quad Y = 1 \times \hat{X} \approx [-1{,}3416,\ -0{,}4472,\ 0{,}4472,\ 1{,}3416] \qquad,\\
-					V_{th}=2: &\quad Y = 2 \times \hat{X} \approx \frac{[-6,\ -2,\ 2,\ 6]}{\sqrt{5}} \approx [-2{,}6833,\ -0{,}8944,\ 0{,}8944,\ 2{,}6833] \qquad.
-				\end{align*}
-				Com $V_{th}=1$ a saída segue $N(0,1)$; com $V_{th}=2$, o desvio-padrão é exatamente $\alpha V_{th}=2$, isto é, $N(0,4)=N\big(0,(\alpha V_{th})^2\big)$. A \autoref{fig:tdbn} ilustra esse efeito: a tdBN recentra e reescala a corrente de modo que uma fração controlada da distribuição ultrapasse o limiar.
-
-				\begin{figure}[h]
+				\begin{figure}[!htb]
 					\centering
-					\caption[Normalização em Lote Dependente do Limiar (tdBN)]{Normalização em Lote Dependente do Limiar (tdBN): inserida entre a camada Linear e o neurônio LIF, ela agrupa as estatísticas sobre lote e tempo e reescala a corrente para a distribuição $N(0,(\alpha V_{th})^2)$, mantendo uma fração controlada de neurônios acima do limiar $V_{th}$ a cada passo.}
-					\resizebox{0.85\linewidth}{!}{\input{images/tdbn.tex}}
-					\legend{Fonte: Elaborado pelo autor, 2026.}
-					\label{fig:tdbn}
+					\caption[O neurônio LIF com uma corrente pequena, média e grande]{O neurônio \ac{LIF} da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $V_{th} = 1$) com três correntes de entrada constantes. Cada haste é o potencial depois da soma da entrada; um triângulo vermelho marca um passo com pulso, depois do qual o potencial volta a zero. (a) Com $I_{in} = 0{,}02$, o potencial se aproxima de $I_{in}/(1-\beta) \approx 0{,}1103$ (linha pontilhada) e não chega ao limiar (linha tracejada). (b) Com $I_{in} = 0{,}45$, o neurônio emite um pulso a cada 3 passos. (c) Com $I_{in} = 3$, o neurônio emite um pulso em todos os passos.}
+					\includegraphics[width=.8\linewidth]{images/tdbnScaleProblem}
+					\label{fig:tdbnEscala}
+					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_tdbn\_figures.py}).}
 				\end{figure}
 
-				\par \textbf{Vantagens.} Por compartilhar $\gamma$ e $\beta$ entre os passos de tempo, a transformação afim da tdBN pode ser \textbf{incorporada aos pesos} da camada Linear anterior em tempo de inferência, sem custo computacional adicional --- ao contrário de esquemas com parâmetros por passo, como BNTT \cite{kim2021bntt} e TEBN \cite{duan2022tebn} \cite{zheng2021goingdeeper}. Além disso, ao fixar a dispersão em $\alpha V_{th}$, a tdBN preserva a norma do gradiente em profundidade e mitiga estruturalmente o problema da ausência de disparos.
+				\par Com a corrente pequena, o potencial sobe até o valor em que o vazamento de um passo cancela a corrente que entra. Seja $V^*$ esse valor. Nele, a \autoref{eq:lifExactRecurrence} devolve o mesmo potencial que recebe:
+				\begin{align*}
+					V^* &= \beta \cdot V^* + I_{in} \qquad,\\
+					V^* - \beta \cdot V^* &= I_{in} \qquad,\\
+					V^* &= \frac{I_{in}}{1-\beta} \qquad.
+				\end{align*}
+				Com $I_{in} = 0{,}02$:
+				\begin{equation*}
+					V^* = \frac{0{,}02}{1 - 0{,}8187} = \frac{0{,}02}{0{,}1813} \approx 0{,}1103 \qquad.
+				\end{equation*}
+				O potencial se aproxima de $V^*$ sem chegar a esse valor. Como $V^* \approx 0{,}1103 < 1$, o neurônio fica em silêncio em todos os passos.
 
-				\par \textbf{Limitações.} Um único par escala/deslocamento por canal é menos expressivo do que esquemas que atribuem parâmetros distintos a cada passo de tempo; para valores muito pequenos de $T$, a TEBN \cite{duan2022tebn} pode superá-la. A tdBN também pressupõe uma população de lote e tempo suficientemente grande para estimativas estáveis de média e variância. Variantes posteriores, como a MPBN \cite{guo2023mpbn}, normalizam o potencial de membrana após a sua atualização, antes da função de disparo.
+				\par Com a corrente grande, o potencial passa do limiar no primeiro passo ($3 > 1$), volta a zero e recebe outra vez a corrente 3 no passo seguinte. O neurônio dispara em todos os passos, e a sua saída seria a mesma com $I_{in} = 30$: ele deixa de distinguir uma entrada da outra. \citeonline{zheng2021goingdeeper} descrevem esses dois extremos: o neurônio que não dispara pulso algum e o neurônio que dispara o tempo todo, insensível às mudanças da entrada.
+
+				\par Os dois extremos também travam o treinamento. Na retropropagação, o gradiente que chega à saída do neurônio entra no potencial multiplicado pela derivada do gradiente substituto (\autoref{eq:bpttPulsos}). Com $\kappa = 5$ e $V_{th} = 1$, essa derivada vale 5 no limiar (\autoref{sec:gradienteSubstituto}). No neurônio em silêncio, o potencial fica abaixo de $V^* \approx 0{,}1103$, e a derivada fica abaixo do seu valor em $V^*$:
+				\begin{align*}
+					5 \times e^{-5 \times |0{,}1103 - 1|} &= 5 \times e^{-5 \times 0{,}8897} \qquad,\\
+					&= 5 \times e^{-4{,}4485} \qquad,\\
+					&\approx 5 \times 0{,}01170 \approx 0{,}0585 \qquad.
+				\end{align*}
+				No neurônio que dispara em todos os passos, o potencial vale 3 depois de cada soma, e a derivada vale
+				\begin{align*}
+					5 \times e^{-5 \times |3 - 1|} &= 5 \times e^{-10} \qquad,\\
+					&\approx 5 \times 0{,}0000454 \approx 0{,}000227 \qquad.
+				\end{align*}
+				Nos dois casos, o gradiente que atravessa o neurônio é uma pequena fração do que atravessaria perto do limiar, e os pesos ligados a ele quase não mudam.
+
+				\par Quando todos os neurônios de uma camada ficam em silêncio, a camada seguinte não recebe pulso algum, e o gradiente substituto, perto de zero em toda a camada, não a tira do silêncio. Este texto chama essa situação de \textbf{problema da ausência de disparos}. Em uma rede com muitas camadas, a corrente de cada camada vem dos pulsos da anterior, e um desajuste de escala em uma camada passa para as seguintes. \citeonline{zheng2021goingdeeper} apontam dois obstáculos ao treinamento direto de RNPs profundas: o gradiente que desaparece ou explode ao atravessar as camadas, e o equilíbrio entre a corrente de cada neurônio e o seu limiar, de que dependem taxas de disparo adequadas.
+
+				\par \textbf{A normalização em lote.} Durante o treinamento, a rede processa as amostras em grupos, os \textbf{lotes}, e atualiza os pesos uma vez por lote. A \ac{BN} \cite{ioffe2015batchnorm} usa o lote para corrigir a escala dentro da rede. Para cada neurônio, ela calcula a média $\mu$ e a variância $\sigma^2$ da corrente nas amostras do lote e padroniza cada valor $x$ da corrente, como na \autoref{eq:zscore}. Depois, multiplica o valor padronizado $\hat{x}$ por uma escala $\gamma$ e soma um deslocamento $\delta$:
+				\begin{equation}
+					\label{eq:bn}
+					\hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} \qquad, \qquad y = \gamma \cdot \hat{x} + \delta \qquad.
+				\end{equation}
+				A constante $\varepsilon$ é pequena ($10^{-5}$ no código desta tese) e evita a divisão por zero quando todos os valores do lote são iguais. A escala $\gamma$ e o deslocamento $\delta$ são aprendidos no treinamento, como os pesos; no código desta tese, começam em 1 e 0. Com eles, a rede pode desfazer a padronização, se isso reduzir a perda: com $\gamma = \sqrt{\sigma^2+\varepsilon}$ e $\delta = \mu$, a saída $y$ volta a ser a corrente $x$ \cite{ioffe2015batchnorm}. \citeonline{ioffe2015batchnorm} chamam o deslocamento de $\beta$; aqui ele é $\delta$, porque $\beta$ já é o fator de decaimento do \ac{LIF}.
+
+				\par Depois do treinamento, a rede recebe uma amostra de cada vez, e não há mais lote para calcular $\mu$ e $\sigma^2$. Por isso, durante o treinamento, a \ac{BN} acumula médias móveis de $\mu$ e $\sigma^2$ e, depois dele, usa esses valores fixos \cite{ioffe2015batchnorm}. Assim, a saída de uma amostra não depende das outras amostras do lote.
+
+				\par \textbf{O que a tdBN muda.} A \ac{TDBN} é a \ac{BN} adaptada às RNPs, proposta por \citeonline{zheng2021goingdeeper} para treinar diretamente RNPs profundas. Na rede, ela fica entre a camada Linear e o neurônio \ac{LIF}: a camada Linear calcula a corrente, a \ac{TDBN} a normaliza, e o \ac{LIF} a recebe. A \ac{TDBN} muda dois pontos da \ac{BN}, resumidos na \autoref{tab:bnVsTdbn}.
+
+				\begin{table}[!htb]
+					\centering
+					\caption[BN e tdBN]{As duas diferenças entre a \ac{BN} e a \ac{TDBN}, para um lote de $B$ amostras que atravessam a rede em $T$ passos de tempo. $V_{th}$ é o limiar do neurônio \ac{LIF} que recebe a corrente, e $\alpha$, um número escolhido conforme a arquitetura da rede}
+					\label{tab:bnVsTdbn}
+					{\small
+					\tableZebraStripe
+					\begin{tabular}{@{}Y{0.36\textwidth}Y{0.24\textwidth}Y{0.30\textwidth}@{}}
+						\tableHeaderRow & \textbf{\ac{BN}} & \textbf{\ac{TDBN}} \\
+						valores usados no cálculo de $\mu$ e $\sigma^2$ & os $B$ valores do lote & os $T \cdot B$ valores do lote, em todos os passos \\
+						desvio-padrão da saída, com $\gamma = 1$ e $\delta = 0$ & $1$ & $\alpha \cdot V_{th}$ \\
+						\bottomrule
+					\end{tabular}
+					}
+				\end{table}
+
+				\par \textbf{Primeira mudança: lote e tempo juntos.} Em uma RNP, cada amostra atravessa a rede em $T$ passos de tempo, e cada neurônio recebe uma corrente por passo. Com $B$ amostras no lote, cada neurônio recebe $N = T \cdot B$ valores de corrente. O código guarda esses valores em linhas, passo por passo: primeiro as $B$ linhas do passo 1, depois as $B$ linhas do passo 2, e assim por diante. Seja $X_{k,i}$ o $i$-ésimo desses valores para o neurônio $k$. A \ac{TDBN} calcula a média e a variância com os $N$ valores juntos:
+				\begin{equation}
+					\label{eq:tdbn-stats}
+					\mu_k = \frac{1}{N}\sum_{i=1}^{N} X_{k,i} \qquad, \qquad
+					\sigma_k^2 = \frac{1}{N}\sum_{i=1}^{N}\left(X_{k,i}-\mu_k\right)^2 \qquad.
+				\end{equation}
+
+				\par \textbf{Exemplo.} Sejam $T = 2$ passos, $B = 2$ amostras (logo $N = 4$) e um único neurônio, que recebe as correntes $0$ e $2$ no passo 1 e $4$ e $6$ no passo 2. A média e a variância dos quatro valores são
+				\begin{align*}
+					\mu &= \frac{0+2+4+6}{4} = \frac{12}{4} = 3 \qquad,\\
+					\sigma^2 &= \frac{(0-3)^2+(2-3)^2+(4-3)^2+(6-3)^2}{4} = \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad.
+				\end{align*}
+				O primeiro valor padronizado é
+				\begin{equation*}
+					\hat{X}_1 = \frac{0-3}{\sqrt{5}} = \frac{-3}{\sqrt{5}} \approx \frac{-3}{2{,}2361} \approx -1{,}3416 \qquad,
+				\end{equation*}
+				e os quatro estão na \autoref{tab:tdbnExemplo}. Neste e nos demais exemplos desta subseção, $\varepsilon = 10^{-5}$ não muda as quatro casas decimais mostradas, e as contas o omitem.
+
+				\begin{table}[!htb]
+					\centering
+					\caption[Exemplo da tdBN com dois passos e duas amostras]{Exemplo da \ac{TDBN} para um neurônio, com $T = 2$ passos e $B = 2$ amostras, nas linhas na ordem do código: o passo 1, depois o passo 2. $X$ é a corrente. $\hat{X}$ é o valor padronizado, com a média e a variância dos quatro valores ($\mu = 3$, $\sigma^2 = 5$) ou de cada passo, como na BNTT. $Y$ é a saída da \ac{TDBN}, com $\alpha = 1$, $\gamma = 1$ e $\delta = 0$, para dois limiares; o valor de $Y$ acima do limiar está em negrito}
+					\label{tab:tdbnExemplo}
+					{\small
+					\tableZebraStripe
+					\setlength{\tabcolsep}{4pt}
+					\begin{tabular}{@{}Y{0.07\textwidth}Y{0.11\textwidth}Y{0.04\textwidth}Y{0.22\textwidth}Y{0.09\textwidth}Y{0.11\textwidth}Y{0.22\textwidth}@{}}
+						\tableHeaderRow \textbf{Passo} & \textbf{Amostra} & $\boldsymbol{X}$ & $\boldsymbol{\hat{X}}$ \textbf{(lote e tempo)} & $\boldsymbol{\hat{X}}$ \textbf{(por passo)} & $\boldsymbol{Y}$, $\boldsymbol{V_{th} = 1}$ & $\boldsymbol{Y}$, $\boldsymbol{V_{th} = 2}$ \\
+						1 & 1 & 0 & $-3/\sqrt{5} \approx -1{,}3416$ & $-1$ & $-1{,}3416$ & $-6/\sqrt{5} \approx -2{,}6833$ \\
+						1 & 2 & 2 & $-1/\sqrt{5} \approx -0{,}4472$ & $1$ & $-0{,}4472$ & $-2/\sqrt{5} \approx -0{,}8944$ \\
+						2 & 1 & 4 & $1/\sqrt{5} \approx 0{,}4472$ & $-1$ & $0{,}4472$ & $2/\sqrt{5} \approx 0{,}8944$ \\
+						2 & 2 & 6 & $3/\sqrt{5} \approx 1{,}3416$ & $1$ & $\mathbf{1{,}3416}$ & $\mathbf{6/\sqrt{5} \approx 2{,}6833}$ \\
+						\bottomrule
+					\end{tabular}
+					}
+				\end{table}
+
+				\par A BNTT \cite{kim2021bntt}, uma alternativa à \ac{TDBN}, calcula a média e a variância separadamente em cada passo. No exemplo, cada passo tem dois valores:
+				\begin{align*}
+					\text{passo 1:} &\quad \mu = \frac{0+2}{2} = 1 \quad, \quad \sigma^2 = \frac{(0-1)^2+(2-1)^2}{2} = 1 \qquad,\\
+					\text{passo 2:} &\quad \mu = \frac{4+6}{2} = 5 \quad, \quad \sigma^2 = \frac{(4-5)^2+(6-5)^2}{2} = 1 \qquad.
+				\end{align*}
+				Padronizados por passo, os dois passos viram $-1$ e $1$, e o crescimento da corrente do passo 1 para o passo 2 desaparece. Padronizados com a média e a variância de lote e tempo, os valores do passo 2 continuam maiores que os do passo 1.
+
+				\par \textbf{Segunda mudança: a escala do limiar.} Depois de padronizar, a \ac{TDBN} multiplica o valor padronizado por $\alpha \cdot V_{th}$, em que $V_{th}$ é o limiar do neurônio \ac{LIF} que recebe a corrente e $\alpha$ é um número escolhido conforme a arquitetura da rede. Em redes de camadas em série, \citeonline{zheng2021goingdeeper} usam $\alpha = 1$. Com a escala $\gamma_k$ e o deslocamento $\delta_k$ do neurônio $k$, a \ac{TDBN} calcula
+				\begin{equation}
+					\label{eq:tdbn-out}
+					\hat{X}_{k,i} = \frac{X_{k,i}-\mu_k}{\sqrt{\sigma_k^2 + \varepsilon}} \qquad, \qquad
+					Y_{k,i} = \gamma_k \cdot \big(\alpha \cdot V_{th} \cdot \hat{X}_{k,i}\big) + \delta_k \qquad.
+				\end{equation}
+				\citeonline{zheng2021goingdeeper} escrevem $\lambda_k$ e $\beta_k$ no lugar de $\gamma_k$ e $\delta_k$. O fator $\alpha \cdot V_{th}$ multiplica apenas o valor padronizado, e o deslocamento $\delta_k$ fica de fora. Com $\gamma_k = 1$ e $\delta_k = 0$, a saída tem média 0 e desvio-padrão $\alpha \cdot V_{th}$.
+
+				\par Esse desvio-padrão liga a escala da saída ao limiar. Com $\gamma_k = 1$, $\delta_k = 0$, $\alpha > 0$ e $V_{th} > 0$, um valor de saída passa do limiar exatamente quando o seu valor padronizado passa de $1/\alpha$:
+				\begin{align*}
+					Y_{k,i} &> V_{th} \qquad,\\
+					\alpha \cdot V_{th} \cdot \hat{X}_{k,i} &> V_{th} \qquad,\\
+					\hat{X}_{k,i} &> \frac{1}{\alpha} \qquad.
+				\end{align*}
+				A última desigualdade não contém $V_{th}$. No exemplo, com $\alpha = 1$, só o quarto valor tem $\hat{X} > 1$, e a \autoref{tab:tdbnExemplo} mostra o mesmo resultado com $V_{th} = 1$ e com $V_{th} = 2$: só o quarto valor passa do limiar.
+
+				\par A desigualdade também não contém a escala original da corrente. Se as correntes do exemplo fossem 10 vezes maiores, $0$, $20$, $40$ e $60$, o primeiro valor padronizado seria o mesmo:
+				\begin{align*}
+					\mu &= \frac{0+20+40+60}{4} = \frac{120}{4} = 30 \qquad,\\
+					\sigma^2 &= \frac{(0-30)^2+(20-30)^2+(40-30)^2+(60-30)^2}{4} \qquad,\\
+					&= \frac{900+100+100+900}{4} = \frac{2000}{4} = 500 \qquad,\\
+					\hat{X}_1 &= \frac{0-30}{\sqrt{500}} \approx \frac{-30}{22{,}3607} \approx -1{,}3416 \qquad.
+				\end{align*}
+				Em geral, multiplicar todas as correntes por um número $c > 0$ multiplica a média e o desvio-padrão por $c$, e o fator se cancela:
+				\begin{equation*}
+					\frac{c \cdot x - c \cdot \mu}{c \cdot \sigma} = \frac{c \cdot (x - \mu)}{c \cdot \sigma} = \frac{x-\mu}{\sigma} \qquad.
+				\end{equation*}
+				Assim, o desvio-padrão da corrente que chega ao \ac{LIF} deixa de depender da escala dos pesos da camada anterior e começa, em toda camada, em $\alpha \cdot V_{th}$. O treinamento pode mudar $\gamma_k$ e $\delta_k$ e afastar a escala desse ponto de partida, se isso reduzir a perda.
+
+				\par \textbf{Depois do treinamento.} Como a \ac{BN}, a \ac{TDBN} usa, depois do treinamento, médias móveis fixas no lugar de $\mu_k$ e $\sigma_k^2$. Com $\mu_k$, $\sigma_k^2$, $\gamma_k$ e $\delta_k$ fixos e iguais em todos os passos, a camada Linear seguida da \ac{TDBN} equivale a uma única camada Linear com outros pesos, e a \ac{TDBN} deixa de existir na inferência \cite{zheng2021goingdeeper}. Para uma camada Linear com uma entrada $u$, peso $w$ e viés $b$, e com $s = \sqrt{\sigma^2 + \varepsilon}$:
+				\begin{align*}
+					Y &= \gamma \cdot \alpha \cdot V_{th} \cdot \frac{w \cdot u + b - \mu}{s} + \delta \qquad,\\
+					&= \underbrace{\frac{\gamma \cdot \alpha \cdot V_{th} \cdot w}{s}}_{w'} \cdot u + \underbrace{\frac{\gamma \cdot \alpha \cdot V_{th} \cdot (b - \mu)}{s} + \delta}_{b'} \qquad.
+				\end{align*}
+				No exemplo, com as médias fixas $\mu = 3$ e $\sigma^2 = 5$, e com $w = 2$, $b = 0$, $\gamma = 1$, $\delta = 0$, $\alpha = 1$ e $V_{th} = 1$, a entrada $u = 1$ dá o mesmo resultado nos dois caminhos:
+				\begin{align*}
+					\text{Linear e depois \ac{TDBN}:} &\quad Y = \frac{2 \times 1 + 0 - 3}{\sqrt{5}} = \frac{-1}{\sqrt{5}} \approx -0{,}4472 \qquad,\\
+					\text{Linear com } w' \text{ e } b'\text{:} &\quad w' = \frac{2}{\sqrt{5}} \approx 0{,}8944 \quad, \quad b' = \frac{0-3}{\sqrt{5}} \approx -1{,}3416 \qquad,\\
+					&\quad Y = 0{,}8944 \times 1 - 1{,}3416 = -0{,}4472 \qquad.
+				\end{align*}
+
+				\par \textbf{Redes profundas.} \citeonline{zheng2021goingdeeper} analisam o gradiente com a teoria da \textit{Block Dynamical Isometry} e concluem que a \ac{TDBN} atenua o desaparecimento e a explosão do gradiente ao longo das camadas. Com ela, treinaram diretamente RNPs com mais de cinquenta camadas. Uma variante posterior, a MPBN \cite{guo2023mpbn}, normaliza o potencial da membrana depois da soma da entrada e antes da comparação com o limiar; depois do treinamento, essa normalização pode ser incorporada ao limiar.
+
+				\par \textbf{Nesta tese.} O código da \ac{DSNN} aceita uma \ac{TDBN} depois de cada camada Linear, mas todos os experimentos desta tese a mantêm desligada (\autoref{sec:fase01}).
+
+				\FloatBarrier
 
 			\subsubsection{Regularização da taxa de disparo}
 				\label{sec:frReg}

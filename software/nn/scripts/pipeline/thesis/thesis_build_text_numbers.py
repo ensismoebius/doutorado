@@ -1486,6 +1486,57 @@ _HC_STD_CELLS += [f"p01.grid.{{}}.{m}.{cv}.std.eer" for m in ("dep", "indep")
 _HC_STD_CELLS += [f"pf01.grid.{{}}.{m}.eer" for m in ("dep", "indep")]
 _HC_STD_CELLS += [f"{p}.cmp.{{}}.{m}.hc.eer" for p in ("p01", "pf01") for m in ("dep", "indep")]
 
+def _ch2_tdbn_holds() -> bool:
+    """Every number and comparison of ch2 sec:tdbn, from the values the text prints."""
+    b = math.exp(-1 / 5)
+    v_star = 0.02 / (1 - b)
+
+    def lif(current, steps):
+        v, out = 0.0, []
+        for _ in range(steps):
+            v = b * v + current
+            out.append(v > 1)
+            v = 0.0 if v > 1 else v
+        return out
+
+    x = [0.0, 2.0, 4.0, 6.0]
+    mu = sum(x) / 4
+    var = sum((xi - mu) ** 2 for xi in x) / 4
+    xhat = [(xi - mu) / math.sqrt(var + 1e-5) for xi in x]
+    xhat_plain = [(xi - mu) / math.sqrt(var) for xi in x]
+    x10 = [10 * xi for xi in x]
+    mu10 = sum(x10) / 4
+    var10 = sum((xi - mu10) ** 2 for xi in x10) / 4
+    return (round(1 - 0.8187, 4) == 0.1813 and round(0.02 / 0.1813, 4) == 0.1103
+            and round(v_star, 4) == 0.1103 and 0.1103 < 1
+            and not any(lif(0.02, 200)) and all(lif(3.0, 12))
+            and [k + 1 for k, s in enumerate(lif(0.45, 12)) if s] == [3, 6, 9, 12]
+            and 3 > 1 and round(abs(0.1103 - 1), 4) == 0.8897 and round(5 * 0.8897, 4) == 4.4485
+            and round(math.exp(-4.4485), 5) == 0.01170 and round(5 * 0.01170, 4) == 0.0585
+            and round(5 * math.exp(-5 * abs(v_star - 1)), 4) == 0.0585
+            and 5 * abs(3 - 1) == 10 and round(math.exp(-10), 7) == 0.0000454
+            and round(5 * 0.0000454, 6) == 0.000227 and round(5 * math.exp(-10), 6) == 0.000227
+            and 5 * math.exp(0) == 5
+            and 0 + 2 + 4 + 6 == 12 and 12 / 4 == 3 == mu and 9 + 1 + 1 + 9 == 20 and 20 / 4 == 5 == var
+            and round(math.sqrt(5), 4) == 2.2361 and round(-3 / 2.2361, 4) == -1.3416
+            and [round(h, 4) for h in xhat] == [round(h, 4) for h in xhat_plain]
+            == [-1.3416, -0.4472, 0.4472, 1.3416]
+            and [round(2 * h, 4) for h in xhat_plain] == [-2.6833, -0.8944, 0.8944, 2.6833]
+            and [h > 1 for h in xhat] == [False, False, False, True]
+            and [2 * h > 2 for h in xhat] == [False, False, False, True]
+            and (0 + 2) / 2 == 1 and ((0 - 1) ** 2 + (2 - 1) ** 2) / 2 == 1
+            and (4 + 6) / 2 == 5 and ((4 - 5) ** 2 + (6 - 5) ** 2) / 2 == 1
+            and [round((xi - m) / math.sqrt(1 + 1e-5), 4) for xi, m in zip(x, (1, 1, 5, 5))] == [-1, 1, -1, 1]
+            and 0 + 20 + 40 + 60 == 120 and 120 / 4 == 30 == mu10
+            and 900 + 100 + 100 + 900 == 2000 and 2000 / 4 == 500 == var10
+            and round(math.sqrt(500), 4) == 22.3607 and round(-30 / 22.3607, 4) == -1.3416
+            and round((0 - mu10) / math.sqrt(var10 + 1e-5), 4) == -1.3416
+            and 2 * 1 + 0 - 3 == -1 and round(-1 / math.sqrt(5), 4) == -0.4472
+            and round(2 / math.sqrt(5), 4) == 0.8944 and round((0 - 3) / math.sqrt(5), 4) == -1.3416
+            and round(0.8944 * 1 - 1.3416, 4) == -0.4472
+            and math.isclose(2 / math.sqrt(5) * 1 - 3 / math.sqrt(5), (2 * 1 + 0 - 3) / math.sqrt(5)))
+
+
 CLAIMS = [
     ("ch3 frame test (sec:quadrosDtwpt): the three arms crown the same configuration, the whole window ahead of "
      "frames and frames ahead of frames + deltas; the window arm is Phase 00's best handcrafted "
@@ -1582,6 +1633,14 @@ CLAIMS = [
              __import__("itertools").accumulate(x, lambda acc, xi: b * acc + w * xi, initial=0.0)
              and list(__import__("itertools").accumulate(x, lambda acc, xi: b * acc + w * xi, initial=0.0))[1:]))(
          0.5, 2.0, [1, 0, 1], 4.0)),
+    ("ch2 (sec:tdbn, fig:tdbnEscala, tab:tdbnExemplo): the LIF of sec:lifImplementado with I = 0,02 approaches "
+     "V* = 0,02/(1 - 0,8187) = 0,02/0,1813 ~ 0,1103 < 1 and never fires, I = 0,45 fires every 3 steps, I = 3 every "
+     "step; surrogate 5 e^(-5 x 0,8897) = 5 e^-4,4485 ~ 5 x 0,01170 ~ 0,0585 and 5 e^-10 ~ 5 x 0,0000454 ~ 0,000227; "
+     "tdBN example 0, 2, 4, 6: mu = 12/4 = 3, sigma^2 = 20/4 = 5, x-hat = -3/sqrt5 ~ -3/2,2361 ~ -1,3416 (eps does not "
+     "change 4 decimals), only the 4th value exceeds V_th for V_th = 1 and 2 (6/sqrt5 ~ 2,6833); per step mu = 1 and "
+     "5, sigma^2 = 1, x-hat = -1, 1; currents x10: mu = 120/4 = 30, sigma^2 = 2000/4 = 500, -30/22,3607 ~ -1,3416; "
+     "folding with w = 2, b = 0, u = 1: -1/sqrt5 ~ -0,4472 = 0,8944 x 1 - 1,3416",
+     lambda v, t: _ch2_tdbn_holds()),
     ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
      "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
      "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",
