@@ -18,6 +18,7 @@ Uso (de dentro de images/):
 from __future__ import annotations
 
 import argparse
+import sys
 import itertools
 import os
 from fractions import Fraction
@@ -25,9 +26,9 @@ from fractions import Fraction
 import matplotlib
 
 matplotlib.use("Agg")
-matplotlib.rcParams["pdf.fonttype"] = 42
-matplotlib.rcParams["ps.fonttype"] = 42
-matplotlib.rcParams["mathtext.fontset"] = "cm"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import thesis_plot_style  # noqa: E402  (one style for every thesis plot)
+thesis_plot_style.apply()
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle  # noqa: E402

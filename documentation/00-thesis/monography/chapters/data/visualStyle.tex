@@ -33,11 +33,11 @@
 %
 % Header row: solid (untinted) blue background, white bold text.
 \colorlet{tableHeaderColor}{cbBlue}
-% Zebra striping on long/data-heavy tables: a visible-but-subtle tint of the
-% header hue — enough to guide the eye across a row without competing with
-% the semantic band colors below. Kept lighter than those on purpose: zebra
-% striping is a navigation aid, not information-bearing.
-\colorlet{tableAltRowColor}{cbBlue!12}
+% Zebra striping: a tint of the header hue that separates rows. At !12 the stripe
+% differed from white by only 1.18:1 and the rows ran together (user, 2026-12-17);
+% !25 gives 1.43:1 against white and keeps black text at 14.6:1 (WCAG AAA).
+% Still lighter than the information-bearing band colors below.
+\colorlet{tableAltRowColor}{cbBlue!25}
 % Wavelet coefficient examples (tables/{regular,packet}WaveletExample.tex):
 % grey = raw signal label, sky blue = row/column index label,
 % blue = approximation band (cA), orange = detail band (cD).
@@ -61,6 +61,9 @@
 % Usage inside a tabular/longtable, as the first thing in a header row:
 %   \tableHeaderRow \textbf{A} & \textbf{B} \\
 \newcommand{\tableHeaderRow}{\rowcolor{tableHeaderColor}\color{white}}
+% Sigla dentro de uma linha de cabeçalho: \ac{} vira um link na cor dos links (preta), que some no
+% fundo azul. \hac{EEG} imprime a forma curta com o link em branco.
+\newcommand{\hac}[1]{{\hypersetup{linkcolor=white}\acs{#1}}}
 
 % ── Zebra striping for table/longtable bodies ─────────────────────────────
 % Call once, right before \begin{tabular}/\begin{longtable}. Colors rows
@@ -112,6 +115,34 @@
 % images/{mel,linear}BandEnergies.tex): single accent color for box/ellipse
 % outlines. Okabe-Ito blue, darkened for outline contrast against white fill.
 \colorlet{diagramOutlineColor}{cbBlue!80!black}
+
+% ── Flowchart node styles (the look of images/lifPassoFlow.tex) ──────────
+% One definition for every flowchart: orange start/end bubble, white step box
+% with a thick green outline (numbered bold-sans title, then the content),
+% yellow decision diamond, grey arrows. Use \fttl{1. título} at the start of a
+% node's text for the title line. Per-figure tweaks go in the node options
+% (e.g. [fproc, text width=4cm]), never in a new colour.
+\tikzset{
+    fstart/.style={rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.0cm, minimum height=0.7cm, inner sep=4pt,
+        font=\footnotesize\sffamily\bfseries, align=center},
+    fproc/.style={rectangle, rounded corners, draw=flowProcessColor, very thick,
+        fill=white, text width=5.6cm, minimum height=0.7cm, inner sep=4pt,
+        font=\footnotesize, align=center,
+        execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}},
+    fout/.style={fproc, text width=3.4cm},
+    fwarn/.style={fproc, draw=cbVermillion, dashed},
+    fdec/.style={diamond, aspect=2.4, draw, fill=flowDecisionColor, inner sep=2pt,
+        font=\footnotesize, align=center},
+    farr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    flbl/.style={font=\footnotesize},
+    % feature vector (a row of values): blue fill, the colour of "data" in the tables
+    fvec/.style={rectangle, rounded corners, draw=cbBlue, very thick, fill=cbSkyBlue!35,
+        minimum height=0.7cm, inner sep=5pt, font=\footnotesize, align=center},
+    % thin arrow for many parallel branches (band → sum), same grey as farr
+    fthin/.style={->, >=stealth, draw=flowArrowColor, line width=0.6mm},
+}
+\newcommand{\fttl}[1]{{\sffamily\bfseries #1}\\[1pt]}
 
 % ── Marcação temporária de revisão (REMOVER antes da versão final) ────────
 % Destaca um trecho que ainda depende de trabalho pendente, para que não

@@ -1,39 +1,19 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        minimum width=5.2cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.4cm
-]
+% Seleção do vetor vencedor de um sinal na Fase 00. Estilo comum dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entrada: sinal (voz, \ac{EEG} pronunciado\\ ou \ac{EEG} imaginado)};
+\node[fdec, below=of start] (loop) {\fttl{1. resta configuração?}};
+\node[fproc, text width=6.4cm, below=0.8cm of loop] (extract)
+    {\fttl{2. extração (3 repetições)} manual: DTWPT $\rightarrow$ grupos na escala $\rightarrow$ 6 descritores,\\ ou \textit{autoencoder} / PCA sobre o espectro\\ $\rightarrow$ vetor de características};
+\node[fproc, text width=6.4cm, below=of extract] (score)
+    {\fttl{3. engenharia paraconsistente} $\alpha$, $\beta$ e $D_{\text{penalizado}}$ médio das 3 repetições};
+\node[fout, right=of loop] (pick)
+    {\fttl{4. escolha} vencedor $=$ configuração de menor $D_{\text{penalizado}}$; e o melhor de cada família};
+\node[fstart, below=of pick] (stop) {saída: vetor vencedor\\ do sinal};
 
-\node[startstop] (start) {Sinal (voz, EEG pronunciado\\ ou EEG imaginado)};
-\node[dec, below=of start] (loop)
-    {resta\\ configuração?};
-\node[proc, below=1.1cm of loop] (extract)
-    {manual: DTWPT $\rightarrow$ grupos na escala $\rightarrow$ 6 descritores\\ ou \textit{autoencoder} / PCA sobre o espectro\\ $\rightarrow$ vetor de características (3 repetições)};
-\node[proc, below=of extract] (score)
-    {engenharia paraconsistente: $\alpha$, $\beta$,\\ $D_{\text{penalizado}}$ médio das 3 repetições};
-\node[proc, right=of loop] (pick)
-    {vencedor $=$ configuração de\\ menor $D_{\text{penalizado}}$;\\ e o melhor de cada família};
-\node[startstop, right=of pick] (stop) {Vetor vencedor do sinal};
-
-\draw[arr] (start)   -- (loop);
-\draw[arr] (loop)    -- node[lbl, right] {sim} (extract);
-\draw[arr] (extract) -- (score);
-\draw[arr] (score.west) -- ++(-1.4cm,0) |- (loop.west);
-\draw[arr] (loop)    -- node[lbl, above] {não} (pick);
-\draw[arr] (pick)    -- (stop);
+\draw[farr] (start) -- (loop);
+\draw[farr] (loop) -- node[flbl, right] {sim} (extract);
+\draw[farr] (extract) -- (score);
+\draw[farr] (score.west) -- ++(-0.6cm,0) |- (loop.west);
+\draw[farr] (loop) -- node[flbl, above] {não} (pick);
+\draw[farr] (pick) -- (stop);
 \end{tikzpicture}

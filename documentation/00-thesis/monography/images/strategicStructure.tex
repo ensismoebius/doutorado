@@ -1,42 +1,35 @@
-		\begin{tikzpicture}
-			% Estilos
-			\tikzstyle{seta} = [thick,->,>=stealth, draw=flowArrowColor, line width=1.2mm]
-			\tikzstyle{processo} = [rectangle, rounded corners, minimum width=4.4cm, minimum height=1.3cm, align=center, fill=flowProcessColor, font=\sffamily\bfseries, inner sep=0.25cm]
-			\tikzstyle{iniFim} = [circle, align=center, fill=flowStartEndColor, text=black, font=\sffamily\bfseries, inner sep=0.15cm]
-			\tikzstyle{fase} = [draw=flowArrowColor, dashed, line width=0.5mm, rounded corners, inner sep=0.35cm]
-			\tikzstyle{rotulo} = [font=\sffamily\bfseries\large, text=flowArrowColor]
+% Estratégia proposta: Fase 00 (ordenação dos extratores) e Fase 01 (autenticação). Estilo comum
+% dos diagramas (visualStyle.tex).
+\begin{tikzpicture}[
+    stepbox/.style={fproc, text width=3.9cm, minimum height=1.3cm},
+    fase/.style={draw=flowArrowColor, dashed, line width=0.5mm, rounded corners, inner sep=0.35cm},
+    rotulo/.style={font=\footnotesize\sffamily\bfseries, text=black},
+]
+\node[fstart, circle, inner sep=2pt] (entrada) {sinais:\\ voz, \ac{EEG} de\\ fala pronunciada\\ e imaginada};
+\node[stepbox, right=1.8cm of entrada] (ae) {\fttl{1b. \textit{autoencoders}} ANN-AE e SNN-AE sobre o espectro};
+\node[stepbox, above=0.5cm of ae] (hc) {\fttl{1a. extração manual} DTWPT e agrupamento energético (voz: linear, Bark, Mel; EEG: linear)};
+\node[stepbox, below=0.5cm of ae] (pca) {\fttl{1c. PCA} sobre o espectro};
+\node[stepbox, right=1.8cm of ae] (paraco) {\fttl{2. análise paraconsistente} $D_{\text{penalizado}}$, sem classificador};
+\node[stepbox, right=1.0cm of paraco] (selecao) {\fttl{3. ordenação} por sinal e por família; na Fase 01, refeita em cada dobra};
+\node[stepbox, below=3.0cm of selecao] (classif) {\fttl{4. autenticação, em cada dobra} extrator e hiperparâmetros; DSNN e controles (ANN gêmea, cosseno); voz, EEG, fusões, disfonia};
+\node[fstart, circle, inner sep=4pt, left=2.4cm of classif] (resultado) {EER,\\ AUC e\\ energia};
 
-			% Fase 00: tres familias de extratores, uma selecao sem classificador
-			\node (entrada)[iniFim]{Sinais:\\voz, EEG de\\fala pronunciada\\e imaginada};
-			\node (ae)[processo, right=2.2cm of entrada]{\textit{autoencoders}\\(ANN-AE e SNN-AE)\\sobre o espectro};
-			\node (hc)[processo, above=0.5cm of ae]{extração manual: DTWPT\\e agrupamento energético\\(voz: linear, Bark, Mel;\\EEG: linear)};
-			\node (pca)[processo, below=0.5cm of ae]{PCA\\sobre o espectro};
-			\node (paraco)[processo, right=2.2cm of ae]{análise paraconsistente\\($D_{\text{penalizado}}$),\\sem classificador};
-			\node (selecao)[processo, right=1.6cm of paraco]{ordenação por sinal\\e por família; na\\Fase 01, refeita em\\cada dobra};
+\coordinate (split) at ($(entrada.east)+(0.8,0)$);
+\draw[farr] (entrada.east) -- (ae.west);
+\draw[farr] (split) |- (hc.west);
+\draw[farr] (split) |- (pca.west);
+\coordinate (join) at ($(paraco.west)+(-0.8,0)$);
+\draw[farr] (ae.east) -- (paraco.west);
+\draw[farr] (hc.east) -| (join) -- (paraco.west);
+\draw[farr] (pca.east) -| (join) -- (paraco.west);
+\draw[farr] (paraco.east) -- (selecao.west);
+\draw[farr] (selecao.south) -- (classif.north);
+\draw[farr] (classif.west) -- (resultado.east);
 
-			% Fase 01: autenticacao com o extrator escolhido
-			\node (classif)[processo, below=3.2cm of selecao]{em cada dobra: extrator\\e hiperparâmetros;\\DSNN e controles (ANN\\gêmea, cosseno); voz,\\EEG, fusões, disfonia};
-			\node (resultado)[iniFim, left=2.6cm of classif]{EER,\\AUC e\\energia};
-
-			\coordinate (split) at ($(entrada.east)+(1.0,0)$);
-			\draw[seta] (entrada.east) -- (ae.west);
-			\draw[seta] (entrada.east) -- (split) |- (hc.west);
-			\draw[seta] (entrada.east) -- (split) |- (pca.west);
-
-			\coordinate (join) at ($(paraco.west)+(-1.0,0)$);
-			\draw[seta] (ae.east) -- (paraco.west);
-			\draw[seta] (hc.east) -| (join) -- (paraco.west);
-			\draw[seta] (pca.east) -| (join) -- (paraco.west);
-
-			\draw[seta] (paraco.east) -- (selecao.west);
-			\draw[seta] (selecao.south) -- (classif.north);
-			\draw[seta] (classif.west) -- (resultado.east);
-
-			% Molduras das fases
-			\begin{scope}[on background layer]
-				\node (f00)[fase, fit=(hc)(pca)(paraco)(selecao)] {};
-				\node (f01)[fase, fit=(classif)(resultado)] {};
-			\end{scope}
-			\node[rotulo, anchor=south west] at (f00.north west) {Fase 00: ordenação dos extratores};
-			\node[rotulo, anchor=north west] at (f01.south west) {Fase 01: autenticação};
-		\end{tikzpicture}
+\begin{scope}[on background layer]
+    \node (f00)[fase, fit=(hc)(pca)(paraco)(selecao)] {};
+    \node (f01)[fase, fit=(classif)(resultado)] {};
+\end{scope}
+\node[rotulo, anchor=south west] at (f00.north west) {Fase 00: ordenação dos extratores};
+\node[rotulo, anchor=north west] at (f01.south west) {Fase 01: autenticação};
+\end{tikzpicture}

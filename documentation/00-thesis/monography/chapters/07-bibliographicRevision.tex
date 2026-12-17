@@ -7,7 +7,7 @@
 		\label{sec:conceitos}
 		\subsection{Sinais digitais e sub-amostragem (\textit{downsampling})}
 			\label{sec:subamostragem}
-			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada a seguir (\autoref{sec:filtrosWavelet}): depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as partes pretas contêm dados e as brancas representam os elementos removidos, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
+			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada a seguir (\autoref{sec:filtrosWavelet}): depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
 
 			\par O fundamento teórico que legitima a sub-amostragem é o Teorema de Nyquist-Shannon \cite{haykin2011sistemas}, segundo o qual um sinal pode ser reconstruído sem perdas desde que a taxa de amostragem seja ao menos o dobro da frequência máxima presente no sinal; esse dobro é a taxa de Nyquist, e a metade da taxa de amostragem, a maior frequência que ela representa, é a frequência de Nyquist. Ao se reduzir à metade a taxa amostral sem essa precaução, componentes de frequência acima do novo limite de Nyquist se sobrepõem às frequências válidas, fenômeno conhecido como \textit{aliasing}, corrompendo irreversivelmente o sinal. Neste trabalho, a sub-amostragem ocorre dentro da decomposição em \textit{wavelets}: os filtros passa-baixa e passa-alta de cada nível limitam a banda do sinal antes da redução amostral, atuando como filtros anti-\textit{aliasing} e garantindo que o critério de Nyquist seja respeitado em cada estágio da decomposição. 
 			\begin{figure}[h]
@@ -302,9 +302,11 @@
 
 				\par \textbf{O exemplo usado em todos os descritores.} Seja um grupo com $M = 8$ coeficientes:
 				\begin{center}
-					\begin{tabular}{c|cccccccc}
-						$i$   & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\ \hline
+					\tableZebraStripe
+					\begin{tabular}{@{}c*{8}{c}@{}}
+						\tableHeaderRow \textbf{$i$} & \textbf{0} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} \\
 						$c_i$ & $0$ & $0{,}6$ & $-0{,}2$ & $0{,}4$ & $-0{,}1$ & $-0{,}3$ & $0{,}7$ & $0$ \\
+						\bottomrule
 					\end{tabular}
 				\end{center}
 				Cada descritor abaixo é definido e, logo em seguida, calculado sobre esse grupo.
@@ -340,10 +342,12 @@
 				\end{equation}
 				em bits, somando só sobre os coeficientes de fatia não nula. \textbf{Como ler:} $-\log_2 p_i$ é o número de bits que identifica o coeficiente $i$ quando se sorteia um coeficiente com probabilidade igual à sua fatia: uma fatia de $1/2$ vale 1 bit, uma de $1/8$ vale 3 bits. $H$ é a média desses bits, pesada pelas fatias. Os dois extremos, com $M = 8$:
 				\begin{center}
-					\begin{tabular}{lcc}
-						grupo & fatias $p_i$ & $H$ \\ \hline
+					\tableZebraStripe
+					\begin{tabular}{@{}lcc@{}}
+						\tableHeaderRow \textbf{grupo} & \textbf{fatias $p_i$} & \textbf{$H$} \\
 						toda a amplitude num só coeficiente & $1$ e sete zeros & $0$ bits \\
 						amplitude igual nos 8 coeficientes & oito vezes $1/8$ & $\log_2 8 = 3$ bits \\
+						\bottomrule
 					\end{tabular}
 				\end{center}
 				$H$ é, portanto, baixa quando poucos coeficientes concentram a amplitude e alta quando ela se espalha. Um grupo todo nulo não tem fatias (o denominador é zero), e a entropia não existe para ele.
@@ -364,10 +368,12 @@
 				\end{equation}
 				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Como ler:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
 				\begin{center}
-					\begin{tabular}{lccc}
-						oscilação & $\Omega$ & energia $E$ & Teager $\bar{\Psi}$ \\ \hline
+					\tableZebraStripe
+					\begin{tabular}{@{}lccc@{}}
+						\tableHeaderRow \textbf{oscilação} & \textbf{$\Omega$} & \textbf{energia $E$} & \textbf{Teager $\bar{\Psi}$} \\
 						lenta & $0{,}1$ & $32{,}6$ & $0{,}010$ \\
 						rápida & $\pi/2$ & $32{,}0$ & $1{,}000$ \\
+						\bottomrule
 					\end{tabular}
 				\end{center}
 				A energia é quase a mesma; o operador de Teager é cem vezes maior na oscilação rápida.
@@ -420,9 +426,9 @@
 			\begin{figure}[h]
 				\centering
 				\caption[Cálculo de vetores de características com bandas lineares]{Cálculo de vetores de características com bandas lineares. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
-				\resizebox{0.6\linewidth}{!}{\input{images/linearBandEnergies.tex}}
+				\input{images/linearBandEnergies.tex}
 				\label{fig:linearbandenergiefig}
-				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2024.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 
 		\subsubsection{Energias em bandas Mel}
@@ -447,9 +453,9 @@
 			\begin{figure}[h]
 				\centering
 				\caption{Cálculo de vetores de características com bandas Mel}
-				\resizebox{0.6\linewidth}{!}{\input{images/melBandEnergies.tex}}
+				\input{images/melBandEnergies.tex}
 				\label{fig:melbandenergiefig}
-				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2024.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 
 
@@ -477,9 +483,9 @@
 			\begin{figure}[h]
 				\centering
 				\caption{Cálculo de vetores de características com bandas Bark}
-				\resizebox{0.6\linewidth}{!}{\input{images/barkFeatureVect.tex}}
+				\input{images/barkFeatureVect.tex}
 				\label{fig:barkfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2022 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2022.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 			
 
@@ -597,9 +603,9 @@
 			\begin{figure}[h]
 				\centering
 				\caption[Cálculo de vetores de características com LFCC]{Cálculo de vetores de características com LFCC. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
-				\resizebox{0.6\linewidth}{!}{\input{images/lfccFeatureVect.tex}}
+				\input{images/lfccFeatureVect.tex}
 				\label{fig:lfccfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2024.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 
 		\subsubsection{Coeficientes MFCC}
@@ -628,9 +634,9 @@
 			\begin{figure}[H]
 				\centering
 				\caption{Cálculo de vetores de características com MFCC}
-				\resizebox{0.6\linewidth}{!}{\input{images/melFeatureVect.tex}}
+				\input{images/melFeatureVect.tex}
 				\label{fig:melfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2022 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2022.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 
 		\subsubsection{Coeficientes BFCC}
@@ -641,9 +647,9 @@
 			\begin{figure}[H]
 				\centering
 				\caption{Cálculo de vetores de características com BFCC}
-				\resizebox{0.6\linewidth}{!}{\input{images/bfccFeatureVect.tex}}
+				\input{images/bfccFeatureVect.tex}
 				\label{fig:bfccfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2024.\newline Rótulos de faixa: \texttt{images/generate\_band\_labels.py}.}
 			\end{figure}
 
 		\subsubsection{Aplicabilidade das escalas Bark e Mel ao EEG}
@@ -903,12 +909,14 @@
 
 				\par Para escolher $\lambda$, calcula-se $D_{\text{penalizado}}$ nos quatro vértices do plano:
 				\begin{center}
-					\begin{tabular}{lcccc}
-						vértice & $(G_1, G_2)$ & $D_{1,0}$ & $|G_2|$ & $D_{\text{penalizado}}$ \\ \hline
+					\tableZebraStripe
+					\begin{tabular}{@{}lcccc@{}}
+						\tableHeaderRow \textbf{vértice} & \textbf{$(G_1, G_2)$} & \textbf{$D_{1,0}$} & \textbf{$|G_2|$} & \textbf{$D_{\text{penalizado}}$} \\
 						\textit{Verdade} & $(1, 0)$ & $0$ & $0$ & $0$ \\
 						\textit{Falsidade} & $(-1, 0)$ & $2$ & $0$ & $2$ \\
 						\textit{Ambiguidade} & $(0, 1)$ & $\sqrt{2}$ & $1$ & $\sqrt{2} + \lambda$ \\
 						\textit{Indefinição} & $(0, -1)$ & $\sqrt{2}$ & $1$ & $\sqrt{2} + \lambda$ \\
+						\bottomrule
 					\end{tabular}
 				\end{center}
 				Os três vértices que não são \textit{Verdade} representam três formas de falhar, e nenhuma deve ser preferida às outras. Exige-se, por isso, que os três recebam a mesma avaliação. \textit{Ambiguidade} e \textit{Indefinição} já empatam; igualando-as a \textit{Falsidade},
@@ -1865,7 +1873,7 @@
 					{\small
 					\tableZebraStripe
 					\begin{tabular}{@{}Y{0.36\textwidth}Y{0.24\textwidth}Y{0.30\textwidth}@{}}
-						\tableHeaderRow & \textbf{\ac{BN}} & \textbf{\ac{TDBN}} \\
+						\tableHeaderRow & \textbf{\hac{BN}} & \textbf{\hac{TDBN}} \\
 						valores usados no cálculo de $\mu$ e $\sigma^2$ & os $B$ valores do lote & os $T \cdot B$ valores do lote, em todos os passos \\
 						desvio-padrão da saída, com $\gamma = 1$ e $\delta = 0$ & $1$ & $\alpha \cdot V_{th}$ \\
 						\bottomrule
@@ -2047,7 +2055,7 @@
 				\begin{figure}[h]
 					\centering
 					\caption[Fluxograma da inicialização de He/Kaiming]{Fluxograma da inicialização de He/Kaiming: calcula-se o limite $\ell$, semeia-se o gerador, percorrem-se todos os pesos sorteando cada um em $[-\ell,+\ell]$ e, ao final, zeram-se os vieses.}
-					\resizebox{0.55\linewidth}{!}{\input{images/kaimingInitFluxogram.tex}}
+					\input{images/kaimingInitFluxogram.tex}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
 					\label{fig:kaimingflux}
 				\end{figure}

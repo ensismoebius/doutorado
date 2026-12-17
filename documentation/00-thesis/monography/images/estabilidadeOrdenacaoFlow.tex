@@ -1,48 +1,29 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=4.6cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 0.8cm
-]
-
-\node[startstop] (start) {Vetores de todas as configurações\\ do sinal (base inteira)};
-\node[proc, below left=0.8cm and -1.0cm of start] (loso)
-    {15 subconjuntos que deixam\\ um locutor de fora};
-\node[proc, below right=0.8cm and -1.0cm of start] (folds)
-    {15 conjuntos de treino das dobras\\ da Fase~01 (5 dobras $\times$ 3 repetições)};
+% Estabilidade da ordenação da Fase 00. Estilo comum dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entrada: vetores de todas as configurações\\ do sinal (base inteira)};
+\node[fproc, text width=4.6cm, below left=0.8cm and -1.0cm of start] (loso)
+    {\fttl{1a. deixa um de fora} 15 subconjuntos que deixam\\ um locutor de fora};
+\node[fproc, text width=4.6cm, below right=0.8cm and -1.0cm of start] (folds)
+    {\fttl{1b. treinos da Fase~01} 15 conjuntos de treino das dobras\\ (5 dobras $\times$ 3 repetições)};
 \path (loso.south) -- (folds.south) coordinate[pos=0.5] (mid);
-\node[proc, anchor=north, text width=10.5cm] (all) at ($(mid)+(0,-0.7cm)$) {30 subconjuntos de locutores};
-\node[dec, below=of all] (loop) {resta\\ subconjunto?};
-\node[proc, below=0.9cm of loop] (score)
-    {só os locutores do subconjunto: $D_{\text{penalizado}}$ de cada configuração; a ordenação refeita};
-\node[proc, below=of score] (record)
-    {anotar o vencedor do subconjunto e a posição nele do vencedor da base inteira};
-\node[proc, right=1.2cm of loop] (report)
-    {relatar: desvio nos 15 de\\ ``deixa um de fora'', vitórias\\ nas 15 dobras, pior posição};
-\node[startstop, below=of report] (stop) {Quão estável é a escolha};
+\node[fproc, anchor=north, text width=10.0cm] (all) at ($(mid)+(0,-0.7cm)$) {\fttl{2. juntar} 30 subconjuntos de locutores};
+\node[fdec, below=of all] (loop) {\fttl{3. resta subconjunto?}};
+\node[fproc, below=0.8cm of loop] (score)
+    {\fttl{4. ordenação refeita} só os locutores do subconjunto: $D_{\text{penalizado}}$ de cada configuração};
+\node[fproc, below=of score] (record)
+    {\fttl{5. anotação} o vencedor do subconjunto e a posição nele do vencedor da base inteira};
+\node[fout, text width=4.0cm, right=of loop] (report)
+    {\fttl{6. relato} desvio nos 15 ``deixa um de fora'', vitórias nas 15 dobras, pior posição};
+\node[fstart, below=of report] (stop) {saída: quão estável\\ é a escolha};
 
-\draw[arr] (start) -- (loso);
-\draw[arr] (start) -- (folds);
-\draw[arr] (loso) -- (loso |- all.north);
-\draw[arr] (folds) -- (folds |- all.north);
-\draw[arr] (all) -- (loop);
-\draw[arr] (loop) -- node[lbl, right] {sim} (score);
-\draw[arr] (score) -- (record);
-\draw[arr] (record.west) -- ++(-0.6cm,0) |- (loop.west);
-\draw[arr] (loop) -- node[lbl, above] {não} (report);
-\draw[arr] (report) -- (stop);
+\draw[farr] (start) -| (loso);
+\draw[farr] (start) -| (folds);
+\draw[farr] (loso) -- (loso |- all.north);
+\draw[farr] (folds) -- (folds |- all.north);
+\draw[farr] (all) -- (loop);
+\draw[farr] (loop) -- node[flbl, right] {sim} (score);
+\draw[farr] (score) -- (record);
+\draw[farr] (record.west) -- ++(-0.6cm,0) |- (loop.west);
+\draw[farr] (loop) -- node[flbl, above] {não} (report);
+\draw[farr] (report) -- (stop);
 \end{tikzpicture}

@@ -1,59 +1,36 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        minimum width=4.2cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    arm/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=4.1cm, minimum height=2.6cm,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 0.35cm
-]
+% Teste de quadros: três braços de extração por configuração manual da voz. Estilo comum dos
+% fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 0.35cm]
+\node[fstart] (start) {entrada: 138 configurações manuais\\ da voz (as da Fase~00)};
+\node[fdec, below=of start] (loop) {\fttl{1. resta configuração?}};
 
-\node[startstop] (start) {138 configurações manuais da voz\\ (as da Fase~00)};
-\node[dec, below=of start] (loop) {resta\\ configuração?};
-
-% the three arms, side by side, all fed by the same configuration
-\node[arm, below=1.3cm of loop] (frames)
-    {\textbf{Quadros}\\[2pt] 398 quadros de 1024 amostras, um a cada 441\\
+% os três braços, lado a lado, alimentados pela mesma configuração
+\node[fproc, text width=3.7cm, minimum height=3.2cm, below=1.3cm of loop] (frames)
+    {\fttl{2b. quadros} 398 quadros de 1024 amostras, um a cada 441\\
      $\downarrow$\\ energia, \textit{zcr}, entropia e Teager em cada quadro\\
-     $\downarrow$\\ média e desvio padrão entre os quadros\\ $+$ \textit{jitter} e \textit{shimmer} da janela};
-\node[arm, left=of frames] (window)
-    {\textbf{Janela inteira} (a tese)\\[2pt] DTWPT dos 4\,s completados\\ com zeros até $2^{18}$ amostras\\
+     $\downarrow$\\ média e desvio padrão entre os quadros $+$ \textit{jitter} e \textit{shimmer} da janela};
+\node[fproc, text width=3.7cm, minimum height=3.2cm, left=of frames] (window)
+    {\fttl{2a. janela inteira (a tese)} DTWPT dos 4\,s completados com zeros até $2^{18}$ amostras\\
      $\downarrow$\\ os seis descritores de cada sub-banda, lidos uma vez};
-\node[arm, right=of frames] (delta)
-    {\textbf{Quadros $+$ $\Delta$}\\[2pt] o vetor dos quadros\\
+\node[fproc, text width=3.7cm, minimum height=3.2cm, right=of frames] (delta)
+    {\fttl{2c. quadros $+$ $\Delta$} o vetor dos quadros\\
      $\downarrow$\\ $+$ desvio padrão de $\Delta$ e de $\Delta\Delta$ de cada descritor lido por quadro};
 
-\node[proc, below=0.9cm of frames] (score)
-    {em cada braço: $D_{\text{penalizado}}$ médio de 3 repetições,\\ e nos 30 subconjuntos de locutores};
-\node[proc, right=1.6cm of loop] (compare)
-    {comparar os braços: o melhor, a mediana,\\ configuração a configuração, o melhor\\ de cada família e cada subconjunto};
-\node[startstop, above=of compare] (stop) {Janela inteira ou quadros?};
+\node[fproc, text width=7.0cm, below=0.8cm of frames] (score)
+    {\fttl{3. pontuação, em cada braço} $D_{\text{penalizado}}$ médio de 3 repetições,\\ e nos 30 subconjuntos de locutores};
+\node[fout, text width=4.2cm, right=1.0cm of loop] (compare)
+    {\fttl{4. comparação dos braços} o melhor, a mediana, configuração a configuração, o melhor de cada família e cada subconjunto};
+\node[fstart, above=of compare] (stop) {janela inteira ou quadros?};
 
 \coordinate (fork) at ($(loop.south)!0.55!(frames.north)$);
-\draw[arr] (start) -- (loop);
-\draw[arr] (loop) -- node[lbl, right, pos=0.35] {sim} (frames.north);
-\draw[arr] (fork) -| (window.north);
-\draw[arr] (fork) -| (delta.north);
-\draw[arr] (window.south) |- (score.west);
-\draw[arr] (delta.south) |- (score.east);
-\draw[arr] (frames) -- (score);
-\draw[arr] (score.south) -- ++(0,-0.4cm) -| ([xshift=-0.5cm]window.west) |- (loop.west);
-\draw[arr] (loop) -- node[lbl, above] {não} (compare);
-\draw[arr] (compare) -- (stop);
+\draw[farr] (start) -- (loop);
+\draw[farr] (loop) -- node[flbl, right, pos=0.35] {sim} (frames.north);
+\draw[farr] (fork) -| (window.north);
+\draw[farr] (fork) -| (delta.north);
+\draw[farr] (window.south) |- (score.west);
+\draw[farr] (delta.south) |- (score.east);
+\draw[farr] (frames) -- (score);
+\draw[farr] (score.south) -- ++(0,-0.4cm) -| ([xshift=-0.5cm]window.west) |- (loop.west);
+\draw[farr] (loop) -- node[flbl, above] {não} (compare);
+\draw[farr] (compare) -- (stop);
 \end{tikzpicture}

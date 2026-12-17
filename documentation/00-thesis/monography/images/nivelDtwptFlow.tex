@@ -1,46 +1,28 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=5.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.2cm
-]
+% Escolha do nível de decomposição da DTWPT de um sinal. Estilo comum dos fluxogramas
+% (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entrada: sinal (voz, \ac{EEG} pronunciado\\ ou \ac{EEG} imaginado)};
+\node[fproc, below=of start] (sweep)
+    {\fttl{1. varredura} todas as configurações manuais da Fase~00 nos níveis 3, 4, 5 e 6; em cada nível, o menor $D_{\text{penalizado}}$};
+\node[fdec, below=of sweep] (edge) {\fttl{2. borda de baixo?} o mínimo está\\ no nível mais baixo?};
+\node[fout, text width=3.8cm, right=of edge] (extend)
+    {\fttl{3. extensão} os mesmos extratores nos níveis abaixo (no \ac{EEG}, 1 e 2)};
+\node[fproc, below=0.8cm of edge] (probe)
+    {\fttl{4. sondagem} só a vencedora, nível a nível acima do~6, até o extrator recusar (\textit{jitter} sem três picos)};
+\node[fdec, below=of probe] (bracket) {\fttl{5. mínimo cercado?} vizinhos piores\\ dos dois lados?};
+\node[fout, text width=3.8cm, right=of bracket] (fail) {\fttl{mínimo não encontrado} estender a varredura};
+\node[fproc, below=0.8cm of bracket] (choose)
+    {\fttl{6. escolha} o nível de menor $D_{\text{penalizado}}$ (e quantos dos 30 subconjuntos de locutores o repetem)};
+\node[fstart, below=of choose] (stop) {saída: nível do sinal};
 
-\node[startstop] (start) {Sinal (voz, EEG pronunciado\\ ou EEG imaginado)};
-\node[proc, below=of start] (sweep)
-    {\textbf{1. Varredura:} todas as configurações manuais da Fase~00 nos níveis 3, 4, 5 e 6;\\ em cada nível, o menor $D_{\text{penalizado}}$};
-\node[dec, below=of sweep] (edge) {mínimo na\\ borda de baixo?};
-\node[proc, right=of edge] (extend)
-    {\textbf{2. Extensão:} os mesmos extratores nos níveis abaixo (no EEG, 1 e 2)};
-\node[proc, below=0.9cm of edge] (probe)
-    {\textbf{3. Sondagem:} só a vencedora, nível a nível acima do~6, até o extrator recusar (\textit{jitter} sem três picos)};
-\node[dec, below=of probe] (bracket) {vizinhos piores\\ dos dois lados?};
-\node[proc, right=of bracket] (fail) {o mínimo não foi encontrado:\\ estender a varredura};
-\node[proc, below=0.9cm of bracket] (choose)
-    {\textbf{4. Escolha:} o nível de menor $D_{\text{penalizado}}$\\ (e quantos dos 30 subconjuntos de locutores o repetem)};
-\node[startstop, below=of choose] (stop) {Nível do sinal};
-
-\draw[arr] (start) -- (sweep);
-\draw[arr] (sweep) -- (edge);
-\draw[arr] (edge) -- node[lbl, above] {sim} (extend);
-\draw[arr] (extend.south) |- (probe.east);
-\draw[arr] (edge) -- node[lbl, right] {não} (probe);
-\draw[arr] (probe) -- (bracket);
-\draw[arr] (bracket) -- node[lbl, above] {não} (fail);
-\draw[arr] (fail.east) -- ++(0.5cm,0) |- (extend.east);
-\draw[arr] (bracket) -- node[lbl, right] {sim} (choose);
-\draw[arr] (choose) -- (stop);
+\draw[farr] (start) -- (sweep);
+\draw[farr] (sweep) -- (edge);
+\draw[farr] (edge) -- node[flbl, above] {sim} (extend);
+\draw[farr] (extend.south) |- (probe.east);
+\draw[farr] (edge) -- node[flbl, right] {não} (probe);
+\draw[farr] (probe) -- (bracket);
+\draw[farr] (bracket) -- node[flbl, above] {não} (fail);
+\draw[farr] (fail.east) -- ++(0.5cm,0) |- (extend.east);
+\draw[farr] (bracket) -- node[flbl, right] {sim} (choose);
+\draw[farr] (choose) -- (stop);
 \end{tikzpicture}

@@ -21,14 +21,16 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import sys
 import os
 import sqlite3
 
 import matplotlib
 
 matplotlib.use("Agg")
-matplotlib.rcParams["pdf.fonttype"] = 42
-matplotlib.rcParams["ps.fonttype"] = 42
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import thesis_plot_style  # noqa: E402  (one style for every thesis plot)
+thesis_plot_style.apply()
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.ticker import FuncFormatter, FixedLocator, NullLocator  # noqa: E402

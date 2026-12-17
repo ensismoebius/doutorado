@@ -1,3 +1,6 @@
+% Fluxo do Código kaimingInit.c.tex (inicialização de He/Kaiming), no estilo da fig. do passo do
+% LIF (lifPassoFlow.tex): passos numerados, título e fórmula. Laço dos pesos na coluna principal,
+% vieses e saída à direita.
 \begin{tikzpicture}[
     startstop/.style={
         rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
@@ -5,51 +8,39 @@
         font=\footnotesize\sffamily\bfseries, align=center
     },
     proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        minimum width=6.0cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
+        rectangle, rounded corners, draw=flowProcessColor, very thick, fill=white,
+        text width=4.6cm, minimum height=0.7cm, inner sep=4pt,
+        font=\footnotesize, align=center
     },
     dec/.style={
-        diamond, draw, fill=flowDecisionColor, text=black, aspect=3,
-        minimum height=0.8cm,
-        font=\footnotesize\sffamily\bfseries, align=center
+        diamond, aspect=2.2, draw, fill=flowDecisionColor, inner sep=1pt,
+        font=\footnotesize, align=center
     },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.2mm},
-    lbl/.style={font=\tiny\sffamily\bfseries, text=black},
-    node distance=0.6cm and 2.2cm
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    lbl/.style={font=\footnotesize},
+    node distance=0.45cm and 1.4cm
 ]
+\newcommand{\ttl}[1]{{\sffamily\bfseries #1}\\[1pt]}
+\node[startstop] (start) {entradas: pesos $W$ ($n_{out} \times n_{in}$),\\ vieses $b$ e semente $s$};
+\node[proc, below=of start] (limit) {\ttl{1. limite} $\ell \leftarrow \sqrt{6 / n_{in}}$};
+\node[proc, below=of limit] (seed) {\ttl{2. semente} inicia o gerador com $s$};
+\node[proc, below=of seed] (initIndex) {\ttl{3. primeiro peso} $i \leftarrow 0$,\quad $j \leftarrow 0$};
+\node[dec, below=of initIndex] (checkAll) {\ttl{4. resta peso?} $(i,j)$ dentro de $W$?};
+\node[proc, below=of checkAll] (sample) {\ttl{5. sorteio} $u \leftarrow \mathcal{U}(0,1)$};
+\node[proc, below=of sample] (scale) {\ttl{6. peso no intervalo} $W_{ij} \leftarrow -\ell + 2\ell \cdot u$};
+\node[proc, below=of scale] (nextIndex) {\ttl{7. próximo peso} avança para o próximo $(i,j)$};
 
-\node[startstop] (start) {Início};
-\node[proc, below=of start] (limit)
-    {$\ell \leftarrow \sqrt{6 / n_{in}}$};
-\node[proc, below=of limit] (seed)
-    {semeia o gerador (semente fixa)};
-\node[proc, below=of seed] (initIndex)
-    {$i \leftarrow 0,\quad j \leftarrow 0$};
-\node[dec, below=of initIndex] (checkAll)
-    {resta peso?};
-\node[proc, below=of checkAll] (sample)
-    {$u \leftarrow \mathcal{U}(0,1)$};
-\node[proc, below=of sample] (scale)
-    {$W_{ij} \leftarrow -\ell + 2\ell\,u$};
-\node[proc, below=of scale] (nextIndex)
-    {avança para o próximo $(i,j)$};
+\node[proc, text width=3.4cm, right=of checkAll] (bias) {\ttl{8. vieses} $b_i \leftarrow 0$ para todo $i$};
+\node[startstop, below=of bias] (stop) {saída: $W$ e $b$\\ inicializados};
 
-\node[proc, right=of checkAll] (bias)
-    {$b_i \leftarrow 0$ para todo $i$};
-\node[startstop, below=of bias] (stop) {Fim};
-
-\draw[arr] (start)      -- (limit);
-\draw[arr] (limit)      -- (seed);
-\draw[arr] (seed)       -- (initIndex);
-\draw[arr] (initIndex)  -- (checkAll);
-\draw[arr] (checkAll)   -- node[lbl, left]{Sim} (sample);
-\draw[arr] (sample)     -- (scale);
-\draw[arr] (scale)      -- (nextIndex);
-%% loop-back a esquerda
-\draw[arr] (nextIndex.west) -- ++(-1.2,0) |- (checkAll.west);
-%% saida do loop: Nao -> zera vieses -> Fim
-\draw[arr] (checkAll.east) -- node[lbl, pos=0.15, above]{Não} (bias.west);
-\draw[arr] (bias)       -- (stop);
-
+\draw[arr] (start) -- (limit);
+\draw[arr] (limit) -- (seed);
+\draw[arr] (seed) -- (initIndex);
+\draw[arr] (initIndex) -- (checkAll);
+\draw[arr] (checkAll) -- node[right, lbl] {sim} (sample);
+\draw[arr] (sample) -- (scale);
+\draw[arr] (scale) -- (nextIndex);
+\draw[arr] (nextIndex.west) -- ++(-0.5,0) |- (checkAll.west);
+\draw[arr] (checkAll.east) -- node[above, lbl] {não} (bias.west);
+\draw[arr] (bias) -- (stop);
 \end{tikzpicture}

@@ -1,45 +1,27 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=5.0cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.2cm
-]
+% Disfonia simulada: sussurro quadro a quadro e mistura de mesma potência. Estilo comum dos
+% fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entradas: locução $x$ (44,1\,kHz) e nível $m$};
+\node[fdec, below=of start] (loop) {\fttl{1. resta quadro?}};
+\node[fproc, below=0.8cm of loop] (frame)
+    {\fttl{2. quadro} 25\,ms, passo de 12,5\,ms, janela de Hann;\\ sorteia o ruído branco do quadro};
+\node[fdec, below=of frame] (silent) {\fttl{3. silêncio?} quadro sem energia?};
+\node[fproc, below=0.8cm of silent] (lpc)
+    {\fttl{4. filtro do quadro} \ac{LPC} de ordem 46 (autocorrelação, Levinson--Durbin): o filtro $1/A(z)$};
+\node[fproc, below=of lpc] (synth)
+    {\fttl{5. sussurro do quadro} ruído filtrado por $1/A(z)$, janela $\sqrt{\text{Hann}}$, escalado à energia do quadro; somado ao sussurro $w$};
+\node[fout, text width=3.8cm, right=of loop] (mix)
+    {\fttl{6. mistura} $y = \sqrt{1-m}\,x + \sqrt{m}\,w$:\\ a potência de $y$ é a de $x$};
+\node[fstart, below=of mix] (stop) {saída: voz degradada $y$};
 
-\node[startstop] (start) {Locução $x$ (44,1\,kHz) e nível $m$};
-\node[dec, below=of start] (loop) {resta\\ quadro?};
-\node[proc, below=0.9cm of loop] (frame)
-    {quadro de 25\,ms, passo de 12,5\,ms, janela de Hann;\\ sorteia o ruído branco do quadro};
-\node[dec, below=of frame] (silent) {quadro\\ sem energia?};
-\node[proc, below=0.9cm of silent] (lpc)
-    {\ac{LPC} de ordem 46 (autocorrelação, Levinson--Durbin): o filtro $1/A(z)$ do quadro};
-\node[proc, below=of lpc] (synth)
-    {ruído filtrado por $1/A(z)$, janela $\sqrt{\text{Hann}}$, escalado à energia do quadro; somado ao sussurro $w$};
-\node[proc, right=of loop] (mix)
-    {$y = \sqrt{1-m}\,x + \sqrt{m}\,w$:\\ a potência de $y$ é a de $x$};
-\node[startstop, below=of mix] (stop) {Voz degradada $y$};
-
-\draw[arr] (start) -- (loop);
-\draw[arr] (loop) -- node[lbl, right] {sim} (frame);
-\draw[arr] (frame) -- (silent);
-\draw[arr] (silent) -- node[lbl, right] {não} (lpc);
-\draw[arr] (lpc) -- (synth);
+\draw[farr] (start) -- (loop);
+\draw[farr] (loop) -- node[flbl, right] {sim} (frame);
+\draw[farr] (frame) -- (silent);
+\draw[farr] (silent) -- node[flbl, right] {não} (lpc);
+\draw[farr] (lpc) -- (synth);
 \coordinate (back) at ($(synth.west)+(-0.6cm,0)$);
-\draw[arr] (synth.west) -- (back) |- (loop.west);
-\draw[arr] (silent.west) -- node[lbl, above] {sim} (silent.west -| back);
-\draw[arr] (loop) -- node[lbl, above] {não} (mix);
-\draw[arr] (mix) -- (stop);
+\draw[farr] (synth.west) -- (back) |- (loop.west);
+\draw[farr] (silent.west) -- node[flbl, above] {sim} (silent.west -| back);
+\draw[farr] (loop) -- node[flbl, above] {não} (mix);
+\draw[farr] (mix) -- (stop);
 \end{tikzpicture}

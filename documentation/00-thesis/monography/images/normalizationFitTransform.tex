@@ -26,18 +26,18 @@
 
 \node[startstop] (start) {Início};
 \node[proc, below=of start] (split)
-    {{\sffamily\bfseries separar os dados}\\[3pt]
+    {{\sffamily\bfseries 1. separar os dados}\\[3pt]
      treino: $\textcolor{cbBlue}{2},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{6}$
      \qquad teste: $\textcolor{cbVermillion}{5}$};
 \node[proc, below=of split] (fit)
-    {{\sffamily\bfseries ajustar somente com o treino}\\[3pt]
+    {{\sffamily\bfseries 2. ajustar somente com o treino}\\[3pt]
      $\mu_j = (\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6})/4 = \textcolor{cbGreen}{4}$\\[2pt]
      $\sqrt{\sigma_j^2+\varepsilon} \approx \sqrt{2} \approx \textcolor{cbPurple}{1{,}4142}$};
 \node[proc, below=of fit] (applytrain)
-    {{\sffamily\bfseries padronizar o treino:} $x' = (x - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142}$\\[3pt]
+    {{\sffamily\bfseries 3. padronizar o treino:} $x' = (x - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142}$\\[3pt]
      $\textcolor{cbBlue}{2} \to -1{,}4142$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{6} \to 1{,}4142$};
 \node[proc, below=of applytrain] (applytest)
-    {{\sffamily\bfseries padronizar o teste com as mesmas constantes}\\[3pt]
+    {{\sffamily\bfseries 4. padronizar o teste com as mesmas constantes}\\[3pt]
      $(\textcolor{cbVermillion}{5} - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142} \approx 0{,}7071$};
 \node[startstop, below=of applytest] (stop) {Fim};
 

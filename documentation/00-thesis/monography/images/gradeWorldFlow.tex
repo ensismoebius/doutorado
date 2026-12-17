@@ -1,45 +1,26 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=5.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.0cm
-]
+% Grade de perfis por edição da fonte (WORLD). Estilo comum dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 0.8cm]
+\node[fstart] (start) {entrada: uma base; a voz original passa pelo WORLD:\\ controle (sem edição) e os 14 níveis};
+\node[fproc, text width=5.0cm, below=of start] (diff)
+    {\fttl{A1. diferença} para cada locução, margem(nível) $-$ margem(controle)};
+\node[fproc, text width=5.0cm, below=of diff] (test)
+    {\fttl{A2. teste} média por locutor; $t$ bilateral contra 0; Holm sobre os 14 níveis da base};
+\node[fdec, below=of test] (sig) {\fttl{A3. significativo?} $p_{\text{Holm}} < 0{,}05$?};
+\node[fout, text width=3.4cm, right=of sig] (no) {\fttl{sem efeito} o nível não altera a identidade além da ressíntese};
+\node[fproc, text width=5.0cm, below=0.7cm of sig] (yes) {\fttl{A4. efeito} o nível altera a identidade além da ressíntese (sobe ou desce)};
+\node[fdec, below=of yes] (rep) {\fttl{A5. replica?} também na outra\\ base, mesmo sinal?};
+\node[fstart, right=of rep] (onlyone) {só nesta base:\\ não replica};
+\node[fstart, below=of rep] (replicates) {replica};
+\node[fout, left=of test, text width=3.6cm] (partb)
+    {\fttl{B. parte descritiva} EER de cada célula contra o controle da célula, $t$ corrigido, Holm sobre 28};
 
-\node[startstop] (start) {Uma base; a voz original passa pelo WORLD:\\ controle (sem edição) e os 14 níveis};
-\node[proc, below=of start] (diff)
-    {\textbf{Parte A:} para cada locução, margem(nível) $-$ margem(controle)};
-\node[proc, below=of diff] (test)
-    {média por locutor; $t$ bilateral contra 0;\\ Holm sobre os 14 níveis da base};
-\node[dec, below=of test] (sig) {$p_{\text{Holm}} < 0{,}05$?};
-\node[proc, right=of sig] (no) {o nível não altera a identidade além da ressíntese};
-\node[proc, below=0.9cm of sig] (yes) {o nível altera a identidade além da ressíntese (sobe ou desce)};
-\node[dec, below=of yes] (rep) {também na outra\\ base, mesmo sinal?};
-\node[startstop, right=of rep] (onlyone) {Só nesta base:\\ não replica};
-\node[startstop, below=of rep] (replicates) {Replica};
-\node[proc, left=of test, text width=3.8cm] (partb)
-    {\textbf{Parte B} (descritiva): EER de cada célula contra o controle da célula, $t$ corrigido, Holm sobre 28};
-
-\draw[arr] (start) -- (diff);
-\draw[arr] (start) -| (partb);
-\draw[arr] (diff) -- (test);
-\draw[arr] (test) -- (sig);
-\draw[arr] (sig) -- node[lbl, above] {não} (no);
-\draw[arr] (sig) -- node[lbl, right] {sim} (yes);
-\draw[arr] (yes) -- (rep);
-\draw[arr] (rep) -- node[lbl, above] {não} (onlyone);
-\draw[arr] (rep) -- node[lbl, right] {sim} (replicates);
+\draw[farr] (start) -- (diff);
+\draw[farr] (start) -| (partb);
+\draw[farr] (diff) -- (test);
+\draw[farr] (test) -- (sig);
+\draw[farr] (sig) -- node[flbl, above] {não} (no);
+\draw[farr] (sig) -- node[flbl, right] {sim} (yes);
+\draw[farr] (yes) -- (rep);
+\draw[farr] (rep) -- node[flbl, above] {não} (onlyone);
+\draw[farr] (rep) -- node[flbl, right] {sim} (replicates);
 \end{tikzpicture}

@@ -1,31 +1,20 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=4.6cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    node distance=0.5cm and 0.8cm
-]
-
-\node[startstop] (start) {1974 tentativas pronunciadas:\\ voz, \ac{EEG} e fusão precoce};
-\node[proc, below left=0.8cm and -1.2cm of start] (old)
-    {\textbf{forma de onda em blocos}\\ média de 256 blocos contíguos\\ $\rightarrow$ min-max\\ (descartada)};
-\node[proc, below right=0.8cm and -1.2cm of start] (new)
-    {\textbf{espectro de potência}\\ Welch (512/256, Hann),\\ frequências $k = 1$ a $256$\\ $\rightarrow$ $\log_{10}$ $\rightarrow$ min-max\\ (adotada)};
+% Referência da entrada dos autoencoders e da PCA. Estilo comum dos fluxogramas
+% (visualStyle.tex); a entrada descartada fica na caixa tracejada (fwarn), como o vazamento da
+% fig. da padronização.
+\begin{tikzpicture}[node distance=0.45cm and 0.8cm]
+\node[fstart] (start) {entrada: 1974 tentativas pronunciadas:\\ voz, \ac{EEG} e fusão precoce};
+\node[fwarn, text width=4.6cm, below left=0.8cm and -1.2cm of start] (old)
+    {\fttl{1a. forma de onda em blocos (descartada)} média de 256 blocos contíguos\\ $\rightarrow$ min-max};
+\node[fproc, text width=4.6cm, below right=0.8cm and -1.2cm of start] (new)
+    {\fttl{1b. espectro de potência (adotada)} Welch (512/256, Hann), frequências $k = 1$ a $256$\\ $\rightarrow$ $\log_{10}$ $\rightarrow$ min-max};
 \path (old.south) -- (new.south) coordinate[pos=0.5] (mid);
-\node[proc, text width=9.0cm, anchor=north] (clf) at ($(mid)+(0,-0.9cm)$)
-    {mesmo classificador linear para as duas: 5 dobras estratificadas; padronização pelo treino; regressão \textit{ridge} sobre o locutor em \textit{one-hot}; o locutor de maior saída};
-\node[startstop, below=of clf] (stop) {Acurácia de cada entrada em cada sinal\\ (acaso: 1/15)};
+\node[fproc, text width=9.0cm, anchor=north] (clf) at ($(mid)+(0,-0.9cm)$)
+    {\fttl{2. mesmo classificador linear para as duas} 5 dobras estratificadas; padronização pelo treino; regressão \textit{ridge} sobre o locutor em \textit{one-hot}; o locutor de maior saída};
+\node[fstart, below=of clf] (stop) {saída: acurácia de cada entrada em cada sinal\\ (acaso: 1/15)};
 
-\draw[arr] (start) -- (old);
-\draw[arr] (start) -- (new);
-\draw[arr] (old) -- (old |- clf.north);
-\draw[arr] (new) -- (new |- clf.north);
-\draw[arr] (clf) -- (stop);
+\draw[farr] (start) -| (old);
+\draw[farr] (start) -| (new);
+\draw[farr] (old) -- (old |- clf.north);
+\draw[farr] (new) -- (new |- clf.north);
+\draw[farr] (clf) -- (stop);
 \end{tikzpicture}

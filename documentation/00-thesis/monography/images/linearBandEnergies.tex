@@ -1,56 +1,28 @@
 \input{images/bandLabels.tex}
-% TikZ figure: Linear-band energies computation pipeline
+% Cálculo do vetor de características com bandas lineares.
+% Estilo comum dos diagramas (visualStyle.tex): o sinal em fstart, as operações em fproc com título
+% numerado, os vetores em fvec, setas farr/fthin.
 \begin{tikzpicture}[
-    >=stealth,
-    thick,
-    every node/.style={font=\small},
-    mbox/.style={
-        draw=diagramOutlineColor, thick,
-        inner sep=7pt, align=center,
-        minimum height=0.8cm, minimum width=7.8cm
-    },
+    rlbl/.style={right, font=\footnotesize\sffamily\bfseries, align=left},
 ]
-\colorlet{bb}{diagramOutlineColor}
+\def\xL{-3.2} \def\xM{0} \def\xR{3.2} \def\xLbl{4.4}
+\node[fstart, minimum width=3.6cm] (sig) at (0,0) {sinal de voz};
 
-\def\xL{-3.2}
-\def\xM{0}
-\def\xR{3.2}
-\def\xLbl{4.4}
+\coordinate (bL) at (\xL,-1.9);
+\coordinate (bM) at (\xM,-1.9);
+\coordinate (bR) at (\xR,-1.9);
+\draw[fthin] (sig.south west) -- (bL) node[pos=0.45, above left, flbl] {\bandLinFirst};
+\draw[fthin] (sig.south) -- (bM) node[pos=0.6, right, flbl] {\bandLinMiddle};
+\draw[fthin] (sig.south east) -- (bR) node[pos=0.45, above right, flbl] {\bandLinLast};
 
-% ── Ellipse ───────────────────────────────────────────────────────────────────
-\node[draw=bb, thick, ellipse, minimum width=4cm, minimum height=0.9cm]
-    (sig) at (0,0) {Sinal de voz};
-
-% ── Branch lines with linearly-spaced freq labels ─────────────────────────────
-\coordinate (bL) at (\xL,-1.8);
-\coordinate (bM) at (\xM,-1.8);
-\coordinate (bR) at (\xR,-1.8);
-
-\draw (sig.210) -- (bL)
-    node[pos=0.45, above left,  font=\footnotesize] {\bandLinFirst};
-\draw (sig.270) -- (bM)
-    node[pos=0.78, right, font=\footnotesize] {\bandLinMiddle};
-\draw (sig.330) -- (bR)
-    node[pos=0.45, above right, font=\footnotesize] {\bandLinLast};
-
-% ── Energy sum row ────────────────────────────────────────────────────────────
-\node (sumL) at (\xL,-2.6) {$\textstyle\sum_i(y_i)^2$};
-\node (sumM) at (\xM,-2.6) {$\textstyle\sum_i(y_i)^2$};
-\node        at ({0.5*\xM+0.5*\xR},-2.6) {$\cdots\!\cdots$};
-\node (sumR) at (\xR,-2.6) {$\textstyle\sum_i(y_i)^2$};
-\node[right] at (\xLbl,-2.6) {Etapa de soma};
-
-\draw (bL) -- (sumL.north);
-\draw (bM) -- (sumM.north);
-\draw (bR) -- (sumR.north);
-
-% ── Feature vector box ────────────────────────────────────────────────────────
-\node[mbox] (vbox) at (0,-4.2)
-    {$V_1\quad V_2\quad\cdots\!\cdots\!\cdots\quad V_N$};
-\node[right, align=left] at (\xLbl,-4.2) {Vetor de\\características};
-
-\draw[->] (sumL.south) -- (sumL |- vbox.north);
-\draw[->] (sumM.south) -- (sumM |- vbox.north);
-\draw[->] (sumR.south) -- (sumR |- vbox.north);
-
+\node[fproc, text width=1.4cm, anchor=north] (sumL) at (bL) {$\textstyle\sum_i y_i^2$};
+\node[fproc, text width=1.4cm, anchor=north] (sumM) at (bM) {$\textstyle\sum_i y_i^2$};
+\node[fproc, text width=1.4cm, anchor=north] (sumR) at (bR) {$\textstyle\sum_i y_i^2$};
+\node at ($(sumM)!0.5!(sumR)$) {$\cdots$};
+\node[rlbl] at (\xLbl,0 |- sumM) {1. energia de\\ cada banda};
+\node[fvec, minimum width=7.8cm] (v) at (0,-4.0) {$V_1\quad V_2\quad\cdots\quad V_{N}$};
+\node[rlbl] at (\xLbl,-4.0) {2. vetor de\\ características};
+\draw[fthin] (sumL.south) -- (sumL |- v.north);
+\draw[fthin] (sumM.south) -- (sumM |- v.north);
+\draw[fthin] (sumR.south) -- (sumR |- v.north);
 \end{tikzpicture}

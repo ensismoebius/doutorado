@@ -1,46 +1,24 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=5.0cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.2cm
-]
+% Teste das escalas Bark e Mel no EEG. Estilo comum dos fluxogramas (visualStyle.tex: fstart,
+% fproc, fout, fdec, farr, \fttl), o da fig. do passo do LIF.
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entradas: sinal ($f_{Nyq}$), nível $L$\\ e escala (Bark ou Mel)};
+\node[fproc, below=of start] (centre) {\fttl{1. centro de cada sub-banda} $f_k = (k-\frac{1}{2})\,f_{Nyq}/2^L$};
+\node[fproc, below=of centre] (bin) {\fttl{2. intervalo da escala} intervalo$(k) = \lfloor \mathcal{S}(f_k)/\mathcal{S}(f_{Nyq}) \cdot B \rfloor + 1$};
+\node[fdec, below=of bin] (distinct) {\fttl{3. sem junção?} os intervalos são\\ todos distintos?};
+\node[fout, text width=4.0cm, right=of distinct] (merge) {\fttl{sub-bandas se juntam} a escala decide os grupos (voz: $\tn{scale.voice.bark.groups}$ Bark, $\tn{scale.voice.mel.groups}$ Mel)};
+\node[fstart, below=of merge] (keep) {voz: as três escalas};
+\node[fproc, below=0.8cm of distinct] (same) {\fttl{4. um grupo por sub-banda} o mesmo vetor da escala linear};
+\node[fdec, below=of same] (check) {\fttl{5. conferência} Fase~00 anterior: o mesmo\\ $D_{1,0}$ nas três escalas,\\ nos 46 pares?};
+\node[fout, right=of check] (look) {\fttl{investigar} o agrupamento não\\ explica a diferença};
+\node[fstart, below=of check] (stop) {EEG: só a escala linear};
 
-\node[startstop] (start) {Sinal ($f_{Nyq}$), nível $L$\\ e escala (Bark ou Mel)};
-\node[proc, below=of start] (centre)
-    {centro de cada sub-banda:\\ $f_k = (k-\frac{1}{2})\,f_{Nyq}/2^L$};
-\node[proc, below=of centre] (bin)
-    {intervalo$(k) = \lfloor \mathcal{S}(f_k)/\mathcal{S}(f_{Nyq}) \cdot B \rfloor + 1$};
-\node[dec, below=of bin] (distinct) {intervalos todos\\ distintos?};
-\node[proc, right=of distinct] (merge)
-    {sub-bandas se juntam:\\ a escala decide os grupos\\ (voz: $\tn{scale.voice.bark.groups}$ Bark, $\tn{scale.voice.mel.groups}$ Mel)};
-\node[proc, below=0.9cm of distinct] (same)
-    {um grupo por sub-banda:\\ o mesmo vetor da escala linear};
-\node[dec, below=of same] (check) {Fase~00 anterior:\\ o mesmo $D_{1,0}$ nas três\\ escalas, nos 46 pares?};
-\node[proc, right=of check] (look) {investigar: o agrupamento\\ não explica a diferença};
-\node[startstop, below=of check] (stop) {EEG: só a escala linear};
-\node[startstop, above=of merge] (keep) {Voz: as três escalas};
-
-\draw[arr] (start) -- (centre);
-\draw[arr] (centre) -- (bin);
-\draw[arr] (bin) -- (distinct);
-\draw[arr] (distinct) -- node[lbl, above] {não} (merge);
-\draw[arr] (merge) -- (keep);
-\draw[arr] (distinct) -- node[lbl, right] {sim} (same);
-\draw[arr] (same) -- (check);
-\draw[arr] (check) -- node[lbl, above] {não} (look);
-\draw[arr] (check) -- node[lbl, right] {sim} (stop);
+\draw[farr] (start) -- (centre);
+\draw[farr] (centre) -- (bin);
+\draw[farr] (bin) -- (distinct);
+\draw[farr] (distinct) -- node[flbl, above] {não} (merge);
+\draw[farr] (merge) -- (keep);
+\draw[farr] (distinct) -- node[flbl, right] {sim} (same);
+\draw[farr] (same) -- (check);
+\draw[farr] (check) -- node[flbl, above] {não} (look);
+\draw[farr] (check) -- node[flbl, right] {sim} (stop);
 \end{tikzpicture}

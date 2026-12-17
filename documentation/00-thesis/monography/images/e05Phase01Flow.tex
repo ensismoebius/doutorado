@@ -1,37 +1,19 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.6cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        minimum width=5.6cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    src/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor!55,
-        minimum width=5.6cm, minimum height=0.7cm,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    node distance=0.5cm
-]
+% Uma dobra da Fase 01. Estilo comum dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (win) {entrada: dobra externa: 12 locutores de treino, 3 de teste};
+\node[fproc, text width=8.4cm, below=of win] (rank)
+    {\fttl{1. extrator da dobra} ordenar os candidatos do sinal por $D_{\text{penalizado}}$, só com o treino (\textit{autoencoders} e PCA reajustados)};
+\node[fproc, text width=8.4cm, below=of rank] (build)
+    {\fttl{2. fonte} voz $\mid$ EEG $\mid$ fundida-precoce $\mid$ fundida-tardia};
+\node[fproc, text width=8.4cm, below=of build] (search)
+    {\fttl{3. busca interna} 36 pontos $\times$ 4 dobras internas por locutor\\ $\to$ ponto de menor EER médio de validação};
+\node[fproc, text width=8.4cm, below=of search] (dsnn)
+    {\fttl{4. retreino} o ponto sobre os 12 locutores: DSNN residual (LIF + BPTT), o vetor constante nos $T = 16$ passos};
+\node[fstart, below=of dsnn] (metrics) {saída: uma única avaliação nos 3 locutores de teste: EER e AUC};
 
-\node[startstop] (win) {Dobra externa: 12 locutores de treino, 3 de teste};
-\node[proc, below=of win] (rank)
-    {ordenar os candidatos do sinal por $D_{\text{penalizado}}$, só com o treino\\ (\textit{autoencoders} e PCA reajustados) $\to$ extrator da dobra};
-\node[src, below=of rank] (build)
-    {montar a fonte:\\ voz $\mid$ EEG $\mid$ fundida-precoce $\mid$ fundida-tardia};
-\node[proc, below=of build] (search)
-    {busca interna: 36 pontos $\times$ 4 dobras internas por locutor\\ $\to$ ponto de menor EER médio de validação};
-\node[proc, below=of search] (dsnn)
-    {retreinar o ponto sobre os 12 locutores: DSNN residual\\ (LIF + BPTT), o vetor constante nos $T = 16$ passos};
-\node[startstop, below=of dsnn] (metrics) {uma única avaliação nos 3 locutores de teste: EER e AUC};
-
-\draw[arr] (win)    -- (rank);
-\draw[arr] (rank)   -- (build);
-\draw[arr] (build)  -- (search);
-\draw[arr] (search) -- (dsnn);
-\draw[arr] (dsnn)   -- (metrics);
+\draw[farr] (win) -- (rank);
+\draw[farr] (rank) -- (build);
+\draw[farr] (build) -- (search);
+\draw[farr] (search) -- (dsnn);
+\draw[farr] (dsnn) -- (metrics);
 \end{tikzpicture}

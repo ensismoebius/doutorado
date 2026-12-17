@@ -1,39 +1,21 @@
-\begin{tikzpicture}[
-    startstop/.style={
-        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.4cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        text width=5.2cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
-    },
-    dec/.style={
-        diamond, aspect=2.2, draw, fill=flowDecisionColor!70,
-        minimum width=3.0cm, inner sep=1pt,
-        font=\scriptsize\sffamily\bfseries, align=center
-    },
-    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
-    lbl/.style={font=\scriptsize\sffamily\bfseries, text=black},
-    node distance=0.5cm and 1.2cm
-]
+% Piloto de identidade: a regra que decide se a ressíntese sozinha muda a identidade. Estilo comum
+% dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entradas: voz original e controle (ressíntese),\\ as mesmas $3 \times 5$ divisões};
+\node[fproc, below=of start] (pairs)
+    {\fttl{1. 15 pares} $\Delta$EER $=$ EER(controle) $-$ EER(original), no cosseno (decide) e na DSNN (relatada)};
+\node[fproc, below=of pairs] (ci) {\fttl{2. intervalo} 95\,\% pelo $t$ corrigido (Nadeau e Bengio)};
+\node[fdec, below=of ci] (inside) {\fttl{3. dentro?} intervalo e cada repetição\\ dentro de $\pm 0{,}01$?};
+\node[fstart, right=of inside] (yes) {transparente};
+\node[fdec, below=of inside] (outside) {\fttl{4. fora?} intervalo inteiro fora?};
+\node[fstart, right=of outside] (no) {não transparente};
+\node[fstart, below=of outside] (maybe) {inconclusivo};
 
-\node[startstop] (start) {Voz original e controle (ressíntese),\\ as mesmas $3 \times 5$ divisões};
-\node[proc, below=of start] (pairs)
-    {15 pares: $\Delta$EER $=$ EER(controle) $-$ EER(original), no cosseno (decide) e na DSNN (relatada)};
-\node[proc, below=of pairs] (ci) {intervalo de 95\,\% pelo $t$ corrigido\\ (Nadeau e Bengio)};
-\node[dec, below=of ci] (inside) {intervalo e cada\\ repetição dentro\\ de $\pm 0{,}01$?};
-\node[startstop, right=of inside] (yes) {Transparente};
-\node[dec, below=of inside] (outside) {intervalo\\ inteiro fora?};
-\node[startstop, right=of outside] (no) {Não transparente};
-\node[startstop, below=of outside] (maybe) {Inconclusivo};
-
-\draw[arr] (start) -- (pairs);
-\draw[arr] (pairs) -- (ci);
-\draw[arr] (ci) -- (inside);
-\draw[arr] (inside) -- node[lbl, above] {sim} (yes);
-\draw[arr] (inside) -- node[lbl, right] {não} (outside);
-\draw[arr] (outside) -- node[lbl, above] {sim} (no);
-\draw[arr] (outside) -- node[lbl, right] {não} (maybe);
+\draw[farr] (start) -- (pairs);
+\draw[farr] (pairs) -- (ci);
+\draw[farr] (ci) -- (inside);
+\draw[farr] (inside) -- node[flbl, above] {sim} (yes);
+\draw[farr] (inside) -- node[flbl, right] {não} (outside);
+\draw[farr] (outside) -- node[flbl, above] {sim} (no);
+\draw[farr] (outside) -- node[flbl, right] {não} (maybe);
 \end{tikzpicture}

@@ -1,77 +1,30 @@
-			\begin{tikzpicture}[
-	level 1/.style={level distance=20mm, sibling distance=80mm},
-	level 2/.style={level distance=20mm, sibling distance=50mm},
-	level 3/.style={level distance=20mm, sibling distance=25mm},
-	edge from parent/.style={
-		->,
-		draw,
-		line width=1.5pt % Adjust the line width here
-	},
-	>=latex,
-	every node/.style={
-		rectangle, 
-		draw=none, 
-		align=center, 
-		rounded corners,
-		inner sep=5pt,
-		fill=diagramBranchColor, text=black
-	},
-	% Style for the last level
-	last_level_style/.style={
-		fill=diagramLeafColor, % SSOT: chapters/data/visualStyle.tex
-		text=white
-	}
-	]
-	\node {Afasias}
-	child {
-		node {Não fluentes}
-		child {
-			node {\shortstack{C.O\\preservada}}
-			child {
-				node {\shortstack{Repetição\\prejudicada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia de\\Broca}}
-				}
-			}
-			child {
-				node {\shortstack{Repetição\\preservada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia \\transcortical \\motora}}
-				}
-			}
-		}
-	}
-	child {
-		node {Fluentes}
-		child {
-			node {\shortstack{C.O\\prejudicada}}
-			child {
-				node {\shortstack{Repetição\\prejudicada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia de \\Wernicke}}
-				}
-			}
-			child {
-				node {\shortstack{Repetição\\preservada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia \\transcortical \\sensorial}}
-				}
-			}
-		}
-		child {
-			node {\shortstack{C.O\\preservada}}
-			child {
-				node {\shortstack{Repetição\\prejudicada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia de \\condução}}
-				}
-			}
-			child {
-				node {\shortstack{Repetição\\preservada}}
-				child {
-					node[last_level_style] {\shortstack{Afasia \\anômica}}
-				}
-			}
-		}
-	};
+% Árvore das afasias. Estilo comum dos diagramas (visualStyle.tex): critérios em caixas brancas
+% de contorno verde (fproc), as afasias (folhas) em caixas azuis (fvec), setas cinza.
+\begin{tikzpicture}[
+    level 1/.style={level distance=17mm, sibling distance=76mm},
+    level 2/.style={level distance=17mm, sibling distance=48mm},
+    level 3/.style={level distance=17mm, sibling distance=24mm},
+    level 4/.style={level distance=17mm},
+    edge from parent/.style={draw=flowArrowColor, line width=0.8mm, ->, >=stealth},
+    every node/.style={fproc, text width=, inner sep=3pt},
+    leaf/.style={fvec, inner sep=3pt},
+]
+\node[fstart] {afasias}
+child { node {não fluentes}
+    child { node {\shortstack{C.O.\\ preservada}}
+        child { node {\shortstack{repetição\\ prejudicada}}
+            child { node[leaf] {\shortstack{afasia de\\ Broca}} } }
+        child { node {\shortstack{repetição\\ preservada}}
+            child { node[leaf] {\shortstack{afasia\\ transcortical\\ motora}} } } } }
+child { node {fluentes}
+    child { node {\shortstack{C.O.\\ prejudicada}}
+        child { node {\shortstack{repetição\\ prejudicada}}
+            child { node[leaf] {\shortstack{afasia de\\ Wernicke}} } }
+        child { node {\shortstack{repetição\\ preservada}}
+            child { node[leaf] {\shortstack{afasia\\ transcortical\\ sensorial}} } } }
+    child { node {\shortstack{C.O.\\ preservada}}
+        child { node {\shortstack{repetição\\ prejudicada}}
+            child { node[leaf] {\shortstack{afasia de\\ condução}} } }
+        child { node {\shortstack{repetição\\ preservada}}
+            child { node[leaf] {\shortstack{afasia\\ anômica}} } } } };
 \end{tikzpicture}
