@@ -81,6 +81,60 @@ Rules
       escala mín-máx não atende à primeira, porque a média dos seus valores não é zero." The
       two list items above it already said that one gives mean 0 and the other values in
       [0, 1]. Also avoid closing summaries of a paragraph ("Cada forma cumpre a sua exigência").
+      Also avoid a paragraph that retells a table placed next to it (the author deleted, 2026-12-17,
+      a paragraph that listed in prose the three cases the table below showed in rows). Prose near
+      a table says only what the table cannot: what to look at, or why.
+
+- RULE: NO_CONTRAST_FOR_EMPHASIS
+  DO: State what is done, once: "A média e o desvio-padrão são calculados com o treino."
+  AVOID: Pairing a statement with its rejected opposite, "É preciso fazer A. Não B.",
+      "A, e não B", "não X, mas Y", "o problema não é X; é Y". The opposite rarely adds
+      information and the back-and-forth tires the reader (the author's rule, 2026-12-17).
+  Examples rewritten by the author (2026-12-17): the caption "A normalização segue a exigência da
+      etapa, não o tipo de rede" became the positive rule "...: se a etapa exige média zero e
+      dispersões parecidas, usa-se padronização; se exige valores entre 0 e 1, usa-se escala
+      mín-máx"; and "A escolha não depende de a etapa usar pulsos; depende do que a etapa
+      exige" was deleted (the table already showed it).
+  ALLOWED: Only when the reader would very likely assume B and act on it, and saying so
+      prevents a real error (a common misreading that the text must correct). Then name B
+      once, in its own sentence, with the reason it fails.
+
+- RULE: CAPTIONS_STAND_ALONE
+  DO: A caption states the rule or the finding of the table/figure in the positive, in
+      plain words, and defines every term a column or axis uses that a reader outside the
+      field may not know ("A coluna 'Usa pulsos?' indica se a etapa é uma rede neural que
+      recebe pulsos (trem de 0 e 1) como entrada"). The reader should get the point from the
+      caption without the surrounding paragraph.
+  AVOID: A caption that is only a label ("A normalização segue a exigência da etapa") or that
+      states its point as a rejected opposite. (The author rewrote such a caption,
+      2026-12-17.)
+
+- RULE: NAME_THEN_DEFINE_ONE_PER_PARAGRAPH
+  DO: When two or more items are compared, first one short sentence or paragraph that only
+      names them ("As duas subseções seguintes comparam duas formas de padronizar: a
+      padronização por característica e a padronização por janela."), then one paragraph per
+      item that defines it. Repeat the full name when a definition starts, and keep every
+      pronoun ("o", "os", "a", "isso") in the same sentence as the noun it refers to.
+  AVOID: Splitting a paragraph so that a pronoun loses its antecedent. Found while checking
+      the author's edit (2026-12-17): after the split, "calcula-os" no longer pointed to "a
+      média e o desvio-padrão", which stayed in the sentence that was moved.
+
+- RULE: ANALOGIES_AND_VERBS_MUST_FIT_THE_LOGIC
+  DO: Read an analogy or example as a literal scenario and check that its pieces do not
+      contradict each other; pick the verb that fits ("se prepara para uma prova sabendo
+      as respostas").
+  AVOID: Collocations that cancel themselves ("estuda para uma prova sabendo as respostas
+      certas": if the student knows the answers, there is nothing to study). The author
+      replaced the verb (2026-12-17).
+
+- RULE: DEFINE_IN_ITS_OWN_SENTENCE
+  DO: Introduce a technical term in its own sentence with a verb of definition: "Isso é o
+      vazamento de dados (data leakage): informação do conjunto de teste que influencia,
+      ainda que indiretamente, o modelo treinado, inflando as métricas de validação."
+  AVOID: Defining after a dash ("... --- vazamento de dados: ..."), and "o que"-clauses whose
+      referent is ambiguous ("..., o que infla as métricas": o que = the information, the
+      influence, or the model?). Use a participle attached to the subject ("inflando") or a
+      new sentence. The author made both changes (2026-12-17).
 
 - RULE: NO_INTENSIFIERS
   DO: State the fact and let it carry its own weight.
@@ -128,6 +182,11 @@ Rules
 Checklist before handing over Portuguese prose
 - [ ] Each sentence brings at most one new concept or number?
 - [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
+- [ ] No "A, não B" / "não X, mas Y" contrasts unless they correct a likely misreading?
+- [ ] Caption states the point positively and defines the table's terms?
+- [ ] Items to compare named first, then one paragraph per item; every pronoun next to its noun?
+- [ ] Analogy read literally without contradiction; term defined in its own sentence, not after a dash?
+- [ ] No prose that retells an adjacent table?
 - [ ] No sentence the reader could already conclude from the nearby text (converse, consequence, summary)? Recaps of concepts from far back are fine.
 - [ ] Each sentence starts from known information and ends on the new one?
 - [ ] Results and claims in main clauses, not in subordinates or parentheses?

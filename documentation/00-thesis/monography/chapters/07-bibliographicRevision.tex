@@ -1164,11 +1164,9 @@
 				}
 			\end{table}
 
-			\par A escolha entre as duas formas não depende de a etapa usar ou não uma rede de pulsos; depende do que a etapa exige. A \autoref{tab:normalizacaoNaoPorRede} mostra três casos em que a regra ``rede comum, padronização; rede de pulsos, escala mín-máx'' falharia: o classificador principal, a \ac{DSNN}, é uma rede de pulsos e recebe a padronização, porque recebe cada valor como uma corrente elétrica, que pode ser negativa, e não como uma probabilidade; o \textit{autoencoder} com neurônios convencionais (ANN-AE) e a \ac{PCA} não usam pulsos e recebem a escala mín-máx, porque leem o mesmo vetor que o \textit{autoencoder} de pulsos (SNN-AE); e a avaliação paraconsistente nem é uma rede, e usa a escala mín-máx porque $\alpha$ e $\beta$ são graus entre 0 e 1.
-
 			\begin{table}[H]
 				\centering
-				\caption[A normalização segue a exigência da etapa, não o tipo de rede]{A normalização segue a exigência da etapa, não o tipo de rede}
+				\caption[A normalização segundo a exigência da etapa]{A normalização segue a exigência da etapa: se a etapa exige média zero e dispersões parecidas, usa-se padronização; se exige valores entre 0 e 1, usa-se escala mín-máx. A coluna ``Usa pulsos?'' indica se a etapa é uma rede neural que recebe pulsos (trem de 0 e 1) como entrada}
 				\label{tab:normalizacaoNaoPorRede}
 				{\small
 				\tableZebraStripe
@@ -1184,7 +1182,9 @@
 				}
 			\end{table}
 
-			\par As duas subseções seguintes comparam duas formas de padronizar, que diferem no conjunto de valores sobre o qual a média e o desvio-padrão são calculados. A padronização por característica, a da primeira linha da \autoref{tab:normalizacoesTese}, calcula-os para cada posição, sobre as amostras de treino. A padronização por janela calcula-os para cada amostra, sobre todas as posições dela. A padronização por janela é a forma mais comum de padronizar o \ac{EEG} bruto, mas esta tese \textbf{não a usa} em nenhuma etapa:
+			\par As duas subseções seguintes comparam duas formas de padronizar: a padronização por característica e a padronização por janela. 
+			
+			\par A padronização por característica, a da primeira linha da \autoref{tab:normalizacoesTese}, calcula a média e o desvio-padrão de cada posição, sobre as amostras de treino. A padronização por janela calcula a média e o desvio-padrão de cada amostra, sobre todas as posições dela. A padronização por janela é a forma mais comum de padronizar o \ac{EEG} bruto, mas esta tese \textbf{não a usa} em nenhuma etapa:
 			\begin{itemize}
 				\item na entrada dos classificadores, cada posição do vetor de características tem um significado e uma unidade próprios (uma energia, uma entropia, uma taxa), e uma média que mistura uma energia com uma entropia não tem significado;
 				\item nas outras duas etapas, os valores precisam ficar entre 0 e 1, o que nenhuma forma de padronização garante. Na entrada dos \textit{autoencoders} e da \ac{PCA}, a normalização já é feita por amostra, como na padronização por janela, porque ali todas as posições são frequências do mesmo espectro, na mesma unidade; a fórmula usada é a escala mín-máx.
@@ -1233,7 +1233,7 @@
 
 			\subsubsection{Padronização por janela (não usada nesta tese)}
 
-				\par No \ac{EEG} bruto, a padronização costuma ser feita de outra forma, porque o problema é outro. A amplitude de um sinal de \ac{EEG} não é uma propriedade estável do canal: ela muda de sessão para sessão e de sujeito para sujeito, por impedância variável dos eletrodos, ganho diferente do amplificador e deslocamento da linha de base \cite{lotte2018review}. A \textbf{linha de base} é o nível em torno do qual o sinal oscila. Um \textbf{deslocamento da linha de base} soma o mesmo valor a todos os valores de um trecho do sinal: a forma do sinal não muda, mas os valores mudam. Um trecho com os valores 10, 12, 14 e 16, deslocado de $+50$, passa a 60, 62, 64 e 66.
+				\par No \ac{EEG} bruto, a padronização costuma ser feita de outra forma, porque o problema é outro. A amplitude de um sinal de \ac{EEG} não é uma propriedade estável do canal: ela muda de sessão para sessão e de sujeito para sujeito, por impedância variável dos eletrodos, ganho diferente do amplificador e deslocamento da linha de base \cite{lotte2018review}. A \textbf{linha de base} é o nível em torno do qual o sinal oscila. Um \textbf{deslocamento da linha de base} soma o mesmo valor a todos os valores de um trecho do sinal, e a forma do sinal se mantém. Um trecho com os valores 10, 12, 14 e 16, deslocado de $+50$, passa a 60, 62, 64 e 66.
 
 				\par A padronização por característica não corrige esse deslocamento: as constantes $\mu_j$ e $\sigma_j$ do treino não sabem que uma sessão nova chegou deslocada. A padronização por janela inverte a lógica: em vez de usar, para cada posição, constantes fixas calculadas no treino, ela calcula a média e o desvio-padrão de cada janela do sinal, com os valores da própria janela, no momento em que a janela é processada. Aqui, a amostra $i$ é uma janela do sinal, e a posição $j$, um instante dentro dela. Seja $F$ o número de instantes da janela $i$:
 
@@ -1264,7 +1264,7 @@
 			\subsubsection{Evitando vazamento de dados}
 				\label{sec:vazamentoNorm}
 
-				\par Imagine um estudante que estuda para uma prova sabendo as respostas certas: a nota dele deixaria de refletir o quanto ele aprendeu. É isso que acontece quando as estatísticas de normalização são calculadas usando dados que, depois, servirão para avaliar o modelo --- \textbf{vazamento de dados} (\textit{data leakage}): informação do conjunto de teste influencia, ainda que indiretamente, o modelo treinado, o que infla as métricas de validação \cite{kaufman2012leakage}.
+				\par Imagine um estudante que se prepara para uma prova sabendo as respostas certas: a nota dele deixaria de refletir o quanto ele aprendeu. É isso que acontece quando as estatísticas de normalização são calculadas usando dados que, depois, servirão para avaliar o modelo. Esse erro é o \textbf{vazamento de dados} (\textit{data leakage}): informação do conjunto de teste que influencia, ainda que indiretamente, o modelo treinado, inflando as métricas de validação \cite{kaufman2012leakage}.
 
 				\par Por isso, na padronização por característica (\autoref{eq:normAudio}), $\mu_j$ e $\sigma_j$ são calculados exclusivamente com dados de treino e depois aplicados, sem reajuste, às amostras de teste. A \autoref{fig:normfitpipeline} mostra o fluxo correto com os números do exemplo da \autoref{sec:normPorCaracteristica}, e o que muda quando o valor de teste entra no cálculo: a média passa a
 				\begin{equation*}
