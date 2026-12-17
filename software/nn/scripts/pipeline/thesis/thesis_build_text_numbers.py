@@ -1552,6 +1552,16 @@ CLAIMS = [
                    and 0.45 < 1 and 0.8184 < 1 and 1.1200 > 1
                    and round(b * 0.45 + 0.45, 4) == 0.8184
                    and b * (b * 0.45 + 0.45) + 0.45 > 1)(math.exp(-1 / 5))),
+    ("ch2 (fig:lifLeakSteps, fig:lifStepExample): the Euler steps 0,8^k stay below the exact steps "
+     "e^(-k/5) for k = 1..10; with beta = e^-0,2, I = 0,45 and V_th = 1 the neuron fires at steps 3, 6 and 9 "
+     "of the first nine, each spike resetting the potential to 0",
+     lambda v, t: all(0.8 ** k < math.exp(-k / 5) for k in range(1, 11))
+     and (lambda b: (lambda run: run(b) == [3, 6, 9])(
+         lambda bb: (lambda st: [k for k, s in st if s])(
+             (lambda acc: acc)(__import__("functools").reduce(
+                 lambda state, k: (lambda vv: (0.0 if vv > 1 else vv,
+                                               state[1] + [(k, vv > 1)]))(bb * state[0] + 0.45),
+                 range(1, 10), (0.0, []))[1]))))(math.exp(-1 / 5))),
     ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
      "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
      "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",

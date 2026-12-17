@@ -1589,7 +1589,15 @@
 				\beta &= e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,\\
 				1 - \frac{\Delta t}{\tau} &= 1 - \frac{1}{5} = 0{,}8 \qquad.
 			\end{align*}
-			O código usa $\beta$, que é o decaimento exato da \autoref{eq:expmembrane} em um passo.
+			O código usa $\beta$, que é o decaimento exato da \autoref{eq:expmembrane} em um passo. A \autoref{fig:lifLeakSteps} mostra os dois fatores aplicados passo a passo, a partir de $V_{\text{mem}}(0) = 1$.
+
+			\begin{figure}[H]
+				\centering
+				\caption[Vazamento: decaimento exato e passo de Euler]{Vazamento do potencial da membrana sem corrente de entrada, a partir de $V_{\text{mem}}(0) = 1$, com $\tau = 5$ e $\Delta t = 1$. A curva cinza é a solução contínua $e^{-t/\tau}$. Os círculos azuis são os passos do código, que multiplicam o potencial por $\beta = e^{-1/5} \approx 0{,}8187$ e caem sobre a curva. Os quadrados vermelhos são os passos de Euler, que multiplicam o potencial por $0{,}8$ e ficam abaixo da curva.}
+				\includegraphics[width=.8\linewidth]{images/lifLeakSteps}
+				\label{fig:lifLeakSteps}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_implemented\_figures.py}).}
+			\end{figure}
 
 			\par \textbf{Soma da entrada.} A corrente de entrada $I_{in}(t)$ de um neurônio é a saída da camada anterior: a soma das suas entradas, cada uma multiplicada por um peso aprendido no treinamento. O código soma essa corrente ao potencial já vazado:
 			\begin{equation}
@@ -1607,6 +1615,24 @@
 				V_{\text{mem}}(3) &= 0{,}8187 \times 0{,}8184 + 0{,}45 \approx 0{,}6700 + 0{,}45 = 1{,}1200 \qquad.
 			\end{align*}
 			Nos passos 1 e 2, o potencial fica abaixo do limiar ($0{,}45 < 1$ e $0{,}8184 < 1$), e o neurônio emite 0. No passo 3, o potencial passa do limiar ($1{,}1200 > 1$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada 3 passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
+
+			\par A \autoref{fig:lifPasso} mostra o passo 3 operação por operação, e a \autoref{fig:lifStepExample}, os nove primeiros passos.
+
+			\begin{figure}[H]
+				\centering
+				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF usado nesta tese, com os números do passo 3 do exemplo ($\beta \approx 0{,}8187$, $I_{\text{in}} = 0{,}45$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $1{,}1200 > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
+				\input{images/lifPassoFlow.tex}
+				\label{fig:lifPasso}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{figure}
+
+			\begin{figure}[H]
+				\centering
+				\caption[Nove passos do neurônio LIF]{Os nove primeiros passos do exemplo ($\tau = 5$, $V_{th} = 1$, $I_{\text{in}} = 0{,}45$). (a) A corrente de entrada, igual em todos os passos. (b) O potencial depois da soma da entrada, antes da comparação com o limiar (linha tracejada). (c) A saída: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Nos passos 3, 6 e 9, o potencial passa do limiar, o neurônio emite um pulso, e o passo seguinte recomeça de zero.}
+				\includegraphics[width=.8\linewidth]{images/lifStepExample}
+				\label{fig:lifStepExample}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_implemented\_figures.py}).}
+			\end{figure}
 
 		\subsubsection{Treinamento}
 		

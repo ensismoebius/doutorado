@@ -11,6 +11,11 @@ All notable changes to this project will be documented in this file.
   the weights; without the factor tau only changes the leak; same recurrence as snnTorch's Leaky), and the
   strict-threshold spike with reset to zero. A worked example (tau = 5, V_th = 1, I = 0,45) gives 0,45, 0,8184,
   1,1200 and a spike every 3 steps; builder CLAIM `ch2 (sec:lifImplementado)`.
+- `sec:lifImplementado` gained three figures next to the text they illustrate: `fig:lifLeakSteps` (the exact
+  steps beta^k on the continuous curve, Euler's 0,8^k below it), `fig:lifPasso` (TikZ `images/lifPassoFlow.tex`:
+  one step, leak -> input sum -> spike decision, with the numbers of step 3 of the example) and
+  `fig:lifStepExample` (input, potential after the sum against the threshold, and the spikes at steps 3, 6, 9).
+  Generator `images/generate_lif_implemented_figures.py`; builder CLAIM `ch2 (fig:lifLeakSteps, fig:lifStepExample)`.
 - Ch. 2 §2.1.10.2: the LIF paragraph now says what the LIF computes (one variable, 1 at the threshold crossing,
   0 elsewhere) before the sparsity sentence. A Hodgkin-Huxley paragraph (read in Gerstner et al. 2014 §2.2) and
   `tab:hhVsLif` were written, then removed by the author; the sentence pointing to the table was dropped.

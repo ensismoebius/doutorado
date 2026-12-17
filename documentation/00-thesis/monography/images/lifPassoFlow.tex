@@ -1,0 +1,45 @@
+% Um passo do neurônio LIF usado nesta tese (sec:lifImplementado): vazamento, soma da entrada e
+% disparo, com os números do passo 3 do exemplo do texto (tau = 5, beta ~ 0,8187, I = 0,45, V_th = 1).
+\begin{tikzpicture}[
+    startstop/.style={
+        rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        text=black, minimum width=3.2cm, minimum height=0.7cm,
+        font=\footnotesize\sffamily\bfseries, align=center
+    },
+    proc/.style={
+        rectangle, rounded corners, draw=flowProcessColor, very thick, fill=white,
+        text width=5.6cm, minimum height=0.7cm, inner sep=5pt,
+        font=\footnotesize, align=center
+    },
+    outbox/.style={
+        rectangle, rounded corners, draw=flowProcessColor, very thick, fill=white,
+        text width=3.4cm, minimum height=0.7cm, inner sep=5pt,
+        font=\footnotesize, align=center
+    },
+    dec/.style={
+        diamond, aspect=2.2, draw, fill=flowDecisionColor, inner sep=1pt,
+        font=\footnotesize, align=center
+    },
+    ttl/.style={font=\footnotesize\sffamily\bfseries},
+    arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
+    node distance=0.5cm and 1.2cm
+]
+\node[startstop] (start) {potencial no início do passo\\ $V_{\text{mem}}(t) = 0{,}8184$};
+\node[proc, below=of start] (leak)
+    {{\sffamily\bfseries 1. vazamento}\\[2pt] multiplica por $\beta$:\\ $0{,}8187 \times 0{,}8184 \approx 0{,}6700$};
+\node[proc, below=of leak] (sum)
+    {{\sffamily\bfseries 2. soma da entrada}\\[2pt] soma $I_{\text{in}}(t)$:\\ $0{,}6700 + 0{,}45 = 1{,}1200$};
+\node[dec, below=0.6cm of sum] (fire) {{\sffamily\bfseries 3. disparo}\\ $V_{\text{mem}} > V_{th}$?\\ $1{,}1200 > 1$};
+\node[outbox, below left=0.6cm and 0.4cm of fire] (yes) {emite \textbf{1}\\ e o potencial\\ volta a $0$};
+\node[outbox, below right=0.6cm and 0.4cm of fire] (no) {emite \textbf{0}\\ e o potencial\\ segue como está};
+\path (yes.south) -- (no.south) coordinate[pos=0.5] (mid);
+\node[startstop, anchor=north] (stop) at ($(mid)+(0,-0.8cm)$) {potencial no início do próximo passo,\\ $V_{\text{mem}}(t+\Delta t)$};
+
+\draw[arr] (start) -- (leak);
+\draw[arr] (leak) -- (sum);
+\draw[arr] (sum) -- (fire);
+\draw[arr] (fire.west) -| node[pos=0.25, above, font=\footnotesize] {sim} (yes.north);
+\draw[arr] (fire.east) -| node[pos=0.25, above, font=\footnotesize] {não} (no.north);
+\draw[arr] (yes.south) |- (stop.west);
+\draw[arr] (no.south) |- (stop.east);
+\end{tikzpicture}
