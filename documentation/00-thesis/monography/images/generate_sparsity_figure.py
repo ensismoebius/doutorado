@@ -1,23 +1,20 @@
 """
-Gera ``sparsity.pdf``: a atividade de pulsos na camada de entrada do SNN-AE da tese, para uma
-gravacao real.
+Gera ``sparsity.pdf``: a codificacao por taxa em tres neuronios de entrada (cap. 2).
 
-A entrada e a mesma que o SNN-AE le (cap. 3, "O que os autoencoders e a PCA leem"): o espectro
-de potencia de Welch da voz com pre-enfase (quadros de 512 amostras, janela de Hann, metade de
-sobreposicao), sem a componente continua, 256 bandas, log10 e min-max para [0, 1]. Esse e o
-``log_power_spectrum`` de ThesisFeatureExtractionInternal.hpp, cuja paridade com
-scipy.signal.welch e testada em thesis_spectrum_parity_gtest. A codificacao e a ``poisson`` com
-T = 16 quadros: em cada quadro, o neuronio de entrada k dispara com probabilidade v_k (um sorteio
-de Bernoulli por quadro).
+Cada neuronio recebe um valor v entre 0 e 1 (0,05, 0,25 e 0,50). Em cada um dos T = 20 passos de
+tempo, ele emite um pulso com probabilidade v (um sorteio de Bernoulli por passo, a codificacao
+``poisson`` da tese). Em 20 passos espera-se 20 v pulsos: 1, 5 e 10.
 
-Paineis: (a) o raster, um ponto por pulso; (b) v_k, a probabilidade de disparo de cada neuronio.
-A fracao de pulsos sobre todos os 256 x 16 lugares e escrita no titulo.
+A semente (SEED) foi escolhida, por busca nas sementes 0, 1, 2, ..., como a primeira cujo sorteio
+da exatamente as contagens esperadas, para que a coluna da direita devolva o valor de entrada; o
+script recusa outra contagem. O texto da tese diz que, em outra execucao, a contagem varia em torno
+do valor esperado.
 
-O sinal e uma vogal /a/ pronunciada do locutor S01 da base de Coretto (a mesma de
-generate_preemphasis_figure.py); o sorteio usa uma semente fixa.
+Linhas: o valor a esquerda; no meio, um traco azul por pulso (1) e um ponto cinza por zero; a
+direita, contagem / 20.
 
 Uso:
-    python3 generate_sparsity_figure.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out-dir images
+    python3 generate_sparsity_figure.py --out-dir .
 """
 
 from __future__ import annotations
@@ -32,80 +29,75 @@ matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib.collections import PolyCollection  # noqa: E402
-from matplotlib.ticker import FuncFormatter  # noqa: E402
-from scipy import signal  # noqa: E402
 
-from generate_preemphasis_figure import FS, SUBJECT, preemphasis, vowel  # noqa: E402
-
-COMMA = FuncFormatter(lambda v, _: f"{v:g}".replace(".", ","))
 # Paleta Okabe-Ito, a mesma de chapters/data/visualStyle.tex.
 CB_BLUE = (0 / 255, 114 / 255, 178 / 255)
 CB_GREY = (120 / 255, 120 / 255, 120 / 255)
 
-FRAME = 512                 # kSpectrumFrame
-HOP = 256                   # kSpectrumHop
-T = 16                      # quadros de pulso (padrao do SNN-AE)
-SEED = 1
+V = np.array([0.05, 0.25, 0.50])
+T = 20
+SEED = 129
+EXPECTED = [1, 5, 10]
 
 
-def spectral_input(x):
-    _, p = signal.welch(x, fs=FS, window="hann", nperseg=FRAME, noverlap=FRAME - HOP,
-                        detrend=False)
-    band = p[1:]
-    if np.any(band <= 0):
-        raise SystemExit("a frequency band has zero power, which has no logarithm")
-    v = np.log10(band)
-    return (v - v.min()) / (v.max() - v.min())
+def comma(x, nd):
+    return f"{x:.{nd}f}".replace(".", ",")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", required=True, help="a base de Coretto (database.sqlite)")
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
 
-    v = spectral_input(preemphasis(vowel(os.path.expanduser(args.db))))
-    if len(v) != 256:
-        raise SystemExit(f"{len(v)} bands, the SNN-AE reads 256")
-    rng = np.random.default_rng(SEED)
-    spikes = rng.random((T, len(v))) < v          # (quadro, neuronio)
-    share = spikes.mean()
+    if [round(T * v) for v in V] != EXPECTED:
+        raise SystemExit("EXPECTED must be T * V")
+    spikes = np.random.default_rng(SEED).random((len(V), T)) < V[:, None]
+    counts = spikes.sum(axis=1).tolist()
+    if counts != EXPECTED:
+        raise SystemExit(f"seed {SEED} gives counts {counts}, not {EXPECTED}: pick the seed again")
 
-    fig = plt.figure(figsize=(5.4, 3.9))
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.6, 1.0], wspace=0.08)
-
-    ax = fig.add_subplot(gs[0, 0])
-    frame, neuron = np.nonzero(spikes)
-    # Um retangulo por pulso (vetorial; imshow embutiria uma imagem raster no PDF).
-    ax.add_collection(PolyCollection(
-        [[(f - 0.4, n - 0.5), (f + 0.4, n - 0.5), (f + 0.4, n + 0.5), (f - 0.4, n + 0.5)]
-         for f, n in zip(frame, neuron)], facecolors=[CB_BLUE], edgecolors="none"))
-    ax.set_xlim(-0.7, T - 0.3)
-    ax.set_ylim(-2, len(v) + 1)
-    ax.set_xticks([0, 5, 10, 15])
-    ax.set_xlabel("quadro (passo de tempo)", fontsize=7.5)
-    ax.set_ylabel("neurônio de entrada (banda do espectro)", fontsize=7.5)
-    ax.set_title(f"(a) pulsos: {share * 100:.1f}% dos lugares".replace(".", ","), fontsize=8)
+    fig, ax = plt.subplots(figsize=(5.6, 1.9))
+    rows = len(V)
+    for r, (v, train) in enumerate(zip(V, spikes)):
+        y = rows - 1 - r
+        steps = np.arange(1, T + 1)
+        ax.plot(steps[~train], np.full((~train).sum(), y), linestyle="none", marker="o",
+                markersize=2.4, color=CB_GREY, alpha=0.6)
+        ax.vlines(steps[train], y - 0.32, y + 0.32, color=CB_BLUE, linewidth=2.6)
+        ax.text(-2.6, y, f"v = {comma(v, 2)}", ha="right", va="center", fontsize=8)
+        ax.annotate("", xy=(0.2, y), xytext=(-2.2, y),
+                    arrowprops=dict(arrowstyle="->", color="black", linewidth=0.8))
+        ax.text(T + 1.4, y, f"{counts[r]} / {T} = {comma(counts[r] / T, 2)}",
+                ha="left", va="center", fontsize=8)
+    headers = [
+        ax.text(-2.6, rows - 0.35, "valor", ha="right", va="bottom", fontsize=8, weight="bold"),
+        ax.text((T + 1) / 2, rows - 0.35, "pulsos", ha="center", va="bottom", fontsize=8,
+                weight="bold"),
+        ax.text(T + 1.4, rows - 0.35, "contagem / passos", ha="left", va="bottom", fontsize=8,
+                weight="bold"),
+    ]
+    ax.set_xlim(-7.5, T + 6.5)
+    ax.set_ylim(-0.6, rows - 0.1)
+    ax.set_xticks([1, 5, 10, 15, 20])
+    ax.set_yticks([])
+    for side in ("left", "right", "top"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_bounds(1, T)
+    ax.set_xlabel("passo de tempo", fontsize=7.5)
     ax.tick_params(labelsize=7)
 
-    ax2 = fig.add_subplot(gs[0, 1], sharey=ax)
-    ax2.plot(v, np.arange(len(v)), color=CB_GREY, linewidth=0.9)
-    ax2.set_xlim(0, 1)
-    ax2.set_xlabel("probabilidade de disparo $v_k$", fontsize=7.5)
-    ax2.set_title("(b) entrada normalizada", fontsize=8)
-    ax2.xaxis.set_major_formatter(COMMA)
-    ax2.tick_params(labelsize=7, labelleft=False)
-    ax2.grid(True, color=(0.88, 0.88, 0.88), linewidth=0.6)
-
-    fig.suptitle(f"vogal /a/ do locutor {SUBJECT}, codificação poisson, T = {T}", fontsize=8.5,
-                 y=0.99)
+    fig.canvas.draw()
+    boxes = [t.get_window_extent() for t in ax.texts]
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            if boxes[i].overlaps(boxes[j]):
+                raise SystemExit(f"labels overlap: {ax.texts[i].get_text()!r} / {ax.texts[j].get_text()!r}")
+    del headers
     os.makedirs(args.out_dir, exist_ok=True)
     path = os.path.join(args.out_dir, "sparsity.pdf")
     fig.savefig(path, bbox_inches="tight", metadata={"CreationDate": None, "ModDate": None})
-    print(f"wrote {path}: {spikes.sum()} spikes of {spikes.size} ({share:.4f}); "
-          f"mean v = {v.mean():.4f}")
+    print(f"wrote {path}: counts {counts}, total {sum(counts)} of {spikes.size}")
 
 
 if __name__ == "__main__":

@@ -1323,9 +1323,9 @@
 				\label{fig:rcmodel}
 				\legend{Fonte: \cite{10242251}}
 			\end{figure}
-			
-			\par Ao contrário do neurônio Hodgkin-Huxley, os pulsos são representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e \autoref{fig:sparsity}. Essa abordagem simplifica os modelos e reduz a potência  computacional necessária em hardware convencional e neuromórfico além de requerer menos armazenamento.
-			
+
+			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo, reduz a potência computacional necessária em hardware convencional e neuromórfico e requer menos armazenamento.
+		
 			\begin{figure}[h]
 				\centering
 				\caption{Dispersão em Redes Neurais de Pulsos.}
@@ -1334,10 +1334,24 @@
 				\label{fig:pulsossparsitystaticsupress}
 			\end{figure}
 			
+			\par A \autoref{fig:sparsity} mostra como um valor de entrada vira pulsos na \textbf{codificação por taxa}. Três neurônios de entrada recebem os valores $0{,}05$, $0{,}25$ e $0{,}50$. Em cada um de $T = 20$ passos de tempo, cada neurônio emite um pulso com probabilidade igual ao seu valor $v$. Em 20 passos, espera-se, portanto, $20\,v$ pulsos de cada neurônio:
+			\begin{align*}
+				20 \times 0{,}05 &= 1 \qquad,\\
+				20 \times 0{,}25 &= 5 \qquad,\\
+				20 \times 0{,}50 &= 10 \qquad.
+			\end{align*}
+			Dividindo a contagem de pulsos pelos 20 passos, recupera-se o valor: o valor de entrada é a taxa de pulsos do neurônio. Na figura, cada neurônio emitiu exatamente o número esperado de pulsos; em outra execução, a contagem varia em torno desse número. Os três neurônios somam
+			\begin{align*}
+				1 + 5 + 10 &= 16~\text{pulsos} \qquad,\\
+				3 \times 20 &= 60~\text{passos} \qquad,\\
+				60 - 16 &= 44~\text{zeros} \qquad,
+			\end{align*}
+			e a maior parte da sequência é feita de zeros.
+
 			\begin{figure}[h]
 				\centering
-				\caption[Atividade dispersa de uma RNP]{Atividade dispersa na camada de entrada do SNN-AE desta tese, para uma vogal /a/ pronunciada da base de Coretto. A entrada é o espectro de potência da voz, as 256 frequências do espectro normalizadas para $[0,1]$ (\autoref{sec:aeEntrada}), codificado em pulsos pela codificação \texttt{poisson} em $T = 16$ quadros. (a) Cada retângulo é um pulso: o eixo horizontal é o quadro (o passo de tempo) e o vertical é o neurônio de entrada. (b) A probabilidade de disparo de cada neurônio, que é o valor normalizado da sua banda. Só uma minoria dos $256 \times 16$ lugares tem pulso (a fração está no título do painel (a)); nos demais, o valor é zero.}
-				\includegraphics[width=.75\linewidth]{images/sparsity}
+				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = 20$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso, o valor 1; um ponto cinza é a ausência de pulso, o valor 0. Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
+				\includegraphics[width=\linewidth]{images/sparsity}
 				\label{fig:sparsity}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_sparsity\_figure.py}).}
 			\end{figure}

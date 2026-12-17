@@ -136,6 +136,17 @@ Rules
       influence, or the model?). Use a participle attached to the subject ("inflando") or a
       new sentence. The author made both changes (2026-12-17).
 
+- RULE: DO_NOT_ANNOUNCE_ILLUSTRATIVE_VALUES
+  DO: In a concept section, give the example values as the example, with no label about their
+      origin: the reader learns the concept from the numbers themselves.
+  AVOID: Captions, titles and sentences that say "valores fictícios", "exemplo ilustrativo",
+      "dados simulados" for a number that only teaches an idea. (The author removed "valores
+      fictícios" from the title and caption of the spike-raster figure, 2026-12-17.)
+  ALLOWED: In the practical part (experiments, results), where a reader could take a value for
+      a measurement: there, say when something is fictitious or simulated, because it is.
+      A simulation that is itself the subject (a LIF neuron driven by a noisy current) is
+      named as a simulation, because the reader needs to know what the figure is.
+
 - RULE: NO_INTENSIFIERS
   DO: State the fact and let it carry its own weight.
   AVOID: "exatamente", "justamente", "genuinamente", "trivialmente", "necessariamente",
@@ -187,6 +198,7 @@ Checklist before handing over Portuguese prose
 - [ ] Items to compare named first, then one paragraph per item; every pronoun next to its noun?
 - [ ] Analogy read literally without contradiction; term defined in its own sentence, not after a dash?
 - [ ] No prose that retells an adjacent table?
+- [ ] In a concept section, no label saying the example values are fictitious?
 - [ ] No sentence the reader could already conclude from the nearby text (converse, consequence, summary)? Recaps of concepts from far back are fine.
 - [ ] Each sentence starts from known information and ends on the new one?
 - [ ] Results and claims in main clauses, not in subordinates or parentheses?

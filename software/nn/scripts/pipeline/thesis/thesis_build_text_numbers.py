@@ -1542,6 +1542,12 @@ CLAIMS = [
                    and math.hypot(e2[0] - 1, e2[1]) > math.sqrt(2) and 0.70 < 1
                    and round(math.sqrt(2), 4) == 1.4142)
      ((0.80 - 0.20, 0.80 + 0.20 - 1), (0.20 - 0.70, 0.20 + 0.70 - 1))),
+    ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
+     "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
+     "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",
+     lambda v, t: [round(20 * x, 10) for x in (0.05, 0.25, 0.50)] == [1, 5, 10]
+     and 1 + 5 + 10 == 16 and 3 * 20 == 60 and 60 - 16 == 44 and 44 > 60 / 2
+     and [round(c / 20, 10) for c in (1, 5, 10)] == [0.05, 0.25, 0.50]),
     ("ch2 (fig:dPenalizadoLambda, Exemplos): with lambda = 0, 2 - sqrt(2) and 1 example 2 scores "
      "1,503, 1,562 and 1,603 and the Ambiguidade/Indefinicao vertices (the constant extractor) "
      "1,414, 2 and 2,414; example 2 is behind the constant at lambda = 0 and ahead at 2 - sqrt(2); "

@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-17 — thesis: §2.1.10.2 Hodgkin-Huxley and fig:sparsity with fictitious values
+
+- Ch. 2 §2.1.10.2: the LIF paragraph now says what the LIF computes (one variable, 1 at the threshold crossing,
+  0 elsewhere) before the sparsity sentence. A Hodgkin-Huxley paragraph (read in Gerstner et al. 2014 §2.2) and
+  `tab:hhVsLif` were written, then removed by the author; the sentence pointing to the table was dropped.
+- `fig:sparsity` (ch. 2) drew a real Coretto vowel through the SNN-AE input; a concept chapter takes made-up
+  values, and the 10-neuron raster that replaced it still did not show what rate coding is. The figure now shows
+  three input values (0,05, 0,25, 0,50), each with its spike train over T = 20 steps (blue tick = 1, grey dot = 0)
+  and count / 20 giving the value back. The text before it derives the expected counts as displayed equations
+  (20 x v = 1, 5, 10; 16 spikes in 60 steps, 44 zeros), checked by a builder CLAIM. SEED 129 is the first seed
+  whose draw gives exactly those counts; the generator asserts them, refuses overlapping labels, and no longer
+  needs the database. "Fictícios" is not written in the caption (RULE DO_NOT_ANNOUNCE_ILLUSTRATIVE_VALUES).
+
 ## 2026-12-17 — thesis: §2.1.9 normalisation opening rewritten and checked against the sources
 
 - Ch. 2 §2.1.9 (`sec:normalizacaoEntrada`) gave the z-score and min-max only in words. It now defines the
