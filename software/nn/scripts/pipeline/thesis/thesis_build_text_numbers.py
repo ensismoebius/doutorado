@@ -1542,6 +1542,16 @@ CLAIMS = [
                    and math.hypot(e2[0] - 1, e2[1]) > math.sqrt(2) and 0.70 < 1
                    and round(math.sqrt(2), 4) == 1.4142)
      ((0.80 - 0.20, 0.80 + 0.20 - 1), (0.20 - 0.70, 0.20 + 0.70 - 1))),
+    ("ch2 (sec:lifImplementado): with tau = 5 and dt = 1, beta = e^-0,2 ~ 0,8187 and the Euler factor 1 - 1/5 = "
+     "0,8; with V_th = 1, V(0) = 0 and I = 0,45 the recurrence V = beta V + I gives 0,45, then 0,8187 x 0,45 "
+     "~ 0,3684, + 0,45 = 0,8184, then 0,8187 x 0,8184 ~ 0,6700, + 0,45 = 1,1200 > 1 (spike, reset to 0), so the "
+     "neuron fires every 3 steps",
+     lambda v, t: (lambda b: round(b, 4) == 0.8187 and round(1 - 1 / 5, 10) == 0.8
+                   and round(0.8187 * 0.45, 4) == 0.3684 and round(0.3684 + 0.45, 4) == 0.8184
+                   and round(0.8187 * 0.8184, 4) == 0.6700 and round(0.6700 + 0.45, 4) == 1.1200
+                   and 0.45 < 1 and 0.8184 < 1 and 1.1200 > 1
+                   and round(b * 0.45 + 0.45, 4) == 0.8184
+                   and b * (b * 0.45 + 0.45) + 0.45 > 1)(math.exp(-1 / 5))),
     ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
      "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
      "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",

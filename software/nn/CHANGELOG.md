@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## 2026-12-17 — thesis: §2.1.10.2 Hodgkin-Huxley and fig:sparsity with fictitious values
 
+- Ch. 2: the "Nota de implementação" paragraph became subsection 2.1.10.4 "O neurônio LIF usado nesta tese"
+  (`sec:lifImplementado`). It describes, in the order the code runs them (`LifBPTT.hpp`, `Lif.hpp`, checked), the
+  leak (beta = e^(-dt/(R C)), exact, against Euler's 1 - dt/tau: 0,8187 vs 0,8 for tau = 5), the input added
+  without the R(1-beta) factor of the RC circuit (sympy-checked one-step solution) and why (R, C, V_th train with
+  the weights; without the factor tau only changes the leak; same recurrence as snnTorch's Leaky), and the
+  strict-threshold spike with reset to zero. A worked example (tau = 5, V_th = 1, I = 0,45) gives 0,45, 0,8184,
+  1,1200 and a spike every 3 steps; builder CLAIM `ch2 (sec:lifImplementado)`.
 - Ch. 2 §2.1.10.2: the LIF paragraph now says what the LIF computes (one variable, 1 at the threshold crossing,
   0 elsewhere) before the sparsity sentence. A Hodgkin-Huxley paragraph (read in Gerstner et al. 2014 §2.2) and
   `tab:hhVsLif` were written, then removed by the author; the sentence pointing to the table was dropped.

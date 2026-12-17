@@ -1350,7 +1350,7 @@
 
 			\begin{figure}[h]
 				\centering
-				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = 20$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso, o valor 1; um ponto cinza é a ausência de pulso, o valor 0. Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
+				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = 20$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
 				\includegraphics[width=\linewidth]{images/sparsity}
 				\label{fig:sparsity}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_sparsity\_figure.py}).}
@@ -1575,12 +1575,38 @@
 			\end{equation*}
 			Este é exatamente o passo de Euler já calculado ao final da seção anterior --- a \autoref{eq:membraneDerivative} é a regra geral por trás daquela iteração, e do \autoref{lst:membranepotentialfull}.
 
-			\par \textbf{Nota de implementação.} A \autoref{eq:membraneDerivative} e o \autoref{lst:membranepotentialfull} têm propósito didático: expõem o circuito RC subjacente e sua discretização por Euler explícito, na qual a corrente de entrada é escalada por $R$. A implementação do neurônio LIF de fato usada para gerar todos os resultados experimentais deste trabalho --- tanto na forma de passo único quanto na variante desenrolada no tempo usada para a Retropropagação Através do Tempo (\textit{Backpropagation Through Time}, BPTT; próxima seção) --- adota, em vez disso, a recorrência exata do decaimento exponencial por passo:
+		\subsubsection{O neurônio LIF usado nesta tese}
+			\label{sec:lifImplementado}
+
+			\par As redes de pulsos desta tese avançam o neurônio LIF em passos de tempo de duração $\Delta t$. A cada passo, o código faz três operações, nesta ordem: o vazamento, a soma da entrada e o disparo. As três vêm das equações anteriores, com duas escolhas próprias, descritas a seguir.
+
+			\par \textbf{Vazamento.} Sem corrente de entrada, o potencial da membrana decai exponencialmente (\autoref{eq:expmembrane}). Em um passo de duração $\Delta t$, esse decaimento multiplica o potencial por
+			\begin{equation*}
+				\beta = e^{-\Delta t/\tau} \qquad, \qquad \tau = R \cdot C \qquad.
+			\end{equation*}
+			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. O passo de Euler da \autoref{eq:membraneDerivative} usa, no lugar de $\beta$, o fator $1 - \Delta t/\tau$. Com $\tau = 5$ e $\Delta t = 1$, os dois fatores valem
+			\begin{align*}
+				\beta &= e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,\\
+				1 - \frac{\Delta t}{\tau} &= 1 - \frac{1}{5} = 0{,}8 \qquad.
+			\end{align*}
+			O código usa $\beta$, que é o decaimento exato da \autoref{eq:expmembrane} em um passo.
+
+			\par \textbf{Soma da entrada.} A corrente de entrada $I_{in}(t)$ de um neurônio é a saída da camada anterior: a soma das suas entradas, cada uma multiplicada por um peso aprendido no treinamento. O código soma essa corrente ao potencial já vazado:
 			\begin{equation}
 				\label{eq:lifExactRecurrence}
-				V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + I_{\text{in}}(t) \text{,} \qquad \beta = e^{-\Delta t/\tau} \text{,} \qquad \tau = R.C \text{.}
+				V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + I_{\text{in}}(t) \qquad.
 			\end{equation}
-			Essa forma é a solução exata da parte homogênea (o decaimento) da \autoref{eq:finalMem} a cada passo --- mais precisa que o passo de Euler linear $(1-\Delta t/\tau)$ da \autoref{eq:membraneDerivative} --- e corresponde à convenção usual da literatura de RNPs treináveis, também adotada pela biblioteca \textit{snnTorch} \cite{10242251}, usada como referência de corretude para essa camada durante o desenvolvimento deste trabalho. Diferentemente da \autoref{eq:membraneDerivative}, $R$ não escala $I_{\text{in}}(t)$ nessa recorrência --- $R$ (junto com $C$) influencia \textbf{apenas} a taxa de decaimento $\beta$ via $\tau=R.C$; a corrente de entrada é somada diretamente ao potencial já decaído. Isso é uma simplificação deliberada em relação ao circuito RC ideal (cuja solução exata seria $V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + R.I_{\text{in}}(t).(1-\beta)$), não um erro de discretização: por não reintroduzir o termo $R.(1-\beta)$, o ganho efetivo do sinal de entrada permanece constante e independente de $\tau$, o que simplifica o treinamento de $R$, $C$ e $V_{th}$ como parâmetros aprendíveis sem acoplar sua otimização à escala da entrada.
+			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, a solução exata da \autoref{eq:actionpotincrease0} em um passo. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
+
+			\par \textbf{Disparo.} Depois da soma, o código compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo. Essa é a segunda escolha própria: dos dois tipos de reinício apresentados acima, para zero e por subtração do limiar, esta tese usa o reinício para zero.
+
+			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx 0{,}8187$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = 0{,}45$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
+			\begin{align*}
+				V_{\text{mem}}(1) &= 0{,}8187 \times 0 + 0{,}45 = 0{,}45 \qquad,\\
+				V_{\text{mem}}(2) &= 0{,}8187 \times 0{,}45 + 0{,}45 \approx 0{,}3684 + 0{,}45 = 0{,}8184 \qquad,\\
+				V_{\text{mem}}(3) &= 0{,}8187 \times 0{,}8184 + 0{,}45 \approx 0{,}6700 + 0{,}45 = 1{,}1200 \qquad.
+			\end{align*}
+			Nos passos 1 e 2, o potencial fica abaixo do limiar ($0{,}45 < 1$ e $0{,}8184 < 1$), e o neurônio emite 0. No passo 3, o potencial passa do limiar ($1{,}1200 > 1$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada 3 passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
 
 		\subsubsection{Treinamento}
 		

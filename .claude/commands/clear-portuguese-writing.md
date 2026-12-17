@@ -62,7 +62,13 @@ Rules
 
 - RULE: NO_ASIDES
   DO: Information goes in its own sentence. A dash pair (---) or a parenthesis may only hold
-      something the reader can skip (a citation, an abbreviation, an "e.g.").
+      something the reader can skip (a citation, an abbreviation, an "e.g.") or the notation tag
+      of the term just named: "um traço azul é um pulso (valor 1); um ponto cinza é a ausência
+      de pulso (valor 0)". The sentence must be complete without the parenthesis.
+  AVOID: Naming a term and its value or symbol in a comma appositive inside a list of
+      parallel items ("um traço azul é um pulso, o valor 1; um ponto cinza é a ausência de
+      pulso, o valor 0"): the commas read as part of the list and the reader loses where each
+      item ends. The author rewrote such a caption with parentheses (2026-12-17).
   AVOID: Dash and parenthesis insertions carrying content. Measured: 12 and 16 dash asides in
       Claude's two cryptic sections against 3 and 4 in the author's sections of similar size.
 
