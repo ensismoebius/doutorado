@@ -66,6 +66,22 @@ Rules
   AVOID: Dash and parenthesis insertions carrying content. Measured: 12 and 16 dash asides in
       Claude's two cryptic sections against 3 and 4 in the author's sections of similar size.
 
+- RULE: NO_RESTATEMENT
+  DO: Say each fact once within a stretch of text (the same paragraph, the neighbouring
+      paragraphs, the same subsection). Before adding a sentence, check whether the nearby
+      text already lets the reader conclude it (a definition, a list item, a table row); if
+      it does, leave it out.
+  ALLOWED: Recapping a concept defined many pages earlier, so the reader does not have to
+      go back (the user's clarification, 2026-12-17). A short recap with a reference to the
+      original section is welcome there.
+  AVOID: Sentences that restate the converse or the consequence of what was just said, such
+      as a "why A does not serve B" sentence after A and B were each defined by what they
+      guarantee. Example removed by the author (2026-12-17, §2.1.9): "A padronização não serve
+      para a segunda exigência, porque os seus valores podem ser negativos ou maiores que 1. A
+      escala mín-máx não atende à primeira, porque a média dos seus valores não é zero." The
+      two list items above it already said that one gives mean 0 and the other values in
+      [0, 1]. Also avoid closing summaries of a paragraph ("Cada forma cumpre a sua exigência").
+
 - RULE: NO_INTENSIFIERS
   DO: State the fact and let it carry its own weight.
   AVOID: "exatamente", "justamente", "genuinamente", "trivialmente", "necessariamente",
@@ -112,6 +128,7 @@ Rules
 Checklist before handing over Portuguese prose
 - [ ] Each sentence brings at most one new concept or number?
 - [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
+- [ ] No sentence the reader could already conclude from the nearby text (converse, consequence, summary)? Recaps of concepts from far back are fine.
 - [ ] Each sentence starts from known information and ends on the new one?
 - [ ] Results and claims in main clauses, not in subordinates or parentheses?
 - [ ] Actions in verbs with a named agent, not in "a realização da ..." nominalizations?

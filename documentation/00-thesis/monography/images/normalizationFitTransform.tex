@@ -1,43 +1,58 @@
+% Ajuste e aplicação da padronização por característica (sec:vazamentoNorm), com os números do
+% exemplo de sec:normPorCaracteristica: treino 2, 4, 4, 6 (azul); teste 5 (vermelho); média 4 (verde);
+% desvio-padrão sqrt(2) ~ 1,4142 (rosa). O caminho tracejado inclui o teste no cálculo: média 4,2,
+% desvio ~ 1,3266, e o 5 vira ~ 0,6030 em vez de ~ 0,7071 (contas no texto).
+% Caixas de fundo claro: os números coloridos precisam de contraste.
 \begin{tikzpicture}[
     startstop/.style={
         rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
-        text=black, minimum width=3.0cm, minimum height=0.7cm,
+        text=black, minimum width=2.6cm, minimum height=0.7cm,
         font=\footnotesize\sffamily\bfseries, align=center
     },
     proc/.style={
-        rectangle, rounded corners, draw, fill=flowProcessColor,
-        minimum width=5.6cm, minimum height=0.7cm,
-        font=\footnotesize\sffamily\bfseries, align=center
+        rectangle, rounded corners, draw=flowProcessColor, very thick, fill=white,
+        text width=7.4cm, minimum height=0.7cm, inner sep=5pt,
+        font=\footnotesize, align=center
     },
     warn/.style={
-        rectangle, rounded corners, draw, fill=cbVermillion!60,
-        minimum width=5.6cm, minimum height=0.9cm,
-        font=\footnotesize\sffamily\bfseries, align=center
+        rectangle, rounded corners, draw=cbVermillion, very thick, dashed, fill=white,
+        text width=6.0cm, inner sep=5pt,
+        font=\footnotesize, align=center
     },
+    ttl/.style={font=\footnotesize\sffamily\bfseries},
     arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.2mm},
-    lbl/.style={font=\tiny\sffamily\bfseries, text=black},
-    node distance=0.6cm and 2.4cm
+    node distance=0.55cm and 0.9cm
 ]
 
 \node[startstop] (start) {Início};
 \node[proc, below=of start] (split)
-    {separar dados: treino / teste};
+    {{\sffamily\bfseries separar os dados}\\[3pt]
+     treino: $\textcolor{cbBlue}{2},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{6}$
+     \qquad teste: $\textcolor{cbVermillion}{5}$};
 \node[proc, below=of split] (fit)
-    {ajustar $\mu_j,\sigma_j$ \textbf{somente} com o treino};
+    {{\sffamily\bfseries ajustar somente com o treino}\\[3pt]
+     $\mu_j = (\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6})/4 = \textcolor{cbGreen}{4}$\\[2pt]
+     $\sqrt{\sigma_j^2+\varepsilon} \approx \sqrt{2} \approx \textcolor{cbPurple}{1{,}4142}$};
 \node[proc, below=of fit] (applytrain)
-    {normalizar o treino com $\mu_j,\sigma_j$};
+    {{\sffamily\bfseries padronizar o treino:} $x' = (x - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142}$\\[3pt]
+     $\textcolor{cbBlue}{2} \to -1{,}4142$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{6} \to 1{,}4142$};
 \node[proc, below=of applytrain] (applytest)
-    {normalizar o teste com os \textbf{mesmos} $\mu_j,\sigma_j$};
+    {{\sffamily\bfseries padronizar o teste com as mesmas constantes}\\[3pt]
+     $(\textcolor{cbVermillion}{5} - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142} \approx 0{,}7071$};
 \node[startstop, below=of applytest] (stop) {Fim};
 
 \node[warn, right=of fit] (leak)
-    {Vazamento: ajustar $\mu_j,\sigma_j$ com dados de teste\\deixa estatísticas do teste vazarem para o treino};
+    {{\sffamily\bfseries vazamento:\\ ajustar com o teste junto}\\[3pt]
+     $\mu = (\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6}+\textcolor{cbVermillion}{5})/5 = 4{,}2$\\[2pt]
+     $\sigma \approx 1{,}3266$\\[2pt]
+     $(\textcolor{cbVermillion}{5} - 4{,}2)/1{,}3266 \approx 0{,}6030$\\[2pt]
+     e não $0{,}7071$};
 
 \draw[arr] (start)      -- (split);
 \draw[arr] (split)      -- (fit);
 \draw[arr] (fit)        -- (applytrain);
 \draw[arr] (applytrain) -- (applytest);
 \draw[arr] (applytest)  -- (stop);
-\draw[arr, dashed, red] (split.east) -- ++(1.0,0) |- node[lbl, pos=0.25, above]{evitar} (leak.west);
+\draw[->, >=stealth, line width=0.8mm, dashed, cbVermillion] (split.east) -| node[pos=0.25, above, font=\footnotesize\sffamily\bfseries, text=black]{evitar} (leak.north);
 
 \end{tikzpicture}

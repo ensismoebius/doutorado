@@ -968,34 +968,70 @@
 			
 			\par Entre os métodos de Interface Cérebro-Computador (BCI), o Eletroencefalograma (EEG) se destaca como o sistema mais econômico e simples de implementar. O EEG registra as atividades elétricas do cérebro captando-as através de eletrodos colocados ao longo do couro cabeludo. No entanto possui algumas peculiaridades como alta sensibilidade a interferência eletromagnética e dificuldade em capturar o sinal devido a posicionamentos subótimos dos eletrodos no couro cabeludo. Portanto, um dos aspectos fundamentais que qualquer sistema de processamento de EEG deve ter é a tolerância ao ruído \cite{JALALYBIDGOLY2020101788}.
 			
-			\par As atividades elétricas surgem dos fluxos de corrente iônica induzidos pela ativação sináptica sincronizada dos neurônios do cérebro. Elas se manifestam como flutuações de voltagem rítmicas com amplitude tipicamente entre 5 e 100$\mu V$ e frequência tipicamente entre 0,5 e 40 Hz no adulto acordado (algumas das bandas listadas abaixo saem dessas faixas típicas) \cite{JALALYBIDGOLY2020101788, Tatum2019NormalAwakeAdultEEG, Tatum2019NormalAwakeAdultEEG2} \pendenteMarca{[PENDENTE: conferir o capítulo de Mastrangelo (2019)]}. Para cada tipo de ação realizada, o cérebro trabalha segundo as bandas listadas logo abaixo \cite{sanei2021eeg}.
+			\par As atividades elétricas surgem dos fluxos de corrente iônica induzidos pela ativação sináptica sincronizada dos neurônios do cérebro. Elas se manifestam como flutuações de voltagem rítmicas com amplitude tipicamente entre 5 e 100$\mu V$ e frequência tipicamente entre 0,5 e 40 Hz no adulto acordado (algumas das bandas listadas abaixo saem dessas faixas típicas) \cite{JALALYBIDGOLY2020101788, Tatum2019NormalAwakeAdultEEG, Tatum2019NormalAwakeAdultEEG2} \pendenteMarca{[PENDENTE: conferir o capítulo de Mastrangelo (2019)]}; \citeonline{sanei2021eeg} dão, para o escalpo, de 10 a 100 $\mu V$. A frequência dominante do sinal dá pistas sobre o estado físico ou mental da pessoa, e por isso o \ac{EEG} é dividido nas bandas de frequência listadas logo abaixo, com os limites e as amplitudes de \citeonline{JALALYBIDGOLY2020101788}. Os limites variam entre autores: \citeonline{sanei2021eeg}, por exemplo, põem a banda Alpha entre 8 e 13 Hz, a Beta entre 14 e 26 Hz e a Gamma acima de 30 Hz.
 			
 			\par Para captação de sinais de EEG usam-se eletrodos que podem ser do tipo úmido ou seco. Os úmidos são colocados usando gel condutivo e são menos propensos a gerar artefatos provocados por movimentos no sinal captado. Artefatos são interferências eletromagnéticas causadas, por exemplo, pelos músculos ao piscar dos olhos. Os eletrodos secos não precisam do gel, mas são mais sensíveis a tais ruídos.
 			
 			\begin{itemize}
-				\item \textbf{Delta (0,5–4Hz)}: A onda mais lenta e geralmente a de maior amplitude. A banda Delta é observada em bebês e durante o sono profundo em adultos com amplitude registrada de até 350 $\mu V$.
+				\item \textbf{Delta (1–4Hz)}: A onda mais lenta e geralmente a de maior amplitude. A banda Delta é observada em bebês e durante o sono profundo em adultos.
 				
 				\item \textbf{Theta (4–8Hz)}: Observada em crianças, adultos sonolentos e durante a recordação de memórias. A amplitude da onda Theta é tipicamente inferior a 100$\mu V$.
 				
-				\item \textbf{Alpha (8–12Hz)}: Geralmente a banda de frequência dominante, aparecendo durante a consciência relaxada ou quando os olhos estão fechados. Essas ondas têm amplitudes normalmente inferiores a 50 $\mu V$.
+				\item \textbf{Alpha (8–12Hz)}: Geralmente a banda de frequência dominante, aparecendo durante a consciência relaxada ou quando os olhos estão fechados. Essas ondas têm amplitudes normalmente inferiores a 50 $\mu V$ \cite{JALALYBIDGOLY2020101788,sanei2021eeg}.
 				
-				\item \textbf{Beta (12–25Hz)}: Associada ao pensamento, concentração ativa e atenção focada. A amplitude da onda Beta é normalmente inferior a 30 $\mu V$.
+				\item \textbf{Beta (12–25Hz)}: Associada ao pensamento, concentração ativa e atenção focada. A amplitude da onda Beta é normalmente inferior a 30 $\mu V$ \cite{JALALYBIDGOLY2020101788,sanei2021eeg}.
 				
-				\item \textbf{Gamma (acima de 25Hz)}: Observada durante o processamento sensorial múltiplo. Os padrões Gamma têm a menor amplitude, no entanto, até o presente momento não foram encontradas fontes consensuais em relação a tais valores.
+				\item \textbf{Gamma (acima de 25Hz)}: Observada durante o processamento sensorial múltiplo. É a banda de menor amplitude, mas, ao contrário das outras, não tem um valor típico de amplitude nas fontes consultadas: \citeonline{JALALYBIDGOLY2020101788} dizem apenas que ela é a de menor amplitude, e \citeonline{sanei2021eeg}, que a sua amplitude é muito baixa. O motivo é que, no escalpo, a Gamma produzida pelo cérebro se mistura com a atividade elétrica dos músculos da cabeça, que ocupa a mesma faixa de frequências e é muito maior. Só se conhece a ordem de grandeza das duas: a Gamma de origem cerebral pode ficar abaixo de 1 $\mu V$, e a atividade muscular chega a cerca de 100 $\mu V$ nos eletrodos temporais, cem vezes mais \cite{muthukumaraswamy2013high}. Um experimento com os músculos paralisados mostra o tamanho da mistura: \citeonline{whitham2007scalp} registraram o \ac{EEG} de dois sujeitos com e sem bloqueio neuromuscular, e a paralisia reduziu a potência acima de 20 Hz de 10 a 200 vezes, cerca de 100 vezes entre 40 e 100 Hz e cerca de 6 vezes entre 25 e 30 Hz; nessa última faixa, segundo os autores, 84\% da potência vinha dos músculos. Medir a Gamma no escalpo é, portanto, medir sobretudo atividade muscular, e é por isso que não há um valor típico para ela.
 				
 			\end{itemize}
 			
 			
-			\par De acordo com \citeonline{JALALYBIDGOLY2020101788} e \citeonline{sistema10-20}, para a maioria das tarefas realizadas pelo cérebro, existem regiões associadas a elas, conforme pode ser visto na \autoref{tb:brainRegions}.
-			
 			\subsection{Sistema 10-20 e as áreas do cérebro}
 			\label{subsec:sistema1020}
+
+			\par Duas gravações de \ac{EEG} só podem ser comparadas se os eletrodos estiverem no mesmo lugar da cabeça nas duas. Uma distância fixa em centímetros não garante isso, porque as cabeças têm tamanhos diferentes. Considere a distância entre o nariz e a nuca, medida por cima da cabeça: em uma cabeça em que ela vale 36~cm, um eletrodo a 18~cm do nariz fica no alto da cabeça; em uma cabeça em que ela vale 30~cm, os mesmos 18~cm já passaram do alto, a 60\% (\autoref{eq:porcentagemDistancia}) do caminho. O mesmo eletrodo captaria, nas duas pessoas, regiões diferentes do cérebro.
+			
+			\begin{equation}
+				\label{eq:porcentagemDistancia}
+				\frac{18}{30} = 0{,}6 = 60\%
+			\end{equation}
+
+			\par O \textbf{sistema 10-20} resolve esse problema medindo as posições em porcentagens de distâncias da própria cabeça, e não em centímetros \cite{jasper1958report}. As distâncias são medidas entre quatro pontos que existem em toda cabeça:
+			\begin{itemize}
+				\item o \textbf{násio}, a depressão entre a testa e o nariz;
+				\item o \textbf{ínio}, a saliência óssea no meio da nuca;
+				\item os dois \textbf{pontos pré-auriculares}, logo à frente de cada orelha.
+			\end{itemize}
+			Os eletrodos ficam a 10\% ou a 20\% dessas distâncias uns dos outros, e daí vem o nome do sistema. Na linha que vai do násio ao ínio, por exemplo, o primeiro eletrodo fica a 10\% do násio, os três seguintes a intervalos de 20\%, e o último a 10\% do ínio:
+			\begin{equation*}
+				10\% + 20\% + 20\% + 20\% + 20\% + 10\% = 100\% \qquad.
+			\end{equation*}
+			Na cabeça de 36~cm, o eletrodo do alto da cabeça, a 50\% do caminho, fica a
+			\begin{equation*}
+				0{,}5 \times 36 = 18~\text{cm}
+			\end{equation*}
+			do násio; na de 30~cm, a
+			\begin{equation*}
+				0{,}5 \times 30 = 15~\text{cm} \qquad.
+			\end{equation*}
+			Em centímetros as posições diferem, mas nas duas cabeças o eletrodo fica no alto.
+
+			\par Cada posição recebe um nome de letras e de um número ou da letra z (\autoref{fig:1020standardandlobes}):
+			\begin{itemize}
+				\item as letras indicam a região da cabeça: Fp, pré-frontal; F, frontal; C, central; T, temporal; P, parietal; O, occipital;
+				\item os números ímpares indicam o hemisfério esquerdo, e os pares, o direito; o número cresce à medida que o eletrodo se afasta da linha do meio da cabeça;
+				\item a letra z (de zero) indica a linha do meio, que vai do násio ao ínio.
+			\end{itemize}
+			Assim, C3 é um eletrodo da região central do hemisfério esquerdo, C4, o seu simétrico no hemisfério direito, e Cz, o eletrodo do alto da cabeça.
+
+			\par Como as posições acompanham a anatomia da cabeça, cada eletrodo fica, aproximadamente, sobre a mesma região do córtex em pessoas diferentes \cite{homan1987cerebral}, e o seu nome indica a região que ele capta. A \autoref{tb:brainRegions} associa os lobos do cérebro aos eletrodos do sistema 10-20 que ficam sobre eles e às tarefas em que cada lobo atua \cite{JALALYBIDGOLY2020101788,sistema10-20}.
+
 			\begin{table}[H]
 				\begin{center}
-					\caption{Tarefas cerebrais e suas regiões correspondentes}
+					\caption[Lobos do cérebro, eletrodos do sistema 10-20 e tarefas]{Lobos do cérebro, eletrodos do sistema 10-20 que ficam sobre cada um e tarefas em que cada lobo atua. Os nomes dos eletrodos seguem a convenção descrita no texto; o cerebelo não tem eletrodo do sistema 10-20 sobre ele}
 					\tableZebraStripe
 					\begin{tabular}{@{}lY{0.22\textwidth}Y{0.40\textwidth}@{}}
-						\tableHeaderRow \textbf{Região} & \textbf{Canais} & \textbf{Tarefas}\\
+						\tableHeaderRow \textbf{Região} & \textbf{Eletrodos (sistema 10-20)} & \textbf{Tarefas}\\
 						Lobo frontal & Fp1, Fp2, Fpz, Fz, F3, F7, F4, F8 & Memória, concentração, emoções.\\
 						Lobo parietal & P3, P4, Pz & Resolução de problemas, atenção, sentido do tato. \\
 						Lobo temporal & T3, T5, T4, T6 & Memória, reconhecimento de faces, audição, palavras e percepção social. \\
@@ -1074,22 +1110,95 @@
 		\subsection{Normalização de Características de Entrada}
 			\label{sec:normalizacaoEntrada}
 
-			\par Não é possível somar metros com quilogramas sem antes convertê-los a uma unidade comum; uma rede neural tem o mesmo problema com características de entrada em escalas diferentes. Se uma característica varia entre $0$ e $1$ e outra entre $0$ e $10\,000$, o gradiente da segunda domina a atualização dos pesos, e a rede aprende com ela, ignorando a primeira. Reescalonar as entradas para uma faixa comparável, com média próxima de zero, remove essa assimetria e estabiliza e acelera o treinamento por gradiente \cite{lecun1998efficient}.
+			\par A primeira exigência vem do treinamento dos classificadores. Uma rede neural treinada por gradiente ajusta os seus pesos passo a passo, na direção que o gradiente do erro indica, e a mudança de cada peso da primeira camada é proporcional ao valor da entrada ligada a ele. Se todas as entradas forem positivas, os pesos que chegam a um neurônio só podem subir todos juntos ou descer todos juntos a cada exemplo, e o treinamento avança em zigue-zague, devagar. Se uma característica varia entre $0$ e $1$ e outra entre $0$ e $10\,000$, os pesos ligados a elas aprendem em velocidades muito diferentes. Por isso, o treinamento converge mais rápido quando cada característica tem, no treino, média próxima de zero e todas têm dispersões parecidas; dispersão igual a 1 é uma boa escolha \cite{lecun1998efficient}.
 
-			\par Há duas estratégias usuais de padronização (\textit{z-score}), que respondem a comportamentos estatísticos opostos, detalhados a seguir: por característica e por janela. \textbf{Esta tese usa apenas a primeira}, em todos os sinais --- voz, \ac{EEG} e fusões ---, porque o que o classificador recebe é um vetor de características, cujas colunas têm significado fixo; a segunda é apresentada para contraste, por ser a usual no \ac{EEG} bruto. Uma terceira normalização --- a escala mín-máx para o intervalo $[0,1]$ --- é usada em contexto distinto: a engenharia paraconsistente de características (\autoref{sec:analiseParaconsistente}) exige que todos os componentes dos vetores estejam em $[0,1]$ para que os coeficientes $\alpha$ e $\beta$ fiquem bem definidos; essa escala é aplicada apenas na etapa de avaliação paraconsistente, não na entrada dos classificadores.
+			\par A segunda exigência vem de duas etapas que só aceitam valores entre 0 e 1. Os \textit{autoencoders} de pulsos convertem cada valor de entrada em pulsos (\autoref{sec:aeEntrada}). Na codificação por taxa, o valor é a probabilidade de um pulso em cada passo de tempo, e uma probabilidade só existe entre 0 e 1. Na codificação por latência, o valor decide em que fração da janela de tempo sai o pulso: o valor 1 dispara no primeiro passo, e o valor 0, no último. A avaliação paraconsistente lê cada valor como um grau, e os graus $\alpha$ e $\beta$ são definidos entre 0 e 1 (\autoref{sec:analiseParaconsistente}).
 
-			\par Antes de apresentar as duas fórmulas, definem-se os símbolos comuns:
+			\par Mudar a escala dos valores para atender a uma exigência como essas é a \textbf{normalização}. Neste texto, normalização é o nome geral, e cada exigência pede uma forma de normalizar diferente:
 			\begin{itemize}
-				\item $x_{i,j}$ --- valor bruto (não normalizado) na amostra/linha $i$ e característica/coluna $j$;
-				\item $x'_{i,j}$ --- valor normalizado correspondente;
-				\item $\varepsilon$ --- constante pequena de estabilidade numérica, que evita divisão por zero quando a dispersão calculada é nula.
+				\item a \textbf{padronização} atende à primeira exigência: subtrai de cada valor a média e divide o resultado pelo desvio-padrão; os valores padronizados têm média 0 e desvio-padrão 1. O valor padronizado é chamado, em inglês, de \textit{z-score}: ele diz a quantos desvios-padrão o valor original está da média;
+				\item a \textbf{escala mín-máx} atende à segunda exigência: subtrai de cada valor o menor valor e divide o resultado pela diferença entre o maior e o menor; os valores escalados ficam entre 0 e 1.
 			\end{itemize}
 
-			\subsubsection{Normalização por característica (a usada nesta tese)}
+			\par Seja um conjunto de $N$ valores $x_1, x_2, \ldots, x_N$, e seja $x_k$ um deles. Sejam $\mu$ a média e $\sigma$ o desvio-padrão do conjunto,
+			\begin{equation*}
+				\mu = \frac{1}{N}\sum_{k=1}^{N} x_k \qquad, \qquad
+				\sigma = \sqrt{\frac{1}{N}\sum_{k=1}^{N}(x_k-\mu)^2} \qquad,
+			\end{equation*}
+			e sejam $x_{\min}$ e $x_{\max}$ o menor e o maior valor do conjunto.
 
-				\par Em um vetor de características, cada coluna tem significado fixo --- por exemplo, a energia da sub-banda~3. Como o significado da coluna não muda, sua escala também não muda de amostra para amostra: é uma propriedade da característica, não da amostra.
+			\par \textbf{Padronização:} transforma cada valor $x_k$ no valor padronizado $z_k$ (o \textit{z-score}),
+			\begin{equation}
+				\label{eq:zscore}
+				z_k = \frac{x_k-\mu}{\sigma} \qquad.
+			\end{equation}
 
-				\par A estratégia decorrente é: medir, uma vez, a média e o desvio-padrão de cada coluna usando os dados de treino, e reutilizar essas duas constantes para normalizar qualquer amostra, de treino ou de teste. Sejam $\mu_j$ a média e $\sigma_j$ o desvio-padrão da característica (coluna) $j$, calculados sobre $M$ amostras de treino:
+			\par \textbf{Escala mín-máx:} transforma cada valor $x_k$ em um valor escalado $m_k$,
+			\begin{equation}
+				\label{eq:minmax}
+				m_k = \frac{x_k-x_{\min}}{x_{\max}-x_{\min}} \qquad.
+			\end{equation}
+
+			\par \textbf{Exemplo.} Seja o conjunto de $N=4$ valores $2$, $4$, $4$ e $6$. A média é $4$, e o desvio-padrão, $\sqrt{2} \approx 1{,}4142$ (as contas estão na \autoref{sec:normPorCaracteristica}). O menor valor é $2$, e o maior, $6$. Para o valor $x_k = 2$:
+			\begin{align*}
+				z_k &= \frac{2-4}{1{,}4142} = \frac{-2}{1{,}4142} \approx -1{,}4142 \qquad,\\
+				m_k &= \frac{2-2}{6-2} = \frac{0}{4} = 0 \qquad.
+			\end{align*}
+			Para os quatro valores, a padronização dá $-1{,}4142$, $0$, $0$ e $1{,}4142$, com média 0 e um valor negativo; a escala mín-máx dá $0$, $0{,}5$, $0{,}5$ e $1$, todos entre 0 e 1, com média $0{,}5$.
+
+			\par Além da fórmula, cada normalização é definida pelo conjunto de valores sobre o qual a média, o desvio-padrão, o menor e o maior valor são calculados. A \autoref{tab:normalizacoesTese} reúne as três etapas: a exigência de cada uma, a forma de normalização que a atende e o conjunto de cálculo.
+
+			\begin{table}[H]
+				\centering
+				\caption[As normalizações usadas nesta tese]{As normalizações usadas nesta tese: em que etapa, com que fórmula, calculada sobre que valores e por quê}
+				\label{tab:normalizacoesTese}
+				{\small
+				\tableZebraStripe
+				\begin{tabular}{@{}Y{0.21\textwidth}Y{0.14\textwidth}Y{0.27\textwidth}Y{0.30\textwidth}@{}}
+					\tableHeaderRow \textbf{Etapa} & \textbf{Fórmula} & \textbf{Calculada sobre} & \textbf{Por quê} \\
+					entrada dos classificadores & padronização & as amostras de treino, posição a posição (\autoref{sec:normPorCaracteristica}) & escalas comparáveis para o treinamento por gradiente \\
+					entrada dos \textit{autoencoders} e da \ac{PCA} & escala mín-máx & os valores de uma única amostra (\autoref{sec:aeEntrada}) & as codificações de pulso leem cada valor como uma taxa ou um instante de disparo, entre 0 e 1 \\
+					avaliação paraconsistente & escala mín-máx & todas as amostras, posição a posição & $\alpha$ e $\beta$ são definidos para valores entre 0 e 1 (\autoref{sec:analiseParaconsistente}) \\
+					\bottomrule
+				\end{tabular}
+				}
+			\end{table}
+
+			\par A escolha entre as duas formas não depende de a etapa usar ou não uma rede de pulsos; depende do que a etapa exige. A \autoref{tab:normalizacaoNaoPorRede} mostra três casos em que a regra ``rede comum, padronização; rede de pulsos, escala mín-máx'' falharia: o classificador principal, a \ac{DSNN}, é uma rede de pulsos e recebe a padronização, porque recebe cada valor como uma corrente elétrica, que pode ser negativa, e não como uma probabilidade; o \textit{autoencoder} com neurônios convencionais (ANN-AE) e a \ac{PCA} não usam pulsos e recebem a escala mín-máx, porque leem o mesmo vetor que o \textit{autoencoder} de pulsos (SNN-AE); e a avaliação paraconsistente nem é uma rede, e usa a escala mín-máx porque $\alpha$ e $\beta$ são graus entre 0 e 1.
+
+			\begin{table}[H]
+				\centering
+				\caption[A normalização segue a exigência da etapa, não o tipo de rede]{A normalização segue a exigência da etapa, não o tipo de rede}
+				\label{tab:normalizacaoNaoPorRede}
+				{\small
+				\tableZebraStripe
+				\begin{tabular}{@{}Y{0.30\textwidth}Y{0.16\textwidth}Y{0.17\textwidth}Y{0.29\textwidth}@{}}
+					\tableHeaderRow \textbf{Etapa} & \textbf{Usa pulsos?} & \textbf{Normalização} & \textbf{Exigência da etapa} \\
+					classificador de pulsos (\ac{DSNN}) & sim & padronização & média zero e dispersões parecidas \\
+					classificador gêmeo da \ac{DSNN}, sem pulsos & não & padronização & média zero e dispersões parecidas \\
+					\textit{autoencoder} de pulsos (SNN-AE) & sim & escala mín-máx & valores entre 0 e 1 \\
+					\textit{autoencoder} convencional (ANN-AE) e \ac{PCA} & não & escala mín-máx & o mesmo vetor de entrada do SNN-AE \\
+					avaliação paraconsistente & não é rede & escala mín-máx & graus $\alpha$ e $\beta$ entre 0 e 1 \\
+					\bottomrule
+				\end{tabular}
+				}
+			\end{table}
+
+			\par As duas subseções seguintes comparam duas formas de padronizar: a padronização por característica, a da primeira linha da \autoref{tab:normalizacoesTese}, e a padronização por janela, que esta tese \textbf{não usa} em nenhuma etapa. A segunda é apresentada porque é a forma mais comum de padronizar o \ac{EEG} bruto, e o contraste mostra o que muda quando muda o conjunto de cálculo.
+
+			\par Os símbolos comuns às duas são:
+			\begin{itemize}
+				\item $x_{i,j}$ --- o valor bruto (não normalizado) na posição $j$ da amostra $i$;
+				\item $x'_{i,j}$ --- o valor padronizado correspondente;
+				\item $\varepsilon$ --- uma constante pequena de estabilidade numérica, que evita a divisão por zero quando o desvio-padrão calculado é nulo.
+			\end{itemize}
+
+			\subsubsection{Padronização por característica (a usada nesta tese)}
+				\label{sec:normPorCaracteristica}
+
+				\par Em um vetor de características, cada posição tem significado fixo --- por exemplo, a energia da sub-banda~3. Como o significado da posição não muda, a sua escala também não muda de amostra para amostra: é uma propriedade da característica, não da amostra.
+
+				\par A estratégia decorrente é: medir, uma vez, a média e o desvio-padrão de cada posição usando os dados de treino, e reutilizar essas duas constantes para padronizar qualquer amostra, de treino ou de teste. Sejam $\mu_j$ a média e $\sigma_j$ o desvio-padrão da característica da posição $j$, calculados sobre $M$ amostras de treino:
 
 				\begin{equation}
 					\label{eq:normAudio}
@@ -1097,13 +1206,31 @@
 					\mu_j = \frac{1}{M}\sum_{i=1}^{M} x_{i,j}, \qquad
 					\sigma_j^2 = \frac{1}{M}\sum_{i=1}^{M}(x_{i,j}-\mu_j)^2,
 				\end{equation}
-				$\mu_j$ e $\sigma_j$ são calculados uma vez, a partir do treino, e depois reaplicados sem recálculo a qualquer amostra nova --- o porquê está na \autoref{sec:vazamentoNorm}. Na implementação desta tese, uma coluna constante no treino ($\sigma_j \leq 10^{-8}$) passa a valer zero, em vez de receber $\varepsilon$. Na literatura de reconhecimento de fala, a mesma conta feita sobre os quadros de cada locução, coeficiente a coeficiente, é a \textbf{normalização de média e variância no domínio cepstral} (\textit{Cepstral Mean and Variance Normalization}, CMVN), usada para tornar sistemas de reconhecimento robustos a variações de canal e ruído \cite{viikki1998cepstral}.
+				$\mu_j$ e $\sigma_j$ são calculados uma vez, a partir do treino, e depois reaplicados sem recálculo a qualquer amostra nova --- o porquê está na \autoref{sec:vazamentoNorm}. Na implementação desta tese, uma posição constante no treino ($\sigma_j \leq 10^{-8}$) passa a valer zero, em vez de receber $\varepsilon$. Na literatura de reconhecimento de fala, a mesma conta feita sobre os quadros de cada locução, coeficiente a coeficiente, é a \textbf{normalização de média e variância no domínio cepstral} (\textit{Cepstral Mean and Variance Normalization}, CMVN), usada para tornar sistemas de reconhecimento robustos a variações de canal e ruído \cite{viikki1998cepstral}.
 
-			\subsubsection{Normalização por janela (não usada nesta tese)}
+				\par \textbf{Exemplo.} Seja a característica da posição $j$ observada em $M=4$ amostras de treino, com os valores $\textcolor{cbBlue}{2}$, $\textcolor{cbBlue}{4}$, $\textcolor{cbBlue}{4}$ e $\textcolor{cbBlue}{6}$, e seja $\textcolor{cbVermillion}{5}$ o valor da mesma posição em uma amostra de teste, que não entra no cálculo das constantes. As cores acompanham cada número: os valores de treino estão em azul, a média em verde, o desvio-padrão em rosa e o valor de teste em vermelho. Primeiro, a média e o desvio-padrão, só com o treino:
+				\begin{align*}
+					\mu_j &= \frac{\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6}}{4} = \frac{16}{4} = \textcolor{cbGreen}{4} \qquad,\\
+					\sigma_j^2 &= \frac{(\textcolor{cbBlue}{2}-\textcolor{cbGreen}{4})^2+(\textcolor{cbBlue}{4}-\textcolor{cbGreen}{4})^2+(\textcolor{cbBlue}{4}-\textcolor{cbGreen}{4})^2+(\textcolor{cbBlue}{6}-\textcolor{cbGreen}{4})^2}{4}\\
+					&= \frac{4+0+0+4}{4} = \frac{8}{4} = 2 \qquad,\\
+					\sqrt{\sigma_j^2+\varepsilon} &\approx \sqrt{2} \approx \textcolor{cbPurple}{1{,}4142} \qquad.
+				\end{align*}
+				Depois, a padronização. Os valores de treino passam a
+				\begin{align*}
+					\frac{\textcolor{cbBlue}{2}-\textcolor{cbGreen}{4}}{\textcolor{cbPurple}{1{,}4142}} &\approx -1{,}4142 \qquad,\\
+					\frac{\textcolor{cbBlue}{4}-\textcolor{cbGreen}{4}}{\textcolor{cbPurple}{1{,}4142}} &= 0 \qquad,\\
+					\frac{\textcolor{cbBlue}{6}-\textcolor{cbGreen}{4}}{\textcolor{cbPurple}{1{,}4142}} &\approx 1{,}4142 \qquad,
+				\end{align*}
+				e o valor de teste, com as \textbf{mesmas} constantes, passa a
+				\begin{equation*}
+					\frac{\textcolor{cbVermillion}{5}-\textcolor{cbGreen}{4}}{\textcolor{cbPurple}{1{,}4142}} \approx 0{,}7071 \qquad.
+				\end{equation*}
 
-				\par O EEG tem o problema oposto. A amplitude de um sinal de EEG não é uma propriedade estável do canal: ela muda de sessão para sessão e de sujeito para sujeito, por impedância variável dos eletrodos, ganho diferente do amplificador e deslocamento da linha de base \cite{lotte2018review}. Duas gravações do mesmo canal, em sessões diferentes, podem ter amplitudes diferentes mesmo representando o mesmo tipo de atividade cerebral.
+			\subsubsection{Padronização por janela (não usada nesta tese)}
 
-				\par A padronização por característica não resolve isso: um par $(\mu,\sigma)$ fixo, calculado no treino, não prevê nem corrige o deslocamento de uma sessão nova. A solução inverte a lógica --- ao invés de normalizar \textbf{por coluna} usando estatísticas fixas do treino, normaliza-se \textbf{por linha} (por janela), recalculando a média e o desvio-padrão a cada janela, no momento em que ela é processada. Seja $F$ o número de pontos (características) dentro da janela $i$:
+				\par No \ac{EEG} bruto, a padronização costuma ser feita de outra forma, porque o problema é outro. A amplitude de um sinal de \ac{EEG} não é uma propriedade estável do canal: ela muda de sessão para sessão e de sujeito para sujeito, por impedância variável dos eletrodos, ganho diferente do amplificador e deslocamento da linha de base \cite{lotte2018review}. A \textbf{linha de base} é o nível em torno do qual o sinal oscila. Um \textbf{deslocamento da linha de base} soma o mesmo valor a todos os valores de um trecho do sinal: a forma do sinal não muda, mas os valores mudam. Um trecho com os valores 10, 12, 14 e 16, deslocado de $+50$, passa a 60, 62, 64 e 66.
+
+				\par A padronização por característica não corrige esse deslocamento: as constantes $\mu_j$ e $\sigma_j$ do treino não sabem que uma sessão nova chegou deslocada. A padronização por janela inverte a lógica: em vez de usar, para cada posição, constantes fixas calculadas no treino, ela calcula a média e o desvio-padrão de cada janela do sinal, com os valores da própria janela, no momento em que a janela é processada. Aqui, a amostra $i$ é uma janela do sinal, e a posição $j$, um instante dentro dela. Seja $F$ o número de instantes da janela $i$:
 
 				\begin{equation}
 					\label{eq:normEEG}
@@ -1111,43 +1238,47 @@
 					\mu_i = \frac{1}{F}\sum_{j=1}^{F} x_{i,j}, \qquad
 					\sigma_i^2 = \frac{1}{F}\sum_{j=1}^{F}(x_{i,j}-\mu_i)^2,
 				\end{equation}
-				Cada janela corrige seu próprio nível DC e sua própria escala, o que torna o resultado robusto a variações entre sessões, ao custo da amplitude absoluta do sinal --- informação pouco confiável no EEG bruto \cite{lotte2018review}.
+				Cada janela corrige o seu próprio deslocamento e a sua própria escala, o que torna o resultado robusto a variações entre sessões, ao custo da amplitude absoluta do sinal --- informação pouco confiável no \ac{EEG} bruto \cite{lotte2018review}.
+
+				\par \textbf{Exemplo.} Seja uma janela com $F=4$ instantes e os valores $\textcolor{cbBlue}{10}$, $\textcolor{cbBlue}{12}$, $\textcolor{cbBlue}{14}$ e $\textcolor{cbBlue}{16}$, com as mesmas cores do exemplo anterior. A média e o desvio-padrão vêm da própria janela:
+				\begin{align*}
+					\mu_i &= \frac{\textcolor{cbBlue}{10}+\textcolor{cbBlue}{12}+\textcolor{cbBlue}{14}+\textcolor{cbBlue}{16}}{4} = \frac{52}{4} = \textcolor{cbGreen}{13} \qquad,\\
+					\sigma_i^2 &= \frac{(\textcolor{cbBlue}{10}-\textcolor{cbGreen}{13})^2+(\textcolor{cbBlue}{12}-\textcolor{cbGreen}{13})^2+(\textcolor{cbBlue}{14}-\textcolor{cbGreen}{13})^2+(\textcolor{cbBlue}{16}-\textcolor{cbGreen}{13})^2}{4}\\
+					&= \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad,\\
+					\sqrt{\sigma_i^2+\varepsilon} &\approx \sqrt{5} \approx \textcolor{cbPurple}{2{,}2361} \qquad,\\
+					x'_{i,1} &= \frac{\textcolor{cbBlue}{10}-\textcolor{cbGreen}{13}}{\textcolor{cbPurple}{2{,}2361}} \approx -1{,}3416 \qquad,
+				\end{align*}
+				e, da mesma forma, os outros três instantes passam a $-0{,}4472$, $0{,}4472$ e $1{,}3416$. Se a mesma janela chegar deslocada de $+50$, com os valores $\textcolor{cbBlue}{60}$, $\textcolor{cbBlue}{62}$, $\textcolor{cbBlue}{64}$ e $\textcolor{cbBlue}{66}$, a média também sobe 50 e o desvio-padrão não muda:
+				\begin{align*}
+					\mu_i &= \frac{\textcolor{cbBlue}{60}+\textcolor{cbBlue}{62}+\textcolor{cbBlue}{64}+\textcolor{cbBlue}{66}}{4} = \frac{252}{4} = \textcolor{cbGreen}{63} \qquad,\\
+					x'_{i,1} &= \frac{\textcolor{cbBlue}{60}-\textcolor{cbGreen}{63}}{\textcolor{cbPurple}{2{,}2361}} \approx -1{,}3416 \qquad:
+				\end{align*}
+				os valores padronizados são os mesmos, e o deslocamento desaparece.
+
+				\par \textbf{Por que esta tese não a usa.} A padronização por janela calcula uma média sobre todas as posições da amostra. Isso faz sentido em uma janela de \ac{EEG} bruto, em que todas as posições são instantes do mesmo sinal, medidos na mesma unidade. Os classificadores desta tese recebem, porém, vetores de características, em que cada posição tem um significado próprio e uma unidade própria (uma energia, uma entropia, uma taxa): a média de uma energia com uma entropia não tem significado. Por isso, a entrada dos classificadores usa a padronização por característica.
 
 			\subsubsection{Evitando vazamento de dados}
 				\label{sec:vazamentoNorm}
 
-				\par Imagine estudar para uma prova já sabendo as respostas certas: o desempenho na prova deixaria de refletir o quanto se aprendeu. É isso que acontece quando as estatísticas de normalização são calculadas usando dados que, depois, servirão para avaliar o modelo --- \textbf{vazamento de dados} (\textit{data leakage}): informação do conjunto de teste influenciando, ainda que indiretamente, o modelo treinado, o que infla as métricas de validação \cite{kaufman2012leakage}.
+				\par Imagine um estudante que estuda para uma prova sabendo as respostas certas: a nota dele deixaria de refletir o quanto ele aprendeu. É isso que acontece quando as estatísticas de normalização são calculadas usando dados que, depois, servirão para avaliar o modelo --- \textbf{vazamento de dados} (\textit{data leakage}): informação do conjunto de teste influencia, ainda que indiretamente, o modelo treinado, o que infla as métricas de validação \cite{kaufman2012leakage}.
 
-				\par Por isso, na normalização por característica (\autoref{eq:normAudio}), $\mu_j$ e $\sigma_j$ são calculados exclusivamente com dados de treino e depois aplicados, sem reajuste, a amostras de teste. A \autoref{fig:normfitpipeline} ilustra o fluxo correto e o erro a evitar. A normalização por janela do EEG (\autoref{eq:normEEG}) está livre desse risco por construção: como nenhuma estatística global é ajustada a partir do treino, cada janela --- de treino ou de teste --- é normalizada de forma independente e idêntica.
+				\par Por isso, na padronização por característica (\autoref{eq:normAudio}), $\mu_j$ e $\sigma_j$ são calculados exclusivamente com dados de treino e depois aplicados, sem reajuste, às amostras de teste. A \autoref{fig:normfitpipeline} mostra o fluxo correto com os números do exemplo da \autoref{sec:normPorCaracteristica}, e o que muda quando o valor de teste entra no cálculo: a média passa a
+				\begin{equation*}
+					\frac{\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6}+\textcolor{cbVermillion}{5}}{5} = \frac{21}{5} = 4{,}2 \qquad,
+				\end{equation*}
+				o desvio-padrão passa a $\approx 1{,}3266$, e o valor de teste passa a
+				\begin{equation*}
+					\frac{\textcolor{cbVermillion}{5}-4{,}2}{1{,}3266} \approx 0{,}6030 \qquad,
+				\end{equation*}
+				e não mais $0{,}7071$: o próprio valor de teste mudou a régua com que ele é medido.
 
 				\begin{figure}[H]
 					\centering
-					\caption[Fluxograma de ajuste/aplicação da normalização]{Fluxograma de ajuste (\textit{fit}) e aplicação (\textit{transform}) da normalização por característica: as estatísticas $\mu_j,\sigma_j$ são calculadas exclusivamente com o conjunto de treino e depois aplicadas, sem reajuste, tanto ao treino quanto ao teste. Ajustar as estatísticas usando dados de teste (caminho tracejado) causa vazamento de dados.}
-					\resizebox{0.75\linewidth}{!}{\input{images/normalizationFitTransform.tex}}
+					\caption[Fluxograma de ajuste e aplicação da padronização]{Ajuste (\textit{fit}) e aplicação (\textit{transform}) da padronização por característica, com os números do exemplo da \autoref{sec:normPorCaracteristica}: a média e o desvio-padrão são calculados só com o treino e depois aplicados, sem reajuste, ao treino e ao teste. O caminho tracejado, que inclui o valor de teste no cálculo, causa vazamento de dados. Cores como no exemplo: treino em azul, média em verde, desvio-padrão em rosa, teste em vermelho}
+					\input{images/normalizationFitTransform.tex}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
 					\label{fig:normfitpipeline}
 				\end{figure}
-
-			\subsubsection{Exemplo numérico}
-
-				\par \textbf{Por característica.} Seja a característica $j$ observada em $M=4$ amostras de treino: $x_{\cdot,j} = [2,\ 4,\ 4,\ 6]$. Uma amostra de teste com $x_{i,j}=5$ (nunca vista no ajuste) é normalizada com as constantes do treino:
-				\begin{align*}
-					\mu_j &= \frac{2+4+4+6}{4} = \frac{16}{4} = 4 \qquad,\\
-					\sigma_j^2 &= \frac{(2-4)^2+(4-4)^2+(4-4)^2+(6-4)^2}{4}\\
-					&= \frac{4+0+0+4}{4} = \frac{8}{4} = 2 \qquad,\\
-					\sqrt{\sigma_j^2+\varepsilon} &\approx \sqrt{2} \approx 1{,}4142 \qquad,\\
-					x'_{i,j} &= \frac{x_{i,j}-\mu_j}{\sqrt{\sigma_j^2+\varepsilon}} = \frac{5-4}{1{,}4142} \approx 0{,}7071 \qquad.
-				\end{align*}
-
-				\par \textbf{Por janela.} Seja uma janela com $F=4$ pontos: $x_{i,\cdot} = [10,\ 12,\ 14,\ 16]\,\mu V$. Cada ponto é normalizado com as estatísticas \textbf{da própria janela}:
-				\begin{align*}
-					\mu_i &= \frac{10+12+14+16}{4} = \frac{52}{4} = 13 \qquad,\\
-					\sigma_i^2 &= \frac{(10-13)^2+(12-13)^2+(14-13)^2+(16-13)^2}{4}\\
-					&= \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad,\\
-					\sqrt{\sigma_i^2+\varepsilon} &\approx \sqrt{5} \approx 2{,}2361 \qquad,\\
-					x'_{i,1} &= \frac{x_{i,1}-\mu_i}{\sqrt{\sigma_i^2+\varepsilon}} = \frac{10-13}{2{,}2361} \approx -1{,}3416 \qquad,
-				\end{align*}
-				e assim por diante --- se a próxima janela chegar com um deslocamento de linha de base de $+50\,\mu V$ (artefato comum entre sessões), ela recalcula sua própria $\mu_i$ e o resultado normalizado permanece na mesma escala, sem estatística herdada da janela anterior.
 
 		\subsection{Redes Neurais de Pulsos (Spiking Neural Networks)}
 			\label{sec:snn}

@@ -6,7 +6,7 @@ Normalizing input data is crucial for neural network training.
 
 ### Why Normalize At All
 
-Unnormalized inputs with very different scales make gradient descent unstable: the gradient with respect to a large-magnitude feature dominates the update direction, so the optimizer effectively ignores small-magnitude features until the large ones are fit. Normalizing inputs to comparable scale (and, ideally, zero mean) removes this asymmetry and is one of the oldest documented tricks for making backpropagation converge reliably [55]. This is a *different* mechanism from Batch Normalization [56], which renormalizes **hidden-layer** activations *during* training rather than the raw input once before it — the two are complementary, not interchangeable; this project applies the input-side normalization described below and, separately, [Threshold-Dependent Batch Normalization](Threshold-Dependent-Batch-Normalization.md) inside the spiking network itself.
+Each weight's update is proportional to the input it is connected to. LeCun et al. [55, §4.3, p. 9] draw two consequences: if every input is positive, all weights into a node can only rise together or fall together, so a weight vector that must change direction zig-zags and learns slowly; and inputs of very different scales make the weights connected to them learn at very different rates. Hence convergence is faster when each input's training-set mean is close to zero and all inputs have about the same variance (1 is a good choice) [55]. (An earlier version of this page said the large feature's gradient "dominates" and the small one is "ignored"; that wording is not in [55] and was replaced by the paper's own argument, checked against the PDF on 2026-12-17.) This is a *different* mechanism from Batch Normalization [56], which renormalizes **hidden-layer** activations *during* training rather than the raw input once before it — the two are complementary, not interchangeable; this project applies the input-side normalization described below and, separately, [Threshold-Dependent Batch Normalization](Threshold-Dependent-Batch-Normalization.md) inside the spiking network itself.
 
 ### Z-Score Normalization
 
@@ -33,6 +33,19 @@ This project does **not** pick one strategy globally — it picks per modality, 
 ### Fitting Only on Training Data
 
 Whenever statistics ($\mu,\sigma$, or min/max) are estimated from data (the per-feature/audio case above), they must be estimated **only** from the training split and then applied, unchanged, to validation/test data. Estimating them from the full dataset (including test) is a form of **data leakage** — information about the test set influences preprocessing, which inflates validation metrics in a way that will not hold up on genuinely unseen data [59]. This is why `AudioMeanStdNormalize` below is a *stateful, fit/transform* object rather than a stateless function: `accumulate()`/`finalize()` must only ever see training batches. Per-window EEG normalization sidesteps this risk entirely — it fits nothing, so there is no leakage surface to worry about.
+
+### Which Normalisation the Thesis Uses Where
+
+The thesis normalises in three stages, and the formula follows what the **stage requires**, not whether it uses spikes (checked in the code 2026-12-16; thesis ch. 2 §2.1.9, `tab:normalizacoesTese` and `tab:normalizacaoNaoPorRede`):
+
+| Stage | Uses spikes? | Formula | Computed over | Requirement | Code |
+|---|---|---|---|---|---|
+| classifier input: DSNN (main classifier) and its non-spiking twin | **yes** (DSNN: the row is injected as constant current at each of T = 16 steps, `ThesisDsnnClassifier.hpp:40-47`) / no (twin) | z-score | training rows of the fold, per feature | zero mean, comparable spreads (gradient training [55]) | `ThesisClassifiersInternal.hpp` (`standardize_features`) |
+| SNN-AE input | yes | min-max | one sample (its log power spectrum) | values in [0,1]: `poisson` = Bernoulli(value) per step, `latency` = spike at round((1-value)(T-1)) | `normalize01`, `ThesisFeatureExtractionInternal.hpp:243-270` |
+| ANN-AE and PCA input | no | min-max | one sample | the same input vector as the SNN-AE (`direct` passes it unchanged) | same |
+| paraconsistent evaluation | not a network | min-max | all samples, per position | alpha, beta are degrees in [0,1] | `ThesisParaconsistent.cpp:19-30` |
+
+The per-window z-score (below, § EEG Window Z-Score) is **not** used by the thesis. The rule "plain network -> z-score, spiking network -> min-max" is wrong: the DSNN (spiking, z-score: its input is a current, which may be negative) and the ANN-AE/PCA rows (no spikes, min-max) break it. Naming varies between authors (many call only min-max "normalisation"); the thesis uses *normalização* as the umbrella, *padronização* (z-score) and *escala mín-máx*.
 
 ## Implementation
 
