@@ -1184,7 +1184,12 @@
 				}
 			\end{table}
 
-			\par As duas subseções seguintes comparam duas formas de padronizar: a padronização por característica, a da primeira linha da \autoref{tab:normalizacoesTese}, e a padronização por janela, que esta tese \textbf{não usa} em nenhuma etapa. A segunda é apresentada porque é a forma mais comum de padronizar o \ac{EEG} bruto, e o contraste mostra o que muda quando muda o conjunto de cálculo.
+			\par As duas subseções seguintes comparam duas formas de padronizar, que diferem no conjunto de valores sobre o qual a média e o desvio-padrão são calculados. A padronização por característica, a da primeira linha da \autoref{tab:normalizacoesTese}, calcula-os para cada posição, sobre as amostras de treino. A padronização por janela calcula-os para cada amostra, sobre todas as posições dela. A padronização por janela é a forma mais comum de padronizar o \ac{EEG} bruto, mas esta tese \textbf{não a usa} em nenhuma etapa:
+			\begin{itemize}
+				\item na entrada dos classificadores, cada posição do vetor de características tem um significado e uma unidade próprios (uma energia, uma entropia, uma taxa), e uma média que mistura uma energia com uma entropia não tem significado;
+				\item nas outras duas etapas, os valores precisam ficar entre 0 e 1, o que nenhuma forma de padronização garante. Na entrada dos \textit{autoencoders} e da \ac{PCA}, a normalização já é feita por amostra, como na padronização por janela, porque ali todas as posições são frequências do mesmo espectro, na mesma unidade; a fórmula usada é a escala mín-máx.
+			\end{itemize}
+			A padronização por janela é apresentada porque o contraste com a padronização por característica mostra o que muda quando muda o conjunto de cálculo.
 
 			\par Os símbolos comuns às duas são:
 			\begin{itemize}
@@ -1255,7 +1260,6 @@
 				\end{align*}
 				os valores padronizados são os mesmos, e o deslocamento desaparece.
 
-				\par \textbf{Por que esta tese não a usa.} A padronização por janela calcula uma média sobre todas as posições da amostra. Isso faz sentido em uma janela de \ac{EEG} bruto, em que todas as posições são instantes do mesmo sinal, medidos na mesma unidade. Os classificadores desta tese recebem, porém, vetores de características, em que cada posição tem um significado próprio e uma unidade própria (uma energia, uma entropia, uma taxa): a média de uma energia com uma entropia não tem significado. Por isso, a entrada dos classificadores usa a padronização por característica.
 
 			\subsubsection{Evitando vazamento de dados}
 				\label{sec:vazamentoNorm}

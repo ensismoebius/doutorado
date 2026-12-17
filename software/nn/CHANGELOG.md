@@ -22,6 +22,10 @@ All notable changes to this project will be documented in this file.
   T = 16 steps, which may be negative); the ANN-AE and PCA use min-max without spikes; the paraconsistent
   evaluation is not a network. (A first version of the table wrongly said the classifiers use no spikes.)
 - Wiki: `Concepts/Data-Normalisation.md` gained "Which Normalisation the Thesis Uses Where".
+- Why the per-window z-score is not used moved from the end of §2.1.9.2 to the paragraph that introduces the two
+  subsections, as a list per stage; it now also covers the AE/PCA input (per-sample normalisation already, but
+  min-max because the values must stay in [0, 1]) and the paraconsistent evaluation. Redundant sentences removed
+  (RULE NO_RESTATEMENT added to `.claude/commands/clear-portuguese-writing.md`).
 
 ## 2026-12-16 — thesis: chapter 2 reorganised so every concept and number is explained before use (pilot)
 
