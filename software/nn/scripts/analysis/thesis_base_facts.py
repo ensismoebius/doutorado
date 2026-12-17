@@ -163,6 +163,16 @@ def main() -> int:
     for k in ("voice_native_rate", "eeg_native_rate", "voice_sample_rate", "eeg_sample_rate"):
         put(f"base.biomex.{k.replace('_', '.')}", "count", int(info[k]))
     n_bx, fs_bx = int(info["eeg_epoch_samples"]), int(info["eeg_sample_rate"])
+    # The lengths the extractor receives, measured on the stored blobs (float32), not on the
+    # header alone: the thesis's zero-padding arithmetic is stated from them.
+    bx_channels = len(info["eeg_channels"].split(","))
+    bx_lengths = con.execute("SELECT DISTINCT length(voice), length(eeg) " + KEPT_PAIRS).fetchall()
+    if bx_lengths != [(4 * int(info["voice_window_samples"]), 4 * bx_channels * n_bx)]:
+        fail(f"BIOMEX blob lengths {bx_lengths} (bytes) are not one voice window of "
+             f"{info['voice_window_samples']} and one {bx_channels} x {n_bx} EEG epoch, float32")
+    put("base.biomex.eeg.channels", "count", bx_channels)
+    put("base.biomex.eeg.channel.samples", "count", n_bx)
+    put("base.biomex.voice.window.samples", "count", int(info["voice_window_samples"]))
     bx_low = [below_2hz_share(np.frombuffer(e, np.float32).astype(np.float64).reshape(-1, n_bx),
                               fs_bx) for (e,) in con.execute("SELECT eeg " + KEPT_PAIRS)]
     if len(bx_low) != pairs:
@@ -203,6 +213,19 @@ def main() -> int:
     put("base.coretto.s01o.paper", "count", s01o_paper[0]["paper"])
     put("base.coretto.paper.cells", "count", pf["cells"])
     put("base.coretto.paper.trials", "count", pf["trials_paper"])
+    co_channels = ("F3", "F4", "C3", "C4", "P3", "P4")
+    co_eeg = con.execute("SELECT DISTINCT " + ", ".join(f"length({c})" for c in co_channels)
+                         + " FROM eeg_samples").fetchall()
+    co_voice = con.execute("SELECT DISTINCT length(samples) FROM audio_samples").fetchall()
+    co_counts = con.execute("SELECT DISTINCT eeg_sample_count, audio_sample_count FROM trial "
+                            "WHERE audio_sample_count IS NOT NULL").fetchall()
+    if (len(co_eeg) != 1 or len(set(co_eeg[0])) != 1 or len(co_voice) != 1
+            or co_counts != [(co_eeg[0][0] // 4, co_voice[0][0] // 4)]):
+        fail(f"Coretto blob lengths (bytes) EEG {co_eeg}, voice {co_voice} are not uniform "
+             f"float32 matching the trial table's sample counts {co_counts}")
+    put("base.coretto.eeg.channels", "count", len(co_channels))
+    put("base.coretto.eeg.channel.samples", "count", co_eeg[0][0] // 4)
+    put("base.coretto.voice.window.samples", "count", co_voice[0][0] // 4)
     co_low = [below_2hz_share(np.array([blob(b, 4096) for b in r]), 1024) for r in con.execute(
         "SELECT e.F3, e.F4, e.C3, e.C4, e.P3, e.P4 FROM eeg_samples e "
         "JOIN trial t ON t.id = e.trial_id JOIN modalities mo ON mo.id = t.modality_id "

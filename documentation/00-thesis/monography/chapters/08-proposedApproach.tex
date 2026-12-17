@@ -145,7 +145,12 @@
 
 		\par No modo fundido, o \emph{instante} em que as duas fontes se combinam é, ele próprio, um eixo experimental, pois desloca a fronteira entre o que é modelado separadamente e o que é modelado em conjunto:
 		\begin{itemize}
-			\item \textbf{fusão precoce} (\textit{early fusion}): os sinais brutos de voz e EEG são concatenados \emph{antes} da extração de características, de modo que um único extrator opera sobre o sinal conjunto e pode capturar interações entre as modalidades. Não há reamostragem: as 176400 amostras de voz são seguidas das 24576 de \ac{EEG}, cada uma como foi gravada, e a taxa da voz (44100\,Hz), dominante em número de amostras, é atribuída ao vetor inteiro quando as bandas da decomposição são convertidas em frequências. É uma aproximação: na parte de \ac{EEG} (12\% do vetor), as frequências nominais das bandas ficam erradas por um fator de cerca de $43$ ($44100/1024$, a razão entre as taxas de amostragem da voz e do \ac{EEG}), embora a divisão em bandas seja a mesma para todas as amostras;
+			\item \textbf{fusão precoce} (\textit{early fusion}): os sinais brutos de voz e EEG são concatenados \emph{antes} da extração de características, de modo que um único extrator opera sobre o sinal conjunto e pode capturar interações entre as modalidades. Não há reamostragem: as amostras de voz são seguidas das de \ac{EEG}, cada uma como foi gravada, e a taxa da voz (44100\,Hz), dominante em número de amostras, é atribuída ao vetor inteiro quando as bandas da decomposição são convertidas em frequências. É uma aproximação: na parte de \ac{EEG}, as frequências nominais das bandas ficam erradas por um fator de cerca de $43$ ($44100/1024$, a razão entre as taxas de amostragem da voz e do \ac{EEG}, a mesma nas duas bases), embora a divisão em bandas seja a mesma para todas as amostras. A parte de \ac{EEG} é a fração
+				\begin{align*}
+					\text{base de \citeonline{10.1117/12.2255697}:} &\quad \frac{24576}{176400 + 24576} = \frac{24576}{200976} \approx 0{,}122 \qquad,\\
+					\text{BIOMEX-DB:} &\quad \frac{28672}{44100 + 28672} = \frac{28672}{72772} \approx 0{,}394 \qquad
+				\end{align*}
+				das amostras do sinal concatenado, isto é, $12{,}2\%$ e $39{,}4\%$;
 			\item \textbf{fusão tardia} (\textit{late fusion}): cada sinal é submetido \emph{independentemente} à extração de características, e apenas os vetores resultantes são concatenados. Preserva a taxa nativa de cada fonte, ao custo de nunca observar as duas conjuntamente. O extrator aplicado às duas partes é o mesmo, o que cada dobra escolhe para a voz (\autoref{sec:fase01}).
 		\end{itemize}
 		\par Ambas as estratégias são comparadas, uma vez que não há garantia a priori de qual delas produz características mais separáveis segundo a engenharia paraconsistente.
@@ -186,7 +191,7 @@
 				\par A Fase 00 é aplicada separadamente a três sinais: a voz, o \ac{EEG} de fala pronunciada e o \ac{EEG} de fala imaginada. Para o método manual, varrem-se duas escolhas: a \textbf{wavelet-mãe} da DTWPT (23 opções: \texttt{haar} e \texttt{daub4} a \texttt{daub46}) e a \textbf{escala} de agrupamento espectral (\textit{bark}, \textit{mel}, \textit{lfcc}). Além disso, escolhe-se a \textbf{categoria} do descritor: Categoria~1 usa os seis descritores de cada grupo de bandas (energia, taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}; \autoref{sec:descritores}); Categoria~2 troca só as energias dos grupos, em conjunto, pelos coeficientes cepstrais (logaritmo e DCT sobre as energias de todos os grupos) e mantém os outros cinco (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}), gerando os coeficientes LFCC, MFCC ou BFCC (para escala \textit{lfcc}, \textit{mel} ou \textit{bark}). Para a \textbf{voz}, isso dá
 				\begin{equation*}
 					23~\text{wavelets} \times 3~\text{escalas} \times 2~\text{categorias} = 138~\text{combinações manuais} \qquad.
-				\end{equation*} Para o \textbf{EEG}, porém, o eixo da escala não se aplica: \textit{bark} e \textit{mel} são escalas cocleares --- modelam a resolução em frequência da \emph{audição} humana --- e não há base fisiológica para aplicá-las a um sinal que não é som. Essa exclusão é também empiricamente inócua: sobre o agrupamento espectral usado aqui, as três escalas produzem para o EEG exatamente o mesmo particionamento (\autoref{sec:escalaEeg}), de modo que as três variantes eram numericamente idênticas. O EEG usa portanto apenas a escala linear (\textit{lfcc}), e cada condição tem
+				\end{equation*} Para o \textbf{EEG}, porém, só a escala linear é usada, por duas razões, ambas da \autoref{sec:escalaEeg}: as escalas Bark e Mel imitam a audição, e não há base fisiológica para aplicá-las a um sinal que não é som; e, nos níveis~1 a~4, que incluem os que o \ac{EEG} usa, elas reúnem as sub-bandas do \ac{EEG} nos mesmos grupos que a escala linear e dão o mesmo vetor de características. Cada condição de \ac{EEG} tem, assim,
 				\begin{equation*}
 					23~\text{wavelets} \times 1~\text{escala} \times 2~\text{categorias} = 46~\text{combinações manuais} \qquad.
 				\end{equation*} A cada um dos três sinais somam-se \textit{autoencoders} compactos, sem wavelet ou escala, SNN-AE em $3$ tamanhos e $3$ codificações temporais e ANN-AE nos mesmos $3$ tamanhos,
@@ -194,6 +199,26 @@
 					\underbrace{3 \times 3}_{\text{SNN-AE}} + \underbrace{3}_{\text{ANN-AE}} = 9 + 3 = 12~\textit{autoencoders} \qquad,
 				\end{equation*}
 				e ainda $3$ projeções \ac{PCA}, uma para cada dimensão latente ($k = 8$, $16$ e $32$), sobre a mesma entrada. Ambas as famílias de \textit{autoencoders} consomem um vetor de $256$ valores por amostra (o espectro de potência do sinal, descrito a seguir), usam uma única camada oculta (rasa, adequada a dispositivos de baixo poder) e razão de compressão $2\!:\!1$ entre a camada oculta e o gargalo latente (dimensões latentes $8$, $16$ e $32$, tamanhos \texttt{tiny}/\texttt{small}/\texttt{base}). O latente é o próprio vetor de características, então um gargalo menor gera vetor menor, barateando o classificador a jusante --- princípio da literatura de autoencoders leves para borda.
+
+				\par \textbf{As escalas no \ac{EEG}: a conferência pelos resultados.} A igualdade dos vetores de \ac{EEG} nas três escalas foi conferida também nos resultados, numa versão anterior da Fase~00, no nível~4, em que o \ac{EEG} ainda era extraído nas três escalas. Nos 46 pares \textit{wavelet}~$\times$~categoria do \ac{EEG}, as três escalas deram o mesmo $D_{1,0}$. As únicas diferenças, de cerca de $1{,}5 \times 10^{-6}$, apareceram nos pares da \textit{wavelet} de Daubechies~32, cujas configurações tinham sido executadas uma segunda vez, separadamente; elas vêm do arredondamento das contas, e não do agrupamento. Das configurações manuais de cada condição de \ac{EEG}, só um terço era distinto:
+				\begin{align*}
+					\text{configurações:} &\quad 23~\text{wavelets} \times 2~\text{categorias} \times 3~\text{escalas} = 138 \qquad,\\
+					\text{distintas:} &\quad 23~\text{wavelets} \times 2~\text{categorias} = 46 \qquad,\\
+					\text{repetidas:} &\quad 138 - 46 = 92 \qquad.
+				\end{align*}
+				O teste tem, portanto, duas etapas: uma pelos intervalos, que mostra que no \ac{EEG} nenhuma sub-banda se junta a outra, e outra pelos resultados, que confirma que os vetores são de fato os mesmos. O \autoref{lst:escalaEeg} descreve as duas, e a \autoref{fig:escalaEegFlow} mostra o fluxo.
+
+				\input{listings/escalaEeg.c.tex}
+
+				\begin{figure}[htb]
+					\centering
+					\caption[Fluxograma do teste das escalas no EEG]{Teste das escalas Bark e Mel: o agrupamento de um sinal e, no \ac{EEG}, a conferência pelos resultados de uma Fase~00 anterior}
+					\scalebox{0.85}{\input{images/escalaEegFlow.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:escalaEegFlow}
+				\end{figure}
+
+				\par Manter as três escalas no \ac{EEG} teria ainda um efeito na leitura dos resultados. Três extratores idênticos empatam, e qual deles fica em primeiro seria decidido só pela ordem de desempate: um resultado como ``a escala Bark é a melhor para o \ac{EEG}'' seria efeito dessa ordem, e não do sinal. Por isso a ordenação da Fase~00 informa os empates exatos explicitamente.
 
 \paragraph{O nível de decomposição da DTWPT: medido, e não fixado.}\label{sec:nivelDtwpt}
 
@@ -303,6 +328,33 @@
 
 \par \textbf{Duas ressalvas.} A primeira é a mais importante. O nível foi escolhido com os rótulos de todos os 15 locutores, inclusive os que cada dobra da Fase~01 usa depois como teste. O protocolo por dobra (\autoref{sec:fase01}) escolhe o extrator dentro de cada dobra, mas sempre entre candidatos já no nível escolhido; ele não escolhe o nível de novo. Uma escolha que viu os locutores de teste pode favorecê-los sem que nenhum número denuncie isso: a falha, se existir, é silenciosa e deixa o resultado otimista. O que se pode medir é o quanto a escolha depende de quais locutores foram vistos: refeita em cada um dos 30 subconjuntos de locutores, ela dá o mesmo nível em $\tn{lvl.voice.subsets.wins}$ deles na voz e em $\tn{lvl.eegpron.subsets.wins}$ e $\tn{lvl.eegimag.subsets.wins}$ nas duas condições do \ac{EEG}. Escolher o nível dentro de cada dobra eliminaria a ressalva, ao custo de multiplicar as execuções por dobra pelo número de níveis. A segunda ressalva é o custo de ir fundo: na voz, uma configuração leva $\tn{lvl.probe.voice.6.seconds}$\,s no nível~6 e $\tn{lvl.probe.voice.11.seconds}$\,s no nível~$\tn{lvl.probe.voice.maxok}$, quase o dobro a cada nível, em um processador do GridUnesp.
 
+\paragraph{O que entra na \ac{DTWPT} e o tamanho do vetor que sai.}\label{sec:entradaDtwpt}
+\par O \ac{EEG} entra como um único sinal, com todos os canais da base, um após o outro: os 6 canais da base de \citeonline{10.1117/12.2255697}, com 4096 amostras cada (4\,s a 1024\,Hz), ou os 14 canais da BIOMEX-DB (\autoref{sec:biomex}), com 2048 amostras cada (2\,s a 1024\,Hz). A voz recebe antes a pré-ênfase (\autoref{sec:preEnfase}); a amostra de voz tem 176400 valores (4\,s a 44100\,Hz) na primeira base e 44100 (1\,s) na BIOMEX-DB. A \ac{DTWPT} desta tese exige um sinal cujo comprimento seja uma potência de dois, e por isso os dois sinais são completados com zeros até a potência de dois seguinte. A \autoref{tab:preenchimentoZeros} mostra os comprimentos antes e depois do preenchimento.
+
+\begin{table}[htb]
+	\centering
+	\caption[Comprimento dos sinais antes e depois do preenchimento com zeros]{Comprimento, em amostras, do sinal que entra na \ac{DTWPT}, antes e depois de ser completado com zeros até a potência de dois seguinte. No \ac{EEG}, o comprimento é o número de canais vezes as amostras de cada canal}
+	\label{tab:preenchimentoZeros}
+	\tableZebraStripe
+	\begin{tabular}{@{}llrr@{}}
+		\tableHeaderRow \textbf{Sinal} & \textbf{Base} & \textbf{Antes} & \textbf{Depois} \\
+		\ac{EEG} & \citeonline{10.1117/12.2255697} & $6 \times 4096 = 24576$ & $32768 = 2^{15}$ \\
+		\ac{EEG} & BIOMEX-DB & $14 \times 2048 = 28672$ & $32768 = 2^{15}$ \\
+		Voz & \citeonline{10.1117/12.2255697} & $176400$ & $262144 = 2^{18}$ \\
+		Voz & BIOMEX-DB & $44100$ & $65536 = 2^{16}$ \\
+		\bottomrule
+	\end{tabular}
+	\legend{Fonte: Elaborado pelo autor, 2026.}
+\end{table}
+
+\par \textbf{O tamanho do vetor.} Com o nível escolhido para cada sinal (\autoref{tab:niveisAntesDepois}), o vetor da escala linear tem os tamanhos da última coluna daquela tabela, e o \ac{EEG} usa só essa escala (\autoref{sec:escalaEeg}). Na voz, as escalas Bark e Mel reúnem as sub-bandas em $\tn{scale.voice.bark.groups}$ e $\tn{scale.voice.mel.groups}$ grupos (\autoref{tab:gruposEscala}), e os vetores têm
+\begin{align*}
+	\text{voz, escala Bark:} &\quad \tn{scale.voice.bark.groups} \times 6 = 54 \text{ valores} \qquad,\\
+	\text{voz, escala Mel:} &\quad \tn{scale.voice.mel.groups} \times 6 = 66 \text{ valores} \qquad.
+\end{align*}
+
+\par \textbf{Quando um descritor não existe.} Alguns descritores não existem em certos grupos: o \textit{jitter} e o \textit{shimmer} exigem ao menos três picos, isto é, três máximos locais positivos dos coeficientes (\autoref{sec:descritores}); a entropia (\autoref{eq:entropia}) exige um grupo não nulo. Um grupo pode ficar vazio ou ter menos de três picos por várias razões: um canal de \ac{EEG} com mau contato durante a aquisição, ruído que corrompe os coeficientes wavelet, ou um defeito no código que calcula os grupos. Quando o programa de extração de características encontra um descritor indefinido, ele não substitui o valor por zero, o que mascararia o problema. Em vez disso, imprime no console a amostra e o grupo problemáticos, e interrompe a execução. Isso força o investigador a revisar aquela amostra e aquele grupo específicos: inspecionar os dados brutos, verificar o equipamento ou o código, antes de prosseguir.
+
 \paragraph{A janela inteira ou quadros curtos: medido, e não suposto.}\label{sec:quadrosDtwpt}
 
 \par \textbf{O problema.} O extrator manual aplica a \ac{DTWPT} uma única vez à janela de 4\,s e devolve um vetor que resume a locução inteira. A forma clássica dos coeficientes cepstrais faz outra coisa (\autoref{sec:mfcc}): corta o sinal em quadros de poucos milissegundos, descreve cada quadro e acrescenta as derivadas $\Delta$ e $\Delta\Delta$, que dizem como o espectro muda ao longo da palavra. Se essa mudança carrega parte de quem fala, a janela inteira a descarta sem que nenhum número avise. Em vez de supor que não carrega, a Fase~00 foi repetida com as $\tn{frm.n.configs}$ configurações manuais da voz em três formas, os três \emph{braços} da \autoref{tab:quadrosBracos}, com o mesmo critério que escolhe o extrator ($D_{\text{penalizado}}$, \autoref{sec:dPenalizado}).
@@ -366,7 +418,7 @@
 				\begin{align*}
 					\text{voz (44100 Hz):} &\quad f_k = k \times \frac{22050~\text{Hz}}{256} \approx k \times 86{,}13~\text{Hz} \qquad,\\
 					\text{EEG (1024 Hz):} &\quad f_k = k \times \frac{512~\text{Hz}}{256} = k \times 2~\text{Hz} \qquad.
-				\end{align*} Na fusão precoce o espectro é o do sinal concatenado (\autoref{sec:estruturaDaEstrategiaProposta}, item fusão precoce): cada uma das 256 frequências do espectro soma a potência da voz e a do \ac{EEG} em frequências físicas diferentes, e o \ac{EEG}, 12\% das amostras, pesa na média dos quadros na mesma proporção. Como a posição de um quadro deixa de importar, duas locuções de um mesmo locutor produzem vetores próximos mesmo que comecem em instantes diferentes.
+				\end{align*} Na fusão precoce o espectro é o do sinal concatenado (\autoref{sec:estruturaDaEstrategiaProposta}, item fusão precoce): cada uma das 256 frequências do espectro soma a potência da voz e a do \ac{EEG} em frequências físicas diferentes, e o \ac{EEG}, que ocupa $12{,}2\%$ das amostras na base de \citeonline{10.1117/12.2255697} e $39{,}4\%$ na BIOMEX-DB, pesa na média dos quadros na mesma proporção. Como a posição de um quadro deixa de importar, duas locuções de um mesmo locutor produzem vetores próximos mesmo que comecem em instantes diferentes.
 
 \par A alternativa mais direta, a própria forma de onda reduzida a 256 valores pela média de blocos contíguos, não serve. A média de um bloco é um filtro passa-baixas. Na voz, cada bloco cobria 689 amostras ($15{,}6$\,ms), e nada acima de cerca de 32\,Hz sobrevivia --- abaixo da frequência fundamental da fala (85 a 255\,Hz) e muito abaixo dos formantes. No \ac{EEG}, cada bloco cobria 96 amostras, e nada acima de cerca de 5\,Hz sobrevivia: os ritmos alfa e beta desapareciam. A \autoref{tab:aeInput} mede a consequência sem usar nenhum componente do \textit{pipeline}: um classificador linear tenta identificar o locutor a partir de cada entrada.
 

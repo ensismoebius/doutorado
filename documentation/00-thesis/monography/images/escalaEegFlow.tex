@@ -19,17 +19,17 @@
     node distance=0.5cm and 1.2cm
 ]
 
-\node[startstop] (start) {Sinal ($f_{Nyq}$) e escala\\ (Bark ou Mel)};
+\node[startstop] (start) {Sinal ($f_{Nyq}$), nível $L$\\ e escala (Bark ou Mel)};
 \node[proc, below=of start] (centre)
-    {centro de cada sub-banda:\\ $f_p = (p+\frac{1}{2})\,f_{Nyq}/2^L$};
+    {centro de cada sub-banda:\\ $f_k = (k-\frac{1}{2})\,f_{Nyq}/2^L$};
 \node[proc, below=of centre] (bin)
-    {intervalo$(p) = \lfloor \mathcal{S}(f_p)/\mathcal{S}(f_{Nyq}) \cdot B \rfloor$};
+    {intervalo$(k) = \lfloor \mathcal{S}(f_k)/\mathcal{S}(f_{Nyq}) \cdot B \rfloor + 1$};
 \node[dec, below=of bin] (distinct) {intervalos todos\\ distintos?};
 \node[proc, right=of distinct] (merge)
-    {sub-bandas se fundem:\\ a escala decide os grupos\\ (voz: $\tn{scale.voice.bark.groups}$ Bark, $\tn{scale.voice.mel.groups}$ Mel)};
+    {sub-bandas se juntam:\\ a escala decide os grupos\\ (voz: $\tn{scale.voice.bark.groups}$ Bark, $\tn{scale.voice.mel.groups}$ Mel)};
 \node[proc, below=0.9cm of distinct] (same)
     {um grupo por sub-banda:\\ o mesmo vetor da escala linear};
-\node[dec, below=of same] (check) {Fase~00: $D_{\text{verdade}}$\\ igual bit a bit\\ nos 46 pares?};
+\node[dec, below=of same] (check) {Fase~00 anterior:\\ o mesmo $D_{1,0}$ nas três\\ escalas, nos 46 pares?};
 \node[proc, right=of check] (look) {investigar: o agrupamento\\ não explica a diferença};
 \node[startstop, below=of check] (stop) {EEG: só a escala linear};
 \node[startstop, above=of merge] (keep) {Voz: as três escalas};

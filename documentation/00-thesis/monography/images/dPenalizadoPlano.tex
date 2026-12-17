@@ -1,0 +1,37 @@
+% O plano paraconsistente da sec:dPenalizado (cap. 2). O arco tracejado reúne os pontos com
+% D_{1,0} = sqrt(2), a distância do extrator constante (vértice Ambiguidade) até Verdade; pelo
+% critério D_{1,0}, todo ponto da região sombreada, à esquerda do arco, é avaliado como pior que
+% o extrator constante. Os dois exemplos do texto: (1) alpha=0,80, beta=0,20 -> (G1, G2) = (0,60; 0),
+% D_{1,0} = 0,40; (2) alpha=0,20, beta=0,70 -> (G1, G2) = (-0,50; -0,10), D_{1,0} = 1,5033.
+% Os rótulos ficam fora do losango (|x|+|y| > 1), cada um com uma linha de chamada.
+\begin{tikzpicture}[scale=3.0, font=\footnotesize,
+	chamada/.style={draw=black!55, thin}]
+	% região em que D_{1,0} > sqrt(2): entre o arco e os dois lados esquerdos do quadrado
+	\fill[cbVermillion!14] (0,1) arc[start angle=135, end angle=225, radius=1.41421] -- (-1,0) -- cycle;
+	% eixos
+	\draw[->, cbGrey] (-1,0) -- (1.35,0) node[right, text=black] {$G_1$};
+	\draw[->, cbGrey] (0,-1) -- (0,1.25) node[above, text=black] {$G_2$};
+	% o quadrado em que (G_1, G_2) sempre fica
+	\draw[thick] (1,0) -- (0,1) -- (-1,0) -- (0,-1) -- cycle;
+	% o arco D_{1,0} = sqrt(2), centrado em Verdade
+	\draw[cbVermillion, very thick, dashed] (0,1) arc[start angle=135, end angle=225, radius=1.41421];
+	% rótulo do arco, acima e à esquerda, com chamada até o ponto do arco a 160 graus
+	\node[anchor=east, text=cbVermillion!85!black] (arco) at (-0.62,0.75) {arco $D_{1,0} = \sqrt{2}$};
+	\draw[chamada] (arco.east) -- (-0.329,0.484);
+	% os quatro vértices
+	\node[anchor=north west] at (1.02,-0.04) {\textit{Verdade}};
+	\node[left] at (-1,0) {\textit{Falsidade}};
+	\node[above left] at (0,1) {\textit{Ambiguidade}};
+	\node[below left] at (0,-1) {\textit{Indefinição}};
+	% o extrator constante, no vértice Ambiguidade
+	\fill[black] (0,1) circle (0.03);
+	\node[anchor=west, align=left] at (0.07,1.02) {extrator constante\\ $D_{1,0} = \sqrt{2} \approx 1{,}4142$};
+	% exemplo 1, à direita do arco; rótulo fora do losango, embaixo à direita
+	\fill[cbBlue] (0.6,0) circle (0.035);
+	\node[anchor=west, align=left, text=cbBlue!80!black] (ex1) at (1.10,-0.45) {exemplo 1\\ $D_{1,0} = 0{,}40$};
+	\draw[chamada] (ex1.west) -- (0.6,0);
+	% exemplo 2, à esquerda do arco; rótulo fora do losango, embaixo à esquerda
+	\fill[cbOrange] (-0.5,-0.1) circle (0.035);
+	\node[anchor=east, align=right, text=cbOrange!60!black] (ex2) at (-0.78,-0.55) {exemplo 2\\ $D_{1,0} \approx 1{,}50$};
+	\draw[chamada] (ex2.east) -- (-0.5,-0.1);
+\end{tikzpicture}

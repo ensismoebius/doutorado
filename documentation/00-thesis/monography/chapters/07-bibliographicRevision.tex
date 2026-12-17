@@ -6,7 +6,8 @@
 	\section{Conceitos utilizados}
 		\label{sec:conceitos}
 		\subsection{Sinais digitais e sub-amostragem (\textit{downsampling})}
-			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada adiante: depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as partes pretas contêm dados e as brancas representam os elementos removidos, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
+			\label{sec:subamostragem}
+			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada a seguir (\autoref{sec:filtrosWavelet}): depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as partes pretas contêm dados e as brancas representam os elementos removidos, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
 
 			\par O fundamento teórico que legitima a sub-amostragem é o Teorema de Nyquist-Shannon \cite{haykin2011sistemas}, segundo o qual um sinal pode ser reconstruído sem perdas desde que a taxa de amostragem seja ao menos o dobro da frequência máxima presente no sinal; esse dobro é a taxa de Nyquist, e a metade da taxa de amostragem, a maior frequência que ela representa, é a frequência de Nyquist. Ao se reduzir à metade a taxa amostral sem essa precaução, componentes de frequência acima do novo limite de Nyquist se sobrepõem às frequências válidas, fenômeno conhecido como \textit{aliasing}, corrompendo irreversivelmente o sinal. Neste trabalho, a sub-amostragem ocorre dentro da decomposição em \textit{wavelets}: os filtros passa-baixa e passa-alta de cada nível limitam a banda do sinal antes da redução amostral, atuando como filtros anti-\textit{aliasing} e garantindo que o critério de Nyquist seja respeitado em cada estágio da decomposição. 
 			\begin{figure}[h]
@@ -16,6 +17,182 @@
 				\label{fig:downsampling}
 				\legend{Fonte: Elaborado pelo autor, 2022.}
 			\end{figure}
+
+			\par A taxa de amostragem é escrita $f_s$, em amostras por segundo, e a frequência de Nyquist, $f_{Nyq}$:
+			\begin{equation}
+				\label{eq:nyquist}
+				f_{Nyq} = \frac{f_s}{2} \qquad.
+			\end{equation}
+			Um sinal digital representa, assim, as frequências de $0$ a $f_{Nyq}$. Os dois sinais da base usada nesta tese \cite{10.1117/12.2255697} mostram quanto essa faixa pode variar. A voz é gravada com $f_s = 44100$ amostras por segundo, e o \ac{EEG}, com $f_s = 1024$:
+			\begin{align*}
+				\text{voz:} &\quad f_{Nyq} = \frac{44100}{2} = 22050~\text{Hz} \qquad,\\
+				\text{EEG:} &\quad f_{Nyq} = \frac{1024}{2} = 512~\text{Hz} \qquad.
+			\end{align*}
+			A faixa de frequências da voz é cerca de 43 vezes mais larga que a do \ac{EEG}.
+	
+		\subsection{Filtros digitais \textit{wavelet}}
+			\label{sec:filtrosWavelet}
+			\par Filtros digitais \textit{wavelet} têm sido utilizados com sucesso para suprir as deficiências de janelamento de sinal apresentadas pelas Transformadas de Fourier e de Fourier de Tempo Curto. \textit{Wavelets} contam com variadas funções-filtro e têm tamanho de janela variável, o que permite uma análise multirresolução \cite{Rod5254905}: janelas curtas nas frequências altas, que localizam bem um evento no tempo, e longas nas frequências baixas, que separam bem frequências próximas. Assim, as \textit{wavelets} analisam o sinal em detalhe tanto no espectro de baixa frequência quanto no de alta. Para isso usam funções-base não periódicas, diferentemente da transformada de Fourier tradicional, que usa somente as bases periódicas seno e cosseno.
+			
+			\par É importante observar que, quando se trata de Transformadas \textit{Wavelet}, seis elementos estão presentes: dois filtros de análise, dois filtros de síntese e as funções ortogonais \textit{scaling} e \textit{wavelet}. No tocante a sua aplicação, só a transformada direta, e não a inversa, será usada na construção dos vetores de características. Portanto, os filtros de síntese, a função \textit{scaling} e a função \textit{wavelet} não serão elementos abordados aqui: eles somente interessariam caso houvesse a necessidade da transformada inversa.
+			
+			\par No contexto dos filtros digitais baseados em \textit{wavelets}, o tamanho da janela recebe o nome de \textbf{suporte}. Janelas definem o tamanho do filtro que será aplicado ao sinal. Quando esse é pequeno (limitado), se diz que a janela tem \textbf{um suporte compacto} \cite{robi2003}.
+			
+			\par A \textbf{resposta em frequência} de um filtro é o ganho que ele aplica a cada frequência: quanto da amplitude de uma oscilação daquela frequência sai do filtro. Se diz que uma \textit{wavelet} tem boa resposta em frequência quando, na aplicação da mesma para filtragem, não são causadas muitas perturbações indesejadas ao sinal, no domínio da frequência.
+
+			\par O ganho costuma ser medido em \textbf{decibéis} (dB), uma escala logarítmica. Sejam $A_0$ a amplitude de uma oscilação que entra no filtro e $A$ a amplitude com que ela sai. O ganho, em decibéis, é
+			\begin{equation}
+				\label{eq:decibel}
+				G = 20 \log_{10} \frac{A}{A_0} \qquad.
+			\end{equation}
+			Um ganho negativo indica perda. Por exemplo, quando a amplitude cai à metade e quando cai a um milésimo,
+			\begin{align*}
+				G &= 20 \log_{10} 0{,}5 \approx 20 \times (-0{,}301) \approx -6~\text{dB} \qquad,\\
+				G &= 20 \log_{10} 0{,}001 = 20 \times (-3) = -60~\text{dB} \qquad.
+			\end{align*}
+			A potência de uma oscilação é proporcional ao quadrado da sua amplitude. Por isso, quando se comparam potências, o mesmo ganho se escreve $G = 10 \log_{10}(P/P_0)$, em que $P_0$ e $P$ são as potências de entrada e de saída: a amplitude cair à metade é o mesmo que a potência cair a um quarto, e $10 \log_{10} 0{,}25 \approx -6$~dB.
+
+			\par Os filtros \textit{wavelet} de Daubechies \cite{daubechies1992ten} se destacam em resposta em frequência por serem \textit{maximamente planos} (\textit{maximally-flat}) \cite{butterworth1930} \cite{bianchi2007electronic} nos platôs de resposta em frequência como indicado na  \autoref{fig:daubechies} ao contrário do que ocorre na  \autoref{fig:nomaximallyflat}.
+			
+			\begin{figure}[h]
+				\centering
+				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos: a resposta em frequência do filtro passa-baixas de Daubechies de 62 coeficientes (db31). (a) A resposta inteira, com a frequência em radianos por amostra, de 0 a $\pi$ ($\pi$ corresponde à frequência de Nyquist, \autoref{eq:nyquist}), e o ganho em 0 normalizado para 1. (b) O platô de passagem ampliado: o desvio em relação a 1, em milésimos, não ondula; só cai, perto de $0{,}4\pi$, onde começa a transição. (c) O platô de rejeição em decibéis: a atenuação cresce sem ondular.}
+				\includegraphics[width=0.95\linewidth]{images/daubechies}
+				\label{fig:daubechies}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
+			\end{figure}
+			
+			\begin{figure}[h]
+				\centering
+				\caption[Platôs maximamente planos outros filtros]{Platôs que não são maximamente planos: a resposta em frequência de um filtro \textit{wavelet} de outra família com o mesmo número de coeficientes, o Meyer discreto de 62 coeficientes (dmey), nos mesmos eixos da \autoref{fig:daubechies}. (b) No platô de passagem, o ganho ondula: sobe até cerca de 3 milésimos acima de 1 e desce abaixo de 1 entre os picos. (c) No platô de rejeição, a atenuação sobe e desce em lóbulos, em vez de crescer sempre.}
+				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
+				\label{fig:nomaximallyflat}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
+			\end{figure}
+			
+			\par Além da resposta em frequência, na aplicação de um filtro digital \textit{wavelet} também é possível considerar a \textbf{resposta em fase}, que constitui um atraso ou adiantamento do sinal filtrado em relação ao sinal original, ambos no domínio temporal. Esse deslocamento pode ser \textbf{linear}, \textbf{quase linear} ou \textbf{não linear}: 
+	
+			\begin{itemize}
+				\item na resposta em fase \textbf{linear}, há o mesmo deslocamento de fase para todos os componentes do sinal;
+				\item quando a resposta em fase é \textbf{quase linear} existe uma pequena diferença no deslocamento dos diferentes componentes do sinal;
+				\item finalmente, quando a resposta é \textbf{não linear}, acontece um deslocamento significativamente heterogêneo para as diferentes frequências que compõem o sinal.
+			\end{itemize}
+			
+			\par Idealmente, é desejável que todo filtro apresente boa resposta em frequência e em fase linear. Características de fase e frequência de algumas famílias de filtros \textit{wavelet} constam na \autoref{tab:waveletsProperties}.
+			
+			\input{tables/someWaveletsProperties.tex}
+	
+		\subsubsection{O algoritmo de Mallat para a Transformada \textit{Wavelet}}
+			\par Baseando-se no artigo \cite{7079589}, percebe-se que o algoritmo de Mallat faz com que aplicação das \textit{wavelets} seja uma simples multiplicação de matrizes. O sinal que deve ser transformado se torna uma matriz linear vertical. Os filtros passa-baixa e passa-alta tornam-se, nessa ordem, linhas de uma matriz quadrada que será completada segundo regras que serão mostradas mais adiante. É importante que essa matriz quadrada tenha a mesma dimensão que o sinal a ser transformado.
+			
+			\par Para que seja possível a transformação \textit{wavelet}, basta ter disponível o vetor do filtro passa-baixas calculado a partir da \textit{mother wavelet}, que é a função geradora desse filtro, já que o passa-alta pode ser construído a partir da ortogonalidade do primeiro.
+			
+			\par Determinar a ortogonal de um vetor significa construir um vetor, tal que, o produto escalar do vetor original com sua respectiva ortogonal seja nulo.
+			
+			\par Considerando $h[\cdot]$ como sendo o vetor do filtro passa-baixas e $g[\cdot]$ seu correspondente ortogonal, tem-se que $h[\cdot] \cdot g[\cdot] = 0 \qquad .$
+			\par Portanto, se $h[\cdot]=[a, b, c, d]$ então seu ortogonal será $g[\cdot]=[d, -c, b, -a]$ pois:
+			\begin{align*}
+				h[\cdot] \cdot g[\cdot] &= [a, b, c, d] \cdot [d, -c, b, -a] = (a \cdot d) + (b \cdot (-c)) + (c \cdot b) + (d \cdot (-a)) \\
+				&= ad - ad + bc - bc = 0 \qquad.
+			\end{align*}
+	
+			\par A título de exemplo, considera-se:
+			\begin{itemize}
+				\item o filtro passa baixa baseado na \textit{wavelet} Haar: $h[\cdot] = [\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}]$
+				\item o seu respectivo vetor ortogonal: $g[\cdot] = [\frac{1}{\sqrt{2}}, \frac{-1}{\sqrt{2}}]$
+				\item e também o seguinte sinal-exemplo de entrada: $s = \{1,2,3,4\}$
+			\end{itemize}
+			
+			\par Se o tamanho do sinal a ser tratado é quatro e se pretende aplicar o filtro Haar, a seguinte matriz de coeficientes é construída:
+			\begin{equation}
+				\begin{pmatrix}
+					\frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}} & 0 & 0\\
+					\frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}} & 0 & 0\\
+					0 & 0 & \frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}}\\
+					0 & 0 & \frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}}
+				\end{pmatrix}
+				\label{eq:haarFilters}
+			\end{equation}
+		
+			\par Tendo em vista que a dimensão do sinal sob análise é diferente da dimensão do filtro, basta completar cada uma das linhas da matriz de coeficientes com zeros. A matriz é montada de forma que ela seja ortogonal.
+
+			\par Uma matriz $W$ é dita ortogonal quando suas linhas (e colunas) são mutuamente ortogonais e têm norma unitária, o que implica $W^T W = W W^T = I$, sendo $I$ a matriz identidade e $W^T$ a transposta de $W$. Essa propriedade garante que a transformada preserve a energia do sinal --- isto é, $\|W.s\|^2 = \|s\|^2$ --- e que a inversão seja obtida simplesmente por $W^{-1} = W^T$, sem necessidade de cálculo de inversa.
+
+			\par Montada a matriz de filtros, segue-se com os cálculos da transformada:
+			\begin{equation}
+				\begin{pmatrix}
+					\frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}} & 0 & 0\\
+					\frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}} & 0 & 0\\
+					0 & 0 & \frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}}\\
+					0 & 0 & \frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}}\\
+				\end{pmatrix}
+				\cdot
+				\begin{pmatrix}
+					1\\
+					2\\
+					3\\
+					4\\
+				\end{pmatrix}
+				=
+				\begin{pmatrix}
+					\frac{3}{\sqrt{2}}\\
+					\frac{-1}{\sqrt{2}}\\
+					\frac{7}{\sqrt{2}}\\
+					\frac{-1}{\sqrt{2}}
+				\end{pmatrix}
+				\label{eq:haarMultiplic}
+			\end{equation}
+
+			\par Realizada a multiplicação, é necessário montar o sinal filtrado. Como as linhas da matriz alternam o filtro passa-baixa e o passa-alta, o resultado intercala um coeficiente de baixa frequência (aproximação) e um de alta (detalhe) para cada par de amostras: $3/\sqrt{2}$ e $-1/\sqrt{2}$ vêm do par $(1,2)$; $7/\sqrt{2}$ e $-1/\sqrt{2}$, do par $(3,4)$. Montar o sinal filtrado é separar essas duas sequências --- primeiro os coeficientes de posição ímpar (baixas frequências), depois os de posição par (altas) ---, de forma que o vetor resultante seja:
+			
+			\begin{equation}
+				resultado = \Big[
+				\frac{3}{\sqrt{2}},
+				\frac{7}{\sqrt{2}},
+				\frac{-1}{\sqrt{2}},
+				\frac{-1}{\sqrt{2}}
+				\Big]\qquad.
+				\label{eq:haarResult}
+			\end{equation}
+			
+			\par Percebe-se que, na transformação descrita na \autoref{eq:haarFilters}, \autoref{eq:haarMultiplic} e \autoref{eq:haarResult}, a \textbf{aplicação dos filtros sobre o vetor de entrada ocorreu apenas uma vez}. Sendo assim, se diz que o sinal recebeu uma \textbf{transformação de nível 1}. A cada transformação, há uma separação do sinal em dois componentes: o de baixa e o de alta frequência.
+	
+			\par É possível aplicar mais de um nível de decomposição ao sinal, até um limite: como cada nível reduz cada parte à metade, um sinal de $2^n$ amostras admite no máximo $n$ níveis, quando cada parte fica com uma única amostra (o sinal de quatro amostras da \autoref{eq:haarMultiplic} admite dois). Para que se possa fazer isso, a Transformada \textit{Wavelet} nível 2 deve considerar apenas a parte de baixas frequências da primeira transformada; a transformada de nível 3 deve considerar apenas a parte de baixas frequências da transformada nível 2, e assim consecutivamente.
+			
+			\par A fim de facilitar o entendimento, para fabricar os exemplos numéricos mostrados na \autoref{tab:regularWaveletExample}, \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF}, foi usado um par de filtros de Haar escalados por $\tfrac{1}{2}$ em vez de $\tfrac{1}{\sqrt{2}}$: o passa-baixa $\{\dfrac{1}{2},\dfrac{1}{2}\}$ e o passa-alta $\{\dfrac{1}{2},-\dfrac{1}{2}\}$. Eles não preservam a energia do sinal (não são ortonormais, ao contrário dos da \autoref{eq:haarMultiplic}), mas tornam cada valor a média ou a meia-diferença de um par de amostras, fácil de conferir de cabeça. Os dados destacados em \textbf{verde} correspondem ao \textbf{vetor original} que será tratado. Cada uma das linhas são os resultados das transformações nos níveis 1, 2, 3 e 4, respectivamente. As partes em \textbf{azul} correspondem à porção de \textbf{baixas frequências}, enquanto que as partes em \textbf{laranja} correspondem às porções de \textbf{altas frequências}.
+			
+			\par Percebe-se que na \autoref{tab:regularWaveletExample}, a partir da transformação nível 2, apenas as partes de baixa frequência são modificadas. Isso implica que, no momento da implementação do algoritmo de Mallat \textbf{para níveis maiores que 1}, a abordagem será \textbf{recursiva}. Em outras palavras, a partir do nível 1 se deve aplicar Mallat apenas às porções de baixas-frequências geradas pela transformação anterior.
+	
+			\input{tables/regularWaveletExample.tex}
+	
+		\subsubsection{O algoritmo de Mallat e a Transformada \textit{Wavelet-Packet}}
+		\label{sec:waveletPacket}
+			\par Na Transformada \textit{Wavelet-Packet}, os filtros aplicados são os mesmos da Transformada \textit{Wavelet} e o procedimento recursivo de cálculo também é o mesmo, no entanto, realizada a transformação de nível 1, a transformada de nível 2 deve ser aplicada aos componentes de baixa e de alta frequência. Sendo assim a Transformada \textit{Wavelet-Packet} obtém um nível de detalhes em todo o espectro de frequência, maior do que uma transformação regular. 
+			
+			\par Cada porção do sinal transformado é uma \textbf{sub-banda}: guarda os coeficientes de uma faixa de frequências do sinal. Cada nível divide cada sub-banda do nível anterior em duas, a de baixa e a de alta frequência. Assim, a Transformada \textit{Wavelet-Packet} de nível~$L$ divide a faixa do sinal, de $0$ a $f_{Nyq}$ (\autoref{eq:nyquist}), em $2^L$ sub-bandas de mesma largura:
+			\begin{equation}
+				\label{eq:larguraSubbanda}
+				\Delta f = \frac{f_{Nyq}}{2^{L}} \qquad.
+			\end{equation}
+
+			\par Os exemplos mostrados na \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF} permitem perceber como se dão as transformações na porção de \textbf{baixa} e de \textbf{alta} frequências, respectivamente, após a transformação \textit{wavelet-packet} de nível 1, 2, 3 e 4.
+			
+			\par O \textit{downsampling} aplicado às porções de alta frequência, fazem essas partes ficarem ``espelhadas'' no espectro \cite{Jensen_2001}, ou seja, suas sequências ficam invertidas. Para resolver esse problema e preservar a ordem das sub-bandas no sinal transformado, os filtros são aplicados em ordem inversa nas porções de alta frequência. Isso altera como o algoritmo de Mallat deve ser implementado para a Transformada \textit{Wavelet-Packet}, já que dessa vez é preciso se atentar a ordem da aplicação dos filtros passa-alta e passa-baixa.
+	
+			\input{tables/packetWaveletExample.tex}
+
+			\par Como os filtros são aplicados em ordem inversa nas porções de alta frequência, as sub-bandas ficam em ordem crescente de frequência. Numeradas de $1$ a $2^L$, a sub-banda~$k$ vai de $(k-1)\,\Delta f$ a $k\,\Delta f$.
+
+			\par Por exemplo, a voz, com $f_{Nyq} = 22050$~Hz, decomposta no nível~4, tem
+			\begin{align*}
+				2^{4} &= 16 \text{ sub-bandas} \qquad,\\
+				\Delta f &= \frac{22050}{2^{4}} = \frac{22050}{16} = 1378{,}125~\text{Hz} \qquad.
+			\end{align*}
+			A sub-banda~1 vai de 0 a 1378{,}125~Hz, a sub-banda~2 vai de 1378{,}125 a 2756{,}25~Hz, e assim por diante, até a sub-banda~16, que vai de 20671{,}875 a 22050~Hz. No mesmo nível, o \ac{EEG}, com $f_{Nyq} = 512$~Hz, tem 16 sub-bandas de $512/16 = 32$~Hz. Esta tese decompõe a voz no nível~$\tn{lvl.voice.chosen}$, o \ac{EEG} de fala pronunciada no nível~$\tn{lvl.eegpron.chosen}$ e o de fala imaginada no nível~$\tn{lvl.eegimag.chosen}$; como esses níveis foram escolhidos é descrito no \autoref{chap:propApproach} (\autoref{sec:nivelDtwpt}).
+
+			\par Nesta tese, a Transformada \textit{Wavelet-Packet} é aplicada a sinais digitais, amostrados em tempo discreto, e é chamada de \acl{DTWPT} (\acs{DTWPT}).
+
+
 	
 		\subsection{Caracterização dos processos de produção da voz humana}
 			\par A fala possui três grandes áreas de estudo: A fisiológica, também conhecida como fonética articulatória, a acústica, referida como fonética acústica, e ainda, a perceptual, que cuida da percepção  da  fala \cite{kremer2014eficiencia}. Neste trabalho, o foco será apenas na questão acústica, pois não serão analisados aspectos da fisiologia relacionada à voz, mas sim os sinais sonoros propriamente ditos.
@@ -47,7 +224,8 @@
 		\subsection{Escalas e energias dos sinais}
 
 			\subsubsection{Pré-ênfase do sinal de voz}
-				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. Uma \emph{oitava} é o intervalo em que a frequência dobra (125, 250, 500, 1000~Hz, \ldots). O \emph{decibel} (dB) compara duas intensidades em escala logarítmica, e o sinal negativo indica perda: $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude.
+			\label{sec:preEnfase}
+				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. A primeira é o decibel (\autoref{eq:decibel}): $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude. A segunda é a \emph{oitava}, o intervalo em que a frequência dobra (125, 250, 500, 1000~Hz, \ldots).
 
 				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De 125~Hz, perto da frequência fundamental de uma voz grave, a 4~kHz são cinco oitavas, e a perda chega a cerca de 30~dB, um milésimo da potência:
 				\begin{align*}
@@ -55,7 +233,7 @@
 					5 \text{ oitavas} \times (-6~\text{dB por oitava}) &= -30~\text{dB} \qquad,\\
 					10^{-30/10} &= 10^{-3} = \frac{1}{1000} \text{ da potência} \qquad.
 				\end{align*}
-				 As formantes superiores --- justamente as mais discriminativas entre locutores (\autoref{sec:formantes}) --- chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
+				 As formantes superiores, que estão entre as frequências que mais distinguem os locutores (\autoref{sec:formantes}), chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
 
 				\par Sejam $x[n]$ a amostra de áudio no instante $n$, $y[n]$ a amostra após a pré-ênfase e $\alpha$ o coeficiente de pré-ênfase (tipicamente $0{,}95 \leqslant \alpha \leqslant 0{,}97$; este trabalho usa $\alpha=0{,}97$). O filtro é de primeira ordem:
 				\begin{equation}
@@ -74,14 +252,14 @@
 
 				\begin{figure}[H]
 					\centering
-					\caption[A inclinação do espectro da voz e a pré-ênfase]{A inclinação do espectro da voz e a pré-ênfase, com a frequência em escala de oitavas. (a) Retas de referência do modelo fonte--filtro: a fonte glotal cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}, a radiação pelos lábios sobe cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz gravada, soma das duas, cai cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}. (b) O ganho exato do filtro de pré-ênfase desta tese ($\alpha = 0{,}97$, 44100~Hz), a reta de $-6$~dB por oitava e a soma das duas, que fica aproximadamente plana acima de 1~kHz. (c) Espectro médio (método de Welch) de uma vogal /a/ pronunciada pelo locutor S01 da base de \citeonline{10.1117/12.2255697}, antes e depois da pré-ênfase, cada um relativo ao próprio máximo.}
+					\caption[A inclinação do espectro da voz e a pré-ênfase]{A inclinação do espectro da voz e a pré-ênfase, com a frequência em escala de oitavas. (a) Retas de referência do modelo fonte--filtro: a fonte glotal cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}, a radiação pelos lábios sobe cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz gravada, soma das duas, cai cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}. (b) O ganho exato do filtro de pré-ênfase desta tese ($\alpha = 0{,}97$, 44100~Hz), a reta de $-6$~dB por oitava e a soma das duas, que fica aproximadamente plana acima de 1~kHz. (c) Espectro médio (pelo método de Welch, a média dos espectros de trechos curtos do sinal) de uma vogal /a/ pronunciada pelo locutor S01 da base de \citeonline{10.1117/12.2255697}, antes e depois da pré-ênfase, cada um relativo ao próprio máximo.}
 					\includegraphics[width=0.9\linewidth]{images/preemphasis}
 					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_preemphasis\_figure.py}, com o mesmo coeficiente do experimento).}
 					\label{fig:preEnfase}
 				\end{figure}
 
 			\subsubsection{Energia de um sinal}
-				\par Seja $c_0, c_1, \ldots, c_{M-1}$ uma sequência de $M$ valores: as amostras de um sinal digital ou, como nesta tese, os coeficientes que a \ac{DTWPT} deixa num grupo de sub-bandas. A sua energia é a soma dos quadrados dos valores:
+				\par Seja $c_0, c_1, \ldots, c_{M-1}$ uma sequência de $M$ valores: as amostras de um sinal digital ou, como nesta tese, os coeficientes de uma sub-banda da \ac{DTWPT} (\autoref{sec:waveletPacket}) ou de várias sub-bandas reunidas num grupo. A sua energia é a soma dos quadrados dos valores:
 			
 			\begin{equation}
 				\label{eq:energia}
@@ -107,8 +285,8 @@
 				\end{itemize}
 				\item \textbf{Categoria~3: características aprendidas.}
 				\begin{itemize}
-					\item \textit{Autoencoders} aprendem as características a partir do espectro de potência de cada amostra (\autoref{sec:aeEntrada}).
-					\item São de dois tipos: com neurônios de pulso (SNN-AE) e com neurônios convencionais (ANN-AE).
+					\item Em vez de uma fórmula, uma rede neural aprende, a partir dos próprios dados, quais números extrair de cada amostra. As redes usadas são \textit{autoencoders} (\autoref{sec:autoencoders}), e a sua entrada é a distribuição da potência do sinal pelas frequências (\autoref{sec:aeEntrada}).
+					\item São de dois tipos: com neurônios de pulso (SNN-AE, \autoref{sec:snn}) e com neurônios convencionais (ANN-AE).
 				\end{itemize}
 				\item \textbf{A referência da Categoria~3: a \ac{PCA}.}
 				\begin{itemize}
@@ -116,11 +294,11 @@
 					\item Não forma uma quarta categoria: é a referência com que a Categoria~3 é comparada.
 				\end{itemize}
 			\end{itemize}
-			\par A \autoref{sec:descritores} apresenta os descritores; as subseções seguintes, cada esquema de particionamento na sua forma clássica e, ao final de cada uma, a forma em que ele é realizado nesta tese.
+			\par A \autoref{sec:descritores} apresenta os descritores; as subseções seguintes, cada esquema de particionamento na sua forma clássica e, ao final de cada uma, a forma em que ele é realizado nesta tese. A \autoref{sec:agrupamentoEscala} mostra como as escalas Mel e Bark reúnem as sub-bandas em grupos, e a \autoref{sec:vetorAmostra}, o vetor de características que resulta.
 
 			\subsubsection{Os seis descritores de cada grupo de sub-bandas}
 			\label{sec:descritores}
-				\par Uma única energia por banda diz \emph{quanto} sinal há na banda, mas não \emph{como} ele se distribui: duas bandas com a mesma energia podem ter um único pico forte ou muitos picos fracos, oscilar devagar ou trocar de sinal a cada amostra. O extrator manual desta tese descreve cada grupo de sub-bandas por seis números, os \textbf{descritores}, calculados sobre os $M$ coeficientes $c_0, \ldots, c_{M-1}$ que a \ac{DTWPT} deixou no grupo, com a mesma notação da \autoref{eq:energia}.
+				\par Uma única energia por banda diz \emph{quanto} sinal há na banda, mas não \emph{como} ele se distribui: duas bandas com a mesma energia podem ter um único pico forte ou muitos picos fracos, oscilar devagar ou trocar de sinal a cada amostra. O extrator manual desta tese descreve cada grupo de sub-bandas por seis números, os \textbf{descritores}, calculados sobre os $M$ coeficientes $c_0, \ldots, c_{M-1}$ do grupo, com a mesma notação da \autoref{eq:energia}. Um grupo é uma única sub-banda da \ac{DTWPT} ou um conjunto de sub-bandas vizinhas, conforme a escala de frequência (\autoref{sec:agrupamentoEscala}).
 
 				\par \textbf{O exemplo usado em todos os descritores.} Seja um grupo com $M = 8$ coeficientes:
 				\begin{center}
@@ -234,22 +412,10 @@
 					[E;\ Z;\ H;\ \bar{\Psi};\ \text{\textit{jitter}};\ \text{\textit{shimmer}}] = [1{,}15;\ 0{,}571;\ 2{,}353;\ 0{,}18;\ 0{,}4;\ 0{,}441] \qquad.
 				\end{equation*}
 
-				\par \textbf{O vetor de uma amostra.} Os descritores de cada grupo são postos lado a lado, grupo após grupo. Com a escala linear, cada sub-banda da \ac{DTWPT} é um grupo, e o número de sub-bandas depende do nível de decomposição de cada sinal, escolhido por medição (\autoref{sec:nivelDtwpt}). O tamanho do vetor é o número de grupos vezes os seis descritores:
-				\begin{align*}
-					\text{voz, escala linear (nível~$\tn{lvl.voice.chosen}$):} &\quad \tn{lvl.voice.chosen.bands} \times 6 = \tn{lvl.voice.chosen.values} \text{ valores} \qquad,\\
-					\text{voz, escala Bark:} &\quad 9 \times 6 = 54 \text{ valores} \qquad,\\
-					\text{voz, escala Mel:} &\quad 11 \times 6 = 66 \text{ valores} \qquad,\\
-					\text{EEG de fala pronunciada (nível~$\tn{lvl.eegpron.chosen}$):} &\quad \tn{lvl.eegpron.chosen.bands} \times 6 = \tn{lvl.eegpron.chosen.values} \text{ valores} \qquad,\\
-					\text{EEG de fala imaginada (nível~$\tn{lvl.eegimag.chosen}$):} &\quad \tn{lvl.eegimag.chosen.bands} \times 6 = \tn{lvl.eegimag.chosen.values} \text{ valores} \qquad.
-				\end{align*}
-				Os grupos Bark e Mel da voz são os da \autoref{sec:barkMelEeg}. Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O \ac{EEG} entra como um único sinal, os seis canais um após o outro, e a voz recebe antes a pré-ênfase; os dois são completados com zeros até a potência de dois seguinte, como a \ac{DTWPT} exige (de 176400 para 262144 amostras na voz, de 24576 para 32768 no \ac{EEG}). Um descritor que não existe num grupo --- \textit{jitter} ou \textit{shimmer} com menos de três picos, entropia de um grupo todo nulo --- interrompe a execução, que nomeia a amostra e o grupo, em vez de ser trocado por zero. Já uma energia nula é uma medida válida (um trecho de silêncio digital, por exemplo), e a etapa cepstral precisa do seu logaritmo: antes do logaritmo, soma-se a cada energia a constante $\varepsilon = 10^{-10}$, isto é, calcula-se $\ln(E + \varepsilon)$. Uma energia nula passa a valer
-				\begin{equation*}
-					\ln(0 + 10^{-10}) = -10 \times \ln 10 \approx -10 \times 2{,}3026 \approx -23{,}03 \qquad,
-				\end{equation*}
-				um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
+				\par Os descritores dos vários grupos de uma amostra se juntam no vetor de características da amostra, descrito na \autoref{sec:vetorAmostra}, depois das escalas que definem os grupos.
 
 		\subsubsection{Energias em bandas lineares}
-			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda, e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Quantas sub-bandas existem depende do nível de decomposição: $2^L$ no nível~$L$, cada uma com $1/2^L$ da faixa até a frequência de Nyquist. A voz usa o nível~$\tn{lvl.voice.chosen}$ ($\tn{lvl.voice.chosen.bands}$ bandas de $\tn{lvl.voice.chosen.width}$\,Hz), o \ac{EEG} de fala pronunciada o nível~$\tn{lvl.eegpron.chosen}$ ($\tn{lvl.eegpron.chosen.bands}$ bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz) e o de fala imaginada o nível~$\tn{lvl.eegimag.chosen}$ ($\tn{lvl.eegimag.chosen.bands}$ bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz). Esses níveis não foram fixados de antemão: cada um é o que deu o melhor vetor de características do seu sinal numa varredura de níveis feita com o mesmo critério da Fase~00 (\autoref{sec:nivelDtwpt}).
+			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda: no nível~$L$, são as $2^L$ sub-bandas de largura $\Delta f$ (\autoref{eq:larguraSubbanda}), e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Na voz, no nível~4, são as 16 sub-bandas de 1378{,}125~Hz do exemplo da \autoref{sec:waveletPacket}.
 
 			\begin{figure}[h]
 				\centering
@@ -260,7 +426,23 @@
 			\end{figure}
 
 		\subsubsection{Energias em bandas Mel}
-			\par A escala Mel, advinda do termo \textit{melody}, é uma escala perceptual independente que mapeia as frequências em bandas tonais percebidas pelo ouvido humano. Uma tabela clássica de limites de banda, em Hz, é: \textbf{20, 160, 394, 670, 1000, 1420, 1900, 2450, 3120, 4000, 5100, 6600, 9000, 14000} \cite{beranek1949acoustic}. Na forma clássica, as energias das 13 faixas resultantes constituem o vetor $[E_1, E_2, \ldots, E_{13}]$, como mostrado na \autoref{fig:melbandenergiefig}. \textbf{Nesta tese} não se usa essa tabela: a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão logarítmica usual, $m = 2595 \log_{10}(1 + f/700)$ \cite[p.~467, eq.~3]{makhoul1976lpcw}, uma aproximação analítica da escala mel, que \citeonline{stevens1937scale} definiram com ouvintes (1000\,Hz valem 1000 mels, e a fórmula reproduz esse ponto), e levada a um de 20 intervalos iguais da escala (\autoref{eq:binEscala}); na voz, só 11 desses intervalos recebem sub-banda e formam grupos (\autoref{tab:gruposEscala}), cada grupo descrito pelos seis descritores.
+		\label{sec:escalaMel}
+			\par A escala Mel, advinda do termo \textit{melody}, é uma escala perceptual independente que mapeia as frequências em bandas tonais percebidas pelo ouvido humano. Uma tabela clássica de limites de banda, em Hz, é: \textbf{20, 160, 394, 670, 1000, 1420, 1900, 2450, 3120, 4000, 5100, 6600, 9000, 14000} \cite{beranek1949acoustic}. Na forma clássica, as energias das 13 faixas resultantes constituem o vetor $[E_1, E_2, \ldots, E_{13}]$, como mostrado na \autoref{fig:melbandenergiefig}.
+
+			\par Em vez da tabela, a escala também pode ser calculada por uma expressão analítica. Seja $m(f)$ o valor, em mels, que a escala dá à frequência $f$, em Hz. A expressão usual é
+			\begin{equation}
+				\label{eq:mel}
+				m(f) = 2595 \log_{10}\left(1 + \frac{f}{700}\right) \qquad,
+			\end{equation}
+			uma aproximação \cite[p.~467, eq.~3]{makhoul1976lpcw} da escala que \citeonline{stevens1937scale} definiram com ouvintes, na qual 1000~Hz valem 1000 mels. A expressão reproduz esse ponto:
+			\begin{equation*}
+				m(1000) = 2595 \log_{10}\left(1 + \frac{1000}{700}\right) = 2595 \log_{10} 2{,}4286 \approx 2595 \times 0{,}3854 \approx 1000 \text{ mels} \qquad.
+			\end{equation*}
+			A escala comprime as frequências altas: os 1000~Hz entre 0 e 1000~Hz valem cerca de 1000 mels, e os 1000~Hz entre 10000 e 11000~Hz valem
+			\begin{equation*}
+				m(11000) - m(10000) \approx 3173{,}9 - 3073{,}2 \approx 100{,}7 \text{ mels} \qquad.
+			\end{equation*}
+			Esta tese usa a \autoref{eq:mel}, e não a tabela, para levar as sub-bandas da \ac{DTWPT} à escala (\autoref{sec:agrupamentoEscala}).
 
 			\begin{figure}[h]
 				\centering
@@ -270,8 +452,27 @@
 				\legend{Fonte: Elaborado pelo autor, 2024.}
 			\end{figure}
 
+
 		\subsubsection{Energias em bandas Bark}
-			\par A escala Bark foi definida tendo em mente vários tipos de sinais acústicos e corresponde às 24 bandas críticas da audição humana, delimitadas por 25 frequências, em Hz: \textbf{20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320, 2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500} \cite{doi:10.1121-1.1908630}. Assim como nos agrupamentos energéticos anteriores o sinal é separado nas bandas de frequências definidas \cite{bosi2002introduction}, resultando, na forma clássica, em um vetor de 24 componentes, como mostrado na \autoref{fig:barkfeaturevect}. \textbf{Nesta tese}, a frequência central de cada sub-banda da \ac{DTWPT} é levada à escala pela expressão analítica de \citeonline{zwicker1980analytical}, $z = 13 \arctan(0{,}00076 f) + 3{,}5 \arctan\big((f/7500)^2\big)$, e levada a um de 24 intervalos iguais da escala (\autoref{eq:binEscala}); na voz, só 9 desses intervalos recebem sub-banda e formam grupos (\autoref{tab:gruposEscala}).
+		\label{sec:escalaBark}
+			\par A escala Bark corresponde às bandas críticas da audição humana. Para entender o que é uma banda crítica, é preciso antes saber como o ouvido separa as frequências. A \textbf{cóclea} é o tubo em espiral do ouvido interno que converte o som em impulsos nervosos, e a \textbf{membrana basilar} é uma membrana que percorre a cóclea por dentro. O som faz a membrana vibrar, e cada ponto dela vibra mais para uma frequência: os agudos perto da entrada da cóclea, os graves perto da ponta \cite{bosi2002introduction}. Uma \textbf{banda crítica} é a faixa de frequências que excita uma mesma região da membrana: o ouvido não separa dois tons dentro de uma mesma banda crítica, e o mais forte encobre o mais fraco \cite{bosi2002introduction}.
+
+			\par A escala Bark foi definida tendo em mente vários tipos de sinais acústicos e divide a faixa audível em 24 bandas críticas, delimitadas por 25 frequências, em Hz: \textbf{20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320, 2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500} \cite{doi:10.1121-1.1908630}. O valor da escala, em Bark, conta as bandas críticas: 1000~Hz, por exemplo, fica entre 920 e 1080~Hz, os limites da nona banda, e vale entre 8 e 9 Bark. Assim como nos agrupamentos energéticos anteriores, o sinal é separado nas bandas de frequências definidas \cite{bosi2002introduction}, resultando, na forma clássica, em um vetor de 24 componentes, como mostrado na \autoref{fig:barkfeaturevect}.
+
+			\par Como a Mel, a Bark também pode ser calculada por uma expressão analítica. Seja $z(f)$ o valor, em Bark, que a escala dá à frequência $f$, em Hz. A expressão de \citeonline{zwicker1980analytical} é
+			\begin{equation}
+				\label{eq:bark}
+				z(f) = 13 \arctan(0{,}00076\, f) + 3{,}5 \arctan\left(\left(\frac{f}{7500}\right)^{2}\right) \qquad.
+			\end{equation}
+			Para 1000~Hz, ela dá
+			\begin{equation*}
+				z(1000) = 13 \arctan(0{,}76) + 3{,}5 \arctan(0{,}0178) \approx 8{,}448 + 0{,}062 \approx 8{,}51 \text{ Bark} \qquad,
+			\end{equation*}
+			entre 8 e 9, como na tabela. A Bark também comprime as frequências altas: os 1000~Hz entre 0 e 1000~Hz valem 8,51 Bark, e os 1000~Hz entre 10000 e 11000~Hz valem
+			\begin{equation*}
+				z(11000) - z(10000) \approx 22{,}847 - 22{,}424 \approx 0{,}42 \text{ Bark} \qquad.
+			\end{equation*}
+			Esta tese usa a \autoref{eq:bark}, e não a tabela, para levar as sub-bandas da \ac{DTWPT} à escala (\autoref{sec:agrupamentoEscala}).
 
 			\begin{figure}[h]
 				\centering
@@ -281,76 +482,45 @@
 				\legend{Fonte: Elaborado pelo autor, 2022.}
 			\end{figure}
 			
-		\subsubsection{Coeficientes LFCC}
 
-			\par Os coeficientes LFCC (\textit{Linear Frequency Cepstral Coefficients}) distribuem os filtros de análise linearmente na faixa $[f_{\min}, f_{\max}]$, contrastando com as escalas Mel e Bark, que comprimem progressivamente as bandas em frequências mais altas para modelar a percepção auditiva humana. Essa compressão é vantajosa para o reconhecimento de fala (descobrir \emph{o que} foi dito), mas prejudicial para a verificação de locutores (confirmar \emph{quem} falou, o problema desta tese): as formantes superiores ($F_3$, $F_4$), associadas à geometria do trato vocal e à fonte glótica, são discriminativas entre locutores e residem justamente nas faixas descartadas pelas escalas perceptuais \cite{zhou2011lfcc,Hanilci2018}. Ao manter resolução espectral uniforme, o LFCC preserva esses componentes, sendo preferido ao MFCC para verificação de locutores, com custo computacional comparável \cite{ali2022speech}.
+		\subsubsection{Agrupamento das sub-bandas pelas escalas Mel e Bark}
+		\label{sec:agrupamentoEscala}
+			\par As sub-bandas da \ac{DTWPT} têm todas a mesma largura em Hz (\autoref{eq:larguraSubbanda}). As bandas das escalas Mel e Bark, não: são estreitas nas frequências graves e largas nas agudas. Para descrever um sinal segundo uma dessas escalas a partir das sub-bandas, esta tese reúne em grupos as sub-bandas que a escala considera próximas. Sejam:
+			\begin{itemize}
+				\item $L$ o nível da \ac{DTWPT}, e $k = 1, \ldots, 2^L$ o número da sub-banda, em ordem crescente de frequência (\autoref{sec:waveletPacket});
+				\item $\Delta f$ a largura de cada sub-banda (\autoref{eq:larguraSubbanda}) e $f_{Nyq}$ a frequência de Nyquist do sinal (\autoref{eq:nyquist});
+				\item $\mathcal{S}(f)$ o valor da escala na frequência $f$;
+				\item $B$ o número de intervalos em que a escala é dividida: 24 na Bark, como as 24 bandas críticas, e 20 na Mel, valor adotado nesta tese.
+			\end{itemize}
+			\par A função $\mathcal{S}(f)$ é definida como:
+			\begin{equation}
+				\label{eq:scalaDef}
+				\mathcal{S}(f) = \begin{cases} m(f) & \text{se usando Mel} \\ z(f) & \text{se usando Bark} \end{cases}
+			\end{equation}
+			onde $m(f)$ é a \autoref{eq:mel} e $z(f)$ é a \autoref{eq:bark}.
 
-			\par O cálculo segue as etapas ilustradas na \autoref{fig:lfccfeaturevect}: aplica-se a \ac{DFT} ao sinal janelado e distribui-se um banco de $K$ filtros triangulares com centros equiespaçados linearmente (tipicamente entre 300~Hz e 3400~Hz \cite{zhou2011lfcc}):
+			\par O processo inicia-se pela \textbf{frequência central} de cada sub-banda, o meio da sua faixa:
 			\begin{equation}
-				f_k = f_{\min} + k\,\frac{f_{\max} - f_{\min}}{K + 1}, \qquad k = 1, \ldots, K \qquad.
+				\label{eq:centroSubbanda}
+				f_k = \left(k - \tfrac{1}{2}\right) \Delta f \qquad.
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para $f_{\min}=300$~Hz, $f_{\max}=3400$~Hz e $K=4$ filtros,
-				\begin{align*}
-					f_k &= 300 + k\,\frac{3400-300}{4+1} = 300 + k\,\frac{3100}{5} = 300 + 620\,k \qquad,\\
-					f_1 &= 300 + 620 \times 1 = 920~\text{Hz}, \qquad f_2 = 300 + 620 \times 2 = 1540~\text{Hz} \qquad,\\
-					f_3 &= 300 + 620 \times 3 = 2160~\text{Hz}, \qquad f_4 = 300 + 620 \times 4 = 2780~\text{Hz} \qquad.
-				\end{align*}
-			Seja $E_k$ a energia da banda $k$ (\autoref{eq:energia}) e $N$ o número de coeficientes cepstrais desejado ($N \leqslant K$). O logaritmo de $E_k$ é então decorrelacionado pela Transformada Discreta de Cosseno (DCT) \cite{ali2022speech}, produzindo o coeficiente cepstral $C_n$ de cada ordem $n$ (em maiúscula, para não confundir com os coeficientes $c_i$ da \ac{DTWPT}):
+			Em seguida, a frequência central é levada à escala, $\mathcal{S}(f_k)$, e o resultado é dividido pelo valor da escala na frequência de Nyquist, $\mathcal{S}(f_{Nyq})$. A divisão leva a faixa do sinal, de $0$ a $f_{Nyq}$, à faixa de $0$ a $1$, qualquer que seja a taxa de amostragem. Finalmente, essa faixa é dividida em $B$ intervalos iguais, numerados de $1$ a $B$, e a sub-banda vai, inteira, para o intervalo em que cai a sua frequência central:
 			\begin{equation}
-				C_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
+				\label{eq:binEscala}
+				\text{intervalo}(k) = \left\lfloor \frac{\mathcal{S}(f_k)}{\mathcal{S}(f_{Nyq})} \cdot B \right\rfloor + 1 \qquad,
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$; para $n=1$ o peso de cada banda é $\cos\!\big(\pi(2k-1)/8\big)$:
+			em que $\lfloor x \rfloor$ é a parte inteira de $x$, o maior número inteiro que não passa de $x$. Como a frequência central da última sub-banda fica abaixo de $f_{Nyq}$, a razão $\mathcal{S}(f_k)/\mathcal{S}(f_{Nyq})$ fica abaixo de 1, e o intervalo nunca passa de $B$.
+
+			\par Montados os intervalos, as sub-bandas que caem no mesmo intervalo formam um \textbf{grupo}: os seus coeficientes são reunidos numa só sequência, e o grupo recebe os seis descritores da \autoref{sec:descritores} como se fosse uma única sub-banda. Os intervalos que não recebem sub-banda nenhuma são descartados. A escala linear não passa por esse processo: nela, cada sub-banda é um grupo.
+
+			\par \textbf{Exemplo.} Na voz, no nível~4, com $\Delta f = 1378{,}125$~Hz (\autoref{sec:waveletPacket}), a escala Bark ($B = 24$) leva a primeira e a última sub-banda aos intervalos
 			\begin{align*}
-				C_0 &= 1 \times 1 + 2 \times 1 + 0{,}5 \times 1 + 0 \times 1 = 3{,}5 \qquad,\\
-				\cos\tfrac{\pi}{8} &= 0{,}9239, \quad \cos\tfrac{3\pi}{8} = 0{,}3827, \quad \cos\tfrac{5\pi}{8} = -0{,}3827, \quad \cos\tfrac{7\pi}{8} = -0{,}9239 \qquad,\\
-				C_1 &= 1 \times 0{,}9239 + 2 \times 0{,}3827 + 0{,}5 \times (-0{,}3827) + 0 \times (-0{,}9239)\\
-				    &= 0{,}9239 + 0{,}7654 - 0{,}1914 = 1{,}4979 \qquad,
+				f_1 &= \left(1 - \tfrac{1}{2}\right) \times 1378{,}125 \approx 689{,}06~\text{Hz} \qquad,\\
+				\text{intervalo}(1) &= \left\lfloor \frac{z(689{,}06)}{z(22050)} \cdot 24 \right\rfloor + 1 = \left\lfloor \frac{6{,}301}{24{,}74} \cdot 24 \right\rfloor + 1 = \lfloor 6{,}11 \rfloor + 1 = 7 \qquad,\\
+				f_{16} &= \left(16 - \tfrac{1}{2}\right) \times 1378{,}125 \approx 21360{,}94~\text{Hz} \qquad,\\
+				\text{intervalo}(16) &= \left\lfloor \frac{z(21360{,}94)}{z(22050)} \cdot 24 \right\rfloor + 1 = \left\lfloor \frac{24{,}689}{24{,}74} \cdot 24 \right\rfloor + 1 = \lfloor 23{,}95 \rfloor + 1 = 24 \qquad.
 			\end{align*}
-			resultando no vetor final $[C_0, C_1, \ldots, C_{N-1}]$ de coeficientes LFCC. \textbf{Nesta tese} não há \ac{DFT} nem filtros triangulares: as ``bandas'' são as $2^L$ sub-bandas da \ac{DTWPT} no nível~$L$ do sinal (16 na voz; \autoref{sec:nivelDtwpt}), $E_k$ é a energia de cada uma, o logaritmo é o natural, aplicado a $E_k + \varepsilon$ com $\varepsilon = 10^{-10}$ (\autoref{sec:descritores}), e a DCT-II é calculada com todos os $N = K = 2^L$ coeficientes (16 na voz), de modo que nenhuma informação das energias é descartada (a DCT completa é inversível). Os $K$ coeficientes tomam o lugar das $K$ energias; os outros cinco descritores de cada sub-banda permanecem.
-
-			\begin{figure}[h]
-				\centering
-				\caption{Cálculo de vetores de características com LFCC}
-				\resizebox{0.6\linewidth}{!}{\input{images/lfccFeatureVect.tex}}
-				\label{fig:lfccfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2024.}
-			\end{figure}
-
-		\subsubsection{Coeficientes MFCC}
-		\label{sec:mfcc}
-			\par Os coeficientes MFCC (\textit{Mel-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Mel e em seguida a Transformada Discreta Cosseno (DCT) \cite{salomon2007data} para decorrelacionar os componentes, resultando em 13 coeficientes cepstrais ($V_1, V_2, \ldots, V_{13}$). Na forma clássica, calculam-se também as primeiras e segundas derivadas temporais ($\Delta$ e $\Delta\Delta$) entre quadros sucessivos, como ilustrado na \autoref{fig:melfeaturevect}. \textbf{Nesta tese} os coeficientes são a DCT completa do logaritmo das energias dos 11 grupos Mel da voz, e não há derivadas, porque não há o que derivar. A $\Delta$ mede quanto um coeficiente muda de um quadro para o seguinte, e o extrator desta tese não divide a amostra em quadros. Cada amostra da base de \citeonline{10.1117/12.2255697} é uma janela fixa de 4\,s (176\,400 valores de voz a 44,1\,kHz; 4096 por canal de \ac{EEG} a 1024\,Hz), a \ac{DTWPT} é aplicada uma única vez à janela inteira, e cada descritor resume a janela toda. Sai um só vetor por amostra, e uma diferença entre quadros sucessivos não tem dois quadros para comparar (\autoref{tab:mfccClassicoTese}). Se valeria a pena criar quadros só para ter as derivadas foi medido, e não valeu (\autoref{sec:quadrosDtwpt}).
-
-			\begin{table}[htb]
-				\centering
-				\caption[MFCC na forma clássica e nesta tese]{O MFCC na forma clássica e nesta tese, para uma mesma amostra de voz de 4\,s}
-				\label{tab:mfccClassicoTese}
-				\tableZebraStripe
-				\small
-				\begin{tabular}{@{}p{0.26\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
-					\tableHeaderRow & \textbf{Forma clássica} & \textbf{Nesta tese} \\
-					Trecho analisado & quadro de 25\,ms (1102 valores), a cada 10\,ms & a janela inteira de 4\,s \\
-					Vetores por amostra & 398, um por quadro & 1 \\
-					$\Delta$ e $\Delta\Delta$ & diferenças entre quadros vizinhos & não definidas: há um só vetor \\
-					Valores por amostra & $398 \times 39 = 15\,522$ (13 coeficientes, 13 $\Delta$ e 13 $\Delta\Delta$ por quadro) & $11 + 11 \times 5 = 66$ (11 coeficientes e os outros cinco descritores de cada grupo) \\
-					\bottomrule
-				\end{tabular}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
-			\end{table}
-
-			\par Por que um só vetor, e não quadros? Há duas formas de usar quadros, e cada uma foi afastada por um motivo diferente. A primeira entrega ao classificador a sequência inteira: os 15\,522 valores da forma clássica, para cerca de 130 locuções de cada locutor, é o problema do vetor grande para poucas amostras (\autoref{sec:nivelDtwpt}) em escala muito maior. A segunda resume os quadros em estatísticas de tamanho fixo (a média e o desvio padrão de cada descritor, e o desvio padrão de $\Delta$ e de $\Delta\Delta$) e devolve um vetor do porte do desta tese; essa foi medida (\autoref{sec:quadrosDtwpt}). Pelo mesmo critério que escolhe o extrator, a melhor configuração continua sendo a da janela inteira ($D_{\text{penalizado}} = \tn{frm.window.best}$, contra $\tn{frm.frames.best}$ com quadros e $\tn{frm.delta.best}$ com quadros e derivadas), e acrescentar $\Delta$ e $\Delta\Delta$ piorou os quadros em $\tn{frm.delta.loses.frames}$ das $\tn{frm.n.configs}$ configurações. O que permanece é uma ressalva de nome, e ela é silenciosa: o que esta tese chama de MFCC é o cepstro da janela inteira, e não o MFCC por quadros da literatura de reconhecimento de fala; comparar os seus resultados com os publicados para MFCC com derivadas é comparar representações diferentes, e nenhum número avisa disso.
-
-			\begin{figure}[H]
-				\centering
-				\caption{Cálculo de vetores de características com MFCC}
-				\resizebox{0.6\linewidth}{!}{\input{images/melFeatureVect.tex}}
-				\label{fig:melfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2022.}
-			\end{figure}
-
-		\subsubsection{Coeficientes BFCC}
-			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) combinam o banco de filtros em escala Bark da análise PLP (\textit{perceptual linear prediction}) de \citeonline{hermansky1990perceptual} com o cálculo do cepstro do MFCC: o espectro passa pelos filtros Bark, o logaritmo das energias das bandas passa pela Transformada Discreta Cosseno (DCT), que decorrelaciona os componentes, e o resultado são os coeficientes cepstrais \cite{rajnoha2011asr}. A DCT devolve tantos coeficientes quantos são os valores que recebe: com as 24 bandas críticas da escala Bark \cite{doi:10.1121-1.1908630}, são 24 energias e, portanto, 24 coeficientes, como ilustrado na \autoref{fig:bfccfeaturevect}. Na prática, o número de bandas depende da faixa de frequências do sinal: com amostragem a 16\,kHz, \citeonline{rajnoha2011asr} usam 19 bandas Bark. Nesse trabalho, que reconhece dígitos falados em ambientes com ruído, o BFCC errou, na média das condições, mais que o MFCC e o PLP. A versão de \citeonline{rajnoha2011asr} mantém ainda dois passos do PLP que imitam a audição (a correção pela curva de igual sonoridade e a compressão de intensidade em sonoridade); a desta tese não os usa: só o logaritmo e a DCT.
-
-			\par \textbf{Nesta tese} as energias não são as das 24 bandas críticas, e sim as dos grupos de sub-bandas da \ac{DTWPT}. Cada sub-banda vai, inteira, para o intervalo Bark da sua frequência central, e as sub-bandas que caem no mesmo intervalo formam um grupo (\autoref{eq:binEscala}). Na voz, no nível~$\tn{lvl.voice.chosen}$, há $\tn{lvl.voice.chosen.bands}$ sub-bandas de $\tn{lvl.voice.chosen.width}$\,Hz, e elas ocupam só $\tn{scale.voice.bark.groups}$ dos 24 intervalos Bark (\autoref{fig:gruposEscala}; os números estão na \autoref{tab:gruposEscala}), por dois motivos que puxam no mesmo sentido. Embaixo, uma sub-banda é mais larga que muitas bandas críticas: a primeira, de 0 a $\tn{lvl.voice.chosen.width}$\,Hz, vai de 0 a $\tn{scale.voice.sub1.zbark}$ na escala Bark, tocando sozinha $\tn{scale.voice.sub1.touched}$ dos 24 intervalos, e entra inteira num único intervalo, o $\tn{scale.voice.bark.first}$. Em cima, as bandas críticas são largas, e as $\tn{scale.voice.bark.topn}$ sub-bandas acima de $\tn{scale.voice.bark.top.hz}$\,Hz caem todas no último intervalo, o $\tn{scale.voice.bark.last}$. Os outros $\tn{scale.voice.bark.dropped}$ intervalos Bark não recebem sub-banda nenhuma e são descartados. Ficam $\tn{scale.voice.bark.groups}$ energias, e a DCT devolve $\tn{scale.voice.bark.groups}$ coeficientes. Pela mesma regra, na escala Mel só $\tn{scale.voice.mel.groups}$ dos 20 intervalos recebem sub-banda e formam grupos.
+			A \autoref{tab:gruposEscala} traz o intervalo de todas as 16 sub-bandas, nas duas escalas, e a \autoref{fig:gruposEscala} mostra o mesmo agrupamento sobre a própria escala.
 
 			\begin{figure}[htb]
 				\centering
@@ -362,7 +532,7 @@
 
 			\begin{table}[htb]
 				\centering
-				\caption[Intervalos Bark e Mel das sub-bandas da voz]{Intervalo Bark (de 24) e intervalo Mel (de 20) que recebe cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$ (\autoref{eq:binEscala}). Sub-bandas na mesma linha caem nos mesmos intervalos e formam um grupo; cada intervalo ocupado é um grupo. Aqui sub-bandas e intervalos são contados a partir de 1, como as 24 bandas críticas; a \autoref{eq:binEscala} e a \autoref{sec:barkMelEeg} contam a partir de 0, como o código: o intervalo~$g$ desta tabela é o intervalo~$g-1$ da equação, e a sub-banda~$k$ é a sub-banda~$p = k-1$}
+				\caption[Intervalos Bark e Mel das sub-bandas da voz]{Intervalo Bark (de 24) e intervalo Mel (de 20) que recebe cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$ (\autoref{eq:binEscala}). Sub-bandas na mesma linha caem nos mesmos intervalos e formam um grupo; cada intervalo ocupado é um grupo.}
 				\label{tab:gruposEscala}
 				\tableZebraStripe
 				\small
@@ -387,7 +557,86 @@
 				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{table}
 
-			\par Isso tem uma consequência que nenhum número denuncia. A escala Bark existe para dar resolução fina às frequências graves, onde as bandas críticas são estreitas; no nível~$\tn{lvl.voice.chosen}$, é justamente ali que ela não age, porque a sub-banda mais grave já contém $\tn{scale.voice.sub1.full}$ bandas críticas inteiras. O BFCC desta tese é, portanto, mais grosso que o clássico: $\tn{scale.voice.bark.groups}$ coeficientes em vez de 24, e as frequências abaixo de $\tn{lvl.voice.chosen.width}$\,Hz resumidas num só.
+			\par A \autoref{tab:gruposEscala} mostra que as 16 sub-bandas da voz ocupam só $\tn{scale.voice.bark.groups}$ dos 24 intervalos Bark, por dois motivos. Embaixo, uma sub-banda é mais larga que muitas bandas críticas: a sub-banda~1, de 0 a $\tn{lvl.voice.chosen.width}$\,Hz, vai de 0 a $\tn{scale.voice.sub1.zbark}$ na escala Bark, cobre, inteiros ou em parte, $\tn{scale.voice.sub1.touched}$ dos 24 intervalos e entra inteira num único intervalo, o $\tn{scale.voice.bark.first}$. Em cima, as bandas críticas são largas, e as $\tn{scale.voice.bark.topn}$ sub-bandas acima de $\tn{scale.voice.bark.top.hz}$\,Hz caem todas no último intervalo, o $\tn{scale.voice.bark.last}$. Os outros $\tn{scale.voice.bark.dropped}$ intervalos Bark não recebem sub-banda nenhuma e são descartados. Pela mesma regra, na escala Mel só $\tn{scale.voice.mel.groups}$ dos 20 intervalos recebem sub-banda.
+
+			\par Isso tem uma consequência. A escala Bark existe para dar resolução fina às frequências graves, onde as bandas críticas são estreitas; no nível~$\tn{lvl.voice.chosen}$, é ali que ela não age, porque a sub-banda mais grave já contém $\tn{scale.voice.sub1.full}$ bandas críticas inteiras. Os grupos Bark desta tese são, portanto, mais grossos que as 24 bandas críticas: $\tn{scale.voice.bark.groups}$ grupos em vez de 24, e as frequências abaixo de $\tn{lvl.voice.chosen.width}$\,Hz resumidas num só.
+
+		\subsubsection{Coeficientes LFCC}
+
+			\par Os coeficientes LFCC (\textit{Linear Frequency Cepstral Coefficients}) distribuem os filtros de análise linearmente na faixa $[f_{\min}, f_{\max}]$, contrastando com as escalas Mel e Bark, que comprimem progressivamente as bandas em frequências mais altas para modelar a percepção auditiva humana. Essa compressão é vantajosa para o reconhecimento de fala (descobrir \emph{o que} foi dito), mas prejudicial para a verificação de locutores (confirmar \emph{quem} falou, o problema desta tese): as formantes superiores ($F_3$, $F_4$), associadas à geometria do trato vocal e à fonte glótica, são discriminativas entre locutores e residem nas faixas em que as escalas perceptuais têm menos resolução \cite{zhou2011lfcc,Hanilci2018}. Ao manter resolução espectral uniforme, o LFCC preserva esses componentes, sendo preferido ao MFCC para verificação de locutores, com custo computacional comparável \cite{ali2022speech}.
+
+			\par O cálculo segue as etapas ilustradas na \autoref{fig:lfccfeaturevect}: aplica-se a \ac{DFT} ao sinal janelado e distribui-se um banco de $K$ filtros triangulares com centros equiespaçados linearmente (tipicamente entre 300~Hz e 3400~Hz \cite{zhou2011lfcc}):
+			\begin{equation}
+				f_k = f_{\min} + k\,\frac{f_{\max} - f_{\min}}{K + 1}, \qquad k = 1, \ldots, K \qquad.
+			\end{equation}
+			\par \textbf{Exemplo numérico.} Para $f_{\min}=300$~Hz, $f_{\max}=3400$~Hz e $K=4$ filtros,
+				\begin{align*}
+					f_k &= 300 + k\,\frac{3400-300}{4+1} = 300 + k\,\frac{3100}{5} = 300 + 620\,k \qquad,\\
+					f_1 &= 300 + 620 \times 1 = 920~\text{Hz}, \qquad f_2 = 300 + 620 \times 2 = 1540~\text{Hz} \qquad,\\
+					f_3 &= 300 + 620 \times 3 = 2160~\text{Hz}, \qquad f_4 = 300 + 620 \times 4 = 2780~\text{Hz} \qquad.
+				\end{align*}
+			Seja $E_k$ a energia da banda $k$ (\autoref{eq:energia}) e $N$ o número de coeficientes cepstrais desejado ($N \leqslant K$). O logaritmo de $E_k$ é então decorrelacionado pela Transformada Discreta de Cosseno (DCT) \cite{ali2022speech}, produzindo o coeficiente cepstral $C_n$ de cada ordem $n$ (em maiúscula, para não confundir com os coeficientes $c_i$ da \ac{DTWPT}):
+			\begin{equation}
+				C_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
+			\end{equation}
+			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=1$, $\log(E_2)=2$, $\log(E_3)=0{,}5$ e $\log(E_4)=0$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$; para $n=1$ o peso de cada banda é $\cos\!\big(\pi(2k-1)/8\big)$:
+			\begin{align*}
+				C_0 &= 1 \times 1 + 2 \times 1 + 0{,}5 \times 1 + 0 \times 1 = 3{,}5 \qquad,\\
+				\cos\tfrac{\pi}{8} &= 0{,}9239, \quad \cos\tfrac{3\pi}{8} = 0{,}3827, \quad \cos\tfrac{5\pi}{8} = -0{,}3827, \quad \cos\tfrac{7\pi}{8} = -0{,}9239 \qquad,\\
+				C_1 &= 1 \times 0{,}9239 + 2 \times 0{,}3827 + 0{,}5 \times (-0{,}3827) + 0 \times (-0{,}9239)\\
+				    &= 0{,}9239 + 0{,}7654 - 0{,}1914 = 1{,}4979 \qquad,
+			\end{align*}
+			resultando no vetor final $[C_0, C_1, \ldots, C_{N-1}]$ de coeficientes LFCC. \textbf{Nesta tese} não há \ac{DFT} nem filtros triangulares: as ``bandas'' são as $2^L$ sub-bandas da \ac{DTWPT} no nível~$L$ do sinal (16 na voz, no nível~4), $E_k$ é a energia de cada uma, e a DCT-II é calculada com todos os $N = K = 2^L$ coeficientes, de modo que nenhuma informação das energias é descartada (a DCT completa é inversível). Os $K$ coeficientes tomam o lugar das $K$ energias; os outros cinco descritores de cada sub-banda permanecem.
+
+			\par O logaritmo usado é o natural, $\ln$, aplicado a $E_k + \varepsilon$, com a constante $\varepsilon = 10^{-10}$. A constante existe porque uma energia nula é uma medida válida (um trecho de silêncio digital, por exemplo), e o logaritmo de zero não existe. Com ela, uma energia nula passa a valer
+			\begin{equation*}
+				\ln(0 + 10^{-10}) = -10 \times \ln 10 \approx -10 \times 2{,}3026 \approx -23{,}03 \qquad,
+			\end{equation*}
+			um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
+
+			\begin{figure}[h]
+				\centering
+				\caption{Cálculo de vetores de características com LFCC}
+				\resizebox{0.6\linewidth}{!}{\input{images/lfccFeatureVect.tex}}
+				\label{fig:lfccfeaturevect}
+				\legend{Fonte: Elaborado pelo autor, 2024.}
+			\end{figure}
+
+		\subsubsection{Coeficientes MFCC}
+		\label{sec:mfcc}
+			\par Os coeficientes MFCC (\textit{Mel-frequency cepstral coefficients}) são obtidos aplicando-se o logaritmo às energias das bandas Mel e em seguida a Transformada Discreta Cosseno (DCT) \cite{salomon2007data} para decorrelacionar os componentes, resultando em 13 coeficientes cepstrais ($V_1, V_2, \ldots, V_{13}$). Na forma clássica, calculam-se também as primeiras e segundas derivadas temporais ($\Delta$ e $\Delta\Delta$) entre quadros sucessivos, como ilustrado na \autoref{fig:melfeaturevect}. \textbf{Nesta tese} os coeficientes são a DCT completa do logaritmo das energias dos 11 grupos Mel da voz, e não há derivadas, porque não há o que derivar. A $\Delta$ mede quanto um coeficiente muda de um quadro para o seguinte, e o extrator desta tese não divide a amostra em quadros. Cada amostra da base de \citeonline{10.1117/12.2255697} é uma janela fixa de 4\,s (176\,400 valores de voz a 44,1\,kHz; 4096 por canal de \ac{EEG} a 1024\,Hz), a \ac{DTWPT} é aplicada uma única vez à janela inteira, e cada descritor resume a janela toda. Sai um só vetor por amostra, e uma diferença entre quadros sucessivos não tem dois quadros para comparar (\autoref{tab:mfccClassicoTese}).
+
+			\begin{table}[htb]
+				\centering
+				\caption[MFCC na forma clássica e nesta tese]{O MFCC na forma clássica e nesta tese, para uma mesma amostra de voz de 4\,s}
+				\label{tab:mfccClassicoTese}
+				\tableZebraStripe
+				\small
+				\begin{tabular}{@{}p{0.26\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
+					\tableHeaderRow & \textbf{Forma clássica} & \textbf{Nesta tese} \\
+					Trecho analisado & quadro de 25\,ms (1102 valores), a cada 10\,ms & a janela inteira de 4\,s \\
+					Vetores por amostra & 398, um por quadro & 1 \\
+					$\Delta$ e $\Delta\Delta$ & diferenças entre quadros vizinhos & não definidas: há um só vetor \\
+					Valores por amostra & $398 \times 39 = 15\,522$ (13 coeficientes, 13 $\Delta$ e 13 $\Delta\Delta$ por quadro) & $11 + 11 \times 5 = 66$ (11 coeficientes e os outros cinco descritores de cada grupo) \\
+					\bottomrule
+				\end{tabular}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{table}
+
+			\par Por que um só vetor, e não quadros? Há duas formas de usar quadros, e cada uma foi afastada por um motivo diferente. A primeira entrega ao classificador a sequência inteira: os 15\,522 valores da forma clássica para cada amostra, quando há cerca de 130 locuções de cada locutor. Com tão poucas amostras, cada valor a mais que não informa quem fala é ruído a mais para o classificador. A segunda resume os quadros em estatísticas de tamanho fixo (a média e o desvio padrão de cada descritor, e o desvio padrão de $\Delta$ e de $\Delta\Delta$) e devolve um vetor do porte do desta tese. Essa segunda forma foi comparada com a janela inteira pelo mesmo critério que escolhe o extrator, e a melhor configuração continuou sendo a da janela inteira (\autoref{sec:quadrosDtwpt}). Fica uma ressalva de nome: o que esta tese chama de MFCC é o cepstro da janela inteira, e não o MFCC por quadros da literatura de reconhecimento de fala. Por isso, os resultados desta tese para o MFCC não são comparáveis aos publicados para o MFCC com derivadas.
+
+			\begin{figure}[H]
+				\centering
+				\caption{Cálculo de vetores de características com MFCC}
+				\resizebox{0.6\linewidth}{!}{\input{images/melFeatureVect.tex}}
+				\label{fig:melfeaturevect}
+				\legend{Fonte: Elaborado pelo autor, 2022.}
+			\end{figure}
+
+		\subsubsection{Coeficientes BFCC}
+			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) combinam o banco de filtros em escala Bark da análise PLP (\textit{perceptual linear prediction}) de \citeonline{hermansky1990perceptual} com o cálculo do cepstro do MFCC: o espectro passa pelos filtros Bark, o logaritmo das energias das bandas passa pela Transformada Discreta Cosseno (DCT), que decorrelaciona os componentes, e o resultado são os coeficientes cepstrais \cite{rajnoha2011asr}. A DCT devolve tantos coeficientes quantos são os valores que recebe: com as 24 bandas críticas da escala Bark \cite{doi:10.1121-1.1908630}, são 24 energias e, portanto, 24 coeficientes, como ilustrado na \autoref{fig:bfccfeaturevect}. Na prática, o número de bandas depende da faixa de frequências do sinal: com amostragem a 16\,kHz, \citeonline{rajnoha2011asr} usam 19 bandas Bark. Nesse trabalho, que reconhece dígitos falados em ambientes com ruído, o BFCC errou, na média das condições, mais que o MFCC e o PLP. A versão de \citeonline{rajnoha2011asr} mantém ainda dois passos do PLP que imitam a audição (a correção pela curva de igual sonoridade e a compressão de intensidade em sonoridade); a desta tese não os usa: só o logaritmo e a DCT.
+
+			\par \textbf{Nesta tese} as energias não são as das 24 bandas críticas, e sim as dos grupos Bark de sub-bandas da \ac{DTWPT} (\autoref{sec:agrupamentoEscala}). Na voz, no nível~$\tn{lvl.voice.chosen}$, são $\tn{scale.voice.bark.groups}$ grupos (\autoref{tab:gruposEscala}), e a DCT devolve $\tn{scale.voice.bark.groups}$ coeficientes.
 
 			\begin{figure}[H]
 				\centering
@@ -401,225 +650,61 @@
 		\label{sec:barkMelEeg}
 			\label{sec:escalaEeg}
 
-			\par As escalas Bark e Mel apresentadas acima não são escalas de frequência genéricas: ambas são \textbf{escalas cocleares}, isto é, modelos empíricos da resolução em frequência da \emph{audição} humana. A Bark corresponde às bandas críticas da membrana basilar e a Mel a julgamentos perceptuais de igual distância tonal; ambas são definidas em Hz e calibradas sobre a faixa audível ($\approx\!24$ Barks entre $0$ e $\approx\!16$~kHz). Aplicá-las a um sinal de \ac{EEG} --- que não é som --- carece de base fisiológica: não há membrana basilar segmentando o eletroencefalograma em bandas críticas. Esta subseção mostra que, além dessa objeção conceitual, o eixo da escala é \emph{numericamente inócuo} para o EEG, e explica por quê.
+			\par As escalas Bark e Mel são \textbf{escalas cocleares}. A Bark corresponde às bandas críticas da membrana basilar, definidas na \autoref{sec:escalaBark}. As duas escalas são definidas em Hz sobre a faixa audível; a Bark, por exemplo, divide a faixa de 20\,Hz a 15{,}5\,kHz em 24 bandas críticas \cite{doi:10.1121-1.1908630}. Aplicá-las a um sinal de \ac{EEG}, que não é som, carece de base fisiológica: não há membrana basilar dividindo o eletroencefalograma em bandas críticas. Esta subseção mostra que, além disso, as duas escalas não mudam nada no \ac{EEG}: elas reúnem as sub-bandas do \ac{EEG} nos mesmos grupos que a escala linear.
 
-			\par \textbf{Parâmetros concretos.} O agrupamento parte da \ac{DTWPT} de nível~$L$, que particiona uniformemente a faixa $[0, f_{Nyq}]$ em $2^{L}$ sub-bandas de largura $\Delta f = f_{Nyq}/2^{L}$. A exclusão das escalas Bark e Mel no \ac{EEG} foi decidida no nível~$4$, o ponto de partida da varredura de níveis (\autoref{sec:nivelDtwpt}) e o nível que a voz usa; o \ac{EEG} usa os níveis~$\tn{lvl.eegpron.chosen}$ (fala pronunciada) e~$\tn{lvl.eegimag.chosen}$ (fala imaginada), cujas partições, ainda mais grossas, a tabela também mostra. O argumento a seguir vale para qualquer nível, porque depende só da faixa de frequências do sinal. Os dois sinais deste trabalho diferem drasticamente em taxa de amostragem, e é daí que tudo decorre:
-
-			\begin{table}[H]
-				\centering
-				\caption[Particionamento espectral da DTWPT por sinal]{Particionamento espectral da DTWPT ($2^L$ sub-bandas uniformes no nível~$L$) para cada sinal: o nível~$4$ nos dois sinais, em que a escala foi analisada, e os níveis que o \ac{EEG} usa. A faixa de frequências do EEG (até a frequência de Nyquist) é cerca de 43 vezes mais estreita que a da voz.}
-				\label{tab:particaoEspectral}
-				\small
-				\tableZebraStripe
-				\begin{tabular}{@{}lcccc@{}}
-					\tableHeaderRow & \textbf{EEG, nível 4} & \textbf{EEG pron., nível $\tn{lvl.eegpron.chosen}$} & \textbf{EEG imag., nível $\tn{lvl.eegimag.chosen}$} & \textbf{Voz, nível 4} \\
-					Taxa de amostragem $f_s$        & $1024$~Hz  & $1024$~Hz  & $1024$~Hz  & $44100$~Hz \\
-					Frequência de Nyquist $f_{Nyq}$ & $512$~Hz   & $512$~Hz   & $512$~Hz   & $22050$~Hz \\
-					Número de sub-bandas            & $16$       & $\tn{lvl.eegpron.chosen.bands}$ & $\tn{lvl.eegimag.chosen.bands}$ & $16$ \\
-					Largura de cada sub-banda $\Delta f$ & $32$~Hz & $\tn{lvl.eegpron.chosen.width}$~Hz & $\tn{lvl.eegimag.chosen.width}$~Hz & $1378{,}125$~Hz \\
-					Sub-banda $0$ (faixa)           & $0$--$32$~Hz & $0$--$128$~Hz & $0$--$64$~Hz & $0$--$1378{,}1$~Hz \\
-					Potência do \ac{EEG} na sub-banda $0$ & $\tn{eegpow.share.0-32}\%$ & $\tn{eegpow.share.0-128}\%$ & $\tn{eegpow.share.0-64}\%$ & --- \\
-					Última sub-banda (faixa)        & $480$--$512$~Hz & $384$--$512$~Hz & $448$--$512$~Hz & $20671{,}9$--$22050$~Hz \\
-					\bottomrule
-				\end{tabular}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
-			\end{table}
-
-			\par \textbf{O mecanismo do agrupamento.} Para \textit{bark} e \textit{mel}, cada sub-banda $p$ tem sua frequência central $f_p = (p+\tfrac{1}{2})\Delta f$ mapeada pela escala, e o valor resultante é normalizado \textbf{pelo valor da escala na frequência de Nyquist do próprio sinal} antes de ser distribuído entre $B$ intervalos ($B=24$ para Bark, $B=20$ para Mel): a escala, de $0$ até $\mathcal{S}(f_{Nyq})$, é cortada em $B$ intervalos de mesma largura, numerados a partir de $0$, e cada sub-banda vai, inteira, ao intervalo onde cai a sua frequência central:
-
-			\begin{equation}
-				\label{eq:binEscala}
-				\text{intervalo}(p) = \left\lfloor \frac{\mathcal{S}(f_p)}{\mathcal{S}(f_{Nyq})} \cdot B \right\rfloor,
-				\qquad \mathcal{S} \in \{\text{Bark}, \text{Mel}\}.
-			\end{equation}
-
-			\par Sub-bandas que caem no mesmo intervalo têm seus coeficientes concatenados num único grupo; intervalos vazios são descartados. A escala \textit{lfcc} --- nome que o código dá ao particionamento linear, o mesmo dos coeficientes \ac{LFCC} --- não passa por isso: cada sub-banda é um grupo, dando sempre $2^L$ grupos ($16$ no nível~$4$). A normalização por $\mathcal{S}(f_{Nyq})$ em \autoref{eq:binEscala} é decisiva --- ela remove qualquer ancoragem \emph{absoluta} em Hz e estica a curva para preencher os $B$ intervalos seja qual for a taxa de amostragem.
-
-			\par \textbf{Por que o EEG degenera.} Tanto Bark quanto Mel são aproximadamente \emph{lineares} perto da origem ($\arctan x \approx x$ e $\log_{10}(1+x) \approx x/\ln 10$ para $x \ll 1$) e só se tornam fortemente compressivas em altas frequências. A faixa do EEG ($0$--$512$~Hz) está inteiramente nesse trecho quase-linear; a da voz ($0$--$22$~kHz) cobre justamente o trecho compressivo. A \autoref{tab:escalaValores} quantifica isso: mede-se, no nível~$4$, a razão entre o valor da escala no centro da última e da primeira sub-banda (no \ac{EEG}, $496$ e $16$\,Hz; na voz, $21360{,}9$ e $689{,}06$\,Hz) e compara-se com a razão que uma escala perfeitamente linear daria:
-			\begin{equation*}
-				\frac{496}{16} = 31 \qquad\text{e}\qquad \frac{21360{,}9}{689{,}06} = 31 \qquad.
-			\end{equation*}
-			A coluna \textbf{Linearidade} da tabela é a razão entre as duas, em porcentagem:
-			\begin{equation}
-				\label{eq:linearidadeEscala}
-				\text{Linearidade} = \frac{\mathcal{S}(\text{centro}_{15}) / \mathcal{S}(\text{centro}_0)}{31} \times 100\% \qquad,
-			\end{equation}
-			em que $\mathcal{S}(\text{centro}_p)$ é o valor da escala na frequência central $f_p$ da sub-banda $p$. Uma escala linear dá $100\%$; quanto mais a escala comprime as frequências altas, menor a porcentagem. Por exemplo, para o EEG na escala Bark, com $\mathcal{S}(16~\text{Hz}) = 0{,}1581$ e $\mathcal{S}(496~\text{Hz}) = 4{,}702$,
-			\begin{equation*}
-				\text{Linearidade} = \frac{4{,}702 / 0{,}1581}{31} \times 100\% = \frac{29{,}74}{31} \times 100\% \approx 95{,}9\% \qquad.
-			\end{equation*}
-
-			\begin{table}[H]
-				\centering
-				\caption[Valores das escalas nos extremos e agrupamento resultante]{Valores das escalas nos centros das sub-bandas extremas, grau de linearidade sobre a faixa usada, e número de grupos resultante. Para o EEG o mapeamento é injetor (16 sub-bandas $\to$ 16 grupos), degenerando exatamente na escala linear; para a voz há fusão real de sub-bandas.}
-				\label{tab:escalaValores}
-				\tableZebraStripe
-				\begin{tabular}{@{}llccccc@{}}
-					\tableHeaderRow \textbf{Sinal} & \textbf{Escala} & $\mathcal{S}(f_{Nyq})$ & $\mathcal{S}$(centro$_0$) & $\mathcal{S}$(centro$_{15}$) & \textbf{Linearidade} & \textbf{Grupos} \\
-					EEG & Bark & $4{,}84$    & $0{,}1581$  & $4{,}702$   & $95{,}9\%$ & $\mathbf{16}$ \\
-					EEG & Mel  & $618{,}66$  & $25{,}47$  & $603{,}68$  & $76{,}5\%$ & $\mathbf{16}$ \\
-					EEG & \textit{lfcc} & --- & --- & --- & (linear) & $\mathbf{16}$ \\
-					Voz & Bark & $24{,}74$   & $6{,}301$  & $24{,}689$  & $12{,}6\%$ & $9$ \\
-					Voz & Mel  & $3923{,}34$ & $772{,}33$ & $3888{,}68$ & $16{,}2\%$ & $11$ \\
-					Voz & \textit{lfcc} & --- & --- & --- & (linear) & $16$ \\
-					\bottomrule
-				\end{tabular}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
-			\end{table}
-
-			\par Com $95{,}9\%$ de linearidade (Bark) sobre a faixa do EEG, a \autoref{eq:binEscala} vira uma função praticamente afim e monótona, e como há $24$ (ou $20$) intervalos para apenas $16$ sub-bandas, o mapeamento resulta \textbf{injetor}: os intervalos obtidos são $[0, 2, 3, 5, 7, 8, 10, 11, 13, 14, 16, 17, 19, 20, 21, 23]$ para Bark e $[0, 2, 3, 5, 6, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19]$ para Mel --- todos distintos. Nenhuma sub-banda funde com outra, cada grupo contém exatamente uma sub-banda, e o agrupamento coincide \emph{termo a termo} com o da escala \textit{lfcc}. Já para a voz, a compressão em altas frequências faz as sub-bandas superiores se aglomerarem: os intervalos da Bark são $[6, 12, 15, 17, 19, 20, 21, 21, 22, 22, 23, 23, 23, 23, 23, 23]$ --- as seis últimas sub-bandas caem todas no intervalo $23$ --- restando $9$ grupos; a Mel deixa $11$. Aí, sim, a escala carrega informação: ela decide \emph{quais} sub-bandas são somadas.
-
-			\par \textbf{Consequência.} Para o EEG, a ``escala Bark'' nunca foi Bark: era uma reescala linear disfarçada, produzindo um vetor de características idêntico ao da escala linear. Isso foi confirmado empiricamente sobre as execuções da Fase 00 (a escolha do extrator, \autoref{sec:protocoloDuasFases}): nos $46$ pares \textit{wavelet}~$\times$~categoria do EEG, as três escalas produziram $D_{\text{verdade}}$ (a distância ao vértice \textit{Verdade} do critério paraconsistente, $D_{1,0}$ na \autoref{sec:analiseParaconsistente}) idêntico \emph{bit a bit} --- $46$ de $46$. As únicas exceções aparentes, da \textit{wavelet} \texttt{daub32}, diferiam em $\approx\!1{,}5\times10^{-6}$, ruído de ponto flutuante originado da reexecução isolada daquelas configurações. Das configurações manuais de EEG, portanto, só um terço era genuinamente distinto:
+			\par O que decide se uma escala muda o agrupamento é a forma da sua curva dentro da faixa de frequências do sinal. Se a escala fosse uma reta que parte de zero, os centros das sub-bandas, igualmente espaçados em Hz (\autoref{eq:centroSubbanda}), continuariam igualmente espaçados depois da divisão por $\mathcal{S}(f_{Nyq})$ da \autoref{eq:binEscala}. Com 16 sub-bandas, a distância entre dois centros vizinhos seria de
 			\begin{align*}
-				\text{configurações:} &\quad 23~\text{wavelets} \times 2~\text{categorias} \times 3~\text{escalas} = 138 \qquad,\\
-				\text{distintas:} &\quad 23~\text{wavelets} \times 2~\text{categorias} = 46 \qquad,\\
-				\text{duplicatas exatas:} &\quad 138 - 46 = 92 \qquad.
-			\end{align*} Por esse motivo o eixo da escala é aplicado somente à voz, e o EEG usa apenas a escala linear (\autoref{chap:propApproach}): $46$ configurações manuais por condição de \ac{EEG}, em vez de $138$, sem perda de informação alguma.
+				\text{Bark:} &\quad \frac{B}{16} = \frac{24}{16} = 1{,}5 \text{ intervalo} \qquad,\\
+				\text{Mel:} &\quad \frac{B}{16} = \frac{20}{16} = 1{,}25 \text{ intervalo} \qquad,
+			\end{align*}
+			e cada sub-banda cairia num intervalo diferente: cada grupo teria uma só sub-banda, como na escala linear. A Bark e a Mel, porém, comprimem as frequências altas (\autoref{sec:escalaMel} e \autoref{sec:escalaBark}), e os centros das sub-bandas de cima se aproximam uns dos outros. Quando dois centros vizinhos ficam a menos de um intervalo de distância, as duas sub-bandas podem cair no mesmo intervalo e formar um grupo.
 
-			\par O teste tem, portanto, duas etapas: uma pelos intervalos, que mostra que no \ac{EEG} nenhuma sub-banda se funde com outra, e outra pelos resultados da Fase~00, que confirma que os vetores são de fato os mesmos. O \autoref{lst:escalaEeg} descreve as duas, e a \autoref{fig:escalaEegFlow} mostra o fluxo.
+			\par A comparação a seguir usa o nível~4 nos dois sinais. É o nível usado na voz e, no \ac{EEG}, o nível de mais sub-bandas, 16, entre os que têm menos sub-bandas do que intervalos. Nos níveis~1 a~3, com 2, 4 e 8 sub-bandas, os centros ficam ainda mais afastados uns dos outros.
 
-			\input{listings/escalaEeg.c.tex}
+			\par A compressão depende da faixa do sinal. A \autoref{fig:escalasEegVoz} desenha as duas escalas na faixa de cada sinal, de $0$ a $f_{Nyq}$, com a frequência dividida por $f_{Nyq}$ e o valor da escala dividido por $\mathcal{S}(f_{Nyq})$, como na \autoref{eq:binEscala}; os pontos marcam os centros das 16 sub-bandas. Na voz, de 0 a 22050~Hz, as curvas se afastam da reta, e os centros das sub-bandas de cima ficam juntos perto do topo. No \ac{EEG}, de 0 a 512~Hz, as curvas ficam perto da reta, e os centros continuam espalhados por toda a altura do gráfico.
 
 			\begin{figure}[htb]
 				\centering
-				\caption[Fluxograma do teste das escalas no EEG]{Teste das escalas Bark e Mel: o agrupamento de um sinal e, no \ac{EEG}, a conferência pelos resultados da Fase~00}
-				\scalebox{0.85}{\input{images/escalaEegFlow.tex}}
+				\caption[As escalas Bark e Mel na faixa da voz e na do EEG]{As escalas Bark (a) e Mel (b) na faixa de cada sinal, de 0 a $f_{Nyq}$: 22050\,Hz na voz e 512\,Hz no \ac{EEG}. O eixo horizontal é a frequência dividida por $f_{Nyq}$; o vertical, o valor da escala dividido pelo seu valor em $f_{Nyq}$, como na \autoref{eq:binEscala}. As linhas horizontais separam os intervalos (24 na Bark, 20 na Mel), e a reta tracejada é uma escala linear. Os pontos são os centros das 16 sub-bandas do nível~4: na voz, os de cima caem no mesmo intervalo; no \ac{EEG}, cada um cai num intervalo diferente}
+				\includegraphics[width=\linewidth]{images/escalasEegVoz}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_scale\_eeg\_figure.py}, com as expressões do experimento).}
+				\label{fig:escalasEegVoz}
+			\end{figure}
+
+			\par A \autoref{tab:intervalosEegVoz} aplica a \autoref{eq:binEscala} às 16 sub-bandas dos dois sinais. Cada número na tabela é o \textbf{intervalo} em que a sub-banda cai. Duas ou mais sub-bandas que caem no mesmo intervalo formam um \textbf{grupo único}: seus coeficientes são reunidos. O número de grupos é o número de intervalos distintos ocupados (última coluna).
+
+			\par Na voz, \textbf{a escala Bark}, os intervalos sobem depressa no início (sub-banda 1 → intervalo 7, sub-banda 2 → intervalo 13) e depois se repetem (sub-bandas 8 e 9 → intervalo 22; sub-bandas 11, 12, 13, 14, 15, 16 → intervalo 24). As sub-bandas que compartilham o mesmo intervalo se agrupam: há somente 9 intervalos distintos, logo 9 grupos. Na escala Mel há 11 grupos. No \ac{EEG}, \textbf{nenhum intervalo se repete}: os intervalos sobem de um ou dois a cada sub-banda do começo ao fim (sub-banda 1 → intervalo 1; sub-banda 2 → intervalo 3; ...; sub-banda 16 → intervalo 24). Como nenhuma sub-banda compartilha intervalo com outra, cada uma forma um grupo sozinha: há 16 grupos, que são as 16 sub-bandas, na mesma ordem que a escala linear.
+
+			\begin{table}[htb]
+				\centering
+				\caption[Intervalos Bark e Mel das sub-bandas do EEG e da voz]{Intervalo Bark (de 24) e intervalo Mel (de 20) que recebe cada uma das 16 sub-bandas do nível~4 (\autoref{eq:binEscala}), no \ac{EEG} (sub-bandas de 32\,Hz) e na voz (sub-bandas de 1378,125\,Hz). A última coluna conta os intervalos ocupados, isto é, os grupos}
+				\label{tab:intervalosEegVoz}
+				\tableZebraStripe
+				\small
+				\setlength{\tabcolsep}{3.2pt}
+				\begin{tabular}{@{}l*{16}{c}c@{}}
+					\tableHeaderRow \textbf{Sub-banda} & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 & 16 & \textbf{Grupos} \\
+					EEG, Bark & 1 & 3 & 4 & 6 & 8 & 9 & 11 & 12 & 14 & 15 & 17 & 18 & 20 & 21 & 22 & 24 & 16 \\
+					EEG, Mel  & 1 & 3 & 4 & 6 & 7 & 9 & 10 & 11 & 12 & 14 & 15 & 16 & 17 & 18 & 19 & 20 & 16 \\
+					Voz, Bark & 7 & 13 & 16 & 18 & 20 & 21 & 22 & 22 & 23 & 23 & 24 & 24 & 24 & 24 & 24 & 24 & 9 \\
+					Voz, Mel  & 4 & 8 & 11 & 12 & 14 & 15 & 16 & 16 & 17 & 18 & 18 & 19 & 19 & 20 & 20 & 20 & 11 \\
+					\bottomrule
+				\end{tabular}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
-				\label{fig:escalaEegFlow}
-			\end{figure}
+			\end{table}
 
-			\par Há uma consequência para a leitura dos resultados: quando três variantes empatam exatamente, o ``vencedor'' é decidido pela ordem de desempate, e um rótulo como ``a escala Bark venceu para o EEG'' seria falso. Por isso a rotina de ranqueamento reporta empates exatos de forma explícita, para que um desempate arbitrário não seja confundido com um resultado experimental.
+			\par Como o vetor de características de uma amostra é formado pelos descritores dos grupos, postos lado a lado na ordem dos grupos (\autoref{sec:vetorAmostra}), as três escalas dão ao \ac{EEG} o mesmo vetor. O cálculo da \autoref{eq:binEscala} nos níveis~1 a~4 dá o mesmo resultado em todos eles: nenhuma sub-banda do \ac{EEG} se junta a outra, nem na Bark nem na Mel. Os níveis que o \ac{EEG} usa nesta tese, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, estão nessa faixa. Nos níveis~5 e~6, com 32 e 64 sub-bandas para 24 ou 20 intervalos, haveria mais sub-bandas que intervalos, e algumas teriam de ser reunidas.
 
-		\subsection{Filtros digitais \textit{wavelet}}
-			\par Filtros digitais \textit{wavelet} têm sido utilizados com sucesso para suprir as deficiências de janelamento de sinal apresentadas pelas Transformadas de Fourier e de Fourier de Tempo Curto. \textit{Wavelets} contam com variadas funções-filtro e têm tamanho de janela variável, o que permite uma análise multirresolução \cite{Rod5254905}: janelas curtas nas frequências altas, que localizam bem um evento no tempo, e longas nas frequências baixas, que separam bem frequências próximas. Assim, as \textit{wavelets} analisam o sinal em detalhe tanto no espectro de baixa frequência quanto no de alta. Para isso usam funções-base não periódicas, diferentemente da transformada de Fourier tradicional, que usa somente as bases periódicas seno e cosseno.
-			
-			\par É importante observar que, quando se trata de Transformadas \textit{Wavelet}, seis elementos estão presentes: dois filtros de análise, dois filtros de síntese e as funções ortogonais \textit{scaling} e \textit{wavelet}. No tocante a sua aplicação, só a transformada direta, e não a inversa, será usada na construção dos vetores de características. Portanto, os filtros de síntese, a função \textit{scaling} e a função \textit{wavelet} não serão elementos abordados aqui: eles somente interessariam caso houvesse a necessidade da transformada inversa.
-			
-			\par No contexto dos filtros digitais baseados em \textit{wavelets}, o tamanho da janela recebe o nome de \textbf{suporte}. Janelas definem o tamanho do filtro que será aplicado ao sinal. Quando esse é pequeno (limitado), se diz que a janela tem \textbf{um suporte compacto} \cite{robi2003}.
-			
-			\par Se diz que uma \textit{wavelet} tem boa \textbf{resposta em frequência} quando, na aplicação da mesma para filtragem, não são causadas muitas perturbações indesejadas ao sinal, no domínio da frequência. Os filtros \textit{wavelet} de Daubechies \cite{daubechies1992ten} se destacam nesse quesito por serem \textit{maximamente planos} (\textit{maximally-flat}) \cite{butterworth1930} \cite{bianchi2007electronic} nos platôs de resposta em frequência como indicado na  \autoref{fig:daubechies} ao contrário do que ocorre na  \autoref{fig:nomaximallyflat}.
-			
-			\begin{figure}[h]
-				\centering
-				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos: a resposta em frequência do filtro passa-baixas de Daubechies de 62 coeficientes (db31). (a) A resposta inteira, de 0 a $\pi$ radianos por amostra, com o ganho em 0 normalizado para 1. (b) O platô de passagem ampliado: o desvio em relação a 1, em milésimos, não ondula; só cai, perto de $0{,}4\pi$, onde começa a transição. (c) O platô de rejeição em decibéis: a atenuação cresce sem ondular.}
-				\includegraphics[width=0.95\linewidth]{images/daubechies}
-				\label{fig:daubechies}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
-			\end{figure}
-			
-			\begin{figure}[h]
-				\centering
-				\caption[Platôs maximamente planos outros filtros]{Platôs que não são maximamente planos: a resposta em frequência de um filtro \textit{wavelet} de outra família com o mesmo número de coeficientes, o Meyer discreto de 62 coeficientes (dmey), nos mesmos eixos da \autoref{fig:daubechies}. (b) No platô de passagem, o ganho ondula: sobe até cerca de 3 milésimos acima de 1 e desce abaixo de 1 entre os picos. (c) No platô de rejeição, a atenuação sobe e desce em lóbulos, em vez de crescer sempre.}
-				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
-				\label{fig:nomaximallyflat}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
-			\end{figure}
-			
-			\par Além da resposta em frequência, na aplicação de um filtro digital \textit{wavelet} também é possível considerar a \textbf{resposta em fase}, que constitui um atraso ou adiantamento do sinal filtrado em relação ao sinal original, ambos no domínio temporal. Esse deslocamento pode ser \textbf{linear}, \textbf{quase linear} ou \textbf{não linear}: 
-	
-			\begin{itemize}
-				\item na resposta em fase \textbf{linear}, há o mesmo deslocamento de fase para todos os componentes do sinal;
-				\item quando a resposta em fase é \textbf{quase linear} existe uma pequena diferença no deslocamento dos diferentes componentes do sinal;
-				\item finalmente, quando a resposta é \textbf{não linear}, acontece um deslocamento significativamente heterogêneo para as diferentes frequências que compõem o sinal.
-			\end{itemize}
-			
-			\par Idealmente, é desejável que todo filtro apresente boa resposta em frequência e em fase linear. Características de fase e frequência de algumas famílias de filtros \textit{wavelet} constam na \autoref{tab:waveletsProperties}.
-			
-			\input{tables/someWaveletsProperties.tex}
-	
-		\subsubsection{O algoritmo de Mallat para a Transformada \textit{Wavelet}}
-			\par Baseando-se no artigo \cite{7079589}, percebe-se que o algoritmo de Mallat faz com que aplicação das \textit{wavelets} seja uma simples multiplicação de matrizes. O sinal que deve ser transformado se torna uma matriz linear vertical. Os filtros passa-baixa e passa-alta tornam-se, nessa ordem, linhas de uma matriz quadrada que será completada segundo regras que serão mostradas mais adiante. É importante que essa matriz quadrada tenha a mesma dimensão que o sinal a ser transformado.
-			
-			\par Para que seja possível a transformação \textit{wavelet}, basta ter disponível o vetor do filtro passa-baixas calculado a partir da \textit{mother wavelet}, que é a função geradora desse filtro, já que o passa-alta pode ser construído a partir da ortogonalidade do primeiro.
-			
-			\par Determinar a ortogonal de um vetor significa construir um vetor, tal que, o produto escalar do vetor original com sua respectiva ortogonal seja nulo.
-			
-			\par Considerando $h[\cdot]$ como sendo o vetor do filtro passa-baixas e $g[\cdot]$ seu correspondente ortogonal, tem-se que $h[\cdot] \cdot g[\cdot] = 0 \qquad .$
-			\par Portanto, se $h[\cdot]=[a, b, c, d]$ então seu ortogonal será $g[\cdot]=[d, -c, b, -a]$ pois:
-			\begin{align*}
-				h[\cdot] \cdot g[\cdot] &= [a, b, c, d] \cdot [d, -c, b, -a] = (a \cdot d) + (b \cdot (-c)) + (c \cdot b) + (d \cdot (-a)) \\
-				&= ad - ad + bc - bc = 0 \qquad.
-			\end{align*}
-	
-			\par A título de exemplo, considera-se:
-			\begin{itemize}
-				\item o filtro passa baixa baseado na \textit{wavelet} Haar: $h[\cdot] = [\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}]$
-				\item o seu respectivo vetor ortogonal: $g[\cdot] = [\frac{1}{\sqrt{2}}, \frac{-1}{\sqrt{2}}]$
-				\item e também o seguinte sinal-exemplo de entrada: $s = \{1,2,3,4\}$
-			\end{itemize}
-			
-			\par Se o tamanho do sinal a ser tratado é quatro e se pretende aplicar o filtro Haar, a seguinte matriz de coeficientes é construída:
-			\begin{equation}
-				\begin{pmatrix}
-					\frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}} & 0 & 0\\
-					\frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}} & 0 & 0\\
-					0 & 0 & \frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}}\\
-					0 & 0 & \frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}}
-				\end{pmatrix}
-				\label{eq:haarFilters}
-			\end{equation}
-		
-			\par Tendo em vista que a dimensão do sinal sob análise é diferente da dimensão do filtro, basta completar cada uma das linhas da matriz de coeficientes com zeros. A matriz é montada de forma que ela seja ortogonal.
+			\par Por essas duas razões, a falta de base fisiológica e os grupos iguais aos da escala linear, o \ac{EEG} usa nesta tese só a escala linear (\autoref{sec:protocoloDuasFases}).
 
-			\par Uma matriz $W$ é dita ortogonal quando suas linhas (e colunas) são mutuamente ortogonais e têm norma unitária, o que implica $W^T W = W W^T = I$, sendo $I$ a matriz identidade e $W^T$ a transposta de $W$. Essa propriedade garante que a transformada preserve a energia do sinal --- isto é, $\|W.s\|^2 = \|s\|^2$ --- e que a inversão seja obtida simplesmente por $W^{-1} = W^T$, sem necessidade de cálculo de inversa.
+		\subsubsection{O vetor de características de uma amostra}
+		\label{sec:vetorAmostra}
+			\par Os descritores de cada grupo são postos lado a lado, grupo após grupo, e formam o \textbf{vetor de características} da amostra. Os seis descritores são a energia, a taxa de cruzamentos por zero, a entropia, a energia de Teager, o \textit{jitter} e o \textit{shimmer}, definidos na \autoref{sec:descritores}. O tamanho do vetor é, portanto, o número de grupos vezes seis. Com $K = 3$ grupos, por exemplo, o vetor tem
+			\begin{equation*}
+				3 \times 6 = 18 \text{ valores} \qquad,
+			\end{equation*}
+			os seis descritores do primeiro grupo, seguidos dos seis do segundo e dos seis do terceiro. Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O número de grupos depende da escala (\autoref{sec:agrupamentoEscala}) e do nível de decomposição do sinal; os valores que esta tese usa estão na \autoref{sec:entradaDtwpt}.
 
-			\par Montada a matriz de filtros, segue-se com os cálculos da transformada:
-			\begin{equation}
-				\begin{pmatrix}
-					\frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}} & 0 & 0\\
-					\frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}} & 0 & 0\\
-					0 & 0 & \frac{1}{\sqrt{2}} & \frac{1}{\sqrt{2}}\\
-					0 & 0 & \frac{1}{\sqrt{2}} & \frac{-1}{\sqrt{2}}\\
-				\end{pmatrix}
-				\cdot
-				\begin{pmatrix}
-					1\\
-					2\\
-					3\\
-					4\\
-				\end{pmatrix}
-				=
-				\begin{pmatrix}
-					\frac{3}{\sqrt{2}}\\
-					\frac{-1}{\sqrt{2}}\\
-					\frac{7}{\sqrt{2}}\\
-					\frac{-1}{\sqrt{2}}
-				\end{pmatrix}
-				\label{eq:haarMultiplic}
-			\end{equation}
-
-			\par Realizada a multiplicação, é necessário montar o sinal filtrado. Como as linhas da matriz alternam o filtro passa-baixa e o passa-alta, o resultado intercala um coeficiente de baixa frequência (aproximação) e um de alta (detalhe) para cada par de amostras: $3/\sqrt{2}$ e $-1/\sqrt{2}$ vêm do par $(1,2)$; $7/\sqrt{2}$ e $-1/\sqrt{2}$, do par $(3,4)$. Montar o sinal filtrado é separar essas duas sequências --- primeiro os coeficientes de posição ímpar (baixas frequências), depois os de posição par (altas) ---, de forma que o vetor resultante seja:
-			
-			\begin{equation}
-				resultado = \Big[
-				\frac{3}{\sqrt{2}},
-				\frac{7}{\sqrt{2}},
-				\frac{-1}{\sqrt{2}},
-				\frac{-1}{\sqrt{2}}
-				\Big]\qquad.
-				\label{eq:haarResult}
-			\end{equation}
-			
-			\par Percebe-se que, na transformação descrita na \autoref{eq:haarFilters}, \autoref{eq:haarMultiplic} e \autoref{eq:haarResult}, a \textbf{aplicação dos filtros sobre o vetor de entrada ocorreu apenas uma vez}. Sendo assim, se diz que o sinal recebeu uma \textbf{transformação de nível 1}. A cada transformação, há uma separação do sinal em dois componentes: o de baixa e o de alta frequência.
-	
-			\par É possível aplicar mais de um nível de decomposição ao sinal, até um limite: como cada nível reduz cada parte à metade, um sinal de $2^n$ amostras admite no máximo $n$ níveis, quando cada parte fica com uma única amostra (o sinal de quatro amostras da \autoref{eq:haarMultiplic} admite dois). Para que se possa fazer isso, a Transformada \textit{Wavelet} nível 2 deve considerar apenas a parte de baixas frequências da primeira transformada; a transformada de nível 3 deve considerar apenas a parte de baixas frequências da transformada nível 2, e assim consecutivamente.
-			
-			\par A fim de facilitar o entendimento, para fabricar os exemplos numéricos mostrados na \autoref{tab:regularWaveletExample}, \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF}, foi usado um par de filtros de Haar escalados por $\tfrac{1}{2}$ em vez de $\tfrac{1}{\sqrt{2}}$: o passa-baixa $\{\dfrac{1}{2},\dfrac{1}{2}\}$ e o passa-alta $\{\dfrac{1}{2},-\dfrac{1}{2}\}$. Eles não preservam a energia do sinal (não são ortonormais, ao contrário dos da \autoref{eq:haarMultiplic}), mas tornam cada valor a média ou a meia-diferença de um par de amostras, fácil de conferir de cabeça. Os dados destacados em \textbf{verde} correspondem ao \textbf{vetor original} que será tratado. Cada uma das linhas são os resultados das transformações nos níveis 1, 2, 3 e 4, respectivamente. As partes em \textbf{azul} correspondem à porção de \textbf{baixas frequências}, enquanto que as partes em \textbf{laranja} correspondem às porções de \textbf{altas frequências}.
-			
-			\par Percebe-se que na \autoref{tab:regularWaveletExample}, a partir da transformação nível 2, apenas as partes de baixa frequência são modificadas. Isso implica que, no momento da implementação do algoritmo de Mallat \textbf{para níveis maiores que 1}, a abordagem será \textbf{recursiva}. Em outras palavras, a partir do nível 1 se deve aplicar Mallat apenas às porções de baixas-frequências geradas pela transformação anterior.
-	
-			\input{tables/regularWaveletExample.tex}
-	
-		\subsubsection{O algoritmo de Mallat e a Transformada \textit{Wavelet-Packet}}
-		\label{sec:waveletPacket}
-			\par Na Transformada \textit{Wavelet-Packet}, os filtros aplicados são os mesmos da Transformada \textit{Wavelet} e o procedimento recursivo de cálculo também é o mesmo, no entanto, realizada a transformação de nível 1, a transformada de nível 2 deve ser aplicada aos componentes de baixa e de alta frequência. Sendo assim a Transformada \textit{Wavelet-Packet} obtém um nível de detalhes em todo o espectro de frequência, maior do que uma transformação regular. 
-			
-			\par Os exemplos mostrados na \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF} permitem perceber como se dão as transformações na porção de \textbf{baixa} e de \textbf{alta} frequências, respectivamente, após a transformação \textit{wavelet-packet} de nível 1, 2, 3 e 4.
-			
-			\par O \textit{downsampling} aplicado às porções de alta frequência, fazem essas partes ficarem ``espelhadas'' no espectro \cite{Jensen_2001}, ou seja, suas sequências ficam invertidas. Para resolver esse problema e preservar a ordem das sub-bandas no sinal transformado, os filtros são aplicados em ordem inversa nas porções de alta frequência. Isso altera como o algoritmo de Mallat deve ser implementado para a Transformada \textit{Wavelet-Packet}, já que dessa vez é preciso se atentar a ordem da aplicação dos filtros passa-alta e passa-baixa.
-	
-			\input{tables/packetWaveletExample.tex}
-	
 		\subsection{Engenharia Paraconsistente de características}
 			\label{sec:analiseParaconsistente}
 			\par Nos processos de classificação, frequentemente surge a questão: ``Os vetores de características criados proporcionam uma boa separação de classes?''. A Engenharia Paraconsistente de Características \cite{8588433}, que usa a paraconsistência \cite{da1998elementos,COSTA2000}, é uma ferramenta que pode ser usada para responder essa questão. A lógica paraconsistente admite evidências contraditórias sem que tudo passe a ser verdadeiro; aqui, ela combina duas evidências sobre os vetores --- o quanto os de uma mesma classe se parecem ($\alpha$) e o quanto os de classes diferentes se sobrepõem ($\beta$) --- num único ponto de um plano, cuja distância ao vértice \textit{Verdade} mede a separabilidade das classes sem treinar classificador algum.
@@ -749,52 +834,117 @@
 			
 			\par Na prática, ou seja, para fins de classificação, geralmente considera-se a distância em relação ao ponto \textit{``(1,0) $\rightarrow$ Verdade''}, que é o ponto ótimo: quanto mais próximo o ponto $(G_1,G_2)$ estiver de $(1,0)$, mais os vetores de características das diferentes classes estão naturalmente separados. Isso implica, dentro da limitação de cada algoritmo, em resultados melhores.
 
-			\subsubsection{Vulnerabilidade de $D_{1,0}$ isolado e métrica penalizada por contradição}
+			\subsubsection{Uma falha de $D_{1,0}$ e a distância penalizada}
 				\label{sec:dPenalizado}
 
-				\par $D_{1,0}$, usado isoladamente como critério de seleção na Fase~00 (\autoref{chap:propApproach}), tem uma fragilidade que só se manifesta quando um dos ramos de extração --- os \textit{autoencoders} --- é capaz de produzir uma saída praticamente constante, o que ocorre quando o treinamento é insuficiente ou a taxa de aprendizado é excessivamente pequena. Como $\alpha$ mede a similaridade \emph{dentro} de cada classe, uma rede que gera o mesmo vetor de características para toda e qualquer entrada atinge $\alpha=1$ (dispersão intraclasse nula) --- mas, pela própria definição de $\beta$ como razão de sobreposição \emph{entre} classes, essa mesma saída constante também força $\beta=1$: se todas as classes ocupam o mesmo ponto do espaço de características, cada vetor de uma classe está necessariamente contido no intervalo de qualquer outra. O par $(\alpha,\beta)=(1,1)$ corresponde exatamente ao vértice \textit{Ambiguidade} do plano paraconsistente e produz
-				\begin{equation}
-					D_{1,0}\big|_{\alpha=\beta=1} = \sqrt{(1-1)^2+1^2} = \sqrt2 \approx 1{,}4142 \qquad,
-				\end{equation}
-				valor que, por ser relativamente baixo, pode colocar essa rede \textbf{sem nenhuma informação de classe} à frente de extratores genuinamente separáveis no ranking --- o critério confunde ``vetores idênticos entre si'' (que também são, trivialmente, muito parecidos dentro de cada classe) com ``vetores bem separados entre classes''.
+				\par Considere um extrator de características que entrega o mesmo vetor para toda e qualquer amostra. Esse extrator é inútil: como todas as amostras recebem o mesmo vetor, nenhum classificador consegue separar as classes a partir dele. Seria de se esperar, portanto, que $D_{1,0}$ o avaliasse como o pior extrator possível. Não é o que acontece, como mostra o cálculo a seguir.
 
-				\par Esse não é um risco hipotético: durante o desenvolvimento desta tese, um \textit{autoencoder} de pulsos cujo latente colapsou atingiu exatamente $\alpha=1{,}0000$ e $\beta=1{,}0000$, isto é, $D_{1,0}=1{,}4142$, valor que o colocaria à frente do extrator manual vencedor no sinal de \ac{EEG}. O mecanismo do colapso é discutido em \autoref{sec:snnAeFrReg}; o ponto relevante aqui é que o critério de seleção, por si só, não protegia contra esse tipo de degenerescência.
+				\par O cálculo inicia-se pelos graus de crença e de descrença desse \textbf{extrator constante}. Como todos os vetores de uma classe são iguais, a amplitude de cada posição é 0, a similaridade é 1, e $\alpha = 1$. Como os vetores de todas as classes também são iguais, cada valor de uma classe está entre o menor e o maior valor de qualquer outra classe: todas as sobreposições possíveis ocorrem, $R = F$, e $\beta = R/F = 1$. Em seguida, a \autoref{eq:g1def} e a \autoref{eq:g2reuse} dão
+				\begin{align*}
+					G_1 &= \alpha - \beta = 1 - 1 = 0 \qquad,\\
+					G_2 &= \alpha + \beta - 1 = 1 + 1 - 1 = 1 \qquad,
+				\end{align*}
+				que é o vértice \textit{Ambiguidade} do plano paraconsistente (\autoref{fig:paraconsistentplane}).
 
-				\par A generalização do problema fica clara ao observar que $\alpha=\beta$ força $G_2=\alpha+\beta-1=2\alpha-1$ e $G_1=\alpha-\beta=0$, ou seja, $(\alpha,\beta)=(k,k)$ desliza sobre o eixo $G_1=0$ conforme $k$ varia --- o eixo que liga exatamente os vértices \textit{Ambiguidade} e \textit{Indefinição}, $(G_1,G_2)=(0,1)$ e $(0,-1)$ (em $(\alpha,\beta)$, $(1,1)$ e $(0,0)$). Como $D_{1,0}$ só enxerga a distância até \textit{Verdade}, ele é cego à proximidade de um ponto desse eixo, que é sempre um estado degenerado: em $(0,1)$ há concordância perfeita mas sem qualquer poder discriminativo (\textit{Ambiguidade}); em $(0,-1)$ não há concordância nem estrutura alguma (\textit{Indefinição}).
+				\begin{figure}[htb]
+					\centering
+					\caption[De $(\alpha, \beta)$ para o plano paraconsistente]{Como o par $(\alpha, \beta)$ vira o ponto $(G_1, G_2)$. (a) O quadrado dos valores possíveis de $\alpha$ e de $\beta$; as retas azuis mantêm $\alpha$ constante, e as laranja, $\beta$. (b) O mesmo conjunto no plano paraconsistente, com $G_1 = \alpha - \beta$ e $G_2 = \alpha + \beta - 1$: o quadrado vira um losango, e as retas viram diagonais. Os quatro cantos do quadrado são os quatro vértices do plano. O extrator constante, com $\alpha = \beta = 1$, cai em \textit{Ambiguidade}}
+					\includegraphics[width=\linewidth]{images/alfaBetaPlano}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:alfaBetaPlano}
+				\end{figure}
 
-				\par A correção, portanto, precisa penalizar a proximidade desse eixo sem abrir mão da informação já contida em $D_{1,0}$. O grau de contradição $G_2$ (\autoref{eq:g2reuse}) é exatamente a coordenada que mede essa proximidade: seus dois polos, $G_2=+1$ e $G_2=-1$, são justamente os vértices \textit{Ambiguidade} e \textit{Indefinição}. Uma primeira tentativa, mais literal --- recompensar a proximidade de \textit{Verdade} e penalizar apenas a proximidade de \textit{Ambiguidade} e \textit{Indefinição}, isto é, maximizar $D_{0,1}+D_{0,-1}-D_{1,0}$ --- foi testada e descartada: como o vértice \textit{Falsidade} $(-1,0)$ fica sobre o eixo $G_2=0$, longe de \textit{Ambiguidade} e de \textit{Indefinição}, essa formulação não penaliza a proximidade dele, e o critério simplesmente desloca o problema --- passa a favorecer configurações próximas de \textit{Falsidade} em vez de \textit{Ambiguidade}, já que nada as distingue nessa fórmula. Confirmou-se isso empiricamente: sob essa métrica, a pior codificação testada (a mais próxima de \textit{Falsidade} entre as avaliadas) passava a vencer o ranking.
+				A \autoref{fig:alfaBetaPlano} mostra o caminho: o par $(\alpha, \beta) = (1, 1)$, no canto superior direito do quadrado, vira o ponto $(G_1, G_2) = (0, 1)$, no topo do plano. Finalmente, a distância até \textit{Verdade} é
+				\begin{equation*}
+					D_{1,0} = \sqrt{(G_1 - 1)^2 + G_2^2} = \sqrt{(0 - 1)^2 + 1^2} = \sqrt{2} \approx 1{,}4142 \qquad.
+				\end{equation*}
 
-				\par A métrica adotada preserva $D_{1,0}$ --- que já penaliza \textit{Falsidade}, por ser o vértice mais distante de \textit{Verdade} --- e soma a ele um termo proporcional a $|G_2|$, o valor absoluto do grau de contradição:
+				\par Para saber se $\sqrt{2}$ é uma avaliação boa ou ruim, é preciso saber entre que valores $D_{1,0}$ varia. Como $\alpha$ e $\beta$ ficam entre 0 e 1, o ponto $(G_1, G_2)$ fica sempre dentro do quadrado cujos vértices são os quatro pontos da \autoref{fig:paraconsistentplane}. O menor valor de $D_{1,0}$, 0, ocorre no próprio vértice \textit{Verdade}. O maior ocorre no vértice oposto, \textit{Falsidade}, $(G_1, G_2) = (-1, 0)$:
+				\begin{equation*}
+					D_{1,0} = \sqrt{(-1 - 1)^2 + 0^2} = \sqrt{4} = 2 \qquad.
+				\end{equation*}
+				$D_{1,0}$ vai, portanto, de 0, o melhor caso, a 2, o pior. O extrator constante, com $\sqrt{2} \approx 1{,}41$, fica um pouco acima do meio dessa faixa, e qualquer extrator com $D_{1,0}$ entre $\sqrt{2}$ e 2 é avaliado como pior que ele.
+
+				\par Um extrator real pode ficar nessa faixa. Imagine um extrator de características que entrega $\alpha = 0{,}80$ e $\beta = 0{,}20$. Seus graus são
+				\begin{align*}
+					G_1 &= \alpha - \beta = 0{,}80 - 0{,}20 = 0{,}60 \qquad,\\
+					G_2 &= \alpha + \beta - 1 = 0{,}80 + 0{,}20 - 1 = 0 \qquad,\\
+					D_{1,0} &= \sqrt{(G_1 - 1)^2 + G_2^2} = \sqrt{(0{,}60 - 1)^2 + 0^2} = \sqrt{0{,}16} = 0{,}40 \qquad.
+				\end{align*}
+				Esse extrator recebe uma avaliação muito melhor que o constante (0,40 contra 1,41). Mas considere um segundo extrator, com $\alpha = 0{,}20$ e $\beta = 0{,}70$:
+				\begin{align*}
+					G_1 &= 0{,}20 - 0{,}70 = -0{,}50 \qquad,\\
+					G_2 &= 0{,}20 + 0{,}70 - 1 = -0{,}10 \qquad,\\
+					D_{1,0} &= \sqrt{(-0{,}50 - 1)^2 + (-0{,}10)^2} = \sqrt{2{,}26} \approx 1{,}50 \qquad.
+				\end{align*}
+				Pelo critério $D_{1,0}$, o extrator constante, com $\sqrt{2} \approx 1{,}4142$, ficaria à frente desse segundo extrator, com 1,50. Mas o segundo extrator separa parte das classes: a sua sobreposição, $\beta = 0{,}70$, é menor que a do extrator constante, $\beta = 1$, em que todas as classes se sobrepõem. $D_{1,0}$ prefere, portanto, um extrator que não separa nenhuma classe a um que separa algumas.
+
+				\par A \autoref{fig:dPenalizadoPlano} mostra o motivo. Os pontos com $D_{1,0} = \sqrt{2}$ formam um arco de círculo centrado em \textit{Verdade}, que passa por \textit{Ambiguidade} e por \textit{Indefinição}. Todo ponto à esquerda desse arco está mais longe de \textit{Verdade} e recebe uma avaliação pior que a do extrator constante. O exemplo 1 fica à direita do arco; o exemplo 2, à esquerda, na região sombreada.
+
+				\begin{figure}[htb]
+					\centering
+					\caption[Extratores no plano paraconsistente]{O extrator constante e os dois exemplos do texto no plano paraconsistente: o exemplo 1, com $(\alpha, \beta) = (0{,}80; 0{,}20)$, e o exemplo 2, com $(\alpha, \beta) = (0{,}20; 0{,}70)$. O arco tracejado reúne os pontos com $D_{1,0} = \sqrt{2}$, a distância do extrator constante, que fica em \textit{Ambiguidade}. Pelo critério $D_{1,0}$, todo ponto da região sombreada, à esquerda do arco, é avaliado como pior que o extrator constante}
+					\input{images/dPenalizadoPlano.tex}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:dPenalizadoPlano}
+				\end{figure}
+
+				\par O que falta a $D_{1,0}$ é levar em conta a proximidade dos vértices \textit{Ambiguidade} e \textit{Indefinição}. É isso que o grau de contradição $G_2$ (\autoref{eq:g2reuse}) mede: ele vale $1$ em \textit{Ambiguidade}, $-1$ em \textit{Indefinição} e $0$ em \textit{Verdade} e em \textit{Falsidade}. A correção adotada nesta tese soma a $D_{1,0}$ uma penalização proporcional a $G_2$, em valor absoluto. Sejam:
+				\begin{itemize}
+					\item $D_{1,0}$ a distância até \textit{Verdade};
+					\item $|G_2|$ o valor absoluto do grau de contradição, que vai de $0$, sobre o eixo que liga \textit{Falsidade} a \textit{Verdade}, a $1$, em \textit{Ambiguidade} e em \textit{Indefinição};
+					\item $\lambda$ um peso positivo, a determinar.
+				\end{itemize}
+				A \textbf{distância penalizada} é
 				\begin{equation}
 					\label{eq:dpenalizado}
-					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| \qquad,
+					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| \qquad.
 				\end{equation}
-				em que $\lambda$ é um peso a determinar. Um critério natural para escolher $\lambda$ é exigir que os três vértices não-\textit{Verdade} --- \textit{Falsidade}, \textit{Ambiguidade} e \textit{Indefinição} --- sejam penalizados igualmente, sem viés entre as três formas de degenerescência. Calculando $D_{\text{penalizado}}$ em cada um:
-				\begin{equation*}
-					\begin{aligned}
-						\text{Falsidade } (-1,0): &\quad D_{1,0}=2,\ G_2=0 \ \Rightarrow\ D_{\text{penalizado}}=2, \\
-						\text{Ambiguidade } (0,1): &\quad D_{1,0}=\sqrt2,\ G_2=1 \ \Rightarrow\ D_{\text{penalizado}}=\sqrt2+\lambda, \\
-						\text{Indefinição } (0,-1): &\quad D_{1,0}=\sqrt2,\ G_2=-1 \ \Rightarrow\ D_{\text{penalizado}}=\sqrt2+\lambda \qquad.
-					\end{aligned}
-				\end{equation*}
-				Ambiguidade e Indefinição já chegam empatadas por simetria; impondo que também se igualem a Falsidade,
+
+				\par Para escolher $\lambda$, calcula-se $D_{\text{penalizado}}$ nos quatro vértices do plano:
+				\begin{center}
+					\begin{tabular}{lcccc}
+						vértice & $(G_1, G_2)$ & $D_{1,0}$ & $|G_2|$ & $D_{\text{penalizado}}$ \\ \hline
+						\textit{Verdade} & $(1, 0)$ & $0$ & $0$ & $0$ \\
+						\textit{Falsidade} & $(-1, 0)$ & $2$ & $0$ & $2$ \\
+						\textit{Ambiguidade} & $(0, 1)$ & $\sqrt{2}$ & $1$ & $\sqrt{2} + \lambda$ \\
+						\textit{Indefinição} & $(0, -1)$ & $\sqrt{2}$ & $1$ & $\sqrt{2} + \lambda$ \\
+					\end{tabular}
+				\end{center}
+				Os três vértices que não são \textit{Verdade} representam três formas de falhar, e nenhuma deve ser preferida às outras. Exige-se, por isso, que os três recebam a mesma avaliação. \textit{Ambiguidade} e \textit{Indefinição} já empatam; igualando-as a \textit{Falsidade},
 				\begin{equation}
-					\sqrt2+\lambda = 2 \ \Longrightarrow\ \lambda = 2-\sqrt2 \approx 0{,}5858 \qquad,
 					\label{eq:lambdaPenalizado}
+					\sqrt{2} + \lambda = 2 \quad\Longrightarrow\quad \lambda = 2 - \sqrt{2} \approx 0{,}5858 \qquad.
 				\end{equation}
-				valor que torna os três vértices degenerados igualmente penalizados ($D_{\text{penalizado}}=2$), preservando $D_{\text{penalizado}}=0$ apenas em \textit{Verdade}.
+				Com esse peso, $D_{\text{penalizado}}$ também vai de $0$, em \textit{Verdade}, a $2$, nos outros três vértices.
 
-				\par \textbf{Exemplo numérico.} Para o caso degenerado discutido acima ($\alpha=\beta=1$, $G_1=0$, $G_2=1$, $D_{1,0}=\sqrt2$):
-				\begin{equation*}
-					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| = \sqrt2 + (2-\sqrt2)\times|1| = 2 \qquad,
-				\end{equation*}
-				o pior valor possível, o mesmo de Falsidade e Indefinição, e não mais um dos melhores. Já para o exemplo numérico apresentado mais acima nesta seção ($G_1=0{,}845$, $G_2=-0{,}005$, $D_{1,0}\approx0{,}1551$):
-				\begin{equation*}
-					D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| \approx 0{,}1551 + 0{,}5858\times|-0{,}005| = 0{,}1551 + 0{,}0029 \approx 0{,}1580 \qquad,
-				\end{equation*}
-				praticamente inalterado, pois esse ponto já está longe do eixo Ambiguidade--Indefinição.
+				\par A \autoref{fig:dPenalizadoLambda} mostra o efeito do peso no plano. Cada painel colore o plano pelo valor de $D_{\text{penalizado}}$, do azul, o melhor, ao vermelho, o pior, e escreve o valor em cada vértice e no exemplo 2. Com $\lambda = 0$, que é o próprio $D_{1,0}$, \textit{Ambiguidade} e \textit{Indefinição} ficam em $\sqrt{2} \approx 1{,}414$, melhores que \textit{Falsidade}, com $2$: um extrator inútil é preferido a um que erra por completo. Com $\lambda = 1$, os dois passam a $\sqrt{2} + 1 \approx 2{,}414$, piores que \textit{Falsidade}: a penalização passou do ponto. Só com $\lambda = 2 - \sqrt{2}$ os três vértices valem $2$. O exemplo 2 mostra o que muda na prática. Com $\lambda = 0$, ele vale $1{,}503$ e fica atrás do extrator constante, com $1{,}414$. Com o peso adotado, ele vale $1{,}562$ e passa à frente do constante, que agora vale $2$.
 
-				\par Como $D_{\text{penalizado}}$ é função apenas de $\alpha$ e $\beta$, ele pode ser recalculado sobre resultados já obtidos sem repetir experimento algum. Todos os \textit{rankings} do \autoref{chap:testsResults} usam $D_{\text{penalizado}}$, e o efeito da penalização sobre o vencedor de cada sinal é discutido ali.
+				\begin{figure}[htb]
+					\centering
+					\caption[O plano paraconsistente para três pesos de penalização]{O plano paraconsistente colorido por $D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2|$ para três valores de $\lambda$. As linhas brancas unem pontos de mesmo valor ($0{,}5$, $1$, $1{,}5$ e $2$). Os números nos vértices são o valor de $D_{\text{penalizado}}$ neles; o círculo branco é o exemplo 2 do texto, com $(\alpha, \beta) = (0{,}20; 0{,}70)$, e o ponto preto, o extrator constante, em \textit{Ambiguidade}. Em (b), o peso adotado, os três vértices que não são \textit{Verdade} valem $2$}
+					\includegraphics[width=\linewidth]{images/dPenalizadoLambda}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:dPenalizadoLambda}
+				\end{figure}
+
+				\par \textbf{Exemplos.} No extrator constante, com $D_{1,0} = \sqrt{2}$ e $|G_2| = 1$,
+				\begin{equation*}
+					D_{\text{penalizado}} = \sqrt{2} + (2 - \sqrt{2}) \times 1 = 2 \qquad,
+				\end{equation*}
+				o pior valor possível, e não mais um valor do meio da faixa. No exemplo 2, com $D_{1,0} \approx 1{,}50$ e $|G_2| = 0{,}10$,
+				\begin{align*}
+					D_{\text{penalizado}} &= 1{,}50 + 0{,}5858 \times 0{,}10 \\
+					&= 1{,}50 + 0{,}0586 \\
+					&\approx 1{,}56 \qquad,
+				\end{align*}
+				e o exemplo 2 passa à frente do constante. No exemplo da \autoref{sec:analiseParaconsistente}, com $D_{1,0} \approx 0{,}1551$ e $G_2 = -0{,}005$,
+				\begin{equation*}
+					D_{\text{penalizado}} = 0{,}1551 + 0{,}5858 \times |-0{,}005| = 0{,}1551 + 0{,}0029 \approx 0{,}1580 \qquad,
+				\end{equation*}
+				quase o mesmo valor: a penalização muda pouco os pontos perto do eixo que liga \textit{Falsidade} a \textit{Verdade}.
+
+				\par Um extrator que entrega quase o mesmo vetor para toda amostra não é só uma hipótese: uma rede neural mal treinada pode fazer isso, como mostra a \autoref{sec:snnAeFrReg}. Nos capítulos seguintes, os extratores são comparados por $D_{\text{penalizado}}$: quanto menor, melhor.
 
 		\subsection{Fala imaginada}
 			\par A fala imaginada é um fenômeno em que uma pessoa ``ouve'' a si mesma falando internamente, sem produzir som. As regiões cerebrais usadas na fala imaginada são similares às que estão envolvidas na fala verbal, englobando áreas do córtex motor e pré-motor, além de outras áreas associadas à linguagem e à fala. A diferença, retomada no fim da \autoref{subsec:sistema1020}, é de intensidade: sem som a produzir, os córtices motores são mobilizados menos que na fala pronunciada.
@@ -1000,6 +1150,7 @@
 				e assim por diante --- se a próxima janela chegar com um deslocamento de linha de base de $+50\,\mu V$ (artefato comum entre sessões), ela recalcula sua própria $\mu_i$ e o resultado normalizado permanece na mesma escala, sem estatística herdada da janela anterior.
 
 		\subsection{Redes Neurais de Pulsos (Spiking Neural Networks)}
+			\label{sec:snn}
 
 			\par Redes Neurais (RNs), conforme definido aqui como \textit{uma rede multicamadas, totalmente conectada, com ou sem camadas recorrentes ou convolucionais}, exigem que todos os neurônios sejam ativados tanto na fase de \textit{feed-forward} quanto na de \textit{backpropagation}. Isso implica que cada unidade na rede deve processar alguns dados, resultando em consumo de energia \cite{10242251}.
 			
@@ -1536,6 +1687,7 @@
 				\par O decaimento de peso usa um critério de forma parecido, mas não idêntico: ele só se aplica a parâmetros com mais de uma linha \emph{e} mais de uma coluna, isto é, às matrizes de pesos. Ficam de fora os escalares $1\times1$ ($R$, $C$, $V_{th}$) e também os vieses, que são vetores de uma linha; os vieses, porém, têm mais de um elemento e recebem a taxa completa da \autoref{eq:lrscalefix}.
 
 		\subsection{\textit{Autoencoders}}
+			\label{sec:autoencoders}
 		
 			\par Como ilustrado na  \autoref{fig:autoencoder} \textit{autoencoders} são redes neurais treinadas para reconstruir seus dados de entrada. Elas consistem respectivamente em: Uma função codificadora $f(x)$ que gera um estado $h$, denotada como $h = f(x)$ e uma função decodificadora $g(h)$ que produz uma reconstrução $r$, denotada como $r = g(h)$. O estado $h$ representa um \textbf{código}, uma representação da entrada que pode ser comprimida ou não  \cite{Goodfellow-et-al-2016}. Tais funções se traduzem em camadas como ilustrado na  \autoref{fig:autoencoder2} cujos neurônios podem ser lineares ou ter uma função de ativação não linear. É importante destacar que um \textit{autoencoder} pode ser tão raso como o mostrado na \autoref{fig:autoencoder}.
 			
@@ -1627,7 +1779,7 @@
 					\frac{85 \text{ disparos}}{1024 \text{ combinações}} \approx 0{,}083 = 8{,}3\% \qquad.
 				\end{equation*} É o \textbf{problema da ausência de disparos} de \autoref{sec:tdbn}: pré-ativação quase sempre abaixo do limiar $\Rightarrow$ poucos disparos $\Rightarrow$ gradiente substituto próximo de zero na maioria dos neurônios $\Rightarrow$ esses neurônios deixam de ser ajustados e permanecem mudos.
 
-				\par \textbf{O que o treino faz com um latente mudo.} Um \textit{autoencoder} treinado por erro quadrático médio cujo latente carrega pouca informação converge para a solução trivial: o decodificador ignora o latente e emite a média do conjunto de treino, que é a saída de menor erro quadrático quando nada distingue as amostras. A saída fica constante, e o vetor de características também, igual para todas as amostras: dentro de cada classe a amplitude é nula ($\alpha=1$), e cada vetor cai dentro da faixa de todas as outras classes ($\beta=1$) --- o vértice \textit{Ambiguidade} de \autoref{sec:dPenalizado}.
+				\par \textbf{O que o treino faz com um latente mudo.} Um \textit{autoencoder} treinado por erro quadrático médio cujo latente carrega pouca informação converge para a solução trivial: o decodificador ignora o latente e emite a média do conjunto de treino, que é a saída de menor erro quadrático quando nada distingue as amostras. A saída fica constante, e o vetor de características também, igual para todas as amostras: dentro de cada classe a amplitude é nula ($\alpha=1$), e cada vetor cai dentro da faixa de todas as outras classes ($\beta=1$) --- o vértice \textit{Ambiguidade} de \autoref{sec:dPenalizado}. Isso aconteceu durante o desenvolvimento desta tese: um \textit{autoencoder} de pulsos com o latente colapsado chegou a $\alpha = 1{,}0000$ e $\beta = 1{,}0000$ e, pelo critério $D_{1,0}$, ficaria à frente do melhor extrator manual do \ac{EEG} de fala pronunciada. É o caso que a distância penalizada corrige.
 
 				\par \textbf{A defesa adotada.} A regularização da taxa de disparo (\autoref{sec:frReg}) penaliza camadas cuja taxa média sai de uma faixa $[r_{min}, r_{max}]$. Aplicada às camadas LIF do codificador, ela empurra os neurônios mudos de volta para a região em que o gradiente substituto existe. Todos os \ac{SNN}-AE desta tese usam $\lambda=0{,}5$, $r_{min}=0{,}10$ e $r_{max}=0{,}80$: $r_{min}$ fica acima da taxa de $8{,}3\%$ medida na inicialização, para que a penalidade atue desde o início do treino, e $r_{max}$ é o mesmo do classificador. A regularização trata o colapso do latente, não a sobreposição entre classes: um latente que varia entre amostras pode ainda separar mal os locutores, e é $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}) que mede isso.
 
@@ -1859,14 +2011,14 @@
 
 			\begin{table}[H]
 				\centering
-				\caption[Distribuição da potência do EEG da base]{Distribuição da potência do \ac{EEG} da base (já filtrado pelos autores entre 2 e 40\,Hz), média das 9315 tentativas e dos seis canais, e nível em algumas frequências em relação ao da faixa $\alpha$ (8--12\,Hz). Cada faixa da esquerda corresponde a uma sub-banda da \ac{DTWPT} de nível~4, o ponto de partida da varredura de níveis (\autoref{sec:nivelDtwpt}); nos níveis que o \ac{EEG} usa, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, toda a potência fica na sub-banda~0 (\autoref{tab:particaoEspectral})}
+				\caption[Distribuição da potência do EEG da base]{Distribuição da potência do \ac{EEG} da base (já filtrado pelos autores entre 2 e 40\,Hz), média das 9315 tentativas e dos seis canais, e nível em algumas frequências em relação ao da faixa $\alpha$ (8--12\,Hz). Cada faixa da esquerda corresponde a uma sub-banda da \ac{DTWPT} de nível~4, o ponto de partida da varredura de níveis (\autoref{sec:nivelDtwpt}). Nos níveis que o \ac{EEG} usa, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, a primeira sub-banda vai de 0 a $\tn{lvl.eegpron.chosen.width}$ e de 0 a $\tn{lvl.eegimag.chosen.width}$\,Hz e guarda $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência}
 				\label{tab:potenciaEeg}
 				\tableZebraStripe
 				\begin{tabular}{@{}lrclr@{}}
 					\tableHeaderRow \textbf{Faixa} & \textbf{Potência} & \quad & \textbf{Frequência} & \textbf{Nível} \\
-					0--32\,Hz (sub-banda 0) & \tn{eegpow.share.0-32}\% && 10\,Hz & $\tn{eegpow.level.10}$\,dB \\
-					32--64\,Hz (sub-banda 1) & \tn{eegpow.share.32-64}\% && 30\,Hz & $\tn{eegpow.level.30}$\,dB \\
-					64--512\,Hz (sub-bandas 2 a 15) & \tn{eegpow.share.64-512}\% && 46\,Hz & $\tn{eegpow.level.46}$\,dB \\
+					0--32\,Hz (sub-banda 1) & \tn{eegpow.share.0-32}\% && 10\,Hz & $\tn{eegpow.level.10}$\,dB \\
+					32--64\,Hz (sub-banda 2) & \tn{eegpow.share.32-64}\% && 30\,Hz & $\tn{eegpow.level.30}$\,dB \\
+					64--512\,Hz (sub-bandas 3 a 16) & \tn{eegpow.share.64-512}\% && 46\,Hz & $\tn{eegpow.level.46}$\,dB \\
 					&&& 50\,Hz & $\tn{eegpow.level.50}$\,dB \\
 					&&& 64\,Hz & $\tn{eegpow.level.64}$\,dB \\
 					\bottomrule
@@ -1879,7 +2031,7 @@
 				\item \textbf{Referência pela média comum} (CAR) \cite{AgarwalPrabhakar2022Ebia,Hernandez-Del-ToroTonatiuh2021TaEB,MOCTEZUMA2019201}: subtrai de cada eletrodo a média de todos. Com seis eletrodos, todos frontais, centrais ou parietais, essa média é uma estimativa pobre de uma referência neutra e subtrairia atividade comum aos seis canais (argumento de projeto, não medido aqui);
 				\item \textbf{Análise de componentes independentes} (ICA) \cite{MahapatraNrushinghCharan2022MCoI}: com seis canais há no máximo seis componentes a separar, o que limita a remoção de artefatos (mesmo argumento, não medido);
 				\item \textbf{Filtro da frequência da rede elétrica} \cite{MahapatraNrushinghCharan2023Ecoi}: desnecessário nesta base. A interferência da rede argentina estaria em 50\,Hz, onde o nível medido fica 58,5\,dB abaixo do da faixa $\alpha$ (\autoref{tab:potenciaEeg}): o filtro passa-faixa de 2 a 40\,Hz aplicado pelos autores da base já a remove;
-				\item \textbf{Separação dos ritmos $\delta$, $\theta$, $\alpha$ e $\beta$} \cite{AgarwalPrabhakar2022Ebia}: a 1024\,Hz, o \ac{EEG} de fala pronunciada é decomposto até o nível~$\tn{lvl.eegpron.chosen}$, em sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz, e o de fala imaginada até o nível~$\tn{lvl.eegimag.chosen}$, em sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz (\autoref{tab:particaoEspectral}); os quatro ritmos, todos abaixo de cerca de 30\,Hz, caem na \emph{primeira}. Somada ao filtro de 2 a 40\,Hz da base, essa partição põe $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência na sub-banda~0 e deixa as demais sem sinal. As características manuais do \ac{EEG} desta tese não distinguem os ritmos, e todas as sub-bandas, exceto a primeira, descrevem resíduo do filtro, e não atividade cerebral (leitura a partir da distribuição da potência; o conteúdo de cada característica não foi medido). No nível~4 a situação era a mesma com mais sub-bandas vazias ($\tn{eegpow.share.0-32}\%$ da potência na primeira de 16), e a varredura de níveis preferiu os níveis com menos delas (\autoref{sec:nivelDtwpt}). Reamostrar o \ac{EEG} para 128\,Hz antes da decomposição, o que o filtro de 2 a 40\,Hz da base permite sem perda, daria sub-bandas de 16\,Hz no nível~2 e de 8\,Hz no nível~3; essa alternativa não foi testada. É uma limitação do extrator manual para o \ac{EEG}, registrada no \autoref{chap:conclusions}.
+				\item \textbf{Separação dos ritmos $\delta$, $\theta$, $\alpha$ e $\beta$} \cite{AgarwalPrabhakar2022Ebia}: a 1024\,Hz, o \ac{EEG} de fala pronunciada é decomposto até o nível~$\tn{lvl.eegpron.chosen}$, em sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz, e o de fala imaginada até o nível~$\tn{lvl.eegimag.chosen}$, em sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz (\autoref{tab:niveisEfeito}); os quatro ritmos, todos abaixo de cerca de 30\,Hz, caem na \emph{primeira}. Somada ao filtro de 2 a 40\,Hz da base, essa partição põe $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência na sub-banda~0 e deixa as demais sem sinal. As características manuais do \ac{EEG} desta tese não distinguem os ritmos, e todas as sub-bandas, exceto a primeira, descrevem resíduo do filtro, e não atividade cerebral (leitura a partir da distribuição da potência; o conteúdo de cada característica não foi medido). No nível~4 a situação era a mesma com mais sub-bandas vazias ($\tn{eegpow.share.0-32}\%$ da potência na primeira de 16), e a varredura de níveis preferiu os níveis com menos delas (\autoref{sec:nivelDtwpt}). Reamostrar o \ac{EEG} para 128\,Hz antes da decomposição, o que o filtro de 2 a 40\,Hz da base permite sem perda, daria sub-bandas de 16\,Hz no nível~2 e de 8\,Hz no nível~3; essa alternativa não foi testada. É uma limitação do extrator manual para o \ac{EEG}, registrada no \autoref{chap:conclusions}.
 			\end{itemize}
 
 			\par \textbf{Energia das redes de pulso.} A literatura que conta os acessos à memória \cite{dampfhoffer2023snns,yan2024reconsidering} prevê vantagem para a rede de pulsos apenas com atividade muito esparsa e poucos passos de tempo. Esta tese estima a energia, a partir dos disparos contados, com um modelo que inclui a memória \cite{lemaire2022analytical} e compara a \ac{DSNN} com uma gêmea não pulsante de mesmo grafo (\autoref{sec:fase01}), em vez de presumir a vantagem.

@@ -147,6 +147,11 @@ def fail(msg: str) -> None:
     sys.exit(f"[text-numbers] ERROR: {msg}")
 
 
+def next_pow2(n: int) -> int:
+    """The length the DTWPT zero-pads a signal of n samples to (extract_handcrafted)."""
+    return 1 << (int(n) - 1).bit_length()
+
+
 DSNN_HEADER = HERE.parents[2] / "src" / "experiments" / "thesis" / "lib" / "src" / "ThesisDsnnClassifier.hpp"
 
 
@@ -209,10 +214,12 @@ RANK = load("01_thesis_phase00_rank")
 NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
 
 
-# The perceptual grouping of the voice sub-bands at the voice's chosen level (ch. 2, Mel/Bark/BFCC
-# and tab:gruposEscala), recomputed exactly as group_by_scale() in ThesisHandcraftedFeatures.cpp:
-# each sub-band's centre (p + 1/2) f_Nyq / 2^L is mapped by the scale, normalised by the scale at
-# Nyquist, times the bin count, truncated, clamped; empty bins are dropped.
+# The perceptual grouping of the sub-bands (ch. 2, sec:agrupamentoEscala and sec:escalaEeg,
+# tab:gruposEscala and tab:intervalosEegVoz), recomputed exactly as group_by_scale() in
+# ThesisHandcraftedFeatures.cpp: each sub-band's centre (p + 1/2) f_Nyq / 2^L is mapped by the
+# scale, normalised by the scale at Nyquist, times the bin count, truncated, clamped (the clamp
+# never acts: the last centre is below Nyquist); empty bins are dropped. The thesis numbers
+# sub-bands and intervals from 1 (eq:binEscala adds the 1).
 SCALE_BINS = {"bark": 24, "mel": 20}
 
 
@@ -222,9 +229,9 @@ def hz_to_scale(scale: str, f: float) -> float:
     return 2595.0 * math.log10(1.0 + f / 700.0)
 
 
-def scale_bins(level: int) -> dict[str, list[int]]:
-    """1-based bin of every sub-band, per scale, for the voice at `level`."""
-    nyq, parts = NYQUIST_HZ["voice"], 2 ** level
+def scale_bins(level: int, signal: str = "voice") -> dict[str, list[int]]:
+    """1-based bin of every sub-band, per scale, for `signal` at `level`."""
+    nyq, parts = NYQUIST_HZ[signal], 2 ** level
     out = {}
     for scale, n_bins in SCALE_BINS.items():
         top = hz_to_scale(scale, nyq)
@@ -522,6 +529,10 @@ def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
         n.text(f"{prefix}.label", row["label"])
         for short, col in cols:
             n.num(f"{prefix}.{short}", row[col])
+        # The certainty and contradiction degrees (eq:g1def, eq:g2reuse): ch. 2 (sec:dPenalizado)
+        # computes them from the printed alpha and beta, and a claim checks the arithmetic.
+        n.num(f"{prefix}.g1", row["mean_alpha"] - row["mean_beta"])
+        n.num(f"{prefix}.g2", row["mean_alpha"] + row["mean_beta"] - 1.0)
         if row["std_d_penalized"] is not None:
             n.num(f"{prefix}.sd", row["std_d_penalized"])
         n.count(f"{prefix}.wins", row["fold_wins"])
@@ -1476,31 +1487,76 @@ _HC_STD_CELLS += [f"pf01.grid.{{}}.{m}.eer" for m in ("dep", "indep")]
 _HC_STD_CELLS += [f"{p}.cmp.{{}}.{m}.hc.eer" for p in ("p01", "pf01") for m in ("dep", "indep")]
 
 CLAIMS = [
-    ("ch2 frame test: the three arms crown the same configuration, the whole window ahead of "
+    ("ch3 frame test (sec:quadrosDtwpt): the three arms crown the same configuration, the whole window ahead of "
      "frames and frames ahead of frames + deltas; the window arm is Phase 00's best handcrafted "
      "voice extractor",
      lambda v, t: t("frm.window.best.label") == t("frm.frames.best.label") == t("frm.delta.best.label")
      and v("frm.window.best") < v("frm.frames.best") < v("frm.delta.best")
      and abs(v("frm.window.best") - v("p00.voice.best.hc.dpen")) < 1e-4
      and v("frm.level") == v("lvl.voice.chosen")),
-    ("ch2 frame test: frames are ahead of the window in most configurations, but by a median of "
+    ("ch3 frame test (sec:quadrosDtwpt): frames are ahead of the window in most configurations, but by a median of "
      "less than one thousandth (their median is a little lower), and the window keeps the best of most "
      "scale x category families",
      lambda v, t: v("frm.frames.beats.window") > v("frm.n.configs") / 2
      and v("frm.frames.median") < v("frm.window.median")
      and abs(v("frm.frames.vs.window.median")) < 0.001
      and v("frm.fam.window.wins") > v("frm.fam.n") / 2),
-    ("ch2 frame test: the deltas make the frames worse in more than nine configurations in ten",
+    ("ch3 frame test (sec:quadrosDtwpt): the deltas make the frames worse in more than nine configurations in ten",
      lambda v, t: v("frm.delta.loses.frames") > 0.9 * v("frm.n.configs")
      and v("frm.delta.vs.frames.median") > 0),
-    ("ch2 frame test: a whole-window configuration wins most speaker subsets, frames + deltas none",
+    ("ch3 frame test (sec:quadrosDtwpt): a whole-window configuration wins most speaker subsets, frames + deltas none",
      lambda v, t: v("frm.subsets.window.wins") > v("frm.subsets.n") / 2
      and v("frm.subsets.delta.wins") == 0),
-    ("ch2: tab:gruposEscala lists the Bark and Mel group of every voice sub-band at the voice's "
-     "chosen level (the table is written by hand: this pins it)",
+    ("ch2: tab:gruposEscala and tab:intervalosEegVoz list the Bark and Mel group of every voice "
+     "sub-band at the voice's chosen level (the tables are written by hand: this pins them)",
      lambda v, t: (int(v("lvl.voice.chosen")) == 4 and scale_bins(4) == {
          "bark": [7, 13, 16, 18, 20, 21, 22, 22, 23, 23, 24, 24, 24, 24, 24, 24],
          "mel": [4, 8, 11, 12, 14, 15, 16, 16, 17, 18, 18, 19, 19, 20, 20, 20]})),
+    ("ch2: tab:intervalosEegVoz lists the Bark and Mel interval of every EEG sub-band at level 4 "
+     "(written by hand: this pins it); no two EEG sub-bands share an interval",
+     lambda v, t: scale_bins(4, "eegpron") == {
+         "bark": [1, 3, 4, 6, 8, 9, 11, 12, 14, 15, 17, 18, 20, 21, 22, 24],
+         "mel": [1, 3, 4, 6, 7, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20]}),
+    ("ch2 (sec:escalaEeg) and ch3: in the EEG, Bark and Mel put every sub-band in its own interval "
+     "at levels 1 to 4, which hold the levels the EEG uses; at levels 5 and 6 (more sub-bands than "
+     "intervals) sub-bands would be joined",
+     lambda v, t: all(len(set(b)) == 2 ** L for L in range(1, 5)
+                      for b in scale_bins(L, "eegpron").values())
+     and all(1 <= v(f"lvl.{s}.chosen") <= 4 for s in ("eegpron", "eegimag"))
+     and all(len(set(b)) < 2 ** L for L in (5, 6) for b in scale_bins(L, "eegpron").values())),
+    ("ch2 (sec:agrupamentoEscala): the worked Bark example, voice sub-bands 1 and 16 at level 4",
+     lambda v, t: round(hz_to_scale("bark", 0.5 * NYQUIST_HZ["voice"] / 16), 3) == 6.301
+     and round(hz_to_scale("bark", NYQUIST_HZ["voice"]), 2) == 24.74
+     and round(hz_to_scale("bark", 15.5 * NYQUIST_HZ["voice"] / 16), 3) == 24.689),
+    ("ch2 (sec:dPenalizado, fig:dPenalizadoPlano): fictitious example 1 (alpha 0,80, beta 0,20) "
+     "gives G = (0,60; 0) and D_{1,0} = sqrt(0,16) = 0,40, ahead of the constant extractor; example 2 "
+     "(alpha 0,20, beta 0,70) gives G = (-0,50; -0,10), D_{1,0} = sqrt(2,26) ~ 1,50, behind the "
+     "constant (sqrt(2) ~ 1,4142) although its overlap 0,70 is below the constant's 1",
+     lambda v, t: (lambda e1, e2: abs(e1[0] - 0.60) < 1e-9 and abs(e1[1]) < 1e-9
+                   and abs((e1[0] - 1) ** 2 + e1[1] ** 2 - 0.16) < 1e-9
+                   and round(math.hypot(e1[0] - 1, e1[1]), 2) == 0.40
+                   and math.hypot(e1[0] - 1, e1[1]) < math.sqrt(2)
+                   and abs(e2[0] + 0.50) < 1e-9 and abs(e2[1] + 0.10) < 1e-9
+                   and abs((e2[0] - 1) ** 2 + e2[1] ** 2 - 2.26) < 1e-9
+                   and round(math.hypot(e2[0] - 1, e2[1]), 2) == 1.50
+                   and math.hypot(e2[0] - 1, e2[1]) > math.sqrt(2) and 0.70 < 1
+                   and round(math.sqrt(2), 4) == 1.4142)
+     ((0.80 - 0.20, 0.80 + 0.20 - 1), (0.20 - 0.70, 0.20 + 0.70 - 1))),
+    ("ch2 (fig:dPenalizadoLambda, Exemplos): with lambda = 0, 2 - sqrt(2) and 1 example 2 scores "
+     "1,503, 1,562 and 1,603 and the Ambiguidade/Indefinicao vertices (the constant extractor) "
+     "1,414, 2 and 2,414; example 2 is behind the constant at lambda = 0 and ahead at 2 - sqrt(2); "
+     "from the printed numbers 1,50 + 0,5858 x 0,10 = 1,50 + 0,0586 ~ 1,56; the section example "
+     "0,1551 + 0,5858 x 0,005 = 0,1551 + 0,0029 ~ 0,1580; lambda printed as 0,5858",
+     lambda v, t: (lambda d2, g2: [round(d2 + lam * g2, 3) for lam in (0.0, 2 - math.sqrt(2), 1.0)]
+                   == [1.503, 1.562, 1.603]
+                   and [round(math.sqrt(2) + lam, 3) for lam in (0.0, 2 - math.sqrt(2), 1.0)]
+                   == [1.414, 2.0, 2.414]
+                   and d2 > math.sqrt(2) and d2 + (2 - math.sqrt(2)) * g2 < 2.0
+                   and round(d2 + (2 - math.sqrt(2)) * g2, 2) == 1.56)
+     (math.hypot(-0.50 - 1, -0.10), 0.10)
+     and round(0.5858 * 0.10, 4) == 0.0586 and round(1.50 + 0.0586, 2) == 1.56
+     and round(0.5858 * 0.005, 4) == 0.0029 and round(0.1551 + 0.0029, 4) == 0.1580
+     and round(2 - math.sqrt(2), 4) == 0.5858),
     ("ch3: below each signal's chosen level the best D_penalized only increases, level after "
      "level, through the sweep and the probe",
      lambda v, t: all(
@@ -1623,6 +1679,37 @@ CLAIMS = [
     ("ch8: BIOMEX-DB is upsampled to the Coretto rates (written at 44.1 kHz / 1024 Hz)",
      lambda v, t: v("base.biomex.voice.sample.rate") == 44100
      and v("base.biomex.eeg.sample.rate") == 1024),
+    ("ch3 sec:entradaDtwpt: the EEG enters as all channels in sequence, 6 x 4096 (4 s) on "
+     "Coretto and 14 x 2048 (2 s) on BIOMEX-DB; the voice window is 176400 (4 s) and 44100 (1 s)",
+     lambda v, t: (v("base.coretto.eeg.channels"), v("base.coretto.eeg.channel.samples"),
+                   v("base.coretto.voice.window.samples")) == (6, 4096, 176400)
+     and (v("base.biomex.eeg.channels"), v("base.biomex.eeg.channel.samples"),
+          v("base.biomex.voice.window.samples")) == (14, 2048, 44100)
+     and v("base.coretto.eeg.channel.samples") == 4 * v("base.biomex.eeg.sample.rate")
+     and v("base.biomex.eeg.channel.samples") == 2 * v("base.biomex.eeg.sample.rate")
+     and v("base.coretto.voice.window.samples") == 4 * v("base.biomex.voice.sample.rate")
+     and v("base.biomex.voice.window.samples") == v("base.biomex.voice.sample.rate")),
+    ("ch3 sec:entradaDtwpt: zero-padding to the next power of two gives EEG 24576 -> 32768 "
+     "(Coretto) and 28672 -> 32768 (BIOMEX-DB), voice 176400 -> 262144 and 44100 -> 65536",
+     lambda v, t: [(n, next_pow2(n)) for n in (
+         v("base.coretto.eeg.channels") * v("base.coretto.eeg.channel.samples"),
+         v("base.biomex.eeg.channels") * v("base.biomex.eeg.channel.samples"),
+         v("base.coretto.voice.window.samples"), v("base.biomex.voice.window.samples"))]
+     == [(24576, 32768), (28672, 32768), (176400, 262144), (44100, 65536)]),
+    ("ch3 early fusion: the EEG part of the concatenated signal is 24576 / (176400 + 24576) = "
+     "0.122 (12.2%) on Coretto and 28672 / (44100 + 28672) = 0.394 (39.4%) on BIOMEX-DB; the "
+     "rate ratio is 44100 / 1024 = 43 on both",
+     lambda v, t: [(c * k, vw + c * k, round(c * k / (vw + c * k), 3), round(100 * c * k / (vw + c * k), 1))
+                   for c, k, vw in ((v("base.coretto.eeg.channels"), v("base.coretto.eeg.channel.samples"),
+                                     v("base.coretto.voice.window.samples")),
+                                    (v("base.biomex.eeg.channels"), v("base.biomex.eeg.channel.samples"),
+                                     v("base.biomex.voice.window.samples")))]
+     == [(24576, 200976, 0.122, 12.2), (28672, 72772, 0.394, 39.4)]
+     and round(v("base.biomex.voice.sample.rate") / v("base.biomex.eeg.sample.rate")) == 43),
+    ("ch3 sec:entradaDtwpt: the Bark and Mel vectors of the voice have 9 x 6 = 54 and 11 x 6 = 66 "
+     "values (the products the text prints, from the group counts of tab:gruposEscala)",
+     lambda v, t: (v("scale.voice.bark.groups"), v("scale.voice.mel.groups")) == (9, 11)
+     and (6 * v("scale.voice.bark.groups"), 6 * v("scale.voice.mel.groups")) == (54, 66)),
     ("ch9 bx (fixed configuration, as the comparison): late fusion beat voice significantly in "
      "both text modes, EEG alone did not; and no text-mode effect was significant",
      lambda v, t: all(v(f"bxsig.vsvoice_{x}.dsnn_latepron_{x}_flat_std.pholm") < 0.05

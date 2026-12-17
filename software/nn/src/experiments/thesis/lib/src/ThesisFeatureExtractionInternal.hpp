@@ -87,10 +87,11 @@ std::vector<double> eeg_signal(const ThesisSample& sample)
 
 // Early fusion: one signal = voice samples followed by EEG samples, extracted
 // through a single DTWPT/autoencoder pass (audit C12). The two halves have
-// different native sample rates (Coretto: 44100 Hz voice vs 1024 Hz EEG; BIOMEX-DB:
-// 16000 vs 128); the caller applies the voice rate to the whole concatenation for
-// frequency-scale mapping since voice dominates the sample count (Coretto: 176400 vs
-// 24576 per trial; BIOMEX-DB: 16000 vs 3584). This is an approximation, not a
+// different sample rates (44100 Hz voice vs 1024 Hz EEG on both bases: BIOMEX-DB is stored
+// upsampled from its native 16000 / 128 Hz); the caller applies the voice rate to the whole
+// concatenation for frequency-scale mapping since voice dominates the sample count
+// (Coretto: 176400 voice vs 6 x 4096 = 24576 EEG per trial; BIOMEX-DB: 44100 vs
+// 14 x 2048 = 28672). This is an approximation, not a
 // resampling — documented here so it isn't mistaken for a physically exact rate.
 std::vector<double> fused_early_signal(const ThesisSample& sample)
 {

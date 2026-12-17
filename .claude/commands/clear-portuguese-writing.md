@@ -49,7 +49,35 @@ Rules
   DO: One idea per sentence; split when a sentence carries two claims or a chain of
       "que"/"de" whose referent the reader must guess. Vary length for rhythm.
   AVOID: Treating a word count as a law: the 15-20 words often quoted is guidance, not a
-      measured threshold.
+      measured threshold. Measured in the thesis (2026-12-16): the author's easy sections
+      and Claude's cryptic ones have the same mean length, about 21 words per sentence.
+      Length was not what made them hard; the rules below were.
+
+- RULE: ONE_NEW_THING_PER_SENTENCE
+  DO: At most one new concept or one new number per sentence; the rest of the sentence is
+      made of things the reader already knows.
+  AVOID: "Para bark e mel, cada sub-banda p tem sua frequência central f_p mapeada pela
+      escala, e o valor resultante é normalizado pelo valor da escala na frequência de
+      Nyquist do próprio sinal antes de ser distribuído entre B intervalos" (five new things).
+
+- RULE: NO_ASIDES
+  DO: Information goes in its own sentence. A dash pair (---) or a parenthesis may only hold
+      something the reader can skip (a citation, an abbreviation, an "e.g.").
+  AVOID: Dash and parenthesis insertions carrying content. Measured: 12 and 16 dash asides in
+      Claude's two cryptic sections against 3 and 4 in the author's sections of similar size.
+
+- RULE: NO_INTENSIFIERS
+  DO: State the fact and let it carry its own weight.
+  AVOID: "exatamente", "justamente", "genuinamente", "trivialmente", "necessariamente",
+      "drasticamente", "decisiva", "inteiramente", "de fato", "sim," (9-10 per cryptic section,
+      0-1 in the author's).
+
+- RULE: NO_METAPHORS_IN_CLAIMS
+  DO: Say what happens in literal terms: "a distância D não muda quando o ponto se move ao
+      longo desse eixo".
+  AVOID: "D é cego a...", "o ponto desliza", "o EEG degenera", "reescala linear disfarçada",
+      "os dois polos", "motivos que puxam no mesmo sentido", "nenhum número denuncia",
+      "a ressalva é silenciosa".
 
 - RULE: DIRECT_ORDER_AND_VISIBLE_AGENT
   DO: Subject-verb-complement order. In methods, say who does what to what.
@@ -82,6 +110,8 @@ Rules
   Evidence: Lei 15.263/2025 and ISO 24495-1 both require testing comprehension with readers.
 
 Checklist before handing over Portuguese prose
+- [ ] Each sentence brings at most one new concept or number?
+- [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
 - [ ] Each sentence starts from known information and ends on the new one?
 - [ ] Results and claims in main clauses, not in subordinates or parentheses?
 - [ ] Actions in verbs with a named agent, not in "a realização da ..." nominalizations?
