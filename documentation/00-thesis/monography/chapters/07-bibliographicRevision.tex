@@ -1652,41 +1652,139 @@
 				\item \textbf{ESN e LSM}: as \textbf{Redes de estado de eco} (\textit{Echo State Networks} --- ESN) usam neurônios de saída contínua no reservatório; as \textbf{Máquinas de estado líquido} (\textit{Liquid State Machines} --- LSM) usam neurônios pulsantes no reservatório e uma camada de saída simples que lê apenas o estado atual \cite{6789852}.
 			\end{itemize}
 
+			\par \textbf{Por que esta tese usa o gradiente substituto.} O problema que o gradiente substituto resolve está na função de disparo. Ela vale 0 abaixo do limiar e 1 acima dele, e a sua derivada é zero em todos os pontos, exceto no próprio limiar, onde não é definida. Na retropropagação, o gradiente que chega a cada peso passa por essa derivada. Com derivada zero, o gradiente é zero, e o peso não muda: é o problema do \textbf{neurônio morto} \cite{10242251}. O gradiente substituto troca essa derivada, apenas na retropropagação, por uma função suave em torno do limiar, apresentada na \autoref{sec:gradienteSubstituto}. Com ele, a rede de pulsos passa a ser treinada pela retropropagação através do tempo, descrita na subseção seguinte. Esta tese o escolhe por quatro motivos:
+			\begin{itemize}
+				\item \textbf{Comparação com a rede sem pulsos.} O classificador principal, a \ac{DSNN}, é comparado com uma rede gêmea sem pulsos: o mesmo grafo, com ReLU no lugar de cada neurônio \ac{LIF}, a mesma grade de hiperparâmetros e as mesmas dobras (\autoref{sec:fase01}). Com o gradiente substituto, as duas redes são treinadas pelo mesmo algoritmo, e a única diferença entre elas é o neurônio. Uma diferença de resultado entre as duas vem, então, dos pulsos.
+				\item \textbf{O codificador do \textit{autoencoder} precisa aprender.} O \textit{autoencoder} de pulsos aprende a comprimir a entrada a partir do erro de reconstrução, que é medido na saída. Para que esse erro ajuste as camadas do codificador, o gradiente precisa atravessar todas as camadas. Os métodos de reservatório treinam apenas a camada de saída, e a \ac{STDP} ajusta cada conexão pela ordem dos pulsos dos dois neurônios que ela liga, sem usar o erro da saída.
+				\item \textbf{Os parâmetros do neurônio também são aprendidos.} Nas redes de pulsos desta tese, $R$, $C$ e o limiar $V_{th}$ (\autoref{sec:lifImplementado}) são ajustados junto com os pesos, e o gradiente desses parâmetros também passa pela função de disparo.
+				\item \textbf{Desempenho relatado na literatura.} Segundo \citeonline{10242251}, a \ac{STDP} não alcança a retropropagação em bases de dados difíceis, e o gradiente substituto é usado na maior parte dos trabalhos de ponta que treinam uma \ac{RNP} diretamente. Os mesmos autores discutem uma alternativa fora da lista acima: treinar uma rede sem pulsos e depois convertê-la em uma \ac{RNP}. A conversão costuma exigir muitos passos de tempo, é uma aproximação e dificilmente alcança o desempenho da rede original.
+			\end{itemize}
+
+		\newif\ifbpttback
 		\subsubsection{\ac{BPTT} em RNPs}
+			\label{sec:bptt}
 
-			\par Redes recorrentes processam sequências: a saída em cada instante $t$ depende da entrada atual $x_t$ e do estado interno $h_{t-1}$ da etapa anterior. Isso cria dependências temporais que a retropropagação padrão não trata.
+			\par Para treinar uma rede, é preciso saber como o erro da rede muda quando cada peso muda um pouco. O erro é medido por um número, a \textbf{perda} $\mathcal{L}$: ela vale zero quando a saída da rede é igual ao valor desejado, o \textbf{alvo}, e cresce quanto mais longe a saída fica dele. A variação da perda por unidade de variação de um peso $w$ é a derivada $\partial\mathcal{L}/\partial w$, o \textbf{gradiente} da perda em relação a esse peso. Com o gradiente, a \textbf{descida de gradiente} muda o peso no sentido que diminui a perda.
 
-			\par O BPTT resolve isso \textit{desenrolando} a rede no tempo, como ilustrado na \autoref{fig:bptt}: a rede é replicada $T$ vezes, sendo $T$ o número de passos de tempo, com  todas essas cópias compartilhando os mesmos pesos $W$. Na propagação direta (\textit{forward}), o estado interno avança da esquerda para a direita: $h_t = f(h_{t-1}, x_t;\, W)$. Seja $\mathcal{L}$ a perda total da sequência e $\mathcal{L}_t$ a contribuição do passo $t$ para essa perda. Na retropropagação (\textit{backward}), o gradiente percorre o caminho inverso (da última cópia até a primeira) acumulando a contribuição de cada passo \cite{10242251}:
+			\par No neurônio \ac{LIF} (\autoref{sec:lifImplementado}), o potencial de cada passo de tempo depende do potencial do passo anterior, e o mesmo peso age em todos os passos. Mudar o peso muda o potencial do passo 1; esse potencial, multiplicado por $\beta$, entra no passo 2, e assim por diante até o último passo, onde a perda é medida. A \textbf{retropropagação através do tempo} (\textit{Backpropagation Through Time}, \ac{BPTT}) calcula o gradiente seguindo esse caminho de trás para frente, do último passo ao primeiro \cite{10242251}. Esta subseção mostra o algoritmo em um exemplo pequeno, conta por conta. Nas contas, $V(t)$ abrevia o potencial da membrana $V_{\text{mem}}(t)$.
 
-			\begin{equation}
-				\frac{\partial \mathcal{L}}{\partial \mathbf{W}} = \sum_{t=1}^{T} \frac{\partial \mathcal{L}_t}{\partial \mathbf{W}}
-			\end{equation}
-			\par \textbf{Exemplo numérico.} Para uma sequência com $T=3$ passos e gradientes por passo $\partial\mathcal{L}_1/\partial W=0{,}2$, $\partial\mathcal{L}_2/\partial W=-0{,}5$ e $\partial\mathcal{L}_3/\partial W=0{,}9$, o gradiente total acumulado é
+			\par \textbf{O exemplo.} Um neurônio recebe uma entrada $x(t)$ por uma conexão de peso $w$; a sua corrente de entrada é, portanto, $I_{\text{in}}(t) = w \cdot x(t)$. Por enquanto, o neurônio não tem limiar: ele só acumula e vaza, pela \autoref{eq:lifExactRecurrence},
 			\begin{equation*}
-				\frac{\partial\mathcal{L}}{\partial W} = \sum_{t=1}^{3} \frac{\partial\mathcal{L}_t}{\partial W} = 0{,}2 + (-0{,}5) + 0{,}9 = 0{,}6 \qquad.
+				V(t) = \beta \cdot V(t-1) + w \cdot x(t) \qquad.
 			\end{equation*}
-			
-			\begin{figure}[H]
+			O disparo volta no fim da subseção. Os valores são: $T = 3$ passos, $\beta = 0{,}5$, $w = 2$, $V(0) = 0$, as entradas $x(1) = 1$, $x(2) = 0$ e $x(3) = 1$, e o alvo $y = 4$ para o potencial do último passo.
+
+			\par \textbf{1. Propagação direta.} A rede calcula os potenciais do primeiro passo ao último e guarda cada um deles:
+			\begin{align*}
+				V(1) &= 0{,}5 \times 0 + 2 \times 1 = 2 \qquad,\\
+				V(2) &= 0{,}5 \times 2 + 2 \times 0 = 1 \qquad,\\
+				V(3) &= 0{,}5 \times 1 + 2 \times 1 = 2{,}5 \qquad.
+			\end{align*}
+			A perda usada no exemplo é metade do quadrado da diferença entre o potencial final e o alvo:
+			\begin{align*}
+				\mathcal{L} &= \frac{1}{2}\big(V(3) - y\big)^2\\
+				&= \frac{1}{2}\,(2{,}5 - 4)^2\\
+				&= \frac{1}{2} \times 2{,}25 = 1{,}125 \qquad.
+			\end{align*}
+			Escrito passo a passo, o neurônio vira uma cadeia de três cópias, uma por passo, ligadas pelo fator $\beta$: é a rede \textbf{desenrolada no tempo}, mostrada na \autoref{fig:bptt}.
+
+			\begin{figure}[!htb]
 				\centering
-				\caption[Retropropagação Através do Tempo (BPTT)]{Retropropagação Através do Tempo: à esquerda, rede recorrente na forma compacta com conexão recorrente $h_t$; à direita, a mesma rede \textit{desenrolada} em $T$ cópias. Setas azuis: propagação direta; setas vermelhas tracejadas: retropropagação do gradiente. Os pesos $W$ são compartilhados em todas as cópias.}
-				\resizebox{\linewidth}{!}{\input{images/bptt.tex}}
-				\legend{Fonte: Elaborado pelo autor, 2025.}
+				\caption[Propagação direta do neurônio desenrolado no tempo]{Propagação direta do neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = 0{,}5$, $w = 2$). Cada caixa é um passo. A seta de cima traz a corrente de entrada $w\,x(t)$ do passo; a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$. O potencial do último passo, $V(3) = 2{,}5$, é comparado com o alvo $y = 4$ na perda.}
+				\input{images/bpttLif.tex}
 				\label{fig:bptt}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{figure}
 
-			\par O \autoref{lst:bptt} apresenta o algoritmo simplificado: o loop \textit{forward} armazena os estados $h[t]$ na memória; o loop \textit{backward} percorre o tempo ao contrário acumulando o gradiente $\nabla_W$. Neste exemplo, $W$ denota os pesos da rede, $y[t] = W \cdot h[t{+}1]$ a saída da rede no instante $t$, $\mathit{alvo}[t]$ o valor alvo correspondente e $\mathit{lr}$ a taxa de aprendizagem. A \autoref{fig:bptt-fluxogram} detalha o fluxo de execução completo com as duas fases e todas as variáveis envolvidas.
+			\par \textbf{2. Retropropagação.} Seja $g(t)$ quanto a perda muda por unidade de mudança do potencial $V(t)$, isto é, a derivada $\partial\mathcal{L}/\partial V(t)$. No último passo, a derivada de $\frac{1}{2}(V(3) - y)^2$ em relação a $V(3)$ é a própria diferença:
+			\begin{equation*}
+				g(3) = V(3) - y = 2{,}5 - 4 = -1{,}5 \qquad.
+			\end{equation*}
+			O sinal negativo diz que aumentar $V(3)$ diminui a perda: o potencial está abaixo do alvo.
+
+			\par O potencial $V(2)$ chega a $V(3)$ multiplicado por $\beta$. Uma mudança em $V(2)$ chega, assim, à perda multiplicada por $\beta \cdot g(3)$; da mesma forma, uma mudança em $V(1)$ chega a ela multiplicada por $\beta \cdot g(2)$:
+			\begin{align*}
+				g(2) &= \beta \cdot g(3) = 0{,}5 \times (-1{,}5) = -0{,}75 \qquad,\\
+				g(1) &= \beta \cdot g(2) = 0{,}5 \times (-0{,}75) = -0{,}375 \qquad.
+			\end{align*}
+			Uma conta direta confirma o significado de $g(2)$. Se $V(2)$ subir $0{,}1$, $V(3)$ sobe $0{,}5 \times 0{,}1 = 0{,}05$, e a perda passa a
+			\begin{align*}
+				\mathcal{L} &= \frac{1}{2}\,(2{,}55 - 4)^2 = \frac{1}{2} \times 2{,}1025 = 1{,}05125 \qquad,\\
+				1{,}05125 - 1{,}125 &= -0{,}07375 \qquad,
+			\end{align*}
+			perto da previsão $g(2) \times 0{,}1 = -0{,}075$. A previsão fica mais exata quanto menor a mudança.
+
+			\par Em geral, seja $d(t)$ a derivada da perda em relação a $V(t)$ pelo caminho direto, sem passar pelos passos seguintes. No exemplo, a perda só olha o último passo, e $d(t)$ é zero nos outros. A retropropagação calcula, do último passo ao primeiro, com $g(T+1) = 0$,
+			\begin{equation}
+				\label{eq:bpttRecorrencia}
+				g(t) = d(t) + \beta \cdot g(t+1) \qquad.
+			\end{equation}
+
+			\par \textbf{3. O gradiente do peso.} O peso $w$ age em todos os passos, pela corrente $w \cdot x(t)$. No passo $t$, aumentar $w$ em uma pequena quantidade aumenta $V(t)$ em $x(t)$ vezes essa quantidade, e a perda muda, por esse caminho, $g(t) \cdot x(t)$ vezes essa quantidade. O gradiente do peso soma as contribuições de todos os passos:
+			\begin{equation}
+				\label{eq:bpttPeso}
+				\frac{\partial\mathcal{L}}{\partial w} = \sum_{t=1}^{T} g(t) \cdot x(t) \qquad.
+			\end{equation}
+			No exemplo,
+			\begin{align*}
+				\frac{\partial\mathcal{L}}{\partial w} &= (-0{,}375) \times 1 + (-0{,}75) \times 0 + (-1{,}5) \times 1\\
+				&= -0{,}375 + 0 - 1{,}5 = -1{,}875 \qquad.
+			\end{align*}
+			A \autoref{fig:bpttBackward} mostra esse caminho de volta sobre a rede desenrolada. Nesse exemplo pequeno, o mesmo valor sai de uma conta direta. Substituindo os passos um no outro, $V(3) = w\,(\beta^2 \cdot 1 + \beta \cdot 0 + 1) = 1{,}25\,w$, e
+			\begin{align*}
+				\frac{\partial\mathcal{L}}{\partial w} &= 1{,}25 \times \big(1{,}25\,w - y\big)\\
+				&= 1{,}25 \times (2{,}5 - 4) = 1{,}25 \times (-1{,}5) = -1{,}875 \qquad.
+			\end{align*}
+			Em uma rede com muitos passos e muitos neurônios, essa substituição se torna impraticável, e a \ac{BPTT} chega ao mesmo resultado passo a passo.
+
+			\begin{figure}[!htb]
+				\centering
+				\caption[Retropropagação no neurônio desenrolado no tempo]{Retropropagação no neurônio do exemplo. Em cima, a propagação direta da \autoref{fig:bptt}. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = -1{,}875$.}
+				\bpttbacktrue
+				\input{images/bpttLif.tex}
+				\label{fig:bpttBackward}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{figure}
+
+			\par \textbf{4. Atualização do peso.} A descida de gradiente subtrai do peso o gradiente multiplicado por uma constante pequena, a \textbf{taxa de aprendizagem} $\eta$. Com $\eta = 0{,}1$:
+			\begin{align*}
+				w &\leftarrow w - \eta \cdot \frac{\partial\mathcal{L}}{\partial w}\\
+				&= 2 - 0{,}1 \times (-1{,}875) = 2 + 0{,}1875 = 2{,}1875 \qquad.
+			\end{align*}
+			Com o novo peso, $V(3) = 1{,}25 \times 2{,}1875 = 2{,}734375$, mais perto do alvo, e a perda cai de $1{,}125$ para
+			\begin{equation*}
+				\mathcal{L} = \frac{1}{2}\,(2{,}734375 - 4)^2 \approx \frac{1}{2} \times 1{,}6018 \approx 0{,}8009 \qquad.
+			\end{equation*}
+			O treinamento repete os passos 1 a 4 até a perda parar de cair.
+
+			\par \textbf{Passos antigos ensinam menos.} Na conta direta, a entrada do passo 1 chega a $V(3)$ multiplicada por $\beta^2 = 0{,}25$, a do passo 2 por $\beta = 0{,}5$, e a do passo 3 por 1. Na retropropagação, o mesmo fator aparece em $g(t)$: cada passo para trás multiplica $g$ por $\beta$. Com $T = 16$ passos e $\beta = 0{,}5$, a contribuição do primeiro passo é multiplicada por
+			\begin{equation*}
+				\beta^{15} = 0{,}5^{15} \approx 0{,}00003 \qquad.
+			\end{equation*}
+			Esse efeito, o \textbf{desaparecimento do gradiente}, não produz erro nem aviso: o treinamento roda e a perda cai, mas os primeiros passos quase não mudam os pesos. Há também um custo de memória: a retropropagação usa os potenciais de todos os passos, que a propagação direta precisa guardar, e a memória cresce com $T$.
+
+			\par \textbf{Com pulsos.} O neurônio \ac{LIF} da \autoref{sec:lifImplementado} tem limiar e reinício, e isso muda a \autoref{eq:bpttRecorrencia} em dois pontos. Primeiro, a saída do neurônio é o pulso $S(t)$, que vale 0 ou 1, e o caminho direto passa pela derivada da função de disparo, que é zero em quase todo ponto. A retropropagação a troca pela derivada do gradiente substituto, $\partial\tilde{S}/\partial V$ (\autoref{sec:gradienteSubstituto}). Segundo, no passo em que o neurônio dispara, o potencial volta a zero e deixa de depender do potencial anterior, e o caminho de volta por esse passo é cortado. Com essas duas mudanças, a recorrência fica
+			\begin{equation}
+				\label{eq:bpttPulsos}
+				g(t) = \frac{\partial\mathcal{L}}{\partial S(t)} \cdot \frac{\partial\tilde{S}}{\partial V}\big(V(t)\big) + \beta \cdot \big(1 - S(t)\big) \cdot g(t+1) \qquad,
+			\end{equation}
+			em que $\partial\mathcal{L}/\partial S(t)$ é a derivada da perda em relação ao pulso do passo $t$, vinda da camada seguinte. Quando $S(t) = 1$, o fator $1 - S(t)$ zera o segundo termo. A camada de pulsos das redes desta tese calcula essa recorrência, e o gradiente dos pesos é a soma da \autoref{eq:bpttPeso}.
+
+			\par O \autoref{lst:bptt} traz o exemplo sem limiar como programa, e a \autoref{fig:bptt-fluxogram} mostra o seu fluxo: a primeira fase calcula e guarda os potenciais; a segunda percorre os passos ao contrário, acumula o gradiente do peso e, no fim, atualiza o peso.
 
 			\input{listings/bptt.c.tex}
 
-			\begin{figure}[H]
+			\begin{figure}[!htb]
 				\centering
-				\caption[Fluxograma do algoritmo BPTT]{Fluxograma do algoritmo BPTT simplificado. Fase 1 (\textit{forward}): computa e armazena $h[t]$ e $y[t]$ para cada passo $t$. Fase 2 (\textit{backward}): percorre os passos em ordem inversa, acumula o gradiente $\partial\mathcal{L}/\partial W$ e propaga $\mathit{grad\_h}$ para a etapa anterior.}
-				\resizebox{\linewidth}{!}{\input{images/bpttFluxogram.tex}}
-				\legend{Fonte: Elaborado pelo autor, 2025.}
+				\caption[Fluxograma do algoritmo BPTT]{Fluxograma do \autoref{lst:bptt}. Fase 1 (propagação direta): calcula e guarda $V(t)$ para $t = 1, \ldots, T$ e mede a perda. Fase 2 (retropropagação): percorre os passos de $T$ até 1, calcula $g(t)$ pela \autoref{eq:bpttRecorrencia}, acumula a contribuição $g(t)\,x(t)$ de cada passo e, no fim, atualiza o peso.}
+				\input{images/bpttFluxogram.tex}
 				\label{fig:bptt-fluxogram}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{figure}
 
+		\FloatBarrier
 		\subsubsection{Gradiente substituto}
+			\label{sec:gradienteSubstituto}
 
 			\par Antes da fórmula, definem-se os símbolos: $\tilde{S}$ é o pulso aproximado (a versão suave e diferenciável da função de disparo, usada apenas no \textit{backward}); $V_{mem}$ é o potencial de membrana já apresentado; $V_{th}$ é o limiar de disparo do neurônio; e $\kappa>0$ é um hiperparâmetro que controla a inclinação da aproximação em torno de $V_{th}$ (chamado $\beta$ em \citeonline{10242251}; aqui $\kappa$, para não confundir com o fator de decaimento $\beta$ da \autoref{eq:lifExactRecurrence}). O gradiente substituto exponencial utilizado neste trabalho é definido como \cite{10242251}:
 

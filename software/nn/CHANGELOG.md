@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 
 ## 2026-12-17 — thesis: §2.1.10.2 Hodgkin-Huxley and fig:sparsity with fictitious values
 
+- Ch. 2 §2.1.10.6 (BPTT, `sec:bptt`) rewritten for a reader new to the topic. It starts from what a gradient
+  and a loss are, then carries one example through: a neuron without threshold, V(t) = beta V(t-1) + w x(t)
+  (the recurrence of `sec:lifImplementado`), T = 3, beta = 0,5, w = 2, x = (1, 0, 1), target 4. It shows the forward
+  pass, g(t) = dL/dV(t) backwards with a perturbation check, dL/dw = sum g(t) x(t) = -1,875 (confirmed by the
+  closed form 1,25 x (1,25 w - 4)) and one gradient step (L 1,125 -> 0,8009). It then explains why early steps
+  teach less (beta^(T-t); 0,5^15 ~ 0,00003, a silent vanishing gradient), the memory cost of storing every V(t),
+  and the spiking case (surrogate derivative, the reset cutting the path: g(t) = dL/dS · dS~/dV + beta (1 - S) g(t+1),
+  checked against `LifBPTT::compute_grad_step`). The generic tanh-RNN figure, listing and flowchart were replaced
+  by ones for this example: `images/bpttLif.tex` (forward, and with `\bpttbacktrue` the backward pass),
+  `listings/bptt.c.tex` (compiled with gcc: it prints V = 2, 1, 2,5, L = 1,125, dL/dw = -1,875, w = 2,1875) and
+  `images/bpttFluxogram.tex`. Builder CLAIM `ch2 (sec:bptt, ...)`; it caught a printed-value inconsistency
+  (2,7344 squared is 1,6017, not 1,6018), fixed by printing the exact 2,734375.
+- Ch. 2 §2.1.10.5 (Treinamento) now says why the thesis uses the surrogate gradient: the spike function's
+  derivative is zero except at the threshold (dead neurons); with the surrogate the DSNN and its ReLU twin are
+  trained by the same algorithm (same graph, grid and folds, `sec:fase01`), so a difference between them comes
+  from the spikes; the SNN-AE encoder must learn from the reconstruction error (reservoirs train only the output,
+  STDP uses no output error); R, C and V_th are learned too; and Eshraghian et al. 2023 report STDP behind
+  backprop on hard datasets, surrogate gradients in most state-of-the-art direct training, and ANN-to-SNN
+  conversion needing many steps and rarely matching the original (quotes checked in the ar5iv text, §4, 4.1,
+  4.3.1, 5.3). New label `sec:gradienteSubstituto`.
 - Ch. 2: the "Nota de implementação" paragraph became subsection 2.1.10.4 "O neurônio LIF usado nesta tese"
   (`sec:lifImplementado`). It describes, in the order the code runs them (`LifBPTT.hpp`, `Lif.hpp`, checked), the
   leak (beta = e^(-dt/(R C)), exact, against Euler's 1 - dt/tau: 0,8187 vs 0,8 for tau = 5), the input added

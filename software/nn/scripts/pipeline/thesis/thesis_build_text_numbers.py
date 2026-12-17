@@ -1562,6 +1562,26 @@ CLAIMS = [
                  lambda state, k: (lambda vv: (0.0 if vv > 1 else vv,
                                                state[1] + [(k, vv > 1)]))(bb * state[0] + 0.45),
                  range(1, 10), (0.0, []))[1]))))(math.exp(-1 / 5))),
+    ("ch2 (sec:bptt, fig:bptt, fig:bpttBackward, lst:bptt): with beta = 0,5, w = 2, x = (1, 0, 1) and y = 4 the "
+     "forward pass gives V = 2, 1, 2,5 and L = 1/2 (2,5 - 4)^2 = 1/2 x 2,25 = 1,125; backward g(3) = -1,5, "
+     "g(2) = -0,75, g(1) = -0,375; raising V(2) by 0,1 gives L = 1/2 x 2,1025 = 1,05125, a change of -0,07375 near "
+     "g(2) x 0,1 = -0,075; dL/dw = -0,375 + 0 - 1,5 = -1,875 = 1,25 x (2,5 - 4) (V(3) = 1,25 w); with eta = 0,1 "
+     "w = 2 + 0,1875 = 2,1875, V(3) = 2,734375 and L ~ 1/2 x 1,6018 ~ 0,8009 < 1,125; beta^2 = 0,25 and "
+     "0,5^15 ~ 0,00003",
+     lambda v, t: (lambda b, w, x, y: (lambda V: V == [2.0, 1.0, 2.5]
+         and 0.5 * (V[2] - y) ** 2 == 1.125 and (2.5 - 4) ** 2 == 2.25
+         and [b * b * (V[2] - y), b * (V[2] - y), V[2] - y] == [-0.375, -0.75, -1.5]
+         and round((2.55 - 4) ** 2, 6) == 2.1025 and round(0.5 * 2.1025, 6) == 1.05125
+         and round(1.05125 - 1.125, 6) == -0.07375 and round(-0.75 * 0.1, 6) == -0.075
+         and abs(abs(1.05125 - 1.125 - (-0.075)) - 0.00125) < 1e-9
+         and sum(g * xi for g, xi in zip([-0.375, -0.75, -1.5], x)) == -1.875
+         and b * b * x[0] + b * x[1] + x[2] == 1.25 and 1.25 * (1.25 * w - y) == -1.875
+         and w - 0.1 * (-1.875) == 2.1875 and 1.25 * 2.1875 == 2.734375
+         and round((2.734375 - 4) ** 2, 4) == 1.6018 and round(0.5 * 1.6018, 4) == 0.8009 and 0.8009 < 1.125
+         and b ** 2 == 0.25 and round(b ** 15, 5) == 0.00003)(
+             __import__("itertools").accumulate(x, lambda acc, xi: b * acc + w * xi, initial=0.0)
+             and list(__import__("itertools").accumulate(x, lambda acc, xi: b * acc + w * xi, initial=0.0))[1:]))(
+         0.5, 2.0, [1, 0, 1], 4.0)),
     ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
      "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
      "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",

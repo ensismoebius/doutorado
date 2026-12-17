@@ -1,22 +1,22 @@
-\begin{lstlisting}[language=C, caption={BPTT simplificado: propagação direta seguida de retropropagação no tempo.}, label={lst:bptt}]
-/* ---- Forward: armazena estados ---- */
-float h[T+1];
-h[0] = 0.0f;
-for (int t = 0; t < T; t++) {
-    h[t+1] = tanh(W * h[t] + x[t]); /* recorrencia  */
-    y[t]   = W *h[t+1];            /* saida        */
+\begin{lstlisting}[language=C, caption={BPTT no neurônio sem limiar do exemplo: propagação direta, retropropagação do último passo ao primeiro e atualização do peso.}, label={lst:bptt}]
+/* Exemplo: T = 3, beta = 0.5, w = 2, x = {1, 0, 1}, y = 4, eta = 0.1 */
+
+/* ---- Propagacao direta: guarda V(t) de cada passo ---- */
+float V[T + 1];
+V[0] = 0.0f;
+for (int t = 1; t <= T; t++)
+    V[t] = beta * V[t - 1] + w * x[t];      /* vazamento + entrada  */
+float L = 0.5f * (V[T] - y) * (V[T] - y);  /* perda                */
+
+/* ---- Retropropagacao: do ultimo passo ao primeiro ---- */
+float g = 0.0f;                             /* g(T+1) = 0           */
+float dL_dw = 0.0f;
+for (int t = T; t >= 1; t--) {
+    float d = (t == T) ? (V[T] - y) : 0.0f; /* derivada direta      */
+    g = d + beta * g;                       /* g(t)                 */
+    dL_dw += g * x[t];                      /* contribuicao do passo */
 }
-/* ---- Backward: percorre ao contrario ---- */
-float dL_dW = 0.0f;
-float grad_h = 0.0f;  /* gradiente acumulado da etapa seguinte */
-for (int t = T-1; t >= 0; t--) {
-    float dL_dy   = y[t] - alvo[t];        /* erro na saida       */
-    float dL_dh   = W *dL_dy + grad_h;    /* output + recorrencia*/
-    float dtanh   = 1.0f - h[t+1] * h[t+1];/* derivada de tanh    */
-    float dL_dpre = dL_dh * dtanh;
-    dL_dW  += dL_dy * h[t+1];  /* gradiente de W pela saida y[t]      */
-    dL_dW  += dL_dpre * h[t];  /* gradiente de W pela recorrencia     */
-    grad_h  = W * dL_dpre;     /* propaga para a etapa anterior (t-1) */
-}
-W -= lr * dL_dW;  /* atualiza pesos */
+
+/* ---- Descida de gradiente ---- */
+w = w - eta * dL_dw;
 \end{lstlisting}

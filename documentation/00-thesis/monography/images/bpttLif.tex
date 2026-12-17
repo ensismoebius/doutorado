@@ -1,0 +1,46 @@
+% O neurônio sem limiar do exemplo de sec:bptt desenrolado em T = 3 passos (beta = 0,5, w = 2,
+% x = (1, 0, 1), alvo y = 4). \ifbpttback desenha também a retropropagação (g(t) e a soma de dL/dw).
+\begin{tikzpicture}[
+    stepbox/.style={rectangle, rounded corners, draw=flowProcessColor, very thick, fill=white,
+        minimum width=2.3cm, minimum height=1.0cm, font=\footnotesize, align=center},
+    lossbox/.style={rectangle, rounded corners=4pt, draw, fill=flowStartEndColor,
+        minimum height=1.0cm, font=\footnotesize, align=center},
+    gbox/.style={rectangle, rounded corners, draw=cbVermillion, very thick, fill=white,
+        minimum width=2.3cm, minimum height=0.8cm, font=\footnotesize, align=center},
+    fwd/.style={->, >=stealth, draw=cbBlue, line width=0.9mm},
+    bwd/.style={->, >=stealth, draw=cbVermillion, dashed, line width=0.9mm},
+    lbl/.style={font=\footnotesize, fill=white, inner sep=1pt}
+]
+\node[font=\footnotesize, align=center] (v0) at (0,0) {$V(0)$\\ $= 0$};
+\node[stepbox] (s1) at (3.0,0) {passo 1\\ $V(1) = 2$};
+\node[stepbox] (s2) at (6.2,0) {passo 2\\ $V(2) = 1$};
+\node[stepbox] (s3) at (9.4,0) {passo 3\\ $V(3) = 2{,}5$};
+\node[lossbox] (L) at (13.1,0) {perda\\ $\mathcal{L} = 1{,}125$};
+
+\foreach \n/\xv/\iv in {s1/1/2, s2/0/0, s3/1/2} {
+    \node[font=\footnotesize] (in\n) at ($(\n.north)+(0,1.0)$) {$w\,x = 2 \times \xv = \iv$};
+    \draw[fwd] (in\n) -- (\n.north);
+}
+\node[font=\footnotesize] (y) at ($(L.north)+(0,1.0)$) {alvo $y = 4$};
+\draw[fwd] (y) -- (L.north);
+
+\draw[fwd] (v0) -- node[lbl, above=2pt] {$\times\beta$} (s1);
+\draw[fwd] (s1) -- node[lbl, above=2pt] {$\times\beta$} (s2);
+\draw[fwd] (s2) -- node[lbl, above=2pt] {$\times\beta$} (s3);
+\draw[fwd] (s3) -- (L);
+
+\ifbpttback
+\node[gbox] (g3) at ($(s3.south)+(0,-1.6)$) {$g(3) = -1{,}5$};
+\node[gbox] (g2) at ($(s2.south)+(0,-1.6)$) {$g(2) = -0{,}75$};
+\node[gbox] (g1) at ($(s1.south)+(0,-1.6)$) {$g(1) = -0{,}375$};
+\draw[bwd] (L.south) |- node[lbl, pos=0.75, below=2pt] {$V(3) - y$} (g3.east);
+\draw[bwd] (g3) -- node[lbl, below=3pt] {$\times\beta$} (g2);
+\draw[bwd] (g2) -- node[lbl, below=3pt] {$\times\beta$} (g1);
+\foreach \n/\t/\xv/\c in {g1/1/1/{-0{,}375}, g2/2/0/{0}, g3/3/1/{-1{,}5}} {
+    \node[font=\footnotesize] (c\n) at ($(\n.south)+(0,-0.75)$) {$g(\t)\,x(\t) = \c$};
+}
+\node[gbox, minimum width=0cm] (sum) at ($(cg2.south)+(0,-0.9)$)
+    {$\dfrac{\partial\mathcal{L}}{\partial w} = -0{,}375 + 0 - 1{,}5 = -1{,}875$};
+\foreach \n in {g1, g2, g3} { \draw[bwd] (c\n.south) -- (sum.north); }
+\fi
+\end{tikzpicture}
