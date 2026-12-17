@@ -1,144 +1,163 @@
 """
-Regenera as figuras de potencial de membrana do LIF usadas na tese
-(``membranePotentialFull.pdf``, ``membranePotentialDecay.pdf`` e
-``membranePotentialIncrease.pdf``) com fontes vetoriais embutidas
-(``pdf.fonttype=42``) em vez das fontes Type 3 do matplotlib.
+Gera as tres figuras do potencial de membrana do LIF (cap. 2):
 
-Contexto
---------
-Os PDFs originais (gerados com Matplotlib v3.6.3, script perdido) embutiam as
-etiquetas de texto como fontes Type 3, o que degrada a qualidade de impressao
-e ferramentas de preflight. Como o script gerador original nao existe, os
-arquivos versionados foram preservados com aparência identica via conversao
-de contorno (Ghostscript ``-dNoOutputFonts=true``) e sao, portanto, livres de
-fontes Type 3 e visivelmente iguais aos originais.
+``membranePotentialDecay.pdf`` (fig:membranepotentialdecay): I_in = 0 a partir de V_mem(0) = 1.
+``membranePotentialIncrease.pdf`` (fig:membranepotentialincrease): I_in = 1 a partir de V_mem(0) = 0.
+``membranePotentialFull.pdf`` (fig:membranepotentialfull): I_in = 0,5 nos instantes 51 a 70, limiar
+2 e reinicio em zero.
 
-Este script e a implementacao de referencia: documenta a dinamica LIF usada
-nas figuras e produz equivalentes fieis. Rode apenas se os arquivos originais
-forem perdidos ou se uma nova versao for necessaria; a saída pode diferir
-levemente na estilização (versão do matplotlib).
+Os pontos seguem o passo de Euler dos codigos C++ impressos ao lado das figuras
+(lst:membranepotentialdecay, lst:membranepotentialincrease, lst:membranepotentialfull), com R = 5,
+C = 1 e dt = 1:
 
-Dinamica LIF (listings da tese)
--------------------------------
-Atualizacao por Euler com ``dt=1``::
+    V_mem = V_mem + (dt / tau) * (-V_mem + I_in * R),  tau = R * C
 
-    tau = R * C
-    V_mem += (dt / tau) * (-V_mem + I_in * R)
-    if V_mem > V_thresh:
-        V_mem = 0            # reset_zero
+e, no codigo completo, V_mem = 0 quando V_mem > V_thresh. As duas primeiras figuras trazem tambem a
+solucao exata (eq:finalMem e eq:actionpotincrease3), que o texto compara com Euler em t = 1. Os
+valores citados no texto sao conferidos por assert.
 
-Uso
----
-    python generate_membrane_figures.py [diretorio_de_saida]
+Uso (de dentro de images/):
+    ~/.venv/bin/python generate_membrane_figures.py --out-dir .
 """
 
 from __future__ import annotations
 
-import sys
-from collections.abc import Callable
+import argparse
+import math
+import os
 
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-
 matplotlib.rcParams["pdf.fonttype"] = 42
 matplotlib.rcParams["ps.fonttype"] = 42
+matplotlib.rcParams["mathtext.fontset"] = "cm"
+import matplotlib.pyplot as plt  # noqa: E402
 
-R = 5.0
-C = 1.0
+CB_BLUE = (0 / 255, 114 / 255, 178 / 255)
+CB_VERMILLION = (213 / 255, 94 / 255, 0 / 255)
+CB_ORANGE = (230 / 255, 159 / 255, 0 / 255)
+CB_GREY = (120 / 255, 120 / 255, 120 / 255)
+
+R, C, DT = 5.0, 1.0, 1.0
 TAU = R * C
 V_THRESH = 2.0
-DT = 1.0
+FULL_ON = (51, 70)
+FULL_CURRENT = 0.5
 
 
-def lif_step(v_mem: float, i_in: float) -> float:
-    v_mem += (DT / TAU) * (-v_mem + i_in * R)
-    if v_mem > V_THRESH:
-        v_mem = 0.0
-    return v_mem
+def euler_step(v: float, i_in: float) -> float:
+    return v + (DT / TAU) * (-v + i_in * R)
 
 
-def simulate(times: range, i_in_at: Callable[[int], float]) -> list[float]:
-    """Simula o LIF para cada instante em ``times``; ``i_in_at`` retorna a
-    corrente (mA) no instante ``t``."""
-    v = 0.0
-    out: list[float] = []
-    for t in times:
-        v = lif_step(v, i_in_at(t))
+def simulate(v0: float, currents, threshold: float | None = None):
+    v, out, spikes = v0, [v0], []
+    for t, i_in in enumerate(currents, start=1):
+        v = euler_step(v, i_in)
+        if threshold is not None and v > threshold:
+            v = 0.0
+            spikes.append(t)
         out.append(v)
-    return out
+    return out, spikes
 
 
-def fig_full():
-    """Duas janelas: potencial de membrana (topo) e corrente de entrada
-    (base), com 0.5 mA injetados em t = 51..70."""
-    times = range(0, 121)
-    i_in_at = lambda t: 0.5 if 51 <= t <= 70 else 0.0
-    v = simulate(times, i_in_at)
-    i = [i_in_at(t) for t in times]
-
-    fig, (axv, axi) = plt.subplots(
-        2, 1, sharex=True, figsize=(10, 4), constrained_layout=True
-    )
-    axv.plot(times, v)
-    axv.set_title("LIF potential")
-    axv.set_ylabel("Voltage (mV)")
-    axv.set_ylim(0, 2)
-    axv.set_yticks([0, 1, 2])
-    axi.plot(times, i)
-    axi.set_title("LIF input")
-    axi.set_ylabel("Input current (mA)")
-    axi.set_xlabel("Time")
-    axi.set_ylim(0, 0.6)
-    return fig
+def comma(x: float, nd: int) -> str:
+    return f"{x:.{nd}f}".replace(".", ",")
 
 
-def fig_increase():
-    """Potencial subindo em direção ao equilíbrio I_in*R = 5 V (I_in = 1 mA)."""
-    times = range(0, 41)
-    i_in_at = lambda t: 1.0
-    v = simulate(times, i_in_at)
-    fig, ax = plt.subplots(figsize=(8, 3.2))
-    ax.plot(times, v)
-    ax.set_title("LIF potential increase")
-    ax.set_ylabel("Membrane Potential (mV)")
-    ax.set_xlabel("Time")
-    ax.set_ylim(0, 5)
-    ax.set_yticks([0, 1, 2, 3, 4, 5])
-    return fig
+def style(ax, ylabel: str):
+    ax.set_ylabel(ylabel, fontsize=11)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color=(0.88, 0.88, 0.88), lw=0.6)
+    ax.tick_params(labelsize=9)
 
 
-def fig_decay():
-    """Decaimento exponencial do potencial com corrente nula a partir de
-    V(0) ~ 0.77 V em direção a um pequeno vazamento residual."""
-    times = range(0, 41)
-    i_in_at = lambda t: 0.0
-    v0 = 0.765
-    v = []
-    for t in times:
-        v.append(v0 * (1.0 - 1.0 / TAU) ** t)
-    fig, ax = plt.subplots(figsize=(8.71, 3.23))
-    ax.plot(times, v)
-    ax.set_title("LIF potential decay")
-    ax.set_ylabel("Membrane Potential (mV)")
-    ax.set_xlabel("Time")
-    ax.set_ylim(0, 0.8)
-    ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8])
-    return fig
+def fig_decay(out_dir: str) -> None:
+    steps = 30
+    euler, _ = simulate(1.0, [0.0] * steps)
+    exact = [math.exp(-t / TAU) for t in range(steps + 1)]
+    assert euler[1] == 0.8 and comma(exact[1], 4) == "0,8187"
+    fig, ax = plt.subplots(figsize=(7.6, 3.3))
+    ax.plot(range(steps + 1), exact, "--", color=CB_VERMILLION, lw=1.4,
+            label=r"solução exata $V_{mem}(0)\,e^{-t/\tau}$")
+    ax.plot(range(steps + 1), euler, "o-", color=CB_BLUE, ms=3.5, lw=1.0,
+            label="iteração de Euler do código ($dt = 1$)")
+    ax.annotate(f"$t = 1$: Euler {comma(euler[1], 1)}, exata {comma(exact[1], 4)}", (1, euler[1]),
+                (6, 0.82), fontsize=9.5, arrowprops=dict(arrowstyle="-", lw=0.7))
+    ax.set_xlabel("tempo $t$ (passos)", fontsize=11)
+    ax.set_xlim(-0.5, steps + 0.5)
+    ax.set_ylim(0, 1.05)
+    style(ax, r"potencial $V_{mem}$")
+    ax.legend(fontsize=9.5, frameon=False, loc="upper right")
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "membranePotentialDecay.pdf"), bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_increase(out_dir: str) -> None:
+    steps, i_in = 30, 1.0
+    euler, _ = simulate(0.0, [i_in] * steps)
+    exact = [i_in * R * (1 - math.exp(-t / TAU)) for t in range(steps + 1)]
+    assert euler[1] == 1.0 and comma(exact[1], 4) == "0,9063"
+    fig, ax = plt.subplots(figsize=(7.6, 3.3))
+    ax.axhline(i_in * R, color=CB_GREY, lw=0.9, ls=":")
+    ax.text(steps + 0.3, i_in * R, r"$R\,I_{in} = 5$", va="center", ha="left", fontsize=9.5,
+            color=CB_GREY)
+    ax.plot(range(steps + 1), exact, "--", color=CB_VERMILLION, lw=1.4,
+            label=r"solução exata $R\,I_{in}\,(1 - e^{-t/\tau})$")
+    ax.plot(range(steps + 1), euler, "o-", color=CB_BLUE, ms=3.5, lw=1.0,
+            label="iteração de Euler do código ($dt = 1$)")
+    ax.annotate(f"$t = 1$: Euler {comma(euler[1], 1)}, exata {comma(exact[1], 4)}", (1, euler[1]),
+                (6, 1.0), fontsize=9.5, arrowprops=dict(arrowstyle="-", lw=0.7))
+    ax.set_xlabel("tempo $t$ (passos)", fontsize=11)
+    ax.set_xlim(-0.5, steps + 0.5)
+    ax.set_ylim(0, 5.6)
+    style(ax, r"potencial $V_{mem}$")
+    ax.legend(fontsize=9.5, frameon=False, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "membranePotentialIncrease.pdf"), bbox_inches="tight")
+    plt.close(fig)
+
+
+def full_run():
+    t_end = 120
+    currents = [FULL_CURRENT if FULL_ON[0] <= t <= FULL_ON[1] else 0.0 for t in range(1, t_end + 1)]
+    v, spikes = simulate(0.0, currents, threshold=V_THRESH)
+    return [0.0] + currents, v, spikes
+
+
+def fig_full(out_dir: str) -> None:
+    i, v, spikes = full_run()
+    assert spikes == [58, 66], spikes
+    t = range(len(v))
+    fig, (axv, axi) = plt.subplots(2, 1, sharex=True, figsize=(8.4, 4.4),
+                                   gridspec_kw={"height_ratios": [1.6, 1.0]})
+    axv.axhline(V_THRESH, color=CB_VERMILLION, lw=0.9, ls="--")
+    axv.text(1, V_THRESH + 0.06, r"limiar $V_{thresh} = 2$", fontsize=9.5, color=CB_VERMILLION,
+             va="bottom")
+    axv.plot(t, v, color=CB_BLUE, lw=1.3)
+    for s, x_text in zip(spikes, (34, 88)):
+        axv.annotate(f"disparo e reinício em $t = {s}$", (s, 2.02), (x_text, 2.32), fontsize=9,
+                     ha="center", va="center", arrowprops=dict(arrowstyle="->", lw=0.7))
+    axv.set_ylim(0, 2.55)
+    style(axv, r"potencial $V_{mem}$")
+    axi.step(t, i, where="mid", color=CB_ORANGE, lw=1.4)
+    axi.set_ylim(0, 0.65)
+    axi.set_xlabel("tempo $t$ (passos)", fontsize=11)
+    style(axi, "corrente $I_{in}$ (mA)")
+    fig.align_ylabels((axv, axi))
+    fig.tight_layout()
+    fig.savefig(os.path.join(out_dir, "membranePotentialFull.pdf"), bbox_inches="tight")
+    plt.close(fig)
 
 
 def main() -> None:
-    out_dir = sys.argv[1] if len(sys.argv) > 1 else "."
-    figures = {
-        "membranePotentialFull.pdf": fig_full,
-        "membranePotentialIncrease.pdf": fig_increase,
-        "membranePotentialDecay.pdf": fig_decay,
-    }
-    for name, builder in figures.items():
-        builder().savefig(f"{out_dir}/{name}")
-        plt.close("all")
-        print(f"escreveu {out_dir}/{name}")
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--out-dir", required=True)
+    out = parser.parse_args().out_dir
+    fig_decay(out)
+    fig_increase(out)
+    fig_full(out)
 
 
 if __name__ == "__main__":

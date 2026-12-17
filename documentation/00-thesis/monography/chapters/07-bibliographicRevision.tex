@@ -419,10 +419,10 @@
 
 			\begin{figure}[h]
 				\centering
-				\caption{Cálculo de vetores de características com bandas lineares}
+				\caption[Cálculo de vetores de características com bandas lineares]{Cálculo de vetores de características com bandas lineares. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
 				\resizebox{0.6\linewidth}{!}{\input{images/linearBandEnergies.tex}}
 				\label{fig:linearbandenergiefig}
-				\legend{Fonte: Elaborado pelo autor, 2024.}
+				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 
 		\subsubsection{Energias em bandas Mel}
@@ -449,7 +449,7 @@
 				\caption{Cálculo de vetores de características com bandas Mel}
 				\resizebox{0.6\linewidth}{!}{\input{images/melBandEnergies.tex}}
 				\label{fig:melbandenergiefig}
-				\legend{Fonte: Elaborado pelo autor, 2024.}
+				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 
 
@@ -479,7 +479,7 @@
 				\caption{Cálculo de vetores de características com bandas Bark}
 				\resizebox{0.6\linewidth}{!}{\input{images/barkFeatureVect.tex}}
 				\label{fig:barkfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2022.}
+				\legend{Fonte: Elaborado pelo autor, 2022 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 			
 
@@ -527,7 +527,7 @@
 				\caption[Para qual intervalo Bark e Mel vai cada sub-banda da voz]{Para qual intervalo da escala vai cada sub-banda da \ac{DTWPT} da voz no nível~$\tn{lvl.voice.chosen}$. O eixo horizontal é a própria escala (Bark em cima, Mel embaixo), dividida nos intervalos iguais da \autoref{eq:binEscala}, os retângulos de baixo de cada painel. Cada barra laranja é uma sub-banda, do começo ao fim da sua faixa na escala; o ponto é o seu centro, e a seta leva a sub-banda inteira ao intervalo onde o centro cai. Intervalos em azul recebem alguma sub-banda e formam os grupos; intervalos em branco ficam vazios e são descartados. Embaixo da escala uma sub-banda cobre muitos intervalos e ocupa um só; em cima, várias sub-bandas caem no mesmo intervalo}
 				\label{fig:gruposEscala}
 				\resizebox{\linewidth}{!}{\input{images/gruposEscala.tex}}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{software/\allowbreak nn/\allowbreak scripts/\allowbreak analysis/\allowbreak thesis\_scale\_\allowbreak groups\_\allowbreak figure.py}).}
 			\end{figure}
 
 			\begin{table}[htb]
@@ -596,10 +596,10 @@
 
 			\begin{figure}[h]
 				\centering
-				\caption{Cálculo de vetores de características com LFCC}
+				\caption[Cálculo de vetores de características com LFCC]{Cálculo de vetores de características com LFCC. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
 				\resizebox{0.6\linewidth}{!}{\input{images/lfccFeatureVect.tex}}
 				\label{fig:lfccfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2024.}
+				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 
 		\subsubsection{Coeficientes MFCC}
@@ -630,7 +630,7 @@
 				\caption{Cálculo de vetores de características com MFCC}
 				\resizebox{0.6\linewidth}{!}{\input{images/melFeatureVect.tex}}
 				\label{fig:melfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2022.}
+				\legend{Fonte: Elaborado pelo autor, 2022 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 
 		\subsubsection{Coeficientes BFCC}
@@ -643,7 +643,7 @@
 				\caption{Cálculo de vetores de características com BFCC}
 				\resizebox{0.6\linewidth}{!}{\input{images/bfccFeatureVect.tex}}
 				\label{fig:bfccfeaturevect}
-				\legend{Fonte: Elaborado pelo autor, 2024.}
+				\legend{Fonte: Elaborado pelo autor, 2024 (rótulos de faixa por \texttt{images/generate\_band\_labels.py}).}
 			\end{figure}
 
 		\subsubsection{Aplicabilidade das escalas Bark e Mel ao EEG}
@@ -721,14 +721,14 @@
 			
 			\par Particularmente, para calcular $\alpha$ e $\beta$, é necessária a normalização dos vetores de características de forma que todos os seus componentes estejam no intervalo entre $0$ e $1$. Em seguida, a obtenção de $\alpha$ se dá selecionando-se os maiores e os menores valores de cada uma das posições de todos os vetores de características para cada classe, gerando assim um vetor para os valores maiores e outro para os menores.
 			
-			\par A diferença item a item dos maiores em relação aos menores é o \textbf{vetor de amplitudes da classe} $(aC_n)$, e o \textbf{vetor de similaridade da classe} é o seu complemento, $svC_n = 1 - aC_n$: numa posição em que todos os vetores da classe coincidem, a amplitude é 0 e a similaridade é 1. Para cada classe, obtém-se a média do seu vetor de similaridade, e $\alpha$ é a menor dessas médias --- a da classe menos coesa. Como a média de $1 - aC_n$ é 1 menos a média de $aC_n$, $\alpha$ é também 1 menos a maior amplitude média entre as classes. A \autoref{fig:calculoalpha} ilustra o processo com valores inteiros, sem a normalização, para facilitar a conta: ela calcula as amplitudes e escolhe a classe de maior amplitude média ($C_n$, com 10,75); com os vetores normalizados, $\alpha$ é 1 menos a amplitude média dessa classe.
+			\par A diferença item a item dos maiores em relação aos menores é o \textbf{vetor de amplitudes da classe} $(aC_n)$, e o \textbf{vetor de similaridade da classe} é o seu complemento, $svC_n = 1 - aC_n$: numa posição em que todos os vetores da classe coincidem, a amplitude é 0 e a similaridade é 1. Para cada classe, obtém-se a média do seu vetor de similaridade, e $\alpha$ é a menor dessas médias --- a da classe menos coesa. Como a média de $1 - aC_n$ é 1 menos a média de $aC_n$, $\alpha$ é também 1 menos a maior amplitude média entre as classes. A \autoref{fig:calculoalpha} ilustra o processo com valores inteiros, sem a normalização, para facilitar a conta: ela calcula as amplitudes e escolhe a classe de maior amplitude média ($C_3$, com 10,75); com os vetores normalizados, $\alpha$ é 1 menos a amplitude média dessa classe.
 	
 			\begin{figure}[h]
 				\centering
-				\caption[Cálculo do coeficiente $\alpha$]{Cálculo do coeficiente $\alpha$, com valores inteiros sem normalização: a figura escolhe a maior amplitude média, e $\alpha$ é 1 menos esse valor quando os vetores estão normalizados em $[0,1]$.}
-				\includegraphics[width=0.5\linewidth]{images/calculoAlpha.pdf}
+				\caption[Cálculo do coeficiente $\alpha$]{Cálculo do coeficiente $\alpha$ com valores inteiros, sem normalização. Cada classe tem três vetores de quatro características. Em cada coluna, o maior valor aparece em azul e o menor em vermelho, e a amplitude da coluna é a diferença entre os dois. A classe $C_3$ tem a maior amplitude média, 10,75. Com os vetores normalizados em $[0,1]$, $\alpha$ é 1 menos a maior amplitude média.}
+				\includegraphics[width=\linewidth]{images/calculoAlpha.pdf}
 				\label{fig:calculoalpha}
-				\legend{Adaptado de \citeonline{8588433}}
+				\legend{Adaptado de \citeonline{8588433} (\texttt{images/generate\_paraconsistent\_figures.py}).}
 			\end{figure}
 			
 			\par A obtenção de $\beta$, assim como ilustrado na  \autoref{fig:betacalculation}, também se dá selecionando os maiores e os menores valores de cada uma das posições de todos os vetores de características de cada classe, gerando assim um vetor para os valores maiores e outro para os menores.
@@ -760,10 +760,10 @@
 			
 			\begin{figure}[h]
 				\centering
-				\caption[Cálculo de $\beta$]{Cálculo de $\beta$: Os itens destacados em azul e rosa são aqueles pertencentes a classe C1 e CN que se sobrepõe, em verde, a sobreposição é entre C1 e C2. Para cada sobreposição verificada soma-se 1 ao valor $R$. Essa comparação é feita para todos os vetores de características de cada uma das classes.}
-				\includegraphics[width=0.5\linewidth]{images/betaCalculation.pdf}
+				\caption[Cálculo de $\beta$]{Cálculo de $\beta$ para as classes da \autoref{fig:calculoalpha}. Cada valor de cada vetor é comparado com a faixa [menor, maior] da mesma posição nas outras classes, e cada valor dentro da faixa soma 1 a $R$. O vetor 1 de $C_1$, em destaque, soma 3. Sobre todos os vetores, $R = 35$, $F = 72$ e $\beta = 35/72 \approx 0{,}4861$.}
+				\includegraphics[width=\linewidth]{images/betaCalculation.pdf}
 				\label{fig:betacalculation}
-				\legend{Adaptado de \citeonline{8588433}}
+				\legend{Adaptado de \citeonline{8588433} (\texttt{images/generate\_paraconsistent\_figures.py}).}
 			\end{figure}
 		
 			\par Por isso $\alpha$ é chamado de grau de crença e $\beta$ de grau de descrença. Considerando os valores máximos e mínimos que eles podem assumir, tem-se a seguinte interpretação:
@@ -781,10 +781,10 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[O plano paraconsistente]{O plano paraconsistente: O pequeno círculo $P(G_1, G_2)$ indica os graus de falsidade(-1,0), verdade(1, 0), indefinição(0,-1) e ambiguidade(0,1) de acordo com os valores do par ordenado $(G_1, G_2)$}
-				\includegraphics[angle=-90, width=0.69\linewidth]{images/paraconsistentPlane.pdf}
+				\caption[O plano paraconsistente]{O plano paraconsistente. Os quatro vértices são \textit{Verdade} $(1, 0)$, \textit{Falsidade} $(-1, 0)$, \textit{Ambiguidade} $(0, 1)$ e \textit{Indefinição} $(0, -1)$. O ponto $P$ é o par $(G_1, G_2)$ do exemplo numérico desta seção, com $G_1 = 0{,}845$ e $G_2 = -0{,}005$.}
+				\includegraphics[width=0.7\linewidth]{images/paraconsistentPlane.pdf}
 				\label{fig:paraconsistentplane}
-				\legend{Adaptado de \citeonline{8588433}}
+				\legend{Adaptado de \citeonline{8588433} (\texttt{images/generate\_paraconsistent\_figures.py}).}
 			\end{figure}
 	
 			\par $G_1$ e $G_2$ são obtidos pelas seguintes expressões \cite{8588433}:
@@ -850,7 +850,7 @@
 					\centering
 					\caption[De $(\alpha, \beta)$ para o plano paraconsistente]{Como o par $(\alpha, \beta)$ vira o ponto $(G_1, G_2)$. (a) O quadrado dos valores possíveis de $\alpha$ e de $\beta$; as retas azuis mantêm $\alpha$ constante, e as laranja, $\beta$. (b) O mesmo conjunto no plano paraconsistente, com $G_1 = \alpha - \beta$ e $G_2 = \alpha + \beta - 1$: o quadrado vira um losango, e as retas viram diagonais. Os quatro cantos do quadrado são os quatro vértices do plano. O extrator constante, com $\alpha = \beta = 1$, cai em \textit{Ambiguidade}}
 					\includegraphics[width=\linewidth]{images/alfaBetaPlano}
-					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_dpenalizado\_figures.py}).}
 					\label{fig:alfaBetaPlano}
 				\end{figure}
 
@@ -924,7 +924,7 @@
 					\centering
 					\caption[O plano paraconsistente para três pesos de penalização]{O plano paraconsistente colorido por $D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2|$ para três valores de $\lambda$. As linhas brancas unem pontos de mesmo valor ($0{,}5$, $1$, $1{,}5$ e $2$). Os números nos vértices são o valor de $D_{\text{penalizado}}$ neles; o círculo branco é o exemplo 2 do texto, com $(\alpha, \beta) = (0{,}20; 0{,}70)$, e o ponto preto, o extrator constante, em \textit{Ambiguidade}. Em (b), o peso adotado, os três vértices que não são \textit{Verdade} valem $2$}
 					\includegraphics[width=\linewidth]{images/dPenalizadoLambda}
-					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_dpenalizado\_figures.py}).}
 					\label{fig:dPenalizadoLambda}
 				\end{figure}
 
@@ -1459,9 +1459,9 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption{Decaimento do potencial da membrana.}
-				\includegraphics[width=.7\linewidth]{images/membranePotentialDecay}
-				\legend{Fonte: Elaborado pelo autor, 2023.}
+				\caption[Decaimento do potencial da membrana]{Decaimento do potencial da membrana com $I_{in} = 0$, a partir de $V_{mem}(0) = 1$ e $\tau = 5$. Os pontos seguem a iteração de Euler do \autoref{lst:membranepotentialdecay}, e a linha tracejada é a solução exata.}
+				\includegraphics[width=.8\linewidth]{images/membranePotentialDecay}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialdecay}
 			\end{figure}
 			
@@ -1532,9 +1532,9 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption{Aumento do potencial da membrana.}
-				\includegraphics[width=.7\linewidth]{images/membranePotentialIncrease}
-				\legend{Fonte: Elaborado pelo autor, 2023.}
+				\caption[Aumento do potencial da membrana]{Aumento do potencial da membrana com $I_{in} = 1$, a partir de $V_{mem}(0) = 0$ e $\tau = 5$. Os pontos seguem a iteração de Euler do \autoref{lst:membranepotentialincrease}, e a linha tracejada é a solução exata, que se aproxima de $R\,I_{in} = 5$.}
+				\includegraphics[width=.8\linewidth]{images/membranePotentialIncrease}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialincrease}
 			\end{figure}
 			
@@ -1544,9 +1544,9 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo: Foram fornecidos 0,5\,mA de corrente no intervalo de tempo de 51 a 70.}
-				\includegraphics[width=.8\linewidth]{images/membranePotentialFull}
-				\legend{Fonte: Elaborado pelo autor, 2023.}
+				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo pelo \autoref{lst:membranepotentialfull}. Foram fornecidos 0,5\,mA de corrente nos instantes 51 a 70. O potencial ultrapassa o limiar $V_{thresh} = 2$ nos instantes 58 e 66 e volta a zero.}
+				\includegraphics[width=.85\linewidth]{images/membranePotentialFull}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialfull}
 			\end{figure}
 
@@ -1693,7 +1693,7 @@
 				\caption[Propagação direta do neurônio desenrolado no tempo]{Propagação direta do neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = 0{,}5$, $w = 2$). Cada caixa é um passo. A seta de cima traz a corrente de entrada $w\,x(t)$ do passo; a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$. O potencial do último passo, $V(3) = 2{,}5$, é comparado com o alvo $y = 4$ na perda.}
 				\input{images/bpttLif.tex}
 				\label{fig:bptt}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_figure.py}).}
 			\end{figure}
 
 			\par \textbf{2. Retropropagação.} Seja $g(t)$ quanto a perda muda por unidade de mudança do potencial $V(t)$, isto é, a derivada $\partial\mathcal{L}/\partial V(t)$. No último passo, a derivada de $\frac{1}{2}(V(3) - y)^2$ em relação a $V(3)$ é a própria diferença:
@@ -1743,7 +1743,7 @@
 				\bpttbacktrue
 				\input{images/bpttLif.tex}
 				\label{fig:bpttBackward}
-				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_figure.py}).}
 			\end{figure}
 
 			\par \textbf{4. Atualização do peso.} A descida de gradiente subtrai do peso o gradiente multiplicado por uma constante pequena, a \textbf{taxa de aprendizagem} $\eta$. Com $\eta = 0{,}1$:
@@ -2034,9 +2034,9 @@
 
 				\begin{figure}[h]
 					\centering
-					\caption[Distribuição dos pesos na inicialização de He/Kaiming]{Distribuição uniforme dos pesos na inicialização de He/Kaiming: cada peso é igualmente provável dentro de $[-\ell,+\ell]$, com $\ell=\sqrt{6/n_{in}}$, e densidade constante igual a $1/(2\ell)$.}
+					\caption[Distribuição dos pesos na inicialização de He/Kaiming]{Distribuição uniforme dos pesos na inicialização de He/Kaiming: cada peso é igualmente provável dentro de $[-\ell,+\ell]$, com $\ell=\sqrt{6/n_{in}}$, e densidade constante igual a $1/(2\ell)$. No exemplo do texto, $n_{in} = 64$, $\ell \approx 0{,}306$ e $1/(2\ell) \approx 1{,}633$.}
 					\resizebox{0.6\linewidth}{!}{\input{images/kaimingDistribution.tex}}
-					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_kaiming\_figure.py}).}
 					\label{fig:kaimingdist}
 				\end{figure}
 

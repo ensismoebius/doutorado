@@ -1,3 +1,4 @@
+\input{images/bandLabels.tex}
 % TikZ figure: Linear-band energies computation pipeline
 \begin{tikzpicture}[
     >=stealth,
@@ -11,10 +12,10 @@
 ]
 \colorlet{bb}{diagramOutlineColor}
 
-\def\xL{-2.8}
+\def\xL{-3.2}
 \def\xM{0}
-\def\xR{2.8}
-\def\xLbl{4.1}
+\def\xR{3.2}
+\def\xLbl{4.4}
 
 % ── Ellipse ───────────────────────────────────────────────────────────────────
 \node[draw=bb, thick, ellipse, minimum width=4cm, minimum height=0.9cm]
@@ -26,11 +27,11 @@
 \coordinate (bR) at (\xR,-1.8);
 
 \draw (sig.210) -- (bL)
-    node[pos=0.45, left,  font=\footnotesize] {300--400\,Hz};
+    node[pos=0.45, above left,  font=\footnotesize] {\bandLinFirst};
 \draw (sig.270) -- (bM)
-    node[pos=0.45, font=\footnotesize] {1750--1850\,Hz};
+    node[pos=0.78, right, font=\footnotesize] {\bandLinMiddle};
 \draw (sig.330) -- (bR)
-    node[pos=0.45, right, font=\footnotesize] {3300--3400\,Hz};
+    node[pos=0.45, above right, font=\footnotesize] {\bandLinLast};
 
 % ── Energy sum row ────────────────────────────────────────────────────────────
 \node (sumL) at (\xL,-2.6) {$\textstyle\sum_i(y_i)^2$};

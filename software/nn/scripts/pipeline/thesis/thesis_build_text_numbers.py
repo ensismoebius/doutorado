@@ -1486,6 +1486,33 @@ _HC_STD_CELLS += [f"p01.grid.{{}}.{m}.{cv}.std.eer" for m in ("dep", "indep")
 _HC_STD_CELLS += [f"pf01.grid.{{}}.{m}.eer" for m in ("dep", "indep")]
 _HC_STD_CELLS += [f"{p}.cmp.{{}}.{m}.hc.eer" for p in ("p01", "pf01") for m in ("dep", "indep")]
 
+def _ch2_kaiming_bptt_holds() -> bool:
+    """fig:kaimingdist (n_in = 64) and the BPTT example of fig:bpttForward/Backward."""
+    ell = math.sqrt(6 / 64)
+    if f"{ell:.3f}" != "0.306" or f"{1 / (2 * ell):.3f}" != "1.633":
+        return False
+    beta, w, xs, y = 0.5, 2.0, (1, 0, 1), 4.0
+    vs, v = [], 0.0
+    for x in xs:
+        v = beta * v + w * x
+        vs.append(v)
+    g3 = vs[-1] - y
+    g = [beta * beta * g3, beta * g3, g3]
+    return (vs == [2, 1, 2.5] and g3 ** 2 / 2 == 1.125 and g == [-0.375, -0.75, -1.5]
+            and sum(gi * x for gi, x in zip(g, xs)) == -1.875)
+
+
+def _ch2_lif_full_spikes() -> list[int]:
+    """Spike steps of lst:membranepotentialfull: Euler, R = 5, C = 1, dt = 1, V_thresh = 2, reset to 0."""
+    v, spikes = 0.0, []
+    for step in range(1, 121):
+        current = 0.5 if 51 <= step <= 70 else 0.0
+        v = v + (1.0 / 5.0) * (-v + current * 5.0)
+        if v > 2.0:
+            v, spikes = 0.0, spikes + [step]
+    return spikes
+
+
 def _ch2_tdbn_holds() -> bool:
     """Every number and comparison of ch2 sec:tdbn, from the values the text prints."""
     b = math.exp(-1 / 5)
@@ -1641,6 +1668,29 @@ CLAIMS = [
      "5, sigma^2 = 1, x-hat = -1, 1; currents x10: mu = 120/4 = 30, sigma^2 = 2000/4 = 500, -30/22,3607 ~ -1,3416; "
      "folding with w = 2, b = 0, u = 1: -1/sqrt5 ~ -0,4472 = 0,8944 x 1 - 1,3416",
      lambda v, t: _ch2_tdbn_holds()),
+    ("ch2 (fig:kaimingdist): n_in = 64 gives l = sqrt(6/64) ~ 0,306 and 1/(2l) ~ 1,633; "
+     "fig:bpttForward/Backward: V = 2, 1, 2,5, L = 1,125, g = -0,375, -0,75, -1,5, dL/dw = -1,875 "
+     "(generate_kaiming_figure.py and generate_bptt_figure.py assert the drawn values)",
+     lambda v, t: _ch2_kaiming_bptt_holds()),
+    ("ch2 (fig:membranepotentialfull): the Euler LIF of lst:membranepotentialfull (R = 5, C = 1, dt = 1, "
+     "V_thresh = 2, reset to 0) with 0,5 mA at steps 51 to 70 crosses the threshold at steps 58 and 66 "
+     "(generate_membrane_figures.py asserts it)",
+     lambda v, t: _ch2_lif_full_spikes() == [58, 66]),
+    ("ch2 (fig:calculoalpha, fig:betacalculation, fig:paraconsistentplane): amplitudes of C_3 are 16, 14, 6, 7, "
+     "mean 43/4 = 10,75, the largest of 9,25 / 6,5 / 10,75; vector 1 of C_1 lies in 1 of 4 ranges of C_2 and 2 of 4 "
+     "of C_3, sum 3; R = 35, F = 3 x 2 x 3 x 4 = 72, beta = 35/72 ~ 0,4861; P: G_1 = 0,92 - 0,075 = 0,845, "
+     "G_2 = 0,92 + 0,075 - 1 = -0,005 (generate_paraconsistent_figures.py asserts the drawn values)",
+     lambda v, t: (lambda C: (lambda amp, inr: amp[2] == [16, 14, 6, 7]
+         and [sum(a) / 4 for a in amp] == [9.25, 6.5, 10.75] and max(sum(a) for a in amp) / 4 == 10.75
+         and [sum(inr(C[0][0], C[j])) for j in (1, 2)] == [1, 2]
+         and sum(sum(inr(x, C[j])) for i in range(3) for j in range(3) if i != j for x in C[i]) == 35
+         and 3 * 2 * 3 * 4 == 72 and f"{35 / 72:.4f}" == "0.4861"
+         and f"{0.92 - 0.075:.3f}" == "0.845" and f"{0.92 + 0.075 - 1:.3f}" == "-0.005")(
+             [[max(c) - min(c) for c in zip(*k)] for k in C],
+             lambda x, k: [min(c) <= xi <= max(c) for xi, c in zip(x, zip(*k))]))(
+         [[[-4, -9, -7, -2], [2, -4, 9, -1], [-10, -3, 5, 1]],
+          [[-5, 0, 7, 10], [-3, 0, 6, 3], [2, 8, 3, 4]],
+          [[5, 6, -2, 4], [9, -8, -3, 5], [-7, 5, 3, -2]]])),
     ("ch2 (fig:sparsity): rate coding of the values 0,05, 0,25 and 0,50 over T = 20 steps expects "
      "20 x v = 1, 5 and 10 spikes; 1 + 5 + 10 = 16 spikes in 3 x 20 = 60 steps, 60 - 16 = 44 zeros "
      "(more than half); count / 20 gives the value back (generate_sparsity_figure.py asserts the drawn counts)",

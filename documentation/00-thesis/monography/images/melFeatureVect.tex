@@ -1,3 +1,4 @@
+\input{images/bandLabels.tex}
 % TikZ replacement for melFeatureVect.png
 \begin{tikzpicture}[
     >=stealth, thick,
@@ -6,7 +7,7 @@
                  minimum height=0.8cm, minimum width=7.8cm},
 ]
 \colorlet{bb}{diagramOutlineColor}
-\def\xL{-2.8} \def\xM{0} \def\xR{2.8} \def\xLbl{4.1}
+\def\xL{-3.2} \def\xM{0} \def\xR{3.2} \def\xLbl{4.4}
 
 % ── Ellipse ───────────────────────────────────────────────────────────────────
 \node[draw=bb, thick, ellipse, minimum width=4cm, minimum height=0.9cm]
@@ -17,9 +18,9 @@
 \coordinate (bM) at (\xM,-1.8);
 \coordinate (bR) at (\xR,-1.8);
 
-\draw (sig.210) -- (bL) node[pos=0.45, left,  font=\footnotesize] {20--160\,Hz};
-\draw (sig.270) -- (bM) node[pos=0.45, font=\footnotesize] {161--394\,Hz};
-\draw (sig.330) -- (bR) node[pos=0.45, right, font=\footnotesize] {9001--14000\,Hz};
+\draw (sig.210) -- (bL) node[pos=0.45, above left,  font=\footnotesize] {\bandMelFirst};
+\draw (sig.270) -- (bM) node[pos=0.78, right, font=\footnotesize] {\bandMelSecond};
+\draw (sig.330) -- (bR) node[pos=0.45, above right, font=\footnotesize] {\bandMelLast};
 
 % ── Energy sum row ────────────────────────────────────────────────────────────
 \node (sumL) at (\xL,-2.6) {$\textstyle\sum_i(y_i)^2$};
