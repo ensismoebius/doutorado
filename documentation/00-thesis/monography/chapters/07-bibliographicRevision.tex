@@ -1791,6 +1791,94 @@
 			\end{figure}
 
 		\FloatBarrier
+		\subsubsection{Treinamento de $R$, $C$ e $V_{th}$}
+			\label{sec:bpttBiofisicos}
+
+			\par Na \autoref{sec:bptt}, só o peso $w$ mudou; o fator de vazamento $\beta$ ficou fixo em $0{,}5$. Nas redes de pulsos desta tese, o neurônio tem mais três números que mudam durante o treinamento: a resistência $R$, a capacitância $C$ e o limiar de disparo $V_{th}$. Eles são treinados pela mesma retropropagação que treina os pesos, e esta subseção mostra, com o mesmo exemplo, como o gradiente chega a cada um.
+
+			\par \textbf{O caminho até $R$ e $C$.} $R$ e $C$ só entram no neurônio pelo fator de vazamento (\autoref{sec:lifImplementado}),
+			\begin{equation*}
+				\beta = e^{-\Delta t/(R \cdot C)} \qquad.
+			\end{equation*}
+			Por isso, o gradiente de $R$ tem duas partes, quanto a perda muda com $\beta$ e quanto $\beta$ muda com $R$:
+			\begin{equation}
+				\label{eq:bpttR}
+				\frac{\partial\mathcal{L}}{\partial R} = \frac{\partial\mathcal{L}}{\partial \beta} \cdot \frac{\partial \beta}{\partial R} \qquad,
+			\end{equation}
+			e o de $C$ é igual, com $C$ no lugar de $R$.
+
+			\par \textbf{1. O gradiente de $\beta$.} Em cada passo, $\beta$ multiplica o potencial do passo anterior, no termo $\beta \cdot V(t-1)$. Aumentar $\beta$ em uma pequena quantidade aumenta $V(t)$ em $V(t-1)$ vezes essa quantidade, e a perda muda, por esse caminho, $g(t) \cdot V(t-1)$ vezes essa quantidade. Como no peso (\autoref{eq:bpttPeso}), o gradiente soma os passos:
+			\begin{equation}
+				\label{eq:bpttBeta}
+				\frac{\partial\mathcal{L}}{\partial \beta} = \sum_{t=1}^{T} g(t) \cdot V(t-1) \qquad.
+			\end{equation}
+			No exemplo, com os potenciais da propagação direta e os $g(t)$ da retropropagação,
+			\begin{align*}
+				\frac{\partial\mathcal{L}}{\partial \beta} &= (-0{,}375) \times 0 + (-0{,}75) \times 2 + (-1{,}5) \times 1\\
+				&= 0 - 1{,}5 - 1{,}5 = -3 \qquad.
+			\end{align*}
+			A conta direta confirma o valor. Com $w = 2$, $V(3) = w\,(\beta^2 + 1) = 2\beta^2 + 2$, e
+			\begin{align*}
+				\frac{\partial\mathcal{L}}{\partial \beta} &= \big(V(3) - y\big) \cdot 4\beta\\
+				&= (2{,}5 - 4) \times (4 \times 0{,}5) = (-1{,}5) \times 2 = -3 \qquad.
+			\end{align*}
+
+			\par \textbf{2. De $\beta$ para $R$ e $C$.} As derivadas de $\beta$ são
+			\begin{equation*}
+				\frac{\partial \beta}{\partial R} = \frac{\beta \cdot \Delta t}{R^2 \cdot C} \qquad, \qquad
+				\frac{\partial \beta}{\partial C} = \frac{\beta \cdot \Delta t}{R \cdot C^2} \qquad.
+			\end{equation*}
+			Com $\Delta t = 1$ e $C = 1$, o $\beta = 0{,}5$ do exemplo corresponde a $R = 1/\ln 2 \approx 1{,}4427$, pois $e^{-\ln 2} = 0{,}5$. Então
+			\begin{align*}
+				\frac{\partial \beta}{\partial R} &= \frac{0{,}5 \times 1}{1{,}4427^2 \times 1} = \frac{0{,}5}{2{,}0814} \approx 0{,}2402 \qquad,\\
+				\frac{\partial\mathcal{L}}{\partial R} &= (-3) \times 0{,}2402 \approx -0{,}7206 \qquad,\\
+				\frac{\partial \beta}{\partial C} &= \frac{0{,}5 \times 1}{1{,}4427 \times 1^2} \approx 0{,}3466 \qquad,\\
+				\frac{\partial\mathcal{L}}{\partial C} &= (-3) \times 0{,}3466 \approx -1{,}0398 \qquad.
+			\end{align*}
+
+			\par \textbf{3. A atualização.} É a mesma do peso. Com a taxa $\eta = 0{,}1$ do exemplo do peso,
+			\begin{align*}
+				R &\leftarrow R - \eta \cdot \frac{\partial\mathcal{L}}{\partial R}\\
+				&= 1{,}4427 - 0{,}1 \times (-0{,}7206)\\
+				&= 1{,}4427 + 0{,}07206 \approx 1{,}5148 \qquad.
+			\end{align*}
+			Com o novo $R$, o neurônio vaza menos, e o potencial final sobe em direção ao alvo:
+			\begin{align*}
+				\beta &= e^{-1/1{,}5148} \approx 0{,}5168 \qquad,\\
+				V(3) &= 2 \times 0{,}5168^2 + 2 \approx 2{,}5342 \qquad,\\
+				\mathcal{L} &= \frac{1}{2}\,(2{,}5342 - 4)^2 \approx 1{,}0743 \qquad,
+			\end{align*}
+			menor que a perda inicial, $1{,}125$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa dez vezes menor que a dos pesos (\autoref{sec:snnLrScale}) e ficam fora do decaimento de peso; o exemplo usa a mesma taxa só para mostrar o sentido da mudança.
+
+			\par \textbf{O limiar $V_{th}$.} O exemplo não tem limiar. Com pulsos (\autoref{eq:bpttPulsos}), $V_{th}$ age em dois pontos de cada passo:
+			\begin{itemize}
+				\item \textbf{no disparo}: o pulso depende de $V(t) - V_{th}$, e aumentar $V_{th}$ tem sobre o pulso o mesmo efeito que diminuir $V(t)$. A derivada do pulso em relação a $V_{th}$ é, por isso, a do gradiente substituto com o sinal trocado, $-\partial\tilde{S}/\partial V$;
+				\item \textbf{no reinício}: com reinício a zero, o potencial que passa ao passo seguinte vale $V(t)$ se não houve pulso e $V_{\text{reset}} = 0$ se houve. Aumentar $V_{th}$ torna o pulso menos provável e preserva mais do potencial, que chega ao passo seguinte multiplicado por $\beta$.
+			\end{itemize}
+			Somando os dois caminhos em todos os passos,
+			\begin{equation}
+				\label{eq:bpttLimiar}
+				\frac{\partial\mathcal{L}}{\partial V_{th}} = \sum_{t=1}^{T} \frac{\partial\tilde{S}}{\partial V}\big(V(t)\big) \cdot \Big[-\frac{\partial\mathcal{L}}{\partial S(t)} + \beta \cdot g(t+1) \cdot \big(V(t) - V_{\text{reset}}\big)\Big] \qquad.
+			\end{equation}
+			\textbf{Exemplo.} Em um passo com $\partial\tilde{S}/\partial V = 2$, $\partial\mathcal{L}/\partial S(t) = 0{,}5$, $V(t) = 1{,}2$, $\beta = 0{,}5$ e $g(t+1) = -0{,}4$, a contribuição desse passo é
+			\begin{align*}
+				&2 \times \big[-0{,}5 + 0{,}5 \times (-0{,}4) \times (1{,}2 - 0)\big]\\
+				&= -1 + (-0{,}48) = -1{,}48 \qquad.
+			\end{align*}
+			O valor positivo de $\partial\mathcal{L}/\partial S(t)$ diz que esse pulso aumentou a perda. A contribuição negativa faz a descida de gradiente subir $V_{th}$, e o neurônio passa a disparar menos.
+
+			\par \textbf{Três cuidados.}
+			\begin{enumerate}
+				\item \textbf{Um valor por camada.} Cada camada de pulsos tem um único $R$, um único $C$ e um único $V_{th}$, compartilhados por todos os seus neurônios. O gradiente de cada um soma as contribuições de todos os neurônios, passos e amostras do lote. Numa camada de 128 neurônios, cada neurônio tem os seus pesos, e os 128 têm o mesmo limiar.
+				\item \textbf{$R$ e $C$ são redundantes.} O neurônio depende só do produto $\tau = R \cdot C$: os pares $(R, C) = (1{,}4427;\ 1)$ e $(1;\ 1{,}4427)$ dão o mesmo $\beta = 0{,}5$ e o mesmo neurônio. As duas derivadas empurram $\tau$ para o mesmo lado, pois
+				\begin{equation*}
+					R \cdot \frac{\partial \beta}{\partial R} = C \cdot \frac{\partial \beta}{\partial C} = \frac{\beta \cdot \Delta t}{\tau} \qquad.
+				\end{equation*}
+				Treinar os dois repete um grau de liberdade. O código mantém os dois por compatibilidade com os arquivos de configuração e de pesos; o que o treinamento ajusta, de fato, é $\tau$.
+				\item \textbf{Limite inferior.} Na propagação direta, $R$ e $C$ nunca valem menos que $10^{-6}$. Se uma atualização levar um deles abaixo disso, o neurônio usa $10^{-6}$, $\beta = e^{-10^{6}}$ fica praticamente zero (o potencial vaza inteiro a cada passo), e o gradiente desse parâmetro é zerado. A falha é silenciosa: o treinamento segue sem aviso, com o parâmetro preso no limite.
+			\end{enumerate}
+
+		\FloatBarrier
 		\subsubsection{Gradiente substituto}
 			\label{sec:gradienteSubstituto}
 

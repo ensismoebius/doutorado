@@ -1502,6 +1502,34 @@ def _ch2_kaiming_bptt_holds() -> bool:
             and sum(gi * x for gi, x in zip(g, xs)) == -1.875)
 
 
+def _ch2_bptt_biophysical_holds() -> bool:
+    """sec:bpttBiofisicos: the gradients of beta, R, C and V_th in the BPTT example, each step
+    recomputed from the rounded value the text prints before it (4 decimals)."""
+    def r4(x):
+        return round(x + 0.0, 4)
+    vs, g, beta, y, w = [2.0, 1.0, 2.5], [-0.375, -0.75, -1.5], 0.5, 4.0, 2.0
+    dl_db = g[0] * 0 + g[1] * vs[0] + g[2] * vs[1]
+    direct = (vs[2] - y) * (2 * w * beta)  # V(3) = w(beta^2 + 1) = 2 beta^2 + 2
+    r = 1 / math.log(2)
+    if not (dl_db == -3 and direct == -3 and abs(math.exp(-1 / r) - 0.5) < 1e-12 and r4(r) == 1.4427):
+        return False
+    r2 = r4(1.4427 ** 2)
+    db_dr = r4(0.5 / r2)
+    dl_dr = r4(-3 * db_dr)
+    db_dc = r4(0.5 / 1.4427)
+    dl_dc = r4(-3 * db_dc)
+    r_new = r4(1.4427 - 0.1 * dl_dr)
+    b_new = r4(math.exp(-1 / r_new))
+    v3_new = r4(2 * b_new ** 2 + 2)
+    l_new = r4(0.5 * (v3_new - 4) ** 2)
+    # V_th example: dS/dV = 2, dL/dS = 0,5, V(t) = 1,2, V_reset = 0, beta = 0,5, g(t+1) = -0,4
+    vth = -0.5 * 2 + 0.5 * (-0.4) * 2 * (1.2 - 0)
+    return (r2 == 2.0814 and db_dr == 0.2402 and dl_dr == -0.7206 and db_dc == 0.3466
+            and dl_dc == -1.0398 and r_new == 1.5148 and b_new == 0.5168 and v3_new == 2.5342
+            and l_new == 1.0743 and l_new < 1.125 and r4(vth) == -1.48
+            and math.exp(-1e-6 ** -1) == 0.0)
+
+
 def _ch2_lif_full_spikes() -> list[int]:
     """Spike steps of lst:membranepotentialfull: Euler, R = 5, C = 1, dt = 1, V_thresh = 2, reset to 0."""
     v, spikes = 0.0, []
@@ -1672,6 +1700,11 @@ CLAIMS = [
      "fig:bpttForward/Backward: V = 2, 1, 2,5, L = 1,125, g = -0,375, -0,75, -1,5, dL/dw = -1,875 "
      "(generate_kaiming_figure.py and generate_bptt_figure.py assert the drawn values)",
      lambda v, t: _ch2_kaiming_bptt_holds()),
+    ("ch2 (sec:bpttBiofisicos): dL/dbeta = -0,75 x 2 - 1,5 x 1 = -3 (= (V(3) - y) x 4 beta); R = 1/ln 2 ~ 1,4427 "
+     "gives beta = 0,5; dbeta/dR = 0,5/2,0814 ~ 0,2402, dL/dR ~ -0,7206; dbeta/dC ~ 0,3466, dL/dC ~ -1,0398; "
+     "R <- 1,5148, beta ~ 0,5168, V(3) ~ 2,5342, L ~ 1,0743 < 1,125; V_th example -1 - 0,48 = -1,48; "
+     "R = 1e-6 gives beta = 0",
+     lambda v, t: _ch2_bptt_biophysical_holds()),
     ("ch2 (fig:membranepotentialfull): the Euler LIF of lst:membranepotentialfull (R = 5, C = 1, dt = 1, "
      "V_thresh = 2, reset to 0) with 0,5 mA at steps 51 to 70 crosses the threshold at steps 58 and 66 "
      "(generate_membrane_figures.py asserts it)",
