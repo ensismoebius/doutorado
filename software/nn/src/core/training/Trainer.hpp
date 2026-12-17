@@ -55,6 +55,7 @@
 #include "tensor/Tensor.hpp"
 #include "training/ITrainingCallback.hpp"
 #include "utility/GradClip.hpp"
+#include "utility/ModelEvalScope.hpp"
 
 namespace nn::training
 {
@@ -542,6 +543,7 @@ class Trainer
                 // an averaged one; this exposes the averaged iterate for the duration of the
                 // validation pass. No-op for every other optimizer (see Optimizer.hpp).
                 OptimizerEvalScope _eval_scope(*optimizer_);
+                ModelEvalScope _model_eval_scope(model_);
 
                 float val_sum = 0.0F;
                 int n_val = 0;
@@ -725,6 +727,7 @@ class Trainer
             if (!val_inputs.empty())
             {
                 OptimizerEvalScope _eval_scope(*optimizer_);
+                ModelEvalScope _model_eval_scope(model_);
 
                 float val_loss_sum = 0.0F;
                 int n_val = 0;
@@ -910,6 +913,7 @@ class Trainer
             if (!val_inputs.empty())
             {
                 OptimizerEvalScope _eval_scope(*optimizer_);
+                ModelEvalScope _model_eval_scope(model_);
 
                 float val_loss_sum = 0.0F;
                 int n_val = 0;

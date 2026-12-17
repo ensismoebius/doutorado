@@ -33,6 +33,15 @@ struct InferenceEnergy
     double spikes = 0.0; // spikes per sample (DSNN); 0 for the ANN
 };
 
+// One LIF layer of the DSNN on the fold's test pass (evaluation mode): the share of its
+// (neuron, step, sample) slots that hold a spike, and the share of its neurons that never spiked
+// on any test sample at any step.
+struct LayerSpikeStats
+{
+    double rate = 0.0;
+    double silent_share = 0.0;
+};
+
 // One extractor candidate of the per-fold protocol (Thesis-Per-Fold-Protocol.md §6), ranked by
 // D_pen on the fold's training rows only.
 struct ExtractorRank
@@ -88,6 +97,8 @@ struct FoldResult
     std::vector<nn::training::EpochResult> history;
     // The test pass's energy per sample; nullopt for the cosine control (no network).
     std::optional<InferenceEnergy> energy;
+    // DSNN: one entry per LIF layer on the test pass, the input LIF first; empty otherwise.
+    std::vector<LayerSpikeStats> test_layers;
     // The per-fold protocol's choices for this fold; nullopt in a fixed-configuration run.
     std::optional<FoldSelection> selection;
 };

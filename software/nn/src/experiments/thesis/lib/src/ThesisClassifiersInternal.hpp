@@ -40,6 +40,7 @@
 #include "tensor/Tensor.hpp"
 #include "training/EarlyStoppingCallback.hpp"
 #include "training/ProgressCallback.hpp"
+#include "utility/ModelEvalScope.hpp"
 
 namespace thesis
 {
@@ -69,6 +70,7 @@ struct EvalMetrics
     double eer = 0.0;
     double auc = 0.0;
     std::optional<InferenceEnergy> energy; // set by evaluate() for a network
+    std::vector<LayerSpikeStats> layers;   // set by evaluate() for the DSNN
 };
 
 inline auto to_inference_energy(const meeting01::EnergyLedger& primary,
@@ -103,6 +105,14 @@ inline auto measure_energy(const ThesisAnnClassifier& m) -> InferenceEnergy
     const auto e = m.inference_ledger();
     return to_inference_energy(e, e, 0.0);
 }
+inline auto measure_layers(const ThesisDsnnClassifier& m) -> std::vector<LayerSpikeStats>
+{
+    return m.layer_spike_stats();
+}
+inline auto measure_layers(const ThesisAnnClassifier& /*m*/) -> std::vector<LayerSpikeStats>
+{
+    return {}; // no spiking layer
+}
 
 EvalMetrics score_embeddings(const std::vector<std::vector<float>>& embeddings,
     const std::vector<int>& labels,
@@ -133,7 +143,11 @@ EvalMetrics evaluate(ModelType& model,
             row_ptr[j] = static_cast<float>(inputs[i][static_cast<size_t>(j)]);
     }
 
-    nn::Tensor all_logits = model.forward(batch, false);
+    nn::Tensor all_logits;
+    {
+        ModelEvalScope eval_scope(model); // tdBN: running statistics, not this batch's
+        all_logits = model.forward(batch, false);
+    }
     const InferenceEnergy energy = measure_energy(model); // this pass's events
     std::vector<std::vector<float>> embeddings(static_cast<size_t>(N));
     for (size_t i = 0; i < static_cast<size_t>(N); ++i)
@@ -144,6 +158,7 @@ EvalMetrics evaluate(ModelType& model,
     }
     EvalMetrics m = score_embeddings(embeddings, labels, n_classes, eer_scorer, where);
     m.energy = energy;
+    m.layers = measure_layers(model);
     return m;
 }
 
@@ -486,6 +501,7 @@ void set_fold_metrics(FoldResult& fr, const EvalMetrics& em)
     fr.eer = em.eer;
     fr.auc = em.auc;
     fr.energy = em.energy;
+    fr.test_layers = em.layers;
 }
 
 // Persist a trained model to <results_dir>/models/<run_tag>/<feature>/fold_<i>.bin

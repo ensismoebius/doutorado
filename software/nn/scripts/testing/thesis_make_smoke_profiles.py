@@ -93,7 +93,7 @@ def main():
     sources += sorted(glob.glob(os.path.join(PROFILES, "pilot", "*.json")))
     sources += sorted(glob.glob(os.path.join(PROFILES, "world", "*.json")))
     sources += sorted(glob.glob(os.path.join(PROFILES, "bxworld", "*.json")))
-    for sub in ("perfold", "pfbiomex", "pfworld", "pfbxworld"):  # the per-fold protocol
+    for sub in ("perfold", "pfbiomex", "pftdbn", "pfworld", "pfbxworld"):  # the per-fold protocol
         sources += sorted(glob.glob(os.path.join(PROFILES, sub, "*.json")))
 
     n = 0

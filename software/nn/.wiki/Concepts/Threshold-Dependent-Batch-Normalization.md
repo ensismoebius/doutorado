@@ -140,7 +140,7 @@ for (size_t f = 0; f < F; ++f) {
 }
 ```
 
-Training vs inference is toggled with `train(true)` / `train(false)`; in eval mode the layer normalizes with the accumulated `running_mean` / `running_var` so a single sample is processed deterministically. Because $\gamma,\beta$ are shared across time, at inference the whole affine map can be folded into the preceding `Linear` weights — tdBN therefore adds **zero** inference cost, unlike per-step schemes [50].
+Training vs inference is toggled with `train(true)` / `train(false)`; in eval mode the layer normalizes with the accumulated `running_mean` / `running_var` so a single sample is processed deterministically. Nothing in the training or evaluation code called `train(false)` until 2026-12-17: `ModelEvalScope` (`include/utility/ModelEvalScope.hpp`) now wraps the Trainer's validation passes and the thesis `evaluate()`; before, an enabled tdBN would have normalised a test batch by its own statistics (pinned by `thesis_dsnn_eval_mode_gtest.cpp`). Because $\gamma,\beta$ are shared across time, at inference the whole affine map can be folded into the preceding `Linear` weights — tdBN therefore adds **zero** inference cost, unlike per-step schemes [50].
 
 ---
 
@@ -203,7 +203,7 @@ These exact numbers are asserted in `TdBNTest.PoolsStatisticsOverBatchAndTime` (
 }
 ```
 
-When enabled, the Thesis deep spiking classifier inserts a tdBN layer after each `Linear` and before each `LifBPTT` (`fc_in → tdBN → lif_in → (hidden_fc → tdBN → hidden_lif)* → fc_out`). The non-spiking `ann` twin has no LIF layers and refuses nothing here: the flag is DSNN-only. See [Experiment05](../Experiments/Thesis.md).
+**In the thesis runs tdBN was never enabled** (`training.batch_normalization: "none"` in every DSNN profile); the 2026-12-17 ablation measures what that cost ([per-fold protocol § 7](../Experiments/Thesis-Per-Fold-Protocol.md#7-tdbn-ablation-pre-registered-2026-12-17-before-any-run)). When enabled, the Thesis deep spiking classifier inserts a tdBN layer after each `Linear` and before each `LifBPTT` (`fc_in → tdBN → lif_in → (hidden_fc → tdBN → hidden_lif)* → fc_out`). The non-spiking `ann` twin has no LIF layers and refuses nothing here: the flag is DSNN-only. See [Experiment05](../Experiments/Thesis.md).
 
 ---
 

@@ -258,3 +258,45 @@ needs one extractor for every sample, and here each fold has its own.
 (a) fit-on-rows for PCA and autoencoders; (b) the `selection` block in `ThesisConfig` with the
 refusals; (c) the per-fold runner; (d) outputs; (e) the profile generator; (f) a timed debug
 profile per kind on GridUnesp, only with the author's confirmation, before any real run.
+
+## 7. tdBN ablation (pre-registered 2026-12-17, before any run)
+
+**Why.** tdBN ([Threshold-Dependent Batch Normalization](../Concepts/Threshold-Dependent-Batch-Normalization.md))
+was off in every thesis run: `training.batch_normalization` is `"none"` in every DSNN profile,
+from the July hand-written ones to the generated ones. The audit of 2026-12-17 found no harm in
+the logs (the DSNN fits its training set as well as the ANN twin: median final loss 0.037 vs
+0.025 on the paired cells; the folds that do not learn are the early-fusion ones in both
+networks, 9 vs 10; epoch spike rates 0.087–0.488 over 16 500 epochs; test EER DSNN − ANN
++0.003 on Coretto, +0.006 on BIOMEX-DB), but the logs cannot say whether tdBN would generalise
+better, nor whether a layer is silent: they record one rate pooled over every LIF layer.
+
+**Defect found on the way, fixed before the ablation.** Nothing called `train(false)`: a
+tdBN-enabled DSNN normalised the test set (one batch in `evaluate()`) by its own statistics and
+updated the running averages with it. `ModelEvalScope` (`include/utility/ModelEvalScope.hpp`)
+now wraps `evaluate()` and the Trainer's validation passes; `thesis_dsnn_eval_mode_gtest.cpp`
+pins it, with a negative control. No earlier result is affected: tdBN was the only layer whose
+forward depends on the mode, and it was off.
+
+**Design.** `profiles/pftdbn/`, 44 profiles from `00_thesis_generate_profiles.py`: the 22 per-fold
+DSNN cells without degradation (Coretto: 7 sources × dep/indep, `pftd_<arm>_<src>_<text>`;
+BIOMEX-DB: 4 × 2, `pfbxtd_...`), in two arms that differ only in
+`training.batch_normalization` (`none` | `threshold-dependent` with `tdbn_alpha` 1), run by one
+deploy (`test_tdbn_ablation_arms_differ_only_in_the_normalization`). The none arm repeats
+`pf01_dsnn_*` / `pfbx01_dsnn_*` with the new per-layer statistics. alpha = 1: Zheng et al. use 1
+for layers in series and 1/√2 for a tdBN summed with a shortcut before the activation; the
+DSNN adds its skip after the LIF, so no tdBN output is summed with another pre-activation.
+Each fold model now records, on its test pass, the spike rate and the silent share (neurons that
+never spiked) of every LIF layer (`test_layer_spike_rate`, `test_layer_silent_share`).
+
+**Test and verdict** (`12_thesis_tdbn_ablation.sh`, `12_thesis_tdbn_ablation_report.py`): per cell,
+EER(tdbn) against EER(none), Nadeau–Bengio corrected t on the 15 (repetition, fold) pairs; Holm
+over the 22 cells. "Running without tdBN hurt the DSNN" if a cell has a negative delta with
+p_holm < 0.05 (the thesis's DSNN results are then re-examined; the re-run is the author's
+decision); "tdBN hurt the DSNN" for a positive one; "no effect detected" otherwise. Described,
+not tested: per-layer rates and silent shares, final training loss, and the none arm against
+the 2026-11-19 runs (reproducibility).
+
+**Cost**, from the 2026-11-19 runs (sum of `fold_ms`): a Coretto unit 3.0 h (max 3.33 h), a
+BIOMEX-DB unit 9.9 h (max 10.7 h); 132 units ≈ 726 CPU-hours, plus the feature-cache warm step
+of the new deploy. `THESIS_PHASE=pftdbn sbatch --array=0-131` (one unit per task, ~11 h wall).
+

@@ -81,6 +81,15 @@ standardized cell above (nested CV is what the selection replaces; raw stays an 
   pfbiomex/   pfbx01_<kind>_<src>_<text>, pfbx01_dysph_<src>_<scope>_l<level>
   pfworld/    pf01w_<src>_<scope>_<level>       pfbxworld/  pfbx01w_<src>_<scope>_<level>
 
+tdBN ablation (decided 2026-12-17: tdBN had been off in every thesis run, and the audit could not
+tell from the logs whether that hurt the DSNN). Every per-fold DSNN cell without degradation, on
+both bases, in two arms that differ ONLY in training.batch_normalization, run by one deploy so
+the pairing is clean (the "none" arm is a re-run of pf01_dsnn_* / pfbx01_dsnn_*, with the
+per-layer spike statistics the 2026-11-19 runs did not record):
+  pftdbn/     pftd_<arm>_<src>_<text>     Coretto, the 7 sources x dep/indep
+              pfbxtd_<arm>_<src>_<text>   BIOMEX-DB, its 4 sources x dep/indep
+  arm none | tdbn (threshold-dependent, tdbn_alpha TDBN_ALPHA)
+
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
         --winners results/thesis/phase00/winners.json --fused voice \
@@ -516,7 +525,11 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn")
+# alpha = 1: Zheng et al. (AAAI 2021) use 1 for layers in series; their 1/sqrt(2) is for a tdBN
+# whose output is summed with a shortcut BEFORE the activation, and the DSNN adds its skip after
+# the LIF (spikes + spikes), so no tdBN output is summed with another pre-activation.
+TDBN_ALPHA = 1.0
 PER_FOLD_WORLD_PREFIX = {"p01w": "pf01w", "bx01w": "pfbx01w"}
 
 
@@ -543,7 +556,7 @@ def extractor_candidates(signal, family=None):
 
 
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
-                     base="coretto2017", phase="perfold"):
+                     base="coretto2017", phase="perfold", tdbn=False):
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
     own; the selection block lists what each outer fold chooses among."""
     signal = ranked_signal(source)
@@ -558,6 +571,11 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
     if SOURCES[source]["modality"] != "eeg":
         prof["degradation"] = degradation or {"enabled": False}
     prof["training"] = training(kind, False, True, selects=True)
+    if tdbn:
+        if kind != "dsnn":
+            raise SystemExit(f"[generate] {name}: tdBN exists only in the DSNN")
+        prof["training"].update({"batch_normalization": "threshold-dependent",
+                                 "tdbn_alpha": TDBN_ALPHA})
     return f"{phase}/{name}.json", prof
 
 
@@ -597,6 +615,13 @@ def per_fold(requests):
         for tag, deg in whisper_levels():
             yield per_fold_profile(f"pfbx01_dysph_{src}_{tag}", src, "dsnn", "dep",
                                    degradation=deg, **kw)
+    for prefix, base, sources in (("pftd", "coretto2017", tuple(SOURCES)),
+                                  ("pfbxtd", "biomex2021", BIOMEX_SOURCES)):
+        for arm in ("none", "tdbn"):
+            for src in sources:
+                for text in ("dep", "indep"):
+                    yield per_fold_profile(f"{prefix}_{arm}_{src}_{text}", src, "dsnn", text,
+                                           base=base, phase="pftdbn", tdbn=arm == "tdbn")
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):

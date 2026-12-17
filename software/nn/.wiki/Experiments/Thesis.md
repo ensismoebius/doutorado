@@ -1329,6 +1329,7 @@ runs from start to finish.
 | 01 | one (profile, repetition) | 142 × 3 = 426 | `--array=0-141`, 3 units per task | Repetitions are whole trainings with their own seeds. |
 | `perfold`, `pfbiomex`, `pfbxworld` | one (profile, repetition) | 300, 144, 270 | `--array=0-99`, `0-47`, `0-269` (1 unit per task: ~11 h each, max 13.9 h) | As Phase 01. `pfbxworld` must be split: a whole BIOMEX-DB WORLD profile takes ~43 h. |
 | `pfworld` | one profile | 150 | `--array=0-149` | As `world`: the WORLD resynthesis runs once before the repetition loop. |
+| `pftdbn` | one (profile, repetition) | 44 × 3 = 132 | `--array=0-131` (1 unit per task: Coretto ~3 h, BIOMEX-DB ~10 h) | The tdBN ablation ([per-fold protocol § 7](Thesis-Per-Fold-Protocol.md#7-tdbn-ablation-pre-registered-2026-12-17-before-any-run)). |
 
 The four per-fold phases ([Thesis per-fold protocol](Thesis-Per-Fold-Protocol.md)) read the
 handcrafted candidates from a feature cache that `thesis_warm_feature_cache.sbatch` fills once

@@ -148,6 +148,18 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
         if (!std::isnan(last.val_loss)) fj["final_val_loss"] = last.val_loss;
     }
     if (fold.energy) fj["energy"] = energy_json(*fold.energy);
+    if (!fold.test_layers.empty())
+    {
+        nlohmann::json rates = nlohmann::json::array();
+        nlohmann::json silent = nlohmann::json::array();
+        for (const auto& l : fold.test_layers)
+        {
+            rates.push_back(l.rate);
+            silent.push_back(l.silent_share);
+        }
+        fj["test_layer_spike_rate"] = rates;
+        fj["test_layer_silent_share"] = silent;
+    }
     if (fold.selection) fj["selection"] = selection_json(*fold.selection);
     return fj;
 }

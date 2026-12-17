@@ -53,6 +53,8 @@ def _load(path, name):
 
 GEN = _load(GENERATE, "thesis_generate_profiles")
 RANK_MOD = _load(RANK, "thesis_phase00_rank")
+TDBN_REPORT = _load(os.path.join(PIPELINE_DIR, "12_thesis_tdbn_ablation_report.py"),
+                    "thesis_tdbn_ablation_report")
 
 
 def generated(phase, winners=None, fused="voice"):
@@ -390,7 +392,35 @@ class PerFoldProfiles(unittest.TestCase):
             by_dir[rel.split("/")[0]] = by_dir.get(rel.split("/")[0], 0) + 1
         self.assertEqual(by_dir, {"perfold": 7 * 2 * 3 + 5 * 8 + 3 * 3 * 2,
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
-                                  "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15})
+                                  "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
+                                  "pftdbn": 2 * 7 * 2 + 2 * 4 * 2})
+
+    def test_tdbn_ablation_arms_differ_only_in_the_normalization(self):
+        """pftdbn: the none arm is the per-fold DSNN cell itself, the tdbn arm adds tdBN; nothing
+        else (results directory and names aside) may differ, or the ablation measures two things."""
+        def strip(prof):
+            prof = json.loads(json.dumps(prof))
+            prof["experiment"].pop("name", None)
+            prof["experiment"].pop("run_tag", None)
+            prof["dataset"].pop("results_dir")
+            prof["training"].pop("batch_normalization")
+            prof["training"].pop("tdbn_alpha", None)
+            return prof
+        n = 0
+        for prefix, orig in (("pftd", "pf01_dsnn"), ("pfbxtd", "pfbx01_dsnn")):
+            for name, prof in self.profiles.items():
+                if not name.startswith(prefix + "_none_"):
+                    continue
+                cell = name[len(prefix + "_none_"):]
+                tdbn = self.profiles[f"{prefix}_tdbn_{cell}"]
+                self.assertEqual(prof["training"]["batch_normalization"], "none")
+                self.assertNotIn("tdbn_alpha", prof["training"])
+                self.assertEqual(tdbn["training"]["batch_normalization"], "threshold-dependent")
+                self.assertEqual(tdbn["training"]["tdbn_alpha"], GEN.TDBN_ALPHA)
+                self.assertEqual(strip(prof), strip(tdbn), cell)
+                self.assertEqual(strip(prof), strip(self.profiles[f"{orig}_{cell}"]), cell)
+                n += 1
+        self.assertEqual(n, 7 * 2 + 4 * 2)
 
     def test_candidates_are_the_phase00_set_in_its_order(self):
         for sig in SIGNALS:
@@ -1419,6 +1449,34 @@ class CrossProfileSignificance(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+
+class TdbnAblationRule(unittest.TestCase):
+    """The pre-registered reading of the tdBN ablation (12_thesis_tdbn_ablation_report.py)."""
+
+    def test_holm_matches_the_hand_computation(self):
+        # sorted 0.01, 0.02, 0.04 with m = 3: 3 x 0.01, max(0.03, 2 x 0.02), max(0.04, 1 x 0.04)
+        got = TDBN_REPORT.holm([0.04, 0.01, 0.02])
+        for g, want in zip(got, [0.04, 0.03, 0.04]):
+            self.assertAlmostEqual(g, want)
+
+    def test_the_cells_are_the_22_of_the_profiles(self):
+        cells = list(TDBN_REPORT.cells())
+        self.assertEqual(len(cells), 7 * 2 + 4 * 2)
+        names = {f"{p}_{arm}_{s}_{t}.json" for p, _, _, s, t in cells for arm in ("none", "tdbn")}
+        self.assertEqual(names, set(os.listdir(os.path.join(GEN.PROFILES, "pftdbn"))))
+
+    def test_verdict(self):
+        row = lambda cell, d, p: {"cell": cell, "delta": d, "p_holm": p}
+        V = TDBN_REPORT.verdict
+        self.assertEqual(V([row("a", -0.05, 0.2), row("b", 0.03, 0.06)])["verdict"],
+                         "no effect detected")
+        v = V([row("a", -0.05, 0.01), row("b", 0.03, 0.6)])
+        self.assertEqual(v["verdict"], "running without tdBN hurt the DSNN")
+        self.assertEqual(v["tdbn_better_cells"], ["a"])
+        self.assertEqual(V([row("a", 0.05, 0.01)])["verdict"], "tdBN hurt the DSNN")
+        self.assertTrue(V([row("a", -0.05, 0.01), row("b", 0.05, 0.01)])["verdict"]
+                        .startswith("cells disagree"))
 
 
 if __name__ == "__main__":

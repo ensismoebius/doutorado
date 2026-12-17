@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "Backend.hpp"
+#include "FoldResult.hpp"
 #include "Meeting01Energy.hpp"
 #include "initializers/kaiming_snn.hpp"
 #include "layers/dense/Linear.hpp"
@@ -162,6 +163,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         events_ = Events{};
         events_.batch = static_cast<double>(B);
         events_.lif_in_spikes = static_cast<double>(h.sum());
+        if (!requires_grad) events_.silent_share.push_back(silent_share_of(h));
         for (size_t i = 0; i < hidden_fc_.size(); ++i)
         {
             events_.block_in.push_back(static_cast<double>(h.sum()));
@@ -175,6 +177,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
             b = hidden_lif_[i]->forward(b, requires_grad);
             if (cache_spikes) spikes_hidden_[i] = b; // spike train of hidden LIF i
             events_.block_spikes.push_back(static_cast<double>(b.sum()));
+            if (!requires_grad) events_.silent_share.push_back(silent_share_of(b));
             h = b.add(skip); // residual connection
         }
         events_.out_in = static_cast<double>(h.sum());
@@ -434,6 +437,25 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         return e.scaled(1.0 / B);
     }
 
+    /// Per LIF layer (input LIF first) in the last forward, which must be an evaluation pass:
+    /// the share of (neuron, step, sample) slots holding a spike, and the share of neurons that
+    /// never spiked in the whole pass.
+    [[nodiscard]] auto layer_spike_stats() const -> std::vector<LayerSpikeStats>
+    {
+        const std::size_t n_layers = 1 + events_.block_spikes.size();
+        if (events_.batch <= 0.0 || events_.silent_share.size() != n_layers)
+            throw std::logic_error(
+                "ThesisDsnnClassifier: layer_spike_stats() needs an evaluation forward "
+                "(requires_grad = false) first");
+        const double slots =
+            static_cast<double>(kSnnTimeSteps) * events_.batch * static_cast<double>(hidden_dim_);
+        std::vector<LayerSpikeStats> out;
+        out.push_back({events_.lif_in_spikes / slots, events_.silent_share[0]});
+        for (std::size_t i = 0; i < events_.block_spikes.size(); ++i)
+            out.push_back({events_.block_spikes[i] / slots, events_.silent_share[i + 1]});
+        return out;
+    }
+
     /// Spikes per sample in the last forward, all LIF layers.
     [[nodiscard]] auto spikes_per_sample() const -> double
     {
@@ -452,8 +474,24 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         std::vector<double> block_in;     // sum(h) entering hidden block i
         std::vector<double> block_spikes; // spikes of hidden LIF i
         double out_in = 0.0;              // sum(h) entering fc_out
+        std::vector<double> silent_share; // evaluation passes only: per LIF layer, in order
     };
     Events events_;
+
+    // Share of the columns (neurons) of a (T*B, H) spike train with no spike in any row.
+    [[nodiscard]] static auto silent_share_of(const Tensor& spikes) -> double
+    {
+        const auto rows = spikes.rows();
+        const auto cols = spikes.cols();
+        std::size_t silent = 0;
+        for (nn::Index c = 0; c < cols; ++c)
+        {
+            bool fired = false;
+            for (nn::Index r = 0; r < rows && !fired; ++r) fired = spikes.at(r, c) != 0.0f;
+            if (!fired) ++silent;
+        }
+        return static_cast<double>(silent) / static_cast<double>(cols);
+    }
 
     // Add the firing-rate band-penalty gradient of one spiking layer to the
     // incoming gradient g (same shape as the cached spike train). No-op when

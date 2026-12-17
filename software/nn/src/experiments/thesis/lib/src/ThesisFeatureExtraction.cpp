@@ -38,8 +38,8 @@ void assert_gradients_were_live(long backward_calls,
         "preference: (1) raise autoencoder.firing_rate_reg_lambda (currently " +
         std::to_string(firing_rate_reg_lambda) +
         ") so the encoder gets rate-derived gradient independent of spike position; "
-        "(2) lower autoencoder.voltage_threshold so units fire at all; (3) enable tdBN "
-        "upstream. Refusing to emit features from an untrained model.");
+        "(2) lower autoencoder.voltage_threshold so units fire at all. Refusing to emit "
+        "features from an untrained model.");
 }
 
 namespace

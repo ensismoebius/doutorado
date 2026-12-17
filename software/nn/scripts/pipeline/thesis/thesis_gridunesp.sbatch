@@ -18,7 +18,8 @@
 # The per-fold protocol (.wiki/Experiments/Thesis-Per-Fold-Protocol.md), same rules:
 #   THESIS_PHASE=perfold   (100 profiles x 3 repetitions)   THESIS_PHASE=pfbiomex (48 x 3)
 #   THESIS_PHASE=pfworld   (150 whole profiles)             THESIS_PHASE=pfbxworld (90 x 3)
-#   arrays: perfold --array=0-99, pfbiomex 0-47, pfworld 0-149, pfbxworld 0-269 (one unit per
+#   THESIS_PHASE=pftdbn    (44 profiles x 3: the tdBN ablation, 00_thesis_generate_profiles.py)
+#   arrays: perfold --array=0-99, pfbiomex 0-47, pftdbn 0-131, pfworld 0-149, pfbxworld 0-269 (one unit per
 #   task: a pfbxworld unit redoes its profile's WORLD resynthesis, mean 11.3 h / max 13.9 h on
 #   job 5345820 (2026-11-26), so three in a row would pass the one-day limit)
 # (pfbxworld is split by repetition: a whole BIOMEX-DB WORLD profile takes ~43 h, measured
@@ -173,9 +174,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld) ;;
+  phase00|p00lvl|p00lvle|p00frm|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfworld|pfbxworld) ;;
   *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, phase01, biomex, world, bxworld, perfold, pfbiomex," \
-            "pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
+            "pftdbn, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
   refuse "submit as an array (sbatch --array=0-<N-1> ...); see the header of this file"
@@ -205,7 +206,7 @@ REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
 case "$PHASE" in
-  perfold|pfbiomex|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfworld|pfbxworld)
     export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"
     export THESIS_FEATURE_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_FEATURE_CACHE_MODE=read
@@ -221,7 +222,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
   phase00|p00lvl|p00lvle|p00frm|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,
