@@ -116,9 +116,9 @@ params V_th, α, ε, γ_k, β_k
 output Y        : (T*B, F)
 
 μ_k   ← mean over all N = T*B rows of column k
-σ²_k  ← variance over all N rows of column k          # pooled batch + time
+σ²_k  ← variance over all N rows of column k (÷N)     # pooled batch + time
 running_mean_k ← (1-m)·running_mean_k + m·μ_k          # for inference
-running_var_k  ← (1-m)·running_var_k  + m·σ²_k
+running_var_k  ← (1-m)·running_var_k  + m·σ²_k·N/(N-1) # unbiased, as torch BatchNorm1d (needs N ≥ 2)
 for each row i:
     x̂  ← (X[i,k] - μ_k) / sqrt(σ²_k + ε)
     Y[i,k] ← γ_k · (α · V_th · x̂) + β_k                # β not scaled

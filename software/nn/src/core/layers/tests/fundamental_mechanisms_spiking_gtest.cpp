@@ -247,21 +247,21 @@ TEST(TdBNTest, InferenceUsesRunningStats)
 
     Tensor train_x(2, F);
     train_x.at(0, 0) = 0.f;
-    train_x.at(1, 0) = 4.f; // batch mean 2, var 4
+    train_x.at(1, 0) = 4.f; // batch mean 2; biased var 4, unbiased var 8
     tdbn.train(true);
-    tdbn.forward(train_x, false); // updates running_mean=2, running_var=4
+    tdbn.forward(train_x, false); // running_mean=2, running_var=8 (unbiased, as PyTorch)
 
     EXPECT_NEAR(tdbn.running_mean.at(0, 0), 2.0f, 1e-5f);
-    EXPECT_NEAR(tdbn.running_var.at(0, 0), 4.0f, 1e-5f);
+    EXPECT_NEAR(tdbn.running_var.at(0, 0), 8.0f, 1e-5f);
 
-    // Eval on a DIFFERENT batch: normalization must use running (2,4), not the new
+    // Eval on a DIFFERENT batch: normalization must use running (2,8), not the new
     // batch's own statistics.
     tdbn.train(false);
     Tensor eval_x(2, F);
     eval_x.at(0, 0) = 2.f; // equals running mean → normalized to 0
     eval_x.at(1, 0) = 6.f;
     Tensor out = tdbn.forward(eval_x, false);
-    const float inv_std = 1.0f / std::sqrt(4.0f + 1e-5f);
+    const float inv_std = 1.0f / std::sqrt(8.0f + 1e-5f);
     EXPECT_NEAR(out.at(0, 0), (2.0f - 2.0f) * inv_std, 1e-4f);
     EXPECT_NEAR(out.at(1, 0), (6.0f - 2.0f) * inv_std, 1e-4f);
 }

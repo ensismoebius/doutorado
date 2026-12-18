@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-18 — tdBN: running variance unbiased, as in PyTorch
+
+- `ThresholdDependentBatchNormImpl` checked against `torch.nn.BatchNorm1d` / SpikingJelly
+  `ThresholdDependentBatchNorm1d`: the training forward, the backward and `running_mean` already matched;
+  `running_var` stored the biased batch variance (÷N) where PyTorch stores the unbiased one (÷(N−1)). The
+  eval-mode outputs were therefore larger than PyTorch's by √(N/(N−1)) (0.098 % at the thesis DSNN's
+  N = 16·32 = 512). Fixed; training mode now refuses N < 2 rows, as PyTorch does.
+- `gen_pytorch_refs.py` adds running stats after two training batches and an eval-mode output per tdBN case;
+  `PyTorchParityTyped.ThresholdDependentBatchNorm` checks them. The existing reference arrays are unchanged.
+- The 2026-12-17 tdBN ablation (pftdbn, job 5376839) evaluated with the biased running variance.
+
 ## 2026-12-17 — thesis: one visual style for every generated figure and table
 
 - Shared TikZ styles in `chapters/data/visualStyle.tex` (`fstart`, `fproc` + `\fttl`, `fout`, `fwarn`, `fdec`,

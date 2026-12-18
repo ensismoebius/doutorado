@@ -483,6 +483,21 @@ for idx, (T, B, F, alpha, vth) in enumerate(TDBN_CASES):
     put(p + "grad_gamma", (tdbn.weight.grad * (alpha * vth)).reshape(1, F))  # chain rule
     put(p + "grad_beta", tdbn.bias.grad.reshape(1, F))
 
+    # Running statistics and eval mode. torch.nn.BatchNorm1d normalizes the batch with
+    # the biased variance but accumulates the UNBIASED one (x N/(N-1)) in running_var;
+    # eval mode then normalizes with running_mean/running_var. A second training batch
+    # makes the EMA start from a non-initial state, so both momentum terms are exercised.
+    with torch.no_grad():
+        x2 = torch.randn(T, B, F)
+        tdbn(x2)
+        put(p + "input2", x2.reshape(T * B, F))
+        put(p + "running_mean", tdbn.running_mean.reshape(1, F))
+        put(p + "running_var", tdbn.running_var.reshape(1, F))
+        tdbn.eval()
+        x_eval = torch.randn(T, B, F)
+        put(p + "eval_input", x_eval.reshape(T * B, F))
+        put(p + "eval_output", tdbn(x_eval).reshape(T * B, F))
+
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 np.savez(OUT, **A)

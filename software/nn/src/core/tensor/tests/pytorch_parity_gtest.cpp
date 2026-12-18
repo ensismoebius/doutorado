@@ -726,5 +726,17 @@ TYPED_TEST(PyTorchParityTyped, ThresholdDependentBatchNorm)
         expect_close(gi, arr(p + "grad_input"), p + "grad_input", tol);
         expect_close(tdbn.gamma.grad(), arr(p + "grad_gamma"), p + "grad_gamma", tol);
         expect_close(tdbn.beta.grad(), arr(p + "grad_beta"), p + "grad_beta", tol);
+
+        // Running statistics after two training batches (running_var is the UNBIASED
+        // variance, as in torch.nn.BatchNorm1d), then eval mode on a fresh input.
+        Tensor x2 = make_from<Tensor>(arr(p + "input2"));
+        (void) tdbn.forward(x2, false);
+        expect_close(tdbn.running_mean, arr(p + "running_mean"), p + "running_mean", tol);
+        expect_close(tdbn.running_var, arr(p + "running_var"), p + "running_var", tol);
+
+        tdbn.train(false);
+        Tensor xe = make_from<Tensor>(arr(p + "eval_input"));
+        Tensor ye = tdbn.forward(xe, false);
+        expect_close(ye, arr(p + "eval_output"), p + "eval_output", tol);
     }
 }

@@ -281,6 +281,22 @@ public:
 };
 ```
 
+**Running statistics (as in PyTorch).** During training the batch is normalised
+with its biased variance (÷N, N = T·B rows), but `running_var` accumulates the
+*unbiased* one (÷(N−1)), exactly as `torch.nn.BatchNorm1d` does. Eval mode
+(`train(false)`) normalises with `running_mean`/`running_var`. Training therefore
+needs N ≥ 2 rows (a single row throws, as PyTorch does). Until 2026-12-18 the layer
+stored the biased variance, which made eval-mode outputs larger than PyTorch's by
+√(N/(N−1)): 0.098% at the thesis DSNN's N = 16·32 = 512. That deviation would have
+gone unnoticed, because nothing errors and the training-mode outputs are unaffected. It
+is pinned by `PyTorchParityTyped.ThresholdDependentBatchNorm` (forward, backward,
+running stats after two batches, eval output vs SpikingJelly; references in
+`scripts/testing/gen_pytorch_refs.py`).
+
+Parametrisation: SpikingJelly folds α·V_th into the initial `weight`; here γ starts
+at 1 and α·V_th is a fixed factor. The two forwards are identical, but an optimiser
+sees γ on a different scale unless α·V_th = 1 (the thesis value).
+
 Typical placement — between a `Linear` layer and its `LifBPTT`, in a deep SNN
 encoder:
 ```cpp

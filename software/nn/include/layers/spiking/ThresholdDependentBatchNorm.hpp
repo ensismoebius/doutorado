@@ -41,7 +41,10 @@
  * **Training vs inference.** Like standard BatchNorm, batch statistics are used
  * during training and exponential running averages (running_mean / running_var)
  * are accumulated and used at inference time (train(false)). This keeps inference
- * deterministic and independent of other samples in the batch.
+ * deterministic and independent of other samples in the batch. As in
+ * torch.nn.BatchNorm1d, the batch is normalized with the biased variance (÷N) and
+ * running_var accumulates the unbiased one (÷(N−1)); training therefore needs
+ * N >= 2 rows. Pinned against PyTorch by PyTorchParityTyped.ThresholdDependentBatchNorm*.
  *
  * **Shape contract.** forward() expects time-major input of shape (T·B, F) (or
  * (B, F) when T=1). rows must be divisible by time_steps. Normalization pools all
@@ -110,6 +113,11 @@ class ThresholdDependentBatchNormImpl : public Module<Backend>
         if (T == 0 || total_rows % T != 0)
             throw std::invalid_argument("tdBN: input rows must be divisible by time_steps");
         if (total_rows == 0) throw std::invalid_argument("tdBN: empty input");
+        if (training_ && total_rows < 2)
+            throw std::invalid_argument(
+                "tdBN: training mode needs at least 2 rows per feature (the running "
+                "variance is unbiased, ÷(N−1), as in torch.nn.BatchNorm1d); pass a batch "
+                "with more than one row or switch the layer to eval mode with train(false)");
 
         // N pools batch AND time: statistics are taken over every row of a column.
         const float N = static_cast<float>(total_rows);
@@ -140,13 +148,19 @@ class ThresholdDependentBatchNormImpl : public Module<Backend>
                     const float d = input.at(r, f) - use_mean;
                     var_sum += d * d;
                 }
-                use_var = var_sum / N; // biased variance, consistent with normalization
+                // The batch is normalized with the biased variance (÷N), but the
+                // running average stores the unbiased one (÷(N−1)), as
+                // torch.nn.BatchNorm1d does. Storing the biased one made eval-mode
+                // outputs larger than PyTorch's by sqrt(N/(N−1)) (0.098% at
+                // N = 16·32 = 512). N >= 2 is checked before the loop.
+                use_var = var_sum / N;
+                const float unbiased_var = var_sum / (N - 1.0f);
 
                 // Update running statistics for inference (standard BN EMA).
                 running_mean.at(0, f) =
                     (1.0f - momentum) * running_mean.at(0, f) + momentum * use_mean;
                 running_var.at(0, f) =
-                    (1.0f - momentum) * running_var.at(0, f) + momentum * use_var;
+                    (1.0f - momentum) * running_var.at(0, f) + momentum * unbiased_var;
             }
             else
             {
