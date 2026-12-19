@@ -143,17 +143,28 @@
 			\item \textbf{voz + \ac{EEG} (fundida)}: as duas fontes são combinadas antes da classificação, também com o \ac{EEG} em cada condição.
 		\end{itemize}
 
-		\par No modo fundido, o \emph{instante} em que as duas fontes se combinam é, ele próprio, um eixo experimental, pois desloca a fronteira entre o que é modelado separadamente e o que é modelado em conjunto:
+		\paragraph{Fusão precoce e fusão tardia.}\label{sec:fusaoMultimodal} Na biometria multimodal, dois sinais podem ser combinados em três níveis: no nível do sinal bruto (antes da extração de características), no nível dos vetores de características (depois da extração e antes do classificador) ou no nível das pontuações e decisões (depois de classificadores separados, como na fusão por pontuação de \citeonline{zehir2025unifying}). Nesta tese, as duas variantes avaliadas combinam voz e \ac{EEG} \emph{antes} do classificador, de modo que a mesma arquitetura de classificação recebe sempre um único vetor de entrada. Fusões no nível de pontuação ou de decisão entre classificadores treinados separadamente não fazem parte deste experimento.
+
+		\par A \autoref{fig:fusaoComparacao} compara o fluxo das duas variantes. O instante em que os dois sinais se juntam define o que é processado em conjunto e o que permanece separado:
 		\begin{itemize}
-			\item \textbf{fusão precoce} (\textit{early fusion}): os sinais brutos de voz e EEG são concatenados \emph{antes} da extração de características, de modo que um único extrator opera sobre o sinal conjunto e pode capturar interações entre as modalidades. Não há reamostragem: as amostras de voz são seguidas das de \ac{EEG}, cada uma como foi gravada, e a taxa da voz (44100\,Hz), dominante em número de amostras, é atribuída ao vetor inteiro quando as bandas da decomposição são convertidas em frequências. É uma aproximação: na parte de \ac{EEG}, as frequências nominais das bandas ficam erradas por um fator de cerca de $43$ ($44100/1024$, a razão entre as taxas de amostragem da voz e do \ac{EEG}, a mesma nas duas bases), embora a divisão em bandas seja a mesma para todas as amostras. A parte de \ac{EEG} é a fração
+			\item \textbf{fusão precoce} (\textit{early fusion}, no nível do sinal bruto): as amostras brutas de voz (44100\,Hz) e de \ac{EEG} (1024\,Hz) são concatenadas \emph{antes} da extração de características, sem reamostragem. Um único extrator opera sobre o sinal conjunto e pode capturar interações entre as duas modalidades já durante a extração. Como a voz contribui com mais amostras, a taxa de amostragem da voz (44100\,Hz) é atribuída ao vetor inteiro quando as bandas da decomposição são convertidas em frequências. Na parte de \ac{EEG}, as frequências nominais das bandas ficam, por isso, deslocadas por um fator de cerca de $43$ ($44100/1024$, a razão entre as duas taxas nas duas bases), embora a divisão em bandas permaneça idêntica para todas as amostras. A parte de \ac{EEG} corresponde à fração
 				\begin{align*}
 					\text{base de \citeonline{10.1117/12.2255697}:} &\quad \frac{24576}{176400 + 24576} = \frac{24576}{200976} \approx 0{,}122 \qquad,\\
 					\text{BIOMEX-DB:} &\quad \frac{28672}{44100 + 28672} = \frac{28672}{72772} \approx 0{,}394 \qquad
 				\end{align*}
-				das amostras do sinal concatenado, isto é, $12{,}2\%$ e $39{,}4\%$;
-			\item \textbf{fusão tardia} (\textit{late fusion}): cada sinal é submetido \emph{independentemente} à extração de características, e apenas os vetores resultantes são concatenados. Preserva a taxa nativa de cada fonte, ao custo de nunca observar as duas conjuntamente. O extrator aplicado às duas partes é o mesmo, o que cada dobra escolhe para a voz (\autoref{sec:fase01}).
+				das amostras do sinal concatenado, isto é, $12{,}2\%$ e $39{,}4\%$. O compromisso dessa variante é permitir modelar voz e \ac{EEG} conjuntamente antes da extração, ao custo de misturar duas taxas de amostragem distintas e de a voz dominar em número de amostras;
+			\item \textbf{fusão tardia} (\textit{late fusion}, no nível de características): cada sinal passa de forma independente pela extração de características, preservando sua taxa nativa (44100\,Hz na voz e 1024\,Hz no \ac{EEG}). Somente os vetores resultantes são concatenados lado a lado, formando um vetor de entrada com blocos separados para cada modalidade antes da padronização por dobra e da entrada no classificador. O mesmo tipo de extrator escolhido para a voz em cada dobra é aplicado às duas partes (\autoref{sec:fase01}). O compromisso dessa variante é preservar integralmente o espectro físico e a taxa nativa de cada sinal, dobrando a dimensão entregue ao classificador, ao custo de não capturar interações entre voz e \ac{EEG} durante a extração.
 		\end{itemize}
-		\par Ambas as estratégias são comparadas, uma vez que não há garantia a priori de qual delas produz características mais separáveis segundo a engenharia paraconsistente.
+
+		\begin{figure}[htb]
+			\centering
+			\caption[Comparação entre fusão precoce e fusão tardia]{Comparação entre as duas estratégias de fusão multimodal usadas nesta tese. (a) Na fusão precoce, os sinais brutos de voz e \ac{EEG} são concatenados antes de um extrator único. (b) Na fusão tardia, cada sinal é processado na sua taxa nativa e apenas os vetores de características resultantes são concatenados. Em ambos os casos, a fusão ocorre antes do classificador}
+			\includegraphics[width=\linewidth]{images/fusionComparison}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_fusion\_comparison\_figure.py}).}
+			\label{fig:fusaoComparacao}
+		\end{figure}
+
+		\par Ambas as estratégias são avaliadas experimentalmente, uma vez que não há garantia a priori de qual delas produz características mais separáveis segundo a engenharia paraconsistente.
 
 		\par Como o modo fundido se desdobra nessas duas variantes, e o \ac{EEG} entra em duas condições, os \emph{três} modos acima correspondem, no eixo experimental da Fase~01 (\autoref{sec:fase01}), a \emph{sete} fontes distintas: voz; \ac{EEG} de fala pronunciada; \ac{EEG} de fala imaginada; e as fusões precoce e tardia, cada uma com o \ac{EEG} em uma das duas condições.
 
@@ -509,7 +520,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{align*}
 				cada uma executada três vezes. O vetor fundido não é varrido aqui: ele é montado na Fase 01, com o extrator que cada dobra escolhe para a voz.
 
-				\paragraph{Quão estável é a ordenação.} Na base inteira, a ordenação olha os rótulos de todos os locutores, inclusive os que cada dobra da Fase~01 usa como teste; por isso a Fase~01 não a usa para escolher, e a refaz em cada dobra (\autoref{sec:fase01}). Além disso, os extratores manuais e a \ac{PCA} são determinísticos: suas três repetições produzem o mesmo número, e o desvio entre elas, que é zero, nada diz sobre a incerteza da escolha. Para medir essa incerteza, cada configuração é pontuada também em 30 subconjuntos de locutores: os 15 conjuntos que deixam um locutor de fora, e os conjuntos de locutores de treino de cada uma das dobras externas da Fase~01,
+				\paragraph{Quão estável é a ordenação.}\label{sec:estabilidadeOrdenacao} Na base inteira, a ordenação olha os rótulos de todos os locutores, inclusive os que cada dobra da Fase~01 usa como teste; por isso a Fase~01 não a usa para escolher, e a refaz em cada dobra (\autoref{sec:fase01}). Além disso, os extratores manuais e a \ac{PCA} são determinísticos: suas três repetições produzem o mesmo número, e o desvio entre elas, que é zero, nada diz sobre a incerteza da escolha. Para medir essa incerteza, cada configuração é pontuada também em 30 subconjuntos de locutores: os 15 conjuntos que deixam um locutor de fora, e os conjuntos de locutores de treino de cada uma das dobras externas da Fase~01,
 				\begin{equation*}
 					5~\text{dobras} \times 3~\text{repetições} = 15~\text{dobras externas} \qquad.
 				\end{equation*} O ranking é refeito em cada subconjunto. As tabelas do \autoref{chap:testsResults} trazem, para cada configuração, o desvio padrão de $d_{\text{pen}}$ entre os 15 primeiros e em quantas das 15 dobras ela seria a escolhida se a seleção olhasse apenas os locutores de treino daquela dobra --- o que a Fase~01 faz.

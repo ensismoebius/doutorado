@@ -39,15 +39,19 @@
 			\item uma rede neural de pulsos atinge o mesmo erro de autenticação que uma rede convencional de mesmo grafo, com menor consumo de energia, mesmo em \textit{hardware} não neuromórfico.
 		\end{itemize}
 
-		\par \textbf{A degradação da voz avaliada nesta tese é simulada.} O problema que motiva o trabalho, e que dá nome ao título, é autenticar locutores com disfonia grave. As duas bases usadas, porém, não têm locutores disfônicos (\autoref{sec:baseDeSinais} e \autoref{sec:biomex}), e nenhum foi gravado para esta tese. Por isso a degradação é produzida por computador: o sistema é treinado com vozes saudáveis e testado com gravações alteradas, imitando uma voz que se degradou depois do cadastro (num segundo cenário, também a gravação de cadastro é alterada \pendenteMarca{[PENDENTE: que cenário???]}).
+		\par \textbf{A degradação da voz avaliada nesta tese é simulada.} O problema que motiva o trabalho, e que dá nome ao título, é autenticar locutores com disfonia grave. As duas bases usadas, porém, não têm locutores disfônicos (\autoref{sec:baseDeSinais} e \autoref{sec:biomex}), e nenhum foi gravado para esta tese. Por isso, a degradação é produzida por computador, com o sistema sempre treinado em vozes saudáveis e avaliado em dois cenários de teste (\autoref{sec:disfoniaSimulada}):
+		\begin{itemize}
+			\item \textbf{apenas as amostras de teste alteradas}: a gravação de cadastro de cada locutor permanece saudável, e apenas as gravações submetidas à autenticação são degradadas, simulando alguém que se cadastrou antes de desenvolver disfonia;
+			\item \textbf{cadastro e amostras de teste alterados}: tanto a gravação de cadastro quanto as gravações de teste são degradadas, simulando alguém que já apresentava disfonia no momento do cadastro e continua com a voz alterada nas autenticações seguintes.
+		\end{itemize}
 
-		\par As pregas vocais, ao vibrarem, se abrem e se fecham repetidamente, e cada abertura seguida de um fechamento forma um \textbf{ciclo}. O número de ciclos por segundo é a \textbf{frequência fundamental} da voz ($F_0$), que o ouvinte percebe como uma voz mais grave ou mais aguda: numa voz grave, com $F_0$ de 120\,Hz, há 120 ciclos por segundo, cada um com cerca de 8\,ms. Para simular a voz disfônica dois tipos de alteração são usadas:
+		\par As pregas vocais, ao vibrarem, se abrem e se fecham repetidamente, e cada abertura seguida de um fechamento forma um \textbf{ciclo}. O número de ciclos por segundo é a \textbf{frequência fundamental} da voz ($F_0$), que o ouvinte percebe como uma voz mais grave ou mais aguda: numa voz grave, com $F_0$ de 120\,Hz, há 120 ciclos por segundo, cada um com cerca de 8\,ms. Para simular a voz disfônica, dois tipos de alteração são usados:
 		
 		\begin{itemize}
-			\item \textbf{voz sussurrada sintética}, na grade principal (\autoref{sec:disfoniaSimulada}): substitui os ciclos de vibração das pregas vocais por ruído de ar, o que imita a voz soprosa ou afônica, em que o som sai com muito ar e pouca ou nenhuma vibração. Em cada trecho de 25\,ms da gravação, estima-se por predição linear o filtro do trato vocal (a garganta, a boca e os lábios, que moldam o som), que determina a vogal pronunciada e parte da identidade do locutor; um ruído branco passa por esse filtro, o que produz o mesmo trecho sussurrado, e a voz degradada é uma mistura da gravação original com o sussurro, com a mesma potência que a original. O método combina o modelo fonte--filtro da fala \cite{fant1960acoustic}, o ruído de ar como pista da voz soprosa \cite{klatt1990analysis} e a predição linear \cite{makhoul1975linear}. Esse método só consegue \emph{remover} os ciclos de vibração; não consegue torná-los irregulares nem fazer a $F_0$ oscilar. Por isso não imita a voz rouca ou áspera, que resulta de ciclos irregulares, de duração e intensidade diferentes de um ciclo para o outro, nem o tremor, que é uma oscilação lenta da $F_0$;
-			\item \textbf{edições da fonte da voz pelo vocoder WORLD}, numa grade complementar (\autoref{sec:resultadosWorld}): um \textit{vocoder} é um programa que decompõe a voz em partes e a sintetiza de novo a partir delas. O WORLD separa a $F_0$ em cada instante do filtro do trato vocal; assim, a duração e a intensidade de cada ciclo podem ser alteradas individualmente, e a voz é sintetizada de novo com o mesmo filtro. Isso permite o que o sussurro não permite: variar a duração e a intensidade de um ciclo para o outro em poucos por cento produz a voz rouca ou áspera (rugosidade); fazer a $F_0$ oscilar lentamente, cinco vezes por segundo, produz o tremor; saltos bruscos da $F_0$ e trechos sem vibração produzem as quebras de sonoridade. Essas edições ficam numa grade à parte, e não na principal, porque decompor e ressintetizar a gravação pelo WORLD, mesmo sem editar nada, já torna a voz menos parecida com as outras gravações do mesmo locutor; o efeito de cada edição precisa, assim, ser medido contra essa ressíntese sem edição, e não contra a gravação original. O quanto cada nível altera a voz (a variação da duração dos ciclos, por exemplo) foi medido na voz resultante pelo programa Praat, mas nenhum ouvinte avaliou se o resultado soa como uma voz disfônica.
+			\item \textbf{voz sussurrada sintética}, usada no conjunto principal de experimentos (\autoref{sec:disfoniaSimulada}): substitui a vibração das pregas vocais por ruído de ar, imitando a voz soprosa ou afônica, em que o som sai com muito ar e pouca ou nenhuma vibração. Em janelas curtas da gravação, a predição linear \cite{makhoul1975linear} estima o filtro do trato vocal (a garganta, a boca e os lábios, que moldam o som), que define a vogal pronunciada e parte da identidade do locutor. Um ruído branco passa por esse filtro para produzir o trecho sussurrado, e a voz degradada mistura a gravação original com esse sussurro preservando a potência original. O método combina o modelo fonte--filtro da fala \cite{fant1960acoustic}, o uso do ruído de aspiração para gerar a percepção de voz soprosa \cite{klatt1990analysis} e a predição linear \cite{makhoul1975linear}. Esse método apenas remove os ciclos de vibração: ele não torna os ciclos irregulares nem faz a $F_0$ oscilar. Por isso, esse método não simula a voz rouca ou áspera, causada por ciclos de duração e intensidade irregulares, nem o tremor vocal, causado por uma oscilação lenta da $F_0$;
+			\item \textbf{alterações na fonte da voz pelo vocoder WORLD} \cite{morise2016world}, usadas em um conjunto complementar de experimentos (\autoref{sec:resultadosWorld}): um \textit{vocoder} é um programa que decompõe uma gravação de voz em partes separadas e depois a reconstrói (ressintetiza) a partir delas. O vocoder WORLD separa a frequência fundamental ($F_0$) e a energia de cada ciclo em relação ao filtro do trato vocal, permitindo alterar esses parâmetros antes de reconstruir o áudio com o mesmo trato vocal. Essas modificações cobrem os tipos de disfonia que o sussurro não simula: variar levemente a duração e a intensidade de um ciclo para o outro produz voz rouca ou áspera (rugosidade); fazer a $F_0$ oscilar lentamente produz tremor vocal; inserir saltos bruscos na $F_0$ e trechos sem vibração produz quebras de sonoridade. Apenas decompor e reconstruir a gravação pelo WORLD, sem modificar nenhum parâmetro (ressíntese intacta), já altera levemente o áudio e reduz sua semelhança com as demais gravações do mesmo locutor. Por isso, esses experimentos ficam em um conjunto separado, e o efeito de cada modificação simulada é medido em comparação com essa ressíntese intacta, separando o artefato do próprio programa do efeito da disfonia simulada. A intensidade de cada alteração na voz resultante foi conferida com o programa de análise acústica da fala Praat \cite{boersma2021praat}, mas nenhum ouvinte avaliou se o áudio gerado soa como disfonia real.
 		\end{itemize}
-		Os resultados respondem, portanto, se a combinação com o \ac{EEG} mantém a autenticação quando a voz é degradada \emph{dessas maneiras}, e não se a mantém em pacientes com disfonia real.
+		Os resultados mostram, portanto, se a combinação com o \ac{EEG} mantém a autenticação quando a voz sofre essas alterações simuladas; o comportamento em pacientes com disfonia real permanece fora do escopo medido.
 
 	\section{Objetivos}
 
@@ -55,17 +59,17 @@
 
 		\par Os \textbf{objetivos específicos} são:
 		\begin{enumerate}
-			\item comparar a extração manual de características (a decomposição do sinal pela \ac{DTWPT}, com descritores calculados por grupo de sub-bandas) com a extração automatizada (\textit{autoencoders} convencionais e de pulsos, com a \ac{PCA} como referência linear), escolhendo o extrator pela engenharia paraconsistente de características;
+			\item comparar a extração manual de características (decomposição do sinal pela \ac{DTWPT} com descritores por grupo de sub-bandas) com a extração automatizada por \textit{autoencoders} convencionais e de pulsos. A Análise de Componentes Principais (\acs{PCA}), um método clássico sem rede neural que reduz os dados apenas por combinações lineares, entra na comparação como linha de base para verificar se a não-linearidade dos \textit{autoencoders} traz ganho. A seleção do extrator é feita pela engenharia paraconsistente de características;
 			\item medir o quão bem cada sinal, sozinho ou combinado com outro, autentica o locutor. Os sinais avaliados são:
 				\begin{itemize}
 					\item a voz;
 					\item o \ac{EEG} de fala pronunciada, gravado na mesma tentativa que a voz e ao mesmo tempo que ela;
-					\item o \ac{EEG} de fala imaginada. Na fala imaginada nada é pronunciado, e por isso a base não tem voz gravada junto com esse \ac{EEG}. Para combiná-lo com a voz, usa-se o \ac{EEG} de uma tentativa de fala imaginada do mesmo locutor e do mesmo estímulo (\autoref{sec:baseDeSinais}); ele não é, portanto, simultâneo à voz;
-					\item as fusões da voz com cada um desses dois \ac{EEG}, combinados antes ou depois da extração de características.
+					\item o \ac{EEG} de fala imaginada, gravado sem emissão de som;
+					\item as fusões da voz com o \ac{EEG} de fala pronunciada e da voz com o \ac{EEG} de fala imaginada, combinados antes (fusão precoce) ou depois (fusão tardia) da extração de características (\autoref{sec:fusaoMultimodal}). Como a fala imaginada não tem áudio gravado junto com o \ac{EEG}, a fusão da voz com o \ac{EEG} de fala imaginada pareia cada gravação de voz com o \ac{EEG} de uma tentativa imaginada do mesmo locutor e do mesmo estímulo (\autoref{sec:baseDeSinais}), não sendo simultânea à voz.
 				\end{itemize}
 				A medição usa um protocolo de verificação: os locutores usados no teste não participam do treino, como acontece com um usuário que se cadastra depois de o sistema estar pronto;
 			\item medir o efeito de uma disfonia simulada na voz de teste;
-			\item comparar a rede neural de pulsos com dois controles, que isolam o que ela acrescenta: uma rede gêmea, com o mesmo grafo, mas com neurônios convencionais no lugar dos neurônios de pulsos, que isola o efeito dos pulsos; e a comparação direta das características extraídas, sem rede nenhuma, que isola o efeito de treinar uma rede. A comparação é feita no erro de autenticação dos três e na energia estimada para a inferência das duas redes.
+			\item comparar a rede neural de pulsos com dois controles, que isolam o que ela modifica: uma rede gêmea, com o mesmo grafo, mas com neurônios convencionais no lugar dos neurônios de pulsos, que isola o efeito dos pulsos; e a comparação direta das características extraídas, sem rede nenhuma, que isola o efeito de treinar uma rede. A comparação mede o erro de autenticação dos três sistemas (a rede neural de pulsos, a rede gêmea convencional e a comparação direta das características sem rede) e a energia estimada para a inferência das duas redes.
 		\end{enumerate}
 
 	\section{Questões de pesquisa}
@@ -73,55 +77,96 @@
 
 		\par As escolhas de extração e de protocolo são guiadas por quatro questões. Elas usam três termos, definidos aqui antes do primeiro uso.
 
-		\par \textbf{As três categorias de características} (\autoref{sec:descritores}). O extrator manual decompõe o sinal, pela \ac{DTWPT}, em sub-bandas de frequência de mesma largura (16 na voz, $\tn{lvl.eegpron.chosen.bands}$ e $\tn{lvl.eegimag.chosen.bands}$ no \ac{EEG} de fala pronunciada e imaginada; o número foi medido, \autoref{sec:nivelDtwpt}), reúne essas sub-bandas em grupos e descreve cada grupo por seis números, os \emph{descritores}: energia, taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}. Na \textbf{Categoria~1}, os seis descritores são usados como estão. Na \textbf{Categoria~2}, as energias dos grupos são trocadas, em conjunto, pelo mesmo número de coeficientes cepstrais (o logaritmo das energias seguido da \ac{DCT}; cada coeficiente é calculado a partir das energias de todos os grupos), e os outros cinco descritores (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}) ficam iguais. Na \textbf{Categoria~3}, as características não são calculadas por fórmula: são aprendidas por \textit{autoencoders}.
+		\par \textbf{As três categorias de características} (\autoref{sec:descritores}). O extrator manual decompõe o sinal, pela \ac{DTWPT}, em sub-bandas de frequência de mesma largura, isto é, fatias iguais da faixa total de frequências do sinal (16 na voz, $\tn{lvl.eegpron.chosen.bands}$ e $\tn{lvl.eegimag.chosen.bands}$ no \ac{EEG} de fala pronunciada e imaginada, quantidades determinadas na escolha experimental do nível de decomposição da \ac{DTWPT}, na \autoref{sec:nivelDtwpt}), reúne essas sub-bandas em grupos e descreve cada grupo por seis números, os \emph{descritores}: energia, taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}. A divisão em três categorias organiza níveis crescentes de transformação do sinal, permitindo testar se fórmulas diretas sobre sub-bandas bastam, se a etapa cepstral melhora a separação entre locutores ou se redes neurais aprendem representações mais úteis do que fórmulas manuais. Na \textbf{Categoria~1}, os seis descritores são usados como estão. Na \textbf{Categoria~2}, as energias dos grupos são trocadas, em conjunto, pelo mesmo número de coeficientes cepstrais (o logaritmo das energias seguido da \ac{DCT}; cada coeficiente é calculado a partir das energias de todos os grupos), e os outros cinco descritores (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}) ficam iguais. Na \textbf{Categoria~3}, as características não são calculadas por fórmula: são aprendidas por \textit{autoencoders}.
 
-		\par \textbf{O critério paraconsistente $D_{\text{penalizado}}$} (\autoref{sec:dPenalizado}). Para comparar extratores sem treinar um classificador, a engenharia paraconsistente de características resume as características de um conjunto de gravações em dois números: $\alpha$, quão parecidos são os vetores de um mesmo locutor (1 quando são idênticos), e $\beta$, quanto os vetores de locutores diferentes se sobrepõem (0 quando não se sobrepõem). O extrator ideal tem $\alpha = 1$ e $\beta = 0$, e o critério clássico, $D_{1,0}$, é a distância até esse ideal: quanto menor, melhor. Ele tem um ponto cego: um extrator defeituoso, que devolve o mesmo vetor para toda gravação, tem $\alpha = 1$ e $\beta = 1$ e, mesmo sem informação nenhuma sobre o locutor, pode ficar à frente de extratores úteis. O $D_{\text{penalizado}}$, proposto nesta tese, soma a $D_{1,0}$ uma penalidade que cresce nesse tipo de situação; também é melhor quanto menor.
+		\par \textbf{O critério paraconsistente $D_{\text{penalizado}}$} (\autoref{sec:dPenalizado}). A engenharia paraconsistente de características resume as características de um conjunto de gravações em dois números: $\alpha$, que significa o quão parecidos são os vetores de um mesmo locutor (1 quando são idênticos), e $\beta$, quanto os vetores de locutores diferentes se sobrepõem (0 quando não se sobrepõem). O extrator ideal tem $\alpha = 1$ e $\beta = 0$, e o critério $D_{1,0}$ é a distância até esse ideal: quanto menor, melhor. Ele tem um ponto cego: um extrator defeituoso, que devolve o mesmo vetor para toda gravação, tem $\alpha = 1$ e $\beta = 1$ e, mesmo sem informação nenhuma sobre o locutor, pode ficar à frente de extratores úteis. O $D_{\text{penalizado}}$, proposto nesta tese, soma a $D_{1,0}$ uma penalidade que cresce nesse tipo de situação; também é melhor quanto menor.
 
 		\par \textbf{As duas fases} (\autoref{sec:protocoloDuasFases}). Na \textbf{Fase~00}, os extratores são ordenados pelo $D_{\text{penalizado}}$, sem classificador. Na \textbf{Fase~01}, os extratores escolhidos são levados ao classificador, e mede-se o erro de autenticação (\ac{EER}).
-		\begin{description}
-				\item[Questão 1 --- Agrupamento das sub-bandas:] a maneira de agrupar as sub-bandas muda o quanto as características separam os locutores? As sub-bandas podem ser agrupadas de três maneiras, que dão as três representações de Categoria~1:
-				\begin{itemize}
-					\item \textit{Linear-band energies}, na escala linear: cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
-					\item \textit{Mel-band energies}, na escala Mel (na voz, 11 grupos, 66 valores);
-					\item \textit{Bark-band energies}, na escala Bark (na voz, 9 grupos, 54 valores).
-				\end{itemize}
-				As escalas Mel e Bark imitam a audição humana, que distingue melhor as frequências graves do que as agudas, e por isso reúnem as sub-bandas agudas em grupos maiores. As três representações são comparadas na Fase~00, pelo $D_{\text{penalizado}}$. A comparação é feita só na voz: as duas escalas foram construídas para a audição, e no \ac{EEG} elas produzem o mesmo agrupamento da escala linear (\autoref{sec:escalaEeg}), de modo que não há o que comparar.
-				
-				\item[Questão 2 --- Transformação cepstral:] trocar as energias dos grupos pelos coeficientes cepstrais muda o quanto as características separam os locutores? Cada representação de Categoria~1 é comparada, na Fase~00 e pelo $D_{\text{penalizado}}$, com a sua versão de Categoria~2: \textit{Linear-band energies} com \ac{LFCC}, \textit{Mel-band energies} com \ac{MFCC} e \textit{Bark-band energies} com \ac{BFCC}. Em cada par, a única diferença é a etapa cepstral (o logaritmo das energias seguido da \ac{DCT}); os outros cinco descritores (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}) são os mesmos.
-				
-				\item[Questão 3 --- Extração automatizada:] as características aprendidas por \textit{autoencoders} separam os locutores melhor do que as calculadas pelo extrator manual? Um \textit{autoencoder} é uma rede treinada para reproduzir a própria entrada depois de comprimi-la numa camada estreita; os valores dessa camada são as características de Categoria~3. Esta tese usa \textit{autoencoders} convencionais e de pulsos, e a entrada deles é o espectro de potência da gravação (\autoref{sec:aeEntrada}). A \ac{PCA}, aplicada à mesma entrada, é o extrator automatizado linear clássico e serve de referência para os \textit{autoencoders}. A comparação é feita nas duas fases:
-				\begin{itemize}
-					\item na Fase~00, todos os extratores (as seis representações manuais das Categorias~1 e~2, os \textit{autoencoders} e a \ac{PCA}) são ordenados pelo $D_{\text{penalizado}}$;
-					\item na Fase~01, em cada dobra, o melhor extrator de cada família (manual, \textit{autoencoder} e \ac{PCA}) é levado ao mesmo classificador, e compara-se o \ac{EER}.
-				\end{itemize}
 
-				\item[Questão 4 --- Estímulos vistos e não vistos no treino:] o erro de autenticação muda quando o estímulo do teste já apareceu no treino? Cada locutor repete os mesmos \textbf{estímulos}, os itens que lhe são apresentados para pronunciar ou imaginar; na base de \citeonline{10.1117/12.2255697}, são 11 (5 vogais e 6 comandos). O classificador é treinado sempre com os mesmos 5 estímulos e testado, com locutores que não participaram do treino, em dois cenários:
-				\begin{itemize}
-					\item \textbf{estímulos vistos}: o teste usa esses mesmos 5 estímulos, o que a literatura chama de verificação dependente de texto;
-					\item \textbf{estímulos não vistos}: o teste usa outros 5 estímulos, que não apareceram no treino, o que a literatura chama de verificação independente de texto.
-				\end{itemize}
-				Os dois cenários são avaliados em todas as \tn{pf01.text.sources} fontes de sinal: a voz sozinha, o \ac{EEG} de fala pronunciada sozinho, o \ac{EEG} de fala imaginada sozinho e as quatro fusões da voz com um dos dois \ac{EEG} (fusão precoce ou tardia com cada um). Em toda fonte, o estímulo é o item da tentativa; no \ac{EEG} de fala imaginada, é o item que o locutor imaginou, sem pronunciá-lo. Como o treino é o mesmo nos dois cenários, a diferença de \ac{EER} entre eles, em cada fonte, mede só o efeito de o estímulo de teste ter sido visto no treino.
-			\end{description}
+		\par \textbf{Questão 1 --- Agrupamento das sub-bandas:} a maneira de agrupar as sub-bandas muda quão bem as características separam os locutores (\autoref{fig:questao1})? As sub-bandas produzidas pela transformada \textit{wavelet} (\ac{DTWPT}) podem ser agrupadas de três maneiras, formando as três representações de Categoria~1:
+		\begin{itemize}
+			\item \textit{Linear-band energies}, na escala linear: cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
+			\item \textit{Mel-band energies}, na escala Mel (na voz, 11 grupos, 66 valores);
+			\item \textit{Bark-band energies}, na escala Bark (na voz, 9 grupos, 54 valores).
+		\end{itemize}
+		As escalas Mel e Bark referenciam-se na audição humana, que distingue melhor as frequências graves do que as agudas, e por isso agrupam uma quantidade maior de sub-bandas agudas. As três representações são comparadas na Fase~00, pelo $D_{\text{penalizado}}$. A comparação é feita só na voz: as duas escalas foram construídas para a audição, e no \ac{EEG} elas produzem o mesmo agrupamento da escala linear (\autoref{sec:escalaEeg}), de modo que não há o que comparar.
+
+		\begin{figure}[H]
+			\centering
+			\caption[Agrupamento das sub-bandas da voz (Questão 1)]{Questão 1: agrupamento das 16 sub-bandas da \ac{DTWPT} da voz nas escalas linear (16 grupos), Mel (11 grupos) e Bark (9 grupos)}
+			\includegraphics[width=0.92\linewidth]{images/researchQuestion1}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			\label{fig:questao1}
+		\end{figure}
+
+		\par \textbf{Questão 2 --- Transformação cepstral:} trocar as energias dos grupos pelos coeficientes cepstrais muda o quanto as características separam os locutores (\autoref{fig:questao2})? Cada representação de Categoria~1 é comparada, na Fase~00 e pelo $D_{\text{penalizado}}$, com a sua versão de Categoria~2: \textit{Linear-band energies} com \ac{LFCC}, \textit{Mel-band energies} com \ac{MFCC} e \textit{Bark-band energies} com \ac{BFCC}. Em cada par, a única diferença é a etapa cepstral (o logaritmo das energias seguido da \ac{DCT}); os outros cinco descritores (taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}) são os mesmos.
+
+		\begin{figure}[H]
+			\centering
+			\caption[Transformação cepstral na Categoria 2 (Questão 2)]{Questão 2: comparação entre a Categoria~1 (energias diretas) e a Categoria~2 (energias substituídas por coeficientes cepstrais via $\log + \text{DCT}$, mantendo os outros cinco descritores)}
+			\includegraphics[width=0.92\linewidth]{images/researchQuestion2}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			\label{fig:questao2}
+		\end{figure}
+
+		\par \textbf{Questão 3 --- Extração automatizada:} as características aprendidas por \textit{autoencoders} separam os locutores melhor do que as calculadas pelo extrator manual (\autoref{fig:questao3})? Um \textit{autoencoder} é uma rede treinada para reproduzir a própria entrada depois de comprimi-la numa camada estreita; os valores dessa camada são as características de Categoria~3. Esta tese usa \textit{autoencoders} convencionais e de pulsos, e a entrada deles é o espectro de potência da gravação (\autoref{sec:aeEntrada}). A \ac{PCA}, aplicada à mesma entrada, é o extrator automatizado linear clássico e serve de referência para os \textit{autoencoders}. A comparação é feita nas duas fases:
+		\begin{itemize}
+			\item na Fase~00, todos os extratores (as seis representações manuais das Categorias~1 e~2, os \textit{autoencoders} e a \ac{PCA}) são ordenados pelo $D_{\text{penalizado}}$;
+			\item na Fase~01, em cada dobra, o melhor extrator de cada família (manual, \textit{autoencoder} e \ac{PCA}) é levado ao mesmo classificador, e compara-se o \ac{EER}.
+		\end{itemize}
+
+		\begin{figure}[H]
+			\centering
+			\caption[Extração manual vs. automatizada (Questão 3)]{Questão 3: comparação entre extratores manuais (Categorias~1 e~2), \textit{autoencoders} (Categoria~3) e a \ac{PCA} como referência linear na Fase~00 e na Fase~01}
+			\includegraphics[width=0.92\linewidth]{images/researchQuestion3}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			\label{fig:questao3}
+		\end{figure}
+
+		\par \textbf{Questão 4 --- Estímulos vistos e não vistos no treino:} o erro de autenticação muda quando o estímulo do teste já apareceu no treino (\autoref{fig:questao4})? Cada locutor repete os mesmos \textbf{estímulos}, os itens que lhe são apresentados para pronunciar ou imaginar; na base de \citeonline{10.1117/12.2255697}, são 11 (5 vogais e 6 comandos). O classificador é treinado sempre com os mesmos 5 estímulos e testado, com locutores que não participaram do treino, em dois cenários:
+		\begin{itemize}
+			\item \textbf{estímulos vistos}: o teste usa esses mesmos 5 estímulos, o que a literatura chama de verificação dependente de texto;
+			\item \textbf{estímulos não vistos}: o teste usa outros 5 estímulos, que não apareceram no treino, o que a literatura chama de verificação independente de texto.
+		\end{itemize}
+		Os dois cenários são avaliados em todas as \tn{pf01.text.sources} fontes de sinal:
+		\begin{itemize}
+			\item voz sozinha;
+			\item \ac{EEG} de fala pronunciada sozinho;
+			\item \ac{EEG} de fala imaginada sozinho;
+			\item fusão precoce da voz com o \ac{EEG} de fala pronunciada;
+			\item fusão tardia da voz com o \ac{EEG} de fala pronunciada;
+			\item fusão precoce da voz com o \ac{EEG} de fala imaginada;
+			\item fusão tardia da voz com o \ac{EEG} de fala imaginada.
+		\end{itemize}
+		Em cada fonte, o estímulo corresponde ao item da tentativa; no \ac{EEG} de fala imaginada, trata-se do item imaginado pelo locutor sem emissão de som. Como o conjunto de treino é idêntico nos dois cenários, a diferença de \ac{EER} entre eles mede apenas o efeito de o estímulo de teste ter aparecido no treino.
+
+		\begin{figure}[H]
+			\centering
+			\caption[Estímulos vistos e não vistos no treino (Questão 4)]{Questão 4: o mesmo classificador, treinado com 5 estímulos, é testado com locutores novos usando os mesmos 5 estímulos (vistos, verificação dependente de texto) ou outros 5 estímulos distintos (não vistos, verificação independente de texto). Os exemplos mostram uma partição possível dos 11 estímulos da base; a diferença de \ac{EER} isola o efeito de o estímulo de teste ter aparecido no treino}
+			\includegraphics[width=0.98\linewidth]{images/researchQuestion4}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			\label{fig:questao4}
+		\end{figure}
 
 	\section{Contribuições}
 
-		\par As contribuições desta tese são de dois tipos. As \textbf{experimentais} são a avaliação da autenticação por voz, por \ac{EEG} de fala pronunciada e imaginada e por suas fusões, sob verificação com locutores fora do treino e sob disfonia simulada, com testes estatísticos corrigidos para validação cruzada; e a comparação da rede de pulsos com dois controles, em erro e em energia, estimada a partir dos disparos contados na passagem de teste. As \textbf{de método} são:
+		\par As contribuições desta tese dividem-se em experimentais e metodológicas. Nas \textbf{contribuições experimentais}, avalia-se a autenticação de locutores por voz, por \ac{EEG} de fala pronunciada e imaginada e por suas fusões, sob protocolo de verificação com locutores fora do treino e sob disfonia simulada, com testes estatísticos corrigidos para validação cruzada repetida. Também se compara a rede neural de pulsos com dois controles (uma rede convencional de mesmo grafo e a classificação direta das características sem rede) tanto no erro de autenticação (\ac{EER}) quanto no consumo de energia na inferência, estimado a partir do número real de pulsos disparados durante o teste. As \textbf{contribuições de método} são:
 		\begin{enumerate}
 			\item \textbf{A métrica $D_{\text{penalizado}}$} (\autoref{sec:dPenalizado}), que corrige um ponto cego do critério paraconsistente clássico, $D_{1,0}$. Um extrator defeituoso, que devolve o mesmo vetor para toda gravação, não carrega informação nenhuma sobre o locutor, mas obtém $\alpha = 1$ e $\beta = 1$ e, com isso,
 			\begin{equation*}
 				G_1 = 1 - 1 = 0, \qquad G_2 = 1 + 1 - 1 = 1, \qquad D_{1,0} = \sqrt{(0-1)^2 + 1^2} = \sqrt{2} \approx 1{,}41 \qquad,
 			\end{equation*}
 			valor bom o bastante para ficar à frente de extratores úteis. Isso aconteceu nesta tese: um \textit{autoencoder} de pulsos cuja camada central parou de variar teria vencido o extrator manual no \ac{EEG}. O $D_{\text{penalizado}}$ soma a $D_{1,0}$ uma penalidade proporcional ao grau de contradição, que é máximo exatamente nesse tipo de extrator: ele passa a valer 2, a mesma pontuação dos piores estados do critério, e vai para o fim da ordenação. Nos resultados, é essa penalidade que decide o extrator vencedor da voz;
-			\item \textbf{Uma medida de quão confiável é a escolha do extrator.} O $D_{\text{penalizado}}$ de um extrator manual ou da \ac{PCA} é um único número: as três repetições do experimento dão o mesmo valor, e não há desvio que diga se a escolha é firme. Para medir isso, cada extrator é pontuado de novo em 30 subconjuntos de locutores: os 15 que deixam um locutor de fora e os conjuntos de locutores de treino das 15 dobras da Fase~01. Se o vencedor muda de um subconjunto para outro, a escolha depende de quais locutores foram observados. Foi essa medida que mostrou o viés de escolher o extrator olhando também os locutores usados depois no teste, e que levou ao protocolo do item seguinte;
-			\item \textbf{Um protocolo em que nenhuma escolha vê os locutores de teste} (\autoref{sec:fase01}). Em cada dobra da validação cruzada, o extrator (inclusive o treino dos \textit{autoencoders} e o ajuste da \ac{PCA}) e os hiperparâmetros do classificador são escolhidos só com os locutores de treino daquela dobra. A regra de escolha foi fixada antes de qualquer resultado, as escolhas de cada dobra são relatadas, e a configuração fixa que esse protocolo substituiu é mantida como comparação;
-			\item \textbf{Controles que isolam o que cada parte do sistema acrescenta.} Cada controle troca uma única peça e mantém todo o resto, de modo que a diferença de resultado só pode vir dessa peça:
+			\item \textbf{Uma medida de confiabilidade da escolha do extrator} (\autoref{sec:estabilidadeOrdenacao}). Para extratores determinísticos, como os manuais e a \acs{PCA}, as três repetições do experimento produzem sempre o mesmo valor de $D_{\text{penalizado}}$, com desvio nulo. Esse desvio zero não informa se o extrator vencedor mudaria caso outro grupo de locutores fosse observado. Para medir essa sensibilidade, cada extrator é reavaliado em 30 subconjuntos de locutores: os 15 subconjuntos que deixam um locutor de fora por vez e os 15 conjuntos de locutores de treino das dobras da Fase~01. Se o vencedor varia entre esses subconjuntos, a escolha depende fortemente de quais locutores estão presentes. Essa análise revelou o viés de escolher o extrator usando também os locutores de teste e motivou o protocolo do item seguinte;
+			\item \textbf{Um protocolo em que nenhuma escolha usa os locutores de teste} (\autoref{sec:fase01}). Em cada dobra da validação cruzada, a escolha do extrator, o treinamento dos \textit{autoencoders}, o ajuste da \acs{PCA} e a seleção dos hiperparâmetros do classificador usam apenas os locutores de treino daquela dobra. A regra de escolha foi fixada antes de executar os testes, as escolhas feitas em cada dobra são registradas nos resultados e a configuração fixa anterior é mantida como referência de comparação;
+			\item \textbf{Controles que isolam o que cada parte do sistema modifica.} Cada controle altera um único componente do sistema e mantém o restante fixo, permitindo atribuir qualquer mudança de resultado a esse componente:
 				\begin{itemize}
-					\item a \textbf{rede gêmea}, com o mesmo grafo da rede de pulsos, mas com neurônios convencionais (ReLU) no lugar dos neurônios de pulsos: isola o efeito dos pulsos;
-					\item o \textbf{cosseno direto}, que compara as próprias características, sem rede nenhuma: isola o efeito de treinar uma rede;
-					\item os \textbf{dois modos de texto}, estímulos vistos e não vistos, com o mesmo conjunto de treino: isolam o efeito de o estímulo de teste ter aparecido no treino;
-					\item a \textbf{energia de inferência estimada a partir dos pulsos contados} na passagem de teste, e não presumida: mede o custo real da rede de pulsos, e não o que ela gastaria se fosse tão esparsa quanto se supõe.
+					\item a \textbf{rede gêmea}, que mantém o mesmo grafo da rede neural de pulsos e troca os neurônios de pulsos por neurônios convencionais (ReLU), isolando o efeito dos pulsos;
+					\item o \textbf{cosseno direto} (\autoref{sec:fase01}), que compara os vetores de características padronizados de cadastro e teste diretamente pela similaridade de cosseno, sem nenhuma rede neural treinada. A pontuação direta por cosseno entre vetores de locutor vem da literatura de verificação de locutor \cite{dehak2011frontend}, enquanto o uso da saída de uma rede neural como vetor comparado pelo cosseno segue o protocolo de \citeonline{variani2014deep}. Manter a mesma comparação pelo cosseno sem a rede isola o ganho real trazido pelo treinamento da rede neural;
+					\item os \textbf{dois modos de texto}, com estímulos vistos e não vistos a partir do mesmo conjunto de treino, isolando o efeito de o estímulo de teste já ter aparecido no treino;
+					\item a \textbf{energia de inferência estimada pelos pulsos contados}, calculada a partir dos disparos reais observados durante o teste, medindo o custo energético efetivo da rede de pulsos em vez de presumi-lo a partir de uma esparsidade hipotética.
 				\end{itemize}
-				Foram esses controles que mostraram que, nesta tarefa, a rede de pulsos não se distingue da gêmea no erro e gasta mais energia, um resultado que o \ac{EER} da rede de pulsos, sozinho, não revelaria.
+				Esses controles permitiram verificar que, nesta tarefa, a rede neural de pulsos apresenta erro equivalente ao da rede gêmea convencional e consome mais energia estimada, resultado que a análise isolada do \ac{EER} da rede de pulsos não mostraria.
 		\end{enumerate}
 
 	\section{Terminologia}
@@ -131,12 +176,11 @@
 			\item \textbf{locutor}, para cada pessoa da base usada nesta tese, seja qual for o sinal analisado; \textbf{sujeito}, para as pessoas dos trabalhos de \ac{EEG} citados;
 			\item \textbf{fala pronunciada}, a fala vocalizada, e \textbf{fala imaginada}, a fala apenas imaginada, sem som;
 			\item \textbf{dobra}, cada uma das partes da validação cruzada; ``$k$-fold'' só aparece no nome do esquema de validação;
-			\item \textbf{rede neural de pulsos} (\ac{RNP}), o conceito; DSNN, \ac{SNN}-AE e \ac{ANN}-AE são nomes de modelos desta tese;
+			\item \textbf{rede neural de pulsos} (\ac{RNP}), o conceito; \ac{DSNN} (rede neural de pulsos profunda), \ac{SNN}-\ac{AE} e \ac{ANN}-\ac{AE} (em que \ac{AE} designa \textit{autoencoder}) são nomes de modelos desta tese;
 			\item \textbf{erro quadrático médio} (EQM), a perda de reconstrução dos \textit{autoencoders}.
 		\end{itemize}
 
 	\section{Estrutura do trabalho}
-			\par O texto segue a ordem em que o trabalho foi feito: os conceitos, o método, os resultados e as conclusões.
 			\begin{itemize}
 				\item O \textbf{\autoref{ch:revisao}} reúne o que é preciso saber antes do método. A \autoref{sec:conceitos} define os conceitos usados: os sinais de voz e de \ac{EEG}, a extração de características pela \ac{DTWPT}, a engenharia paraconsistente de características e a métrica $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}), as redes neurais de pulsos e os \textit{autoencoders}. A \autoref{sec:trabalhosMaisRecentes} revisa o estado da arte da identificação e da autenticação por voz e por \ac{EEG} e termina com uma tabela comparativa dos trabalhos.
 				\item O \textbf{\autoref{chap:propApproach}} descreve o método. Começa pelos dados: a base de \citeonline{10.1117/12.2255697}, a principal (\autoref{sec:baseDeSinais}); a BIOMEX-DB \cite{morenorodriguez2021biomex}, usada na replicação (\autoref{sec:biomex}); e a KaraOne \cite{7178118}, considerada e não usada (\autoref{sec:karaone}). Depois descreve o experimento (\autoref{sec:estruturaDaEstrategiaProposta}), em duas fases (\autoref{sec:protocoloDuasFases}): a Fase~00 extrai as características e escolhe o extrator; a Fase~01 (\autoref{sec:fase01}) treina o classificador e mede a autenticação, e é nela que estão a rede de pulsos, os controles, o protocolo de verificação, a disfonia simulada e a medida de energia. O capítulo termina com as métricas.

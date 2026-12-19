@@ -7,9 +7,9 @@
 		\label{sec:conceitos}
 		\subsection{Sinais digitais e sub-amostragem (\textit{downsampling})}
 			\label{sec:subamostragem}
-			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada a seguir (\autoref{sec:filtrosWavelet}): depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
+			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Esse procedimento pode atuar como estratégia de redução da dimensão e, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet} (\autoref{sec:filtrosWavelet}): após cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
 
-			\par O fundamento teórico que legitima a sub-amostragem é o Teorema de Nyquist-Shannon \cite{haykin2011sistemas}, segundo o qual um sinal pode ser reconstruído sem perdas desde que a taxa de amostragem seja ao menos o dobro da frequência máxima presente no sinal; esse dobro é a taxa de Nyquist, e a metade da taxa de amostragem, a maior frequência que ela representa, é a frequência de Nyquist. Ao se reduzir à metade a taxa amostral sem essa precaução, componentes de frequência acima do novo limite de Nyquist se sobrepõem às frequências válidas, fenômeno conhecido como \textit{aliasing}, corrompendo irreversivelmente o sinal. Neste trabalho, a sub-amostragem ocorre dentro da decomposição em \textit{wavelets}: os filtros passa-baixa e passa-alta de cada nível limitam a banda do sinal antes da redução amostral, atuando como filtros anti-\textit{aliasing} e garantindo que o critério de Nyquist seja respeitado em cada estágio da decomposição. 
+			\par O Teorema de Nyquist-Shannon \cite{haykin2011sistemas} estabelece que um sinal digital pode ser reconstruído sem perdas quando a taxa de amostragem é ao menos o dobro da maior frequência presente no sinal. Esse dobro é o limite de Nyquist, e a metade da taxa de amostragem (a maior frequência representável) é a frequência de Nyquist. Se a taxa de amostragem for reduzida à metade sem restringir antes as frequências do sinal, componentes acima da nova frequência de Nyquist sobrepõem-se às frequências válidas, causando uma distorção irreversível chamada \textit{aliasing}. Na decomposição em \textit{wavelets}, os filtros passa-baixa e passa-alta limitam a faixa de frequências antes do descarte de amostras, evitando esse efeito.
 			\begin{figure}[ht]
 				\centering
 				\caption{Sub-amostragem}
@@ -18,7 +18,7 @@
 				\legend{Fonte: Elaborado pelo autor, 2022.}
 			\end{figure}
 
-			\par A taxa de amostragem é escrita $f_s$, em amostras por segundo, e a frequência de Nyquist, $f_{Nyq}$:
+			\par Seja $f_s$ a taxa de amostragem (em amostras por segundo) e $f_{Nyq}$ a frequência de Nyquist:
 			\begin{equation}
 				\label{eq:nyquist}
 				f_{Nyq} = \frac{f_s}{2} \qquad.
@@ -28,11 +28,10 @@
 				\text{voz:} &\quad f_{Nyq} = \frac{44100}{2} = 22050~\text{Hz} \qquad,\\
 				\text{EEG:} &\quad f_{Nyq} = \frac{1024}{2} = 512~\text{Hz} \qquad.
 			\end{align*}
-			A faixa de frequências da voz é cerca de 43 vezes mais larga que a do \ac{EEG}.
 	
 		\subsection{Filtros digitais \textit{wavelet}}
 			\label{sec:filtrosWavelet}
-			\par Filtros digitais \textit{wavelet} têm sido utilizados com sucesso para suprir as deficiências de janelamento de sinal apresentadas pelas Transformadas de Fourier e de Fourier de Tempo Curto. \textit{Wavelets} contam com variadas funções-filtro e têm tamanho de janela variável, o que permite uma análise multirresolução \cite{Rod5254905}: janelas curtas nas frequências altas, que localizam bem um evento no tempo, e longas nas frequências baixas, que separam bem frequências próximas. Assim, as \textit{wavelets} analisam o sinal em detalhe tanto no espectro de baixa frequência quanto no de alta. Para isso usam funções-base não periódicas, diferentemente da transformada de Fourier tradicional, que usa somente as bases periódicas seno e cosseno.
+			\par Filtros digitais \textit{wavelet} têm sido utilizados com sucesso para suprir as deficiências de janelamento de sinal apresentadas pelas Transformadas de Fourier e de Fourier de Tempo Curto. \textit{Wavelets} contam com variadas funções-filtro e têm tamanho de janela variável, o que permite uma análise multirresolução \cite{Rod5254905}: janelas curtas nas frequências altas, que localizam bem um evento no tempo, e longas nas frequências baixas, que identificam bem as frequências. Assim, as \textit{wavelets} analisam o sinal em detalhe tanto no espectro de baixa frequência quanto no de alta. Para isso usam funções-base não periódicas, diferentemente da transformada de Fourier tradicional, que usa somente as bases periódicas seno e cosseno.
 			
 			\par É importante observar que, quando se trata de Transformadas \textit{Wavelet}, seis elementos estão presentes: dois filtros de análise, dois filtros de síntese e as funções ortogonais \textit{scaling} e \textit{wavelet}. No tocante a sua aplicação, só a transformada direta, e não a inversa, será usada na construção dos vetores de características. Portanto, os filtros de síntese, a função \textit{scaling} e a função \textit{wavelet} não serão elementos abordados aqui: eles somente interessariam caso houvesse a necessidade da transformada inversa.
 			
@@ -50,13 +49,17 @@
 				G &= 20 \log_{10} 0{,}5 \approx 20 \times (-0{,}301) \approx -6~\text{dB} \qquad,\\
 				G &= 20 \log_{10} 0{,}001 = 20 \times (-3) = -60~\text{dB} \qquad.
 			\end{align*}
-			A potência de uma oscilação é proporcional ao quadrado da sua amplitude. Por isso, quando se comparam potências, o mesmo ganho se escreve $G = 10 \log_{10}(P/P_0)$, em que $P_0$ e $P$ são as potências de entrada e de saída: a amplitude cair à metade é o mesmo que a potência cair a um quarto, e $10 \log_{10} 0{,}25 \approx -6$~dB.
+			A potência $P$ de uma oscilação é proporcional ao quadrado da sua amplitude $A$ ($P = c A^2$, para uma constante positiva $c$ dependente do sistema físico; \cite{haykin2011sistemas}). Assim, a razão entre as potências de saída ($P$) e de entrada ($P_0$) equivale ao quadrado da razão de amplitudes, $P/P_0 = (A/A_0)^2$. Substituindo essa relação na \autoref{eq:decibel} e aplicando a propriedade de potência do logaritmo ($2\log_{10} x = \log_{10} x^2$), obtém-se o ganho em termos de potência:
+			\begin{equation*}
+				G = 20 \log_{10}\left(\frac{A}{A_0}\right) = 10 \cdot 2 \log_{10}\left(\frac{A}{A_0}\right) = 10 \log_{10}\left(\left(\frac{A}{A_0}\right)^2\right) = 10 \log_{10}\left(\frac{P}{P_0}\right) \qquad.
+			\end{equation*}
+			Quando a amplitude cai à metade ($A/A_0 = 0{,}5$), a potência cai a um quarto ($P/P_0 = 0{,}5^2 = 0{,}25$), produzindo o mesmo ganho de $10 \log_{10} 0{,}25 \approx -6~\text{dB}$.
 
-			\par Os filtros \textit{wavelet} de Daubechies \cite{daubechies1992ten} se destacam em resposta em frequência por serem \textit{maximamente planos} (\textit{maximally-flat}) \cite{butterworth1930} \cite{bianchi2007electronic} nos platôs de resposta em frequência como indicado na  \autoref{fig:daubechies} ao contrário do que ocorre na  \autoref{fig:nomaximallyflat}.
+			\par Uma propriedade desejável na resposta em frequência é apresentar platôs \textit{maximamente planos} (\textit{maximally-flat}) \cite{butterworth1930,bianchi2007electronic}, isto é, ganho constante e sem ondulações na faixa de frequências preservadas e atenuação suave e crescente na faixa descartada. A \autoref{fig:daubechies} ilustra um filtro com essa propriedade, em contraste com um filtro que apresenta ondulações nos platôs (\autoref{fig:nomaximallyflat}).
 			
 			\begin{figure}[ht]
 				\centering
-				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos: a resposta em frequência do filtro passa-baixas de Daubechies de 62 coeficientes (db31). (a) A resposta inteira, com a frequência em radianos por amostra, de 0 a $\pi$ ($\pi$ corresponde à frequência de Nyquist, \autoref{eq:nyquist}), e o ganho em 0 normalizado para 1. (b) O platô de passagem ampliado: o desvio em relação a 1, em milésimos, não ondula; só cai, perto de $0{,}4\pi$, onde começa a transição. (c) O platô de rejeição em decibéis: a atenuação cresce sem ondular.}
+				\caption[Resposta em frequência com platôs maximamente planos]{Exemplo de resposta em frequência com platôs maximamente planos (filtro passa-baixas de 62 coeficientes, \textit{db31}). (a) Visão geral do ganho em função da frequência, de $0$ até a frequência de Nyquist ($\pi$ radianos por amostra, \autoref{eq:nyquist}): o filtro preserva as frequências baixas (platô de passagem, ganho igual a 1) e atenua as altas (platô de rejeição, ganho próximo de 0). (b) Ampliação do platô de passagem: o ganho permanece plano em 1, sem oscilações, até iniciar a queda perto de $0{,}4\pi$. (c) Ampliação do platô de rejeição em decibéis: a atenuação aumenta continuamente, sem oscilar}
 				\includegraphics[width=0.95\linewidth]{images/daubechies}
 				\label{fig:daubechies}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
@@ -64,21 +67,31 @@
 			
 			\begin{figure}[ht]
 				\centering
-				\caption[Platôs maximamente planos outros filtros]{Platôs que não são maximamente planos: a resposta em frequência de um filtro \textit{wavelet} de outra família com o mesmo número de coeficientes, o Meyer discreto de 62 coeficientes (dmey), nos mesmos eixos da \autoref{fig:daubechies}. (b) No platô de passagem, o ganho ondula: sobe até cerca de 3 milésimos acima de 1 e desce abaixo de 1 entre os picos. (c) No platô de rejeição, a atenuação sobe e desce em lóbulos, em vez de crescer sempre.}
+				\caption[Resposta em frequência com ondulações nos platôs]{Exemplo de resposta em frequência que não é maximamente plana (filtro \textit{wavelet} de 62 coeficientes, \textit{dmey}), nos mesmos eixos da \autoref{fig:daubechies}. (a) Visão geral do ganho de $0$ até a frequência de Nyquist. (b) Ampliação do platô de passagem: o ganho oscila acima e abaixo de 1 (chegando a cerca de 3 milésimos acima de 1). (c) Ampliação do platô de rejeição em decibéis: a atenuação sobe e desce em lóbulos em vez de crescer de modo contínuo}
 				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
 				\label{fig:nomaximallyflat}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
 			\end{figure}
 			
-			\par Além da resposta em frequência, na aplicação de um filtro digital \textit{wavelet} também é possível considerar a \textbf{resposta em fase}, que constitui um atraso ou adiantamento do sinal filtrado em relação ao sinal original, ambos no domínio temporal. Esse deslocamento pode ser \textbf{linear}, \textbf{quase linear} ou \textbf{não linear}: 
+			\par Além da resposta em frequência, na aplicação de um filtro digital \textit{wavelet} também é possível considerar a \textbf{resposta em fase}, que constitui um atraso ou adiantamento do sinal filtrado em relação ao sinal original, ambos no domínio temporal. Esse deslocamento pode ser \textbf{linear}, \textbf{quase linear} ou \textbf{não linear} (\autoref{fig:respostaFase}):
 	
 			\begin{itemize}
 				\item na resposta em fase \textbf{linear}, há o mesmo deslocamento de fase para todos os componentes do sinal;
 				\item quando a resposta em fase é \textbf{quase linear} existe uma pequena diferença no deslocamento dos diferentes componentes do sinal;
 				\item finalmente, quando a resposta é \textbf{não linear}, acontece um deslocamento significativamente heterogêneo para as diferentes frequências que compõem o sinal.
 			\end{itemize}
+
+			\par O \textbf{atraso de grupo} $\tau_g(\omega)$ mede quantas amostras um pulso de frequência $\omega$ atrasa ao atravessar o filtro, e o \textbf{desvio de atraso de grupo} ($\tau_g(\omega) - \bar{\tau}_g$) subtrai o atraso médio do filtro para mostrar apenas o quanto cada frequência se adianta ou se atrasa em relação às demais (\autoref{fig:respostaFase}).
+
+			\begin{figure}[htb]
+				\centering
+				\caption[Resposta em fase linear, quase linear e não linear]{Comparação entre resposta em fase linear (\textit{Haar}), quase linear (\textit{Symlet}, \textit{sym8}) e não linear (\textit{Daubechies}, \textit{db20}). Em cima, dois pulsos gaussianos ($0{,}08\pi$ e $0{,}40\pi$) que entram alinhados no filtro: a separação temporal $\Delta$ entre os picos de saída cresce de $0{,}00$ amostra (\textit{Haar}) para $0{,}54$ (\textit{sym8}) e $3{,}28$ amostras (\textit{db20}). Embaixo, o desvio do atraso de grupo $\tau_g(\omega) - \bar{\tau}_g$ na faixa de passagem ($0$ a $0{,}4\pi$), na mesma escala vertical nas três colunas}
+				\includegraphics[width=\linewidth]{images/waveletPhaseResponse}
+				\label{fig:respostaFase}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak wavelet\_\allowbreak phase\_\allowbreak figure.py}, coeficientes do PyWavelets).}
+			\end{figure}
 			
-			\par Idealmente, é desejável que todo filtro apresente boa resposta em frequência e em fase linear. Características de fase e frequência de algumas famílias de filtros \textit{wavelet} constam na \autoref{tab:waveletsProperties}.
+			\par Idealmente, é desejável que todo filtro apresente boa resposta em frequência e em fase linear (\autoref{tab:waveletsProperties}).
 			
 			\input{tables/someWaveletsProperties.tex}
 	
@@ -177,7 +190,15 @@
 
 			\par Os exemplos mostrados na \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF} permitem perceber como se dão as transformações na porção de \textbf{baixa} e de \textbf{alta} frequências, respectivamente, após a transformação \textit{wavelet-packet} de nível 1, 2, 3 e 4.
 			
-			\par O \textit{downsampling} aplicado às porções de alta frequência, fazem essas partes ficarem ``espelhadas'' no espectro \cite{Jensen_2001}, ou seja, suas sequências ficam invertidas. Para resolver esse problema e preservar a ordem das sub-bandas no sinal transformado, os filtros são aplicados em ordem inversa nas porções de alta frequência. Isso altera como o algoritmo de Mallat deve ser implementado para a Transformada \textit{Wavelet-Packet}, já que dessa vez é preciso se atentar a ordem da aplicação dos filtros passa-alta e passa-baixa.
+			\par O \textit{downsampling} aplicado às saídas do filtro passa-alta faz o espectro dessas porções ficar ``espelhado'' \cite{Jensen_2001}, ou seja, as frequências mais altas e mais baixas desse trecho trocam de posição. Para visualizar esse efeito, a \autoref{fig:espelhamentoWavelet} aplica a Transformada \textit{Wavelet-Packet} de nível~2 a um trem de quatro pulsos senoidais em sequência, cada um mais agudo que o anterior ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz, com $f_s = 200$\,Hz e $f_{Nyq} = 100$\,Hz). Quando os filtros são aplicados sempre na mesma ordem (passa-baixa seguido de passa-alta), as duas saídas do ramo passa-baixa mantêm os pulsos~1 e~2 na ordem correta, mas as duas saídas do ramo passa-alta saem invertidas: o pulso~4 ($87{,}5$\,Hz) aparece antes do pulso~3 ($62{,}5$\,Hz). Para preservar a ordem crescente das sub-bandas no sinal transformado, os filtros passam a ser aplicados em ordem inversa (passa-alta antes de passa-baixa) sempre que derivam de uma saída passa-alta, restaurando a sequência $1, 2, 3, 4$ (\autoref{fig:espelhamentoWavelet}). Isso altera a implementação do algoritmo de Mallat para a Transformada \textit{Wavelet-Packet}, pois exige controlar a ordem dos filtros em cada ramo.
+
+			\begin{figure}[htb]
+				\centering
+				\caption[Demonstração gráfica do espelhamento na Transformada Wavelet-Packet]{Demonstração do espelhamento na Transformada \textit{Wavelet-Packet} de nível~2 aplicada a um trem de quatro pulsos de frequência crescente ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz). (1) Sinal de entrada no tempo. (2a) Sem inverter os filtros no ramo passa-alta, as duas últimas sub-bandas saem trocadas (pulso~4 antes do pulso~3). (2b) Com a inversão dos filtros no ramo passa-alta, as quatro sub-bandas saem na ordem crescente de frequência ($1, 2, 3, 4$)}
+				\includegraphics[width=\linewidth]{images/waveletMirroring}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak wavelet\_\allowbreak mirroring\_\allowbreak figure.py}, decomposição com PyWavelets).}
+				\label{fig:espelhamentoWavelet}
+			\end{figure}
 	
 			\input{tables/packetWaveletExample.tex}
 
