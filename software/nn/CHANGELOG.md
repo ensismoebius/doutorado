@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-18 — thesis: appendix section on the file organisation
+
+- New §A.1 "Organização dos arquivos" (`chapters/11-appendices.tex`): the four places files live
+  (repository code/results, thesis folder, databases folder, GridUnesp), the path and naming of one run
+  (`dirtree` figures), the file types of a run directory, the 15 run directories of `results/thesis/` and
+  the code-revision label of the `.done` markers (commit, `+dirty`, tree hash, threads).
+- Every count and revision in it is a `\tn{layout.*}` key from `results_layout()` in
+  `thesis_build_text_numbers.py` (profiles, runs = `*_summary.json`, saved models, revision read from the
+  `.done` markers / the probe's `probe_status/`; a directory with two revisions is refused). The list
+  includes `pftdbn/`, so the rebuild needs those results committed.
+
 ## 2026-12-18 — tdBN: running variance unbiased, as in PyTorch
 
 - `ThresholdDependentBatchNormImpl` checked against `torch.nn.BatchNorm1d` / SpikingJelly

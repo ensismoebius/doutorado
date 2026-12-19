@@ -6,12 +6,17 @@ a4paper,			% Paper size
 portuguese,			% Main language hyphenation
 french,				% Second language hyphenation
 spanish,			% Third language hyphenation
-brazil,				% Document main language
-twocolumn			% Enables two column parts
+brazilian			% Document main language (babel: the name "brazil" is deprecated)
 ]{abntex2}
 
 % Packages used
 \input{chapters/data/packages.tex}
+
+% Table of contents: bold three-digit page numbers (chapter/section entries from page 100 on)
+% were 2.04pt wider than memoir's default page-number column; widen it (and the right margin
+% of the entries, which must exceed it).
+\setpnumwidth{2.2em}
+\setrmarg{3.0em}
 
 % Single source of truth for table/figure/diagram colors (colorblind-safe palette)
 \input{chapters/data/visualStyle.tex}

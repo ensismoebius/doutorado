@@ -10,7 +10,7 @@
 			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Isso implica em uma estratégia de redução da dimensão que, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet}, apresentada a seguir (\autoref{sec:filtrosWavelet}): depois de cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
 
 			\par O fundamento teórico que legitima a sub-amostragem é o Teorema de Nyquist-Shannon \cite{haykin2011sistemas}, segundo o qual um sinal pode ser reconstruído sem perdas desde que a taxa de amostragem seja ao menos o dobro da frequência máxima presente no sinal; esse dobro é a taxa de Nyquist, e a metade da taxa de amostragem, a maior frequência que ela representa, é a frequência de Nyquist. Ao se reduzir à metade a taxa amostral sem essa precaução, componentes de frequência acima do novo limite de Nyquist se sobrepõem às frequências válidas, fenômeno conhecido como \textit{aliasing}, corrompendo irreversivelmente o sinal. Neste trabalho, a sub-amostragem ocorre dentro da decomposição em \textit{wavelets}: os filtros passa-baixa e passa-alta de cada nível limitam a banda do sinal antes da redução amostral, atuando como filtros anti-\textit{aliasing} e garantindo que o critério de Nyquist seja respeitado em cada estágio da decomposição. 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption{Sub-amostragem}
 				\input{images/downsampling.tex}
@@ -54,7 +54,7 @@
 
 			\par Os filtros \textit{wavelet} de Daubechies \cite{daubechies1992ten} se destacam em resposta em frequência por serem \textit{maximamente planos} (\textit{maximally-flat}) \cite{butterworth1930} \cite{bianchi2007electronic} nos platôs de resposta em frequência como indicado na  \autoref{fig:daubechies} ao contrário do que ocorre na  \autoref{fig:nomaximallyflat}.
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Platôs maximamente planos Daubechies]{Platôs maximamente planos: a resposta em frequência do filtro passa-baixas de Daubechies de 62 coeficientes (db31). (a) A resposta inteira, com a frequência em radianos por amostra, de 0 a $\pi$ ($\pi$ corresponde à frequência de Nyquist, \autoref{eq:nyquist}), e o ganho em 0 normalizado para 1. (b) O platô de passagem ampliado: o desvio em relação a 1, em milésimos, não ondula; só cai, perto de $0{,}4\pi$, onde começa a transição. (c) O platô de rejeição em decibéis: a atenuação cresce sem ondular.}
 				\includegraphics[width=0.95\linewidth]{images/daubechies}
@@ -62,7 +62,7 @@
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
 			\end{figure}
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Platôs maximamente planos outros filtros]{Platôs que não são maximamente planos: a resposta em frequência de um filtro \textit{wavelet} de outra família com o mesmo número de coeficientes, o Meyer discreto de 62 coeficientes (dmey), nos mesmos eixos da \autoref{fig:daubechies}. (b) No platô de passagem, o ganho ondula: sobe até cerca de 3 milésimos acima de 1 e desce abaixo de 1 entre os picos. (c) No platô de rejeição, a atenuação sobe e desce em lóbulos, em vez de crescer sempre.}
 				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
@@ -423,7 +423,7 @@
 		\subsubsection{Energias em bandas lineares}
 			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda: no nível~$L$, são as $2^L$ sub-bandas de largura $\Delta f$ (\autoref{eq:larguraSubbanda}), e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Na voz, no nível~4, são as 16 sub-bandas de 1378{,}125~Hz do exemplo da \autoref{sec:waveletPacket}.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Cálculo de vetores de características com bandas lineares]{Cálculo de vetores de características com bandas lineares. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
 				\input{images/linearBandEnergies.tex}
@@ -450,7 +450,7 @@
 			\end{equation*}
 			Esta tese usa a \autoref{eq:mel}, e não a tabela, para levar as sub-bandas da \ac{DTWPT} à escala (\autoref{sec:agrupamentoEscala}).
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption{Cálculo de vetores de características com bandas Mel}
 				\input{images/melBandEnergies.tex}
@@ -480,7 +480,7 @@
 			\end{equation*}
 			Esta tese usa a \autoref{eq:bark}, e não a tabela, para levar as sub-bandas da \ac{DTWPT} à escala (\autoref{sec:agrupamentoEscala}).
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption{Cálculo de vetores de características com bandas Bark}
 				\input{images/barkFeatureVect.tex}
@@ -600,7 +600,7 @@
 			\end{equation*}
 			um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Cálculo de vetores de características com LFCC]{Cálculo de vetores de características com LFCC. As faixas mostradas são as sub-bandas da \ac{DTWPT} da voz no nível~4 (\autoref{sec:waveletPacket}).}
 				\input{images/lfccFeatureVect.tex}
@@ -729,7 +729,7 @@
 			
 			\par A diferença item a item dos maiores em relação aos menores é o \textbf{vetor de amplitudes da classe} $(aC_n)$, e o \textbf{vetor de similaridade da classe} é o seu complemento, $svC_n = 1 - aC_n$: numa posição em que todos os vetores da classe coincidem, a amplitude é 0 e a similaridade é 1. Para cada classe, obtém-se a média do seu vetor de similaridade, e $\alpha$ é a menor dessas médias --- a da classe menos coesa. Como a média de $1 - aC_n$ é 1 menos a média de $aC_n$, $\alpha$ é também 1 menos a maior amplitude média entre as classes. A \autoref{fig:calculoalpha} ilustra o processo com valores inteiros, sem a normalização, para facilitar a conta: ela calcula as amplitudes e escolhe a classe de maior amplitude média ($C_3$, com 10,75); com os vetores normalizados, $\alpha$ é 1 menos a amplitude média dessa classe.
 	
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Cálculo do coeficiente $\alpha$]{Cálculo do coeficiente $\alpha$ com valores inteiros, sem normalização. Cada classe tem três vetores de quatro características. Em cada coluna, o maior valor aparece em azul e o menor em vermelho, e a amplitude da coluna é a diferença entre os dois. A classe $C_3$ tem a maior amplitude média, 10,75. Com os vetores normalizados em $[0,1]$, $\alpha$ é 1 menos a maior amplitude média.}
 				\includegraphics[width=\linewidth]{images/calculoAlpha.pdf}
@@ -764,7 +764,7 @@
 	
 			\par Neste ponto, é importante notar que $\alpha=1$ indica que os vetores de características de cada classe são iguais entre si, e $\beta=0$, que os vetores de classes diferentes não se sobrepõem \cite{8588433}. Só os dois juntos indicam classes bem representadas e separadas: $\alpha$ alto com $\beta$ também alto descreve vetores todos iguais, de qualquer classe (\autoref{sec:dPenalizado}).
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Cálculo de $\beta$]{Cálculo de $\beta$ para as classes da \autoref{fig:calculoalpha}. Cada valor de cada vetor é comparado com a faixa [menor, maior] da mesma posição nas outras classes, e cada valor dentro da faixa soma 1 a $R$. O vetor 1 de $C_1$, em destaque, soma 3. Sobre todos os vetores, $R = 35$, $F = 72$ e $\beta = 35/72 \approx 0{,}4861$.}
 				\includegraphics[width=\linewidth]{images/betaCalculation.pdf}
@@ -840,7 +840,7 @@
 			
 			\par Na prática, ou seja, para fins de classificação, geralmente considera-se a distância em relação ao ponto \textit{``(1,0) $\rightarrow$ Verdade''}, que é o ponto ótimo: quanto mais próximo o ponto $(G_1,G_2)$ estiver de $(1,0)$, mais os vetores de características das diferentes classes estão naturalmente separados. Isso implica, dentro da limitação de cada algoritmo, em resultados melhores.
 
-			\subsubsection{Uma falha de $D_{1,0}$ e a distância penalizada}
+			\subsubsection{Uma falha de \texorpdfstring{$D_{1,0}$}{D(1,0)} e a distância penalizada}
 				\label{sec:dPenalizado}
 
 				\par Considere um extrator de características que entrega o mesmo vetor para toda e qualquer amostra. Esse extrator é inútil: como todas as amostras recebem o mesmo vetor, nenhum classificador consegue separar as classes a partir dele. Seria de se esperar, portanto, que $D_{1,0}$ o avaliasse como o pior extrator possível. Não é o que acontece, como mostra o cálculo a seguir.
@@ -1052,7 +1052,7 @@
 				\end{center}
 			\end{table}
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Sistema 10-20 e lobos cerebrais]{Posicionamento dos eletrodos de acordo com o padrão 10-20. Números ímpares são atribuídos aos eletrodos no hemisfério esquerdo, e números pares são atribuídos aos eletrodos no hemisfério direito.}
 				\includegraphics[width=0.5\linewidth]{images/10–20StandardAndLobes}
@@ -1107,7 +1107,7 @@
 			
 			\par O processamento fonológico se dá na região perissilviana do hemisfério dominante, já o semântico inclui áreas corticais de ambos os hemisférios para dar significado às palavras; a articulação das palavras acontece nas áreas frontais, temporais e parietais. Quando se dá uma lesão em áreas como a de Wernicke, Broca ou em suas vizinhanças, a condição resultante recebe o nome de \textbf{afasia}, que pode ser fluente (fala com ritmo normal, porém incoerente) ou não fluente (fala difícil e esforçada, com a compreensão preservada) \cite{pinto2012manual}. Como as funções fonológica, semântica e articulatória se distribuem por essas várias áreas, a fala, pronunciada ou imaginada, envolve quase todo o telencéfalo; a diferença entre as duas é a mobilização dos córtices motores quando o locutor ou locutora emite algum som.
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Afasias e seus sintomas]{Afasias e seus sintomas: Sendo C.O. a compreensão oral. As afasias são resultado de lesões: Na área de Broca (Afasia de Broca), nas regiões superiores ou anteriores a área de Broca (Afasia transcortical motora), na área de Wernicke (Afasia de Wernicke) e ao redor da área de Wernicke (Afasia transcortical sensorial). A figura inclui ainda as afasias de condução e anômica, descritas na mesma fonte.}
 				\input{images/afasias.tex}
@@ -1171,6 +1171,8 @@
 				\end{tabular}
 				}
 			\end{table}
+
+			\par A forma de normalizar segue a exigência da etapa, e não o fato de a etapa ser uma rede que recebe pulsos. A \autoref{tab:normalizacaoNaoPorRede} mostra isso etapa por etapa: o classificador principal, a \ac{DSNN}, recebe pulsos, e a sua gêmea, não; as duas usam a mesma padronização.
 
 			\begin{table}[H]
 				\centering
@@ -1307,7 +1309,7 @@
 			
 			\par Como pode ser visto na \autoref{fig:neuronspike}, os neurônios das RNPs, com os parâmetros corretos, são muito tolerantes a ruídos porque atuam como um \textbf{filtro passa-baixa}. Eles geram pulsos mesmo quando um nível considerável de interferência está presente. Tais neurônios são muito sensíveis ao tempo, sendo ótimos para processar fluxos de dados \cite{10242251}.
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Pulsos de um sinal ruidoso.]{Uma \textbf{simulação} de neurônio LIF recebendo uma corrente ruidosa, segundo a equação da membrana passiva apresentada adiante (\autoref{eq:memLinear}), com constante de tempo $RC = 10$\,ms. (a) A corrente de entrada, nula até 50\,ms e depois com média 15\% acima da que leva o potencial ao limiar, mais um ruído. (b) O potencial de membrana: quando atinge o limiar, o neurônio emite um pulso (traço vertical) e o potencial volta a zero. O modelo LIF não reproduz a forma do potencial de ação; o pulso é só um evento. (c) O trem de pulsos, os instantes $t_1, t_2, \ldots, t_n$. Note que o primeiro pulso só aparece depois que a membrana acumula carga suficiente.}
 				\includegraphics[width=0.85\linewidth]{images/neuronSpikes}
@@ -1324,7 +1326,7 @@
 			
 			\par O LIF se assemelha com circuitos \ac{RC}, como pode ser visto na  \autoref{fig:rcmodel}. Aqui, $R$ é a resistência ao vazamento da corrente, $I_{in}$ é a corrente de entrada, $C$ é a capacitância, $V_{mem}$ representa o potencial acumulado e $\vartheta$ é um interruptor que permite que o capacitor se descarregue (ou seja, emita um pulso) quando um determinado limiar de potencial é alcançado. Esse limiar é o $V_{th}$ das equações seguintes, chamado \texttt{V\_thresh} nos algoritmos.
 			
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Modelo RC]{O modelo RC}
 				\includegraphics[width=0.3\linewidth]{images/rcmodel}
@@ -1334,7 +1336,7 @@
 
 			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo, reduz a potência computacional necessária em hardware convencional e neuromórfico e requer menos armazenamento.
 		
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption{Dispersão em Redes Neurais de Pulsos.}
 				\includegraphics[width=.8\linewidth]{images/spikesSparsityStaticSupress}
@@ -1356,7 +1358,7 @@
 			\end{align*}
 			e a maior parte da sequência é feita de zeros.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = 20$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
 				\includegraphics[width=\linewidth]{images/sparsity}
@@ -1422,7 +1424,7 @@
 				\end{aligned}
 			\end{equation}
 			
-			\par Já que o lado direito da equação $\left(\dfrac{dV_{mem}(t)}{dt}\right)$ expressa uma  grandeza em $voltagem/s$ e o esquerdo $\left(R.I_{in}(t) - V_{mem}(t)\right)$ em $voltagem$ apenas, conclui-se pela igualdade, que $R.C$ é uma unidade de tempo. Definindo $\tau = R.C$ como a \textbf{constante de tempo da membrana}, obtemos tensões em ambos os lados chegando na \autoref{eq:finalMem} que \textbf{descreve o circuito RC}.
+			\par Já que o lado direito da equação $\left(\dfrac{dV_{mem}(t)}{dt}\right)$ expressa uma  grandeza em volts por segundo e o esquerdo $\left(R.I_{in}(t) - V_{mem}(t)\right)$ em volts apenas, conclui-se pela igualdade, que $R.C$ é uma unidade de tempo. Definindo $\tau = R.C$ como a \textbf{constante de tempo da membrana}, obtemos tensões em ambos os lados chegando na \autoref{eq:finalMem} que \textbf{descreve o circuito RC}.
 			
 			\begin{equation}
 				\label{eq:finalMem}
@@ -1669,7 +1671,7 @@
 			\end{itemize}
 
 		\newif\ifbpttback
-		\subsubsection{\ac{BPTT} em RNPs}
+		\subsubsection{\texorpdfstring{\ac{BPTT}}{BPTT} em RNPs}
 			\label{sec:bptt}
 
 			\par Para treinar uma rede, é preciso saber como o erro da rede muda quando cada peso muda um pouco. O erro é medido por um número, a \textbf{perda} $\mathcal{L}$: ela vale zero quando a saída da rede é igual ao valor desejado, o \textbf{alvo}, e cresce quanto mais longe a saída fica dele. A variação da perda por unidade de variação de um peso $w$ é a derivada $\partial\mathcal{L}/\partial w$, o \textbf{gradiente} da perda em relação a esse peso. Com o gradiente, a \textbf{descida de gradiente} muda o peso no sentido que diminui a perda.
@@ -1791,7 +1793,7 @@
 			\end{figure}
 
 		\FloatBarrier
-		\subsubsection{Treinamento de $R$, $C$ e $V_{th}$}
+		\subsubsection{Treinamento de \texorpdfstring{$R$, $C$ e $V_{th}$}{R, C e Vth}}
 			\label{sec:bpttBiofisicos}
 
 			\par Na \autoref{sec:bptt}, só o peso $w$ mudou; o fator de vazamento $\beta$ ficou fixo em $0{,}5$. Nas redes de pulsos desta tese, o neurônio tem mais três números que mudam durante o treinamento: a resistência $R$, a capacitância $C$ e o limiar de disparo $V_{th}$. Eles são treinados pela mesma retropropagação que treina os pesos, e esta subseção mostra, com o mesmo exemplo, como o gradiente chega a cada um.
@@ -2128,7 +2130,7 @@
 				\end{equation*}
 				Portanto cada peso é sorteado uniformemente no intervalo $[-0{,}306,\ +0{,}306]$, como ilustra a \autoref{fig:kaimingdist}, e todos os vieses iniciam em $0$.
 
-				\begin{figure}[h]
+				\begin{figure}[ht]
 					\centering
 					\caption[Distribuição dos pesos na inicialização de He/Kaiming]{Distribuição uniforme dos pesos na inicialização de He/Kaiming: cada peso é igualmente provável dentro de $[-\ell,+\ell]$, com $\ell=\sqrt{6/n_{in}}$, e densidade constante igual a $1/(2\ell)$. No exemplo do texto, $n_{in} = 64$, $\ell \approx 0{,}306$ e $1/(2\ell) \approx 1{,}633$.}
 					\resizebox{0.6\linewidth}{!}{\input{images/kaimingDistribution.tex}}
@@ -2140,7 +2142,7 @@
 
 				\input{listings/kaimingInit.c.tex}
 
-				\begin{figure}[h]
+				\begin{figure}[ht]
 					\centering
 					\caption[Fluxograma da inicialização de He/Kaiming]{Fluxograma da inicialização de He/Kaiming: calcula-se o limite $\ell$, semeia-se o gerador, percorrem-se todos os pesos sorteando cada um em $[-\ell,+\ell]$ e, ao final, zeram-se os vieses.}
 					\input{images/kaimingInitFluxogram.tex}
@@ -2186,7 +2188,7 @@
 			
 			\par O principal objetivo de um \textit{autoencoder} é aprender uma representação dos dados de entrada na camada de \textbf{código} e, em seguida, reconstruir os dados de entrada com a maior precisão possível usando o decodificador.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Representação funcional de um autoencoder]{Representação funcional de um \textit{autoencoder}: Sendo o vetor $x$ uma entrada, então o vetor $h$ é estado resultante da aplicação de uma função codificadora $f$ sobre $x$: $h = f(x)$, portanto $r$ é a reconstrução de $x$ a partir $h$ através de uma função decodificadora $g$: $r = g(h)$. Tal processo pode ou não implicar em uma perda de informação.}
 				\input{images/autoencoder.tex}
@@ -2196,7 +2198,7 @@
 		
 			\par Considerando-se que a reconstrução $r$ seja razoável, isso significa que o estado $h$ contém dados suficientes para representar a informação em sua essência, sendo assim, \textit{autoencoders} são ótimos produtores de vetores de características. Hipoteticamente é possível criar \textit{autoencoders} cuja camada de código seja apenas um número inteiro caso tanto o codificador quanto o decodificador sejam grandes e complexos o suficiente, mas isso se mostraria inútil caso se necessitasse algum tipo de representação da informação original que fosse significativa, ademais, excluindo-se casos triviais, segundo \citeonline{Goodfellow-et-al-2016} isso ainda não se verificou na prática.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Exemplo esquemático de um autoencoder sub-completo]{Exemplo esquemático de um \textit{autoencoder} sub-completo ou clássico: Os nós de entrada estão em cinza, a camada de código em amarelo contém as características codificadas e finalmente a camada de reconstrução em vermelho contém uma cópia aproximada da entrada.}
 				\input{images/autoencoder2.tex}
@@ -2332,7 +2334,7 @@
 				\par Se à rede não profunda forem adicionadas camadas cuja única função é receber uma entrada e devolvê-la sem modificações (função identidade) então é trivial que uma rede possa atingir grandes profundidades. No entanto segundo \citeonline{DBLP:journals/corr/HeZRS15} em redes profundas os otimizadores têm dificuldade em aprender tais funções identidade levando a degradação do desempenho como mostrado na \autoref{fig:teaser}. Nas redes residuais se os mapeamentos identidade (também chamados de conexões de atalho) forem ótimos os otimizadores podem simplesmente zerar todos os pesos das camadas intermediárias de um bloco residual.
 				
 
-				\begin{figure}[h]
+				\begin{figure}[ht]
 					\centering
 					\caption[Obtenção do resíduo]{Obtenção do resíduo: Se $x$ é um vetor de entrada na rede e  $I(\cdot)$ é uma função identidade cujo valor é diretamente somado $\oplus$ com o resultado produzido pelas várias camadas representadas por $f(\cdot)$, $h$ é um vetor representando um estado intermediário de uma rede neural.}
 					\input{images/residuo.tex}

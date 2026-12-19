@@ -1472,6 +1472,83 @@ def manifest_counts(n: Numbers, manifest: pathlib.Path) -> None:
         n.count(key, count)
 
 
+# The run directories of results/thesis/ that the appendix "Organização dos arquivos" lists, with
+# where each one's profiles are and where its code revision is recorded:
+#   "done"   every unit's .done marker holds "<commit>[+dirty]/<tree hash> threads=N";
+#   "probe"  probe_status/*.status lines "... revision=commit=<c> dirty=<yes|no>" (the level probe,
+#            run by its own p00probe/probe.sbatch, which writes no .done marker);
+#   ("commit", sha)  a local run with no marker: the commit that added its results.
+RESULTS_LAYOUT = [
+    ("phase00", "profiles/phase00", "done"), ("p00lvl", "profiles/p00lvl", "done"),
+    ("p00lvle", "profiles/p00lvle", "done"), ("p00probe", "results/thesis/p00probe/profiles", "probe"),
+    ("p00frm", "profiles/p00frm", "done"), ("perfold", "profiles/perfold", "done"),
+    ("phase01", "profiles/phase01", "done"), ("pfbiomex", "profiles/pfbiomex", "done"),
+    ("biomex", "profiles/biomex", "done"), ("pilot", "profiles/pilot", ("commit", "71f09a5e")),
+    ("pfworld", "profiles/pfworld", "done"), ("pfbxworld", "profiles/pfbxworld", "done"),
+    ("world", "profiles/world", "done"), ("bxworld", "profiles/bxworld", "done"),
+    ("pftdbn", "profiles/pftdbn", "done"),
+]
+
+
+def _layout_revision(run: pathlib.Path, source) -> str:
+    if source == "done":
+        labels = {p.read_text(encoding="utf-8").split()[0] for p in (run / ".done").glob("*.done")}
+    elif source == "probe":
+        labels = set()
+        for p in (run / "probe_status").glob("*.status"):
+            m = re.search(r"revision=commit=(\S+) dirty=(yes|no)", p.read_text(encoding="utf-8"))
+            if not m:
+                fail(f"{p} has no 'revision=commit=... dirty=...' field")
+            labels.add(m.group(1) + ("+dirty" if m.group(2) == "yes" else ""))
+    else:
+        return source[1]
+    if len(labels) != 1:
+        fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
+    return labels.pop()
+
+
+def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
+    """layout.<dir>.{profiles,runs,models,commit,tree} and layout.total.{dirs,runs,models,dirty}: what each run
+    directory of results/thesis/ holds, for the appendix on the file organisation. A run is one
+    (profile, repetition), i.e. one *_summary.json; a model is one saved fold model (*.bin)."""
+    nn_root = results_root.parent.parent           # results/thesis -> software/nn
+    src_profiles = nn_root / "src/experiments/thesis"
+    total_runs = total_models = dirty = 0
+    for name, profiles, source in RESULTS_LAYOUT:
+        run = results_root / name
+        if not run.is_dir():
+            fail(f"{run} is missing: the appendix lists it as a run directory")
+        pdir = (nn_root / profiles) if profiles.startswith("results/") else (src_profiles / profiles)
+        n_prof = len(list(pdir.glob("*.json")))
+        n_runs = len(list(run.glob("*_summary.json")))
+        n_models = len(list(run.glob("models/**/*.bin")))
+        if n_prof == 0 or n_runs == 0:
+            fail(f"{name}: {n_prof} profiles in {pdir}, {n_runs} summaries in {run}")
+        n.count(f"layout.{name}.profiles", n_prof)
+        n.count(f"layout.{name}.runs", n_runs)
+        n.count(f"layout.{name}.models", n_models)
+        rev = _layout_revision(run, source)
+        commit, _, tree = rev.partition("/")
+        n.text(f"layout.{name}.commit", commit)
+        if tree:                # the .done markers carry the tree hash; probe and pilot do not
+            n.text(f"layout.{name}.tree", tree)
+        dirty += commit.endswith("+dirty")
+        if source == "probe":   # the probe ends where the descriptors stop being defined
+            rcs = [re.search(r"\brc=(\d+)", p.read_text(encoding="utf-8"))
+                   for p in (run / "probe_status").glob("*.status")]
+            if any(m is None for m in rcs):
+                fail(f"{run}/probe_status: a .status file has no rc= field")
+            n.count(f"layout.{name}.failed", sum(m.group(1) != "0" for m in rcs))
+            if len(rcs) != n_prof:
+                fail(f"{name}: {len(rcs)} status files for {n_prof} profiles")
+        total_runs += n_runs
+        total_models += n_models
+    n.count("layout.total.dirs", len(RESULTS_LAYOUT))
+    n.count("layout.total.runs", total_runs)
+    n.count("layout.total.models", total_models)
+    n.count("layout.total.dirty", dirty)
+
+
 # What the prose of chapters 4 (abstract), 8, 9 and 10 states in words. Each entry: the
 # sentence (as the thesis says it), and a condition on the keys; v(key) is the value as a
 # number, t(key) as text. Keep the two in step: change a sentence, change its claim.
@@ -2192,6 +2269,7 @@ def main() -> int:
     eeg_level_effect(n, pathlib.Path(args.eeg_level_effect))
     frames(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
     scale_groups(n)
+    results_layout(n, pathlib.Path(args.level_results).resolve())
     check_claims(n)
 
     lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",

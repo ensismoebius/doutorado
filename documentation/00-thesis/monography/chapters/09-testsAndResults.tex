@@ -297,9 +297,9 @@
 
 	% Colunas lidas pela posição: rank,configuration,mean_eer,std_eer,mean_auc,std_auc
 	\newcommand{\Phaseonetable}[3]{%
-		{\scriptsize\setlength{\tabcolsep}{2pt}
+		{\scriptsize\setlength{\tabcolsep}{1.2pt}
 		\tableZebraStripe
-		\begin{longtable}{@{}rlrrrr@{}}
+		\begin{longtable}{@{}r>{\raggedright\arraybackslash}p{0.58\textwidth}rrrr@{}}
 			\caption{#2} \label{#3} \\
 			\tableHeaderRow \textbf{\#} & \textbf{Configuração} & \textbf{EER} & \textbf{$\sigma_{\text{EER}}$} & \textbf{AUC} & \textbf{$\sigma_{\text{AUC}}$} \\
 			\endfirsthead
@@ -399,7 +399,7 @@
 
 	% Colunas: source,text,dsnn_eer,dsnn_std,ann_eer,ann_std,cosine_eer,(energia: ver tab:perfoldEnergy)
 	\par\medskip
-	{\footnotesize\setlength{\tabcolsep}{4pt}
+	{\footnotesize\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
 		\caption{EER da DSNN e dos dois controles, por fonte e modo de texto (extrator e hiperparâmetros escolhidos em cada dobra)} \label{tab:perfoldControls} \\
@@ -680,9 +680,9 @@
 
 	% Colunas: signal,text,hc_extractor,hc_eer,hc_std,ae_extractor,ae_eer,ae_std,
 	% pca_extractor,pca_eer,pca_std
-	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
+	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{1.5pt}
 	\tableZebraStripe
-	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.07\textwidth}>{\raggedright\arraybackslash}p{0.065\textwidth}@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.11\textwidth}rr@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.11\textwidth}rr@{\hspace{5pt}}>{\raggedright\arraybackslash}p{0.08\textwidth}rr@{}}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.065\textwidth}>{\raggedright\arraybackslash}p{0.085\textwidth}@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.105\textwidth}rr@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.12\textwidth}rr@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.07\textwidth}rr@{}}
 		\caption[Extratores comparados pelo mesmo classificador]{EER do melhor extrator de cada família, escolhido em cada dobra pela ordenação sobre os seus locutores de treino, pela mesma DSNN com a busca de hiperparâmetros. A coluna do extrator mostra o mais escolhido e em quantas das 15 dobras} \label{tab:perfoldExtractors} \\
 		\tableHeaderRow \textbf{Sinal} & \textbf{Estímulos} & \textbf{Manual} & \textbf{EER} & \textbf{$\sigma$} & \textbf{Autoencoder} & \textbf{EER} & \textbf{$\sigma$} & \textbf{PCA} & \textbf{EER} & \textbf{$\sigma$} \\
 		\endfirsthead
@@ -697,7 +697,7 @@
 	}
 	\vspace{\TableGap}
 
-	\subsection{O nível de decomposição do \ac{EEG} e a autenticação}
+	\subsection{O nível de decomposição do \texorpdfstring{\ac{EEG}}{EEG} e a autenticação}
 	\label{sec:nivelEer}
 
 	\par \textbf{A pergunta.} O nível de decomposição de cada sinal foi
@@ -873,7 +873,7 @@
 
 	% Colunas: classifier,source,text,perfold_eer,fixed_eer,difference
 	\par\medskip
-	{\footnotesize\setlength{\tabcolsep}{4pt}
+	{\footnotesize\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}lllrrr@{}}
 		\caption[Protocolo por dobra e configuração fixa]{EER de cada célula nos dois protocolos: por dobra (extrator e hiperparâmetros escolhidos em cada dobra) e fixo (vencedor da Fase~00 na base inteira, classificador sem ajuste, validação plana, características padronizadas). Diferença $=$ por dobra $-$ fixo; positiva quando o protocolo por dobra dá \ac{EER} maior} \label{tab:perfoldVsFixed} \\

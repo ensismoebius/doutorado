@@ -165,7 +165,7 @@
 
 		\par Uma visão geral do processo é mostrada na \autoref{fig:estruturaDaEstrategiaProposta}.
 		
-		\begin{figure}[h]
+		\begin{figure}[ht]
 			\centering
 			\caption[Estratégia proposta]{Fluxograma da estratégia proposta. Na Fase~00, as três famílias de extratores são ordenadas pela análise paraconsistente, sem classificador, na base inteira; na Fase~01, cada dobra refaz essa ordenação só com os seus locutores de treino, escolhe o seu extrator e os hiperparâmetros do classificador, e só então autentica os locutores de teste.}
 			\resizebox{\linewidth}{!}{\input{images/strategicStructure.tex}}
@@ -178,7 +178,7 @@
 
 			\par O experimento é dividido em duas fases, executadas em sequência. A \textbf{Fase 00} constrói os vetores de características e ordena, por sinal, todos os extratores segundo a engenharia paraconsistente, na base inteira. Essa ordenação descreve as representações --- é dela que vêm as respostas às Questões~1 e~2 --- e define os candidatos, mas não escolhe o extrator com que o classificador é avaliado. Na \textbf{Fase 01}, cada dobra da validação cruzada repete a ordenação só com os seus locutores de treino, escolhe o seu extrator e, por uma busca interna, os hiperparâmetros do classificador, e só então mede o desempenho de autenticação nos locutores de teste, que não participam de escolha alguma (\autoref{sec:fase01}). As duas fases usam o mesmo programa; uma única opção de configuração decide se a execução para após a ordenação paraconsistente (Fase 00) ou treina o classificador (Fase 01). A \autoref{fig:e05PipelineTwoPhase} mostra o encadeamento completo.
 
-			\begin{figure}[h]
+			\begin{figure}[ht]
 				\centering
 				\caption[Pipeline em duas fases]{Encadeamento das duas fases, da replicação na segunda base e da grade de disfonia pelo vocoder WORLD}
 				\input{images/e05PipelineTwoPhase.tex}
@@ -328,7 +328,7 @@
 
 \par \textbf{Duas ressalvas.} A primeira é a mais importante. O nível foi escolhido com os rótulos de todos os 15 locutores, inclusive os que cada dobra da Fase~01 usa depois como teste. O protocolo por dobra (\autoref{sec:fase01}) escolhe o extrator dentro de cada dobra, mas sempre entre candidatos já no nível escolhido; ele não escolhe o nível de novo. Uma escolha que viu os locutores de teste pode favorecê-los sem que nenhum número denuncie isso: a falha, se existir, é silenciosa e deixa o resultado otimista. O que se pode medir é o quanto a escolha depende de quais locutores foram vistos: refeita em cada um dos 30 subconjuntos de locutores, ela dá o mesmo nível em $\tn{lvl.voice.subsets.wins}$ deles na voz e em $\tn{lvl.eegpron.subsets.wins}$ e $\tn{lvl.eegimag.subsets.wins}$ nas duas condições do \ac{EEG}. Escolher o nível dentro de cada dobra eliminaria a ressalva, ao custo de multiplicar as execuções por dobra pelo número de níveis. A segunda ressalva é o custo de ir fundo: na voz, uma configuração leva $\tn{lvl.probe.voice.6.seconds}$\,s no nível~6 e $\tn{lvl.probe.voice.11.seconds}$\,s no nível~$\tn{lvl.probe.voice.maxok}$, quase o dobro a cada nível, em um processador do GridUnesp.
 
-\paragraph{O que entra na \ac{DTWPT} e o tamanho do vetor que sai.}\label{sec:entradaDtwpt}
+\paragraph{O que entra na \texorpdfstring{\ac{DTWPT}}{DTWPT} e o tamanho do vetor que sai.}\label{sec:entradaDtwpt}
 \par O \ac{EEG} entra como um único sinal, com todos os canais da base, um após o outro: os 6 canais da base de \citeonline{10.1117/12.2255697}, com 4096 amostras cada (4\,s a 1024\,Hz), ou os 14 canais da BIOMEX-DB (\autoref{sec:biomex}), com 2048 amostras cada (2\,s a 1024\,Hz). A voz recebe antes a pré-ênfase (\autoref{sec:preEnfase}); a amostra de voz tem 176400 valores (4\,s a 44100\,Hz) na primeira base e 44100 (1\,s) na BIOMEX-DB. A \ac{DTWPT} desta tese exige um sinal cujo comprimento seja uma potência de dois, e por isso os dois sinais são completados com zeros até a potência de dois seguinte. A \autoref{tab:preenchimentoZeros} mostra os comprimentos antes e depois do preenchimento.
 
 \begin{table}[htb]
@@ -414,7 +414,7 @@
 
 \par \textbf{Três ressalvas.} A primeira: o critério é o $D_{\text{penalizado}}$; os quadros não foram levados à Fase~01, e o efeito sobre o \ac{EER} não foi medido. A segunda: como o nível de decomposição (\autoref{sec:nivelDtwpt}), a comparação viu os rótulos de todos os locutores; refeita em cada subconjunto, a configuração vencedora geral é a primeira em $\tn{frm.subsets.overall}$ dos $\tn{frm.subsets.n}$, e nenhum subconjunto escolhe os quadros com derivadas. A terceira: foi testado um tamanho de quadro e um resumo (média e desvio padrão). A forma clássica entrega ao classificador a sequência de quadros inteira, e não um resumo; essa forma não foi testada, porque um vetor de cerca de 15 mil valores para cerca de 130 locuções por locutor é o problema do vetor grande para poucas amostras em escala muito maior (\autoref{sec:mfcc}).
 
-\paragraph{O que os \textit{autoencoders} e a \ac{PCA} leem: o espectro, e não a forma de onda.}\label{sec:aeEntrada} Um extrator só pode repassar o que a sua entrada contém, e o que distingue um locutor está no conteúdo em frequência do sinal, não no valor de uma amostra isolada. A entrada é, por isso, o espectro de potência do sinal, estimado pelo método de Welch \cite{welch1967use}: o sinal é cortado em quadros de 512 amostras com sobreposição de metade; cada quadro é multiplicado por uma janela de Hann e transformado por Fourier; a potência é promediada sobre os quadros; descarta-se a componente contínua (a frequência $k = 0$ do espectro), restando as frequências $k = 1$ a $256$, até a frequência de Nyquist (frequências do espectro de potência, que não são as sub-bandas da \ac{DTWPT} dos extratores manuais); toma-se o logaritmo e normaliza-se o vetor para $[0,1]$ (min-max por amostra), faixa que as codificações de pulso leem como taxa ou instante de disparo. O sinal é o mesmo que o extrator manual lê: a voz com pré-ênfase, os seis canais de \ac{EEG} um após o outro. Cada frequência do espectro é uma fração fixa da frequência de Nyquist, $k/256$ dela, de modo que a frequência $k$ fica em
+\paragraph{O que os \texorpdfstring{\textit{autoencoders}}{autoencoders} e a \texorpdfstring{\ac{PCA}}{PCA} leem: o espectro, e não a forma de onda.}\label{sec:aeEntrada} Um extrator só pode repassar o que a sua entrada contém, e o que distingue um locutor está no conteúdo em frequência do sinal, não no valor de uma amostra isolada. A entrada é, por isso, o espectro de potência do sinal, estimado pelo método de Welch \cite{welch1967use}: o sinal é cortado em quadros de 512 amostras com sobreposição de metade; cada quadro é multiplicado por uma janela de Hann e transformado por Fourier; a potência é promediada sobre os quadros; descarta-se a componente contínua (a frequência $k = 0$ do espectro), restando as frequências $k = 1$ a $256$, até a frequência de Nyquist (frequências do espectro de potência, que não são as sub-bandas da \ac{DTWPT} dos extratores manuais); toma-se o logaritmo e normaliza-se o vetor para $[0,1]$ (min-max por amostra), faixa que as codificações de pulso leem como taxa ou instante de disparo. O sinal é o mesmo que o extrator manual lê: a voz com pré-ênfase, os seis canais de \ac{EEG} um após o outro. Cada frequência do espectro é uma fração fixa da frequência de Nyquist, $k/256$ dela, de modo que a frequência $k$ fica em
 				\begin{align*}
 					\text{voz (44100 Hz):} &\quad f_k = k \times \frac{22050~\text{Hz}}{256} \approx k \times 86{,}13~\text{Hz} \qquad,\\
 					\text{EEG (1024 Hz):} &\quad f_k = k \times \frac{512~\text{Hz}}{256} = k \times 2~\text{Hz} \qquad.
@@ -422,7 +422,7 @@
 
 \par A alternativa mais direta, a própria forma de onda reduzida a 256 valores pela média de blocos contíguos, não serve. A média de um bloco é um filtro passa-baixas. Na voz, cada bloco cobria 689 amostras ($15{,}6$\,ms), e nada acima de cerca de 32\,Hz sobrevivia --- abaixo da frequência fundamental da fala (85 a 255\,Hz) e muito abaixo dos formantes. No \ac{EEG}, cada bloco cobria 96 amostras, e nada acima de cerca de 5\,Hz sobrevivia: os ritmos alfa e beta desapareciam. A \autoref{tab:aeInput} mede a consequência sem usar nenhum componente do \textit{pipeline}: um classificador linear tenta identificar o locutor a partir de cada entrada.
 
-\begin{table}[h]
+\begin{table}[ht]
 	\centering
 	\caption[Informação de locutor na entrada dos autoencoders]{Acurácia de identificação do locutor por um classificador linear, a partir dos 256 valores de cada entrada (\tn{base.coretto.subjects} locutores; acaso: $\tn{aeinput.chance}$; validação cruzada estratificada em 5 dobras; EEG de fala pronunciada). A forma de onda promediada em blocos é a alternativa descartada}
 	\label{tab:aeInput}
@@ -493,7 +493,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\input{listings/e05Phase00Sweep.c.tex}
 
-				\begin{figure}[h]
+				\begin{figure}[ht]
 					\centering
 					\caption[Fluxograma da Fase 00]{Seleção do vetor vencedor de um sinal na Fase 00}
 					\input{images/e05Phase00Flow.tex}
@@ -538,7 +538,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{enumerate}
 				Nenhum locutor de teste participa de escolha alguma: nem da do extrator, nem do ajuste dos \textit{autoencoders} e da \ac{PCA}, nem da dos hiperparâmetros. As fontes fundidas usam, nas duas partes, o extrator que a dobra escolheu para a voz. O que cada dobra escolheu é gravado com o resultado, e a estabilidade das escolhas é relatada no \autoref{chap:testsResults}. A \autoref{fig:e05Phase01Flow} resume o fluxo e o \autoref{lst:e05Phase01} mostra o laço de uma dobra.
 
-				\begin{table}[h]
+				\begin{table}[ht]
 					\centering
 					\caption[Grade de hiperparâmetros da busca interna]{Grade de hiperparâmetros da busca interna de cada dobra: $3 \times 3 \times 2 \times 2 = 36$ pontos, os mesmos para a \ac{DSNN} e para a sua gêmea não pulsante}
 					\label{tab:gradeHiperparametros}
@@ -613,7 +613,12 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\item as demais amostras de teste são \textbf{sondas}. Cada sonda é comparada com o modelo de \emph{todos} os locutores de teste; a comparação com o seu próprio locutor é uma tentativa \textit{genuína}, e as demais são \textit{impostoras};
 					\item a pontuação de cada tentativa é a \textbf{similaridade de cosseno} entre o vetor da sonda e o modelo;
 					\item varre-se um limiar sobre essas pontuações; o \ac{EER} é o ponto em que a taxa de falsa aceitação iguala a de falsa rejeição;
-					\item a \ac{AUC} é estimada pela estatística de Wilcoxon--Mann--Whitney, $\text{AUC} = P(\text{pontuação genuína} > \text{pontuação impostora}) + \tfrac{1}{2}\,P(\text{pontuação genuína} = \text{pontuação impostora})$ (um empate conta meio acerto), que equivale à área sob a curva \ac{ROC} das duas distribuições de pontuação.
+					\item a \ac{AUC} é estimada pela estatística de Wilcoxon--Mann--Whitney,
+					\[\begin{aligned}
+						\text{AUC} ={}& P(\text{pontuação genuína} > \text{pontuação impostora}) \\
+						&+ \tfrac{1}{2}\,P(\text{pontuação genuína} = \text{pontuação impostora})
+					\end{aligned}\]
+					(um empate conta meio acerto), que equivale à área sob a curva \ac{ROC} das duas distribuições de pontuação.
 				\end{enumerate}
 				É por isso que as métricas de conjunto fechado não são calculadas nos resultados: elas exigiriam que a identidade de teste estivesse entre as classes treinadas, o que este protocolo deliberadamente proíbe.
 
@@ -780,7 +785,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\paragraph{Protocolo de treino, de repetição e de comparação.} Todas as execuções usam o otimizador Adam, 50 épocas e lotes de 32 amostras; a taxa de aprendizado e o decaimento de peso são os que a busca de cada dobra escolhe. Na configuração fixa, eram $10^{-3}$ e zero, com parada antecipada apenas na validação cruzada aninhada, já que a plana não reserva conjunto de validação. Cada configuração é executada \textbf{três vezes}, com sementes distintas derivadas da semente base $42$; os valores reportados no \autoref{chap:testsResults} são as médias sobre essas três repetições, e o desvio padrão ali tabelado é calculado entre elas. Como cada repetição percorre $k=5$ dobras, cada configuração contribui com 15 medidas de \ac{EER}. Essas 15 medidas \textbf{não são independentes}: as dobras de uma repetição compartilham dados de treino, e as repetições reutilizam os mesmos locutores. Um teste que as trate como 15 amostras independentes produz $p$-valores otimistas. As comparações entre configurações usam, por isso, o teste $t$ corrigido para validação cruzada repetida \cite{nadeau2003inference}, que infla a variância pela razão entre os tamanhos de teste e de treino, com a correção de Holm \cite{holm1979simple} sobre a família de comparações, e com a configuração de referência fixada antes de olhar os resultados.
 
-				\par O \autoref{lst:significancia} descreve o teste e a correção, como o programa \texttt{thesis\_cross\_profile\_significance.py} os aplica, e a \autoref{fig:significanciaFlow} mostra o fluxo de uma família de comparações.
+				\par O \autoref{lst:significancia} descreve o teste e a correção, como o programa \texttt{thesis\_\allowbreak cross\_\allowbreak profile\_\allowbreak significance.py} os aplica, e a \autoref{fig:significanciaFlow} mostra o fluxo de uma família de comparações.
 
 				\input{listings/significancia.c.tex}
 
@@ -794,7 +799,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\input{listings/e05Phase01Auth.c.tex}
 
-				\begin{figure}[h]
+				\begin{figure}[ht]
 					\centering
 					\caption[Fluxograma da Fase 01]{Uma dobra da Fase 01: todas as escolhas só com os locutores de treino, uma única avaliação nos de teste}
 					\input{images/e05Phase01Flow.tex}

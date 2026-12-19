@@ -185,7 +185,7 @@ def _preamble():
 
 def regular_table(rg) -> str:
     n = len(SIGNAL)
-    lines = [TABLE_HEAD + "\\begin{table}[h]", "\t\\fontsize{9}{\\baselineskip} \\selectfont"]
+    lines = [TABLE_HEAD + "\\begin{table}[ht]", "\t\\fontsize{9}{\\baselineskip} \\selectfont"]
     lines += _preamble() + ["\t\\setlength{\\tabcolsep}{3.5pt}", "\t\\begin{center}",
         "\t\t\\caption[Exemplo numérico da transformação \\textit{wavelet}]{Exemplo numérico da "
         "transformação \\textit{wavelet} aplicada a um vetor. Tabela completa no "
@@ -208,7 +208,7 @@ def regular_table(rg) -> str:
 
 def packet_half(pk, half: int, label: str, which: str) -> str:
     lo, hi = half * 8, half * 8 + 8
-    lines = ["\\begin{table}[h]"] + _preamble() + ["\t\\begin{center}",
+    lines = ["\\begin{table}[ht]"] + _preamble() + ["\t\\begin{center}",
         f"\t\t\\caption[Exemplo numérico de \\textit{{wavelet-packet}} - porção das {which} "
         f"frequências]{{Exemplo numérico de \\textit{{wavelet-packet}} Haar aplicada ao vetor da "
         f"Tabela \\ref{{tab:regularWaveletExample}} (porção das {which} frequências: a saída do "

@@ -74,6 +74,251 @@
 		% packages.tex sets \LTpost to -30pt; without this the next element overlaps the last row.
 		\vspace{36pt}
 
+	\section{Organização dos arquivos}
+	\label{sec:organizacaoArquivos}
+
+		\par Cada número do \autoref{chap:testsResults} percorre uma cadeia de arquivos: um perfil
+		descreve a execução, o programa \texttt{thesis} executa o perfil e grava os resultados
+		brutos, e um programa de análise lê esses resultados e escreve uma tabela ou um número do
+		texto. Para conferir um número, é preciso achar cada elo dessa cadeia. As execuções desta
+		tese ocupam \tn{layout.total.dirs} diretórios de resultados, somam
+		\tn{layout.total.runs} execuções (cada repetição de um perfil conta como uma execução) e
+		guardam \tn{layout.total.models} modelos treinados. Esta seção mostra onde cada arquivo
+		fica, como o seu nome se forma e qual revisão do código o produziu.
+
+		\subsection{Os quatro lugares}
+
+		\par Os arquivos ficam em quatro lugares: dois dentro do repositório e dois fora dele.
+
+		\begin{enumerate}
+			\item \textbf{\texttt{software/nn/}, no repositório}: o código, os perfis e os
+			resultados brutos. A \autoref{fig:arvoreRepositorio} mostra as pastas que o
+			experimento usa.
+			\item \textbf{\texttt{documentation/\allowbreak 00-thesis/\allowbreak monography/}, no
+			repositório}: este texto. A subpasta \texttt{tables/} guarda os arquivos gerados a partir
+			dos resultados: as tabelas do \autoref{chap:testsResults}, em CSV, e
+			\texttt{thesis\_numbers.tex}, que contém cada número citado no texto. A subpasta
+			\texttt{images/} guarda os programas que desenham as figuras; a legenda de cada figura
+			gerada nomeia o seu programa.
+			\item {\sloppy\textbf{As bases de sinais, fora do repositório}, na pasta
+			\texttt{\textasciitilde/\allowbreak Documentos/\allowbreak academico/\allowbreak UNESP/\allowbreak doutorado/\allowbreak databases/},
+			cujo caminho os perfis declaram. Ali ficam \texttt{database.\allowbreak sqlite}, a base de
+			\citeonline{10.1117/12.2255697}, e \texttt{biomex.\allowbreak sqlite}, a BIOMEX-DB convertida
+			(\autoref{sec:biomex}). Ao lado de cada base ficam os seus selos de verificação
+			(\texttt{database.\allowbreak sqlite.\allowbreak mirror-verified}, \texttt{database.\allowbreak sqlite.\allowbreak paper-verified},
+			\texttt{biomex.\allowbreak sqlite.\allowbreak verified}), gravados pelos programas de conferência das bases; sem o
+			selo da BIOMEX-DB, o envio ao aglomerado recusa a base. Também ficam ali
+			os sinais já decodificados de cada condição do \ac{EEG}
+			(\texttt{database.\allowbreak sqlite.\allowbreak pronounced.\allowbreak e05dscache}, por exemplo), que o programa
+			\texttt{thesis} escreve na primeira leitura e reaproveita nas seguintes. As bases não
+			estão no repositório, porque são grandes e pertencem aos seus autores; os programas da
+			\autoref{tab:reprodutibilidade} as baixam e convertem.}
+			\item \textbf{O aglomerado computacional GridUnesp}, onde quase todas as execuções
+			rodaram. O envio copia a árvore \texttt{software/nn/} para a pasta
+			\texttt{\textasciitilde/software/nn/} do aglomerado e compila ali o programa; as
+			execuções gravam nos mesmos caminhos relativos que teriam no repositório, e os
+			resultados voltam, pelo mesmo caminho relativo, para \texttt{results/thesis/}. Dois tipos
+			de arquivo ficam só no aglomerado: as saídas do gerenciador de filas
+			(\texttt{thesis\_run\_<tarefa>.out} e \texttt{.err}), porque o registro de cada execução
+			volta com os resultados, e o cache de características
+			(\texttt{results/\allowbreak thesis/\allowbreak feature\_cache/}), que só existe enquanto
+			as execuções por dobra rodam. A chave desse cache inclui a revisão do código, de modo
+			que um cache de outra revisão não é lido, e uma entrada ausente interrompe a execução.
+		\end{enumerate}
+
+		\begin{figure}[htb]
+			\centering
+			\caption[Pastas do repositório usadas pelo experimento]{Pastas do repositório usadas pelo experimento, relativas a \texttt{software/nn/}}
+			\label{fig:arvoreRepositorio}
+			\begin{minipage}{0.92\textwidth}
+			\renewcommand*\DTstyle{\ttfamily\small}
+			\renewcommand*\DTstylecomment{\rmfamily\small}
+			\dirtree{%
+				.1 software/nn/.
+				.2 src/experiments/thesis/\DTcomment{o programa \texttt{thesis}}.
+				.3 lib/\DTcomment{extração, classificadores, protocolo por dobra}.
+				.3 profiles/\DTcomment{os perfis, uma pasta por diretório de execução}.
+				.4 phase00/, perfold/, phase01/, \ldots.
+				.4 profiles.manifest\DTcomment{a lista que declara todos os perfis}.
+				.2 scripts/.
+				.3 pipeline/thesis/\DTcomment{gera perfis, envia, analisa, gera o texto}.
+				.3 analysis/, data/\DTcomment{medidas das bases e conversão}.
+				.2 results/thesis/\DTcomment{os resultados brutos}.
+				.3 phase00/, perfold/, phase01/, \ldots\DTcomment{um diretório por execução}.
+				.3 world\_analysis/, \ldots\DTcomment{análises que juntam vários diretórios}.
+				.3 base\_facts.csv, \ldots\DTcomment{medidas das bases}.
+				.2 .wiki/\DTcomment{documentação técnica e guias}.
+			}
+			\end{minipage}
+			\legend{Fonte: Elaborado pelo autor, 2026.}
+		\end{figure}
+
+		\subsection{O caminho de uma execução}
+
+		\par {\sloppy Um exemplo concreto mostra como os nomes se formam. O perfil
+		\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak perfold/\allowbreak pf01\_\allowbreak ann\_\allowbreak earlyimag\_\allowbreak dep.json}
+		declara, no seu bloco \texttt{dataset}, a base que lê (\texttt{root}) e o diretório em
+		que grava (\texttt{results\_dir}, aqui \texttt{results/\allowbreak thesis/\allowbreak perfold}).
+		O programa executa as repetições do perfil, cada uma com a sua semente, e dá a cada
+		repetição uma etiqueta: \texttt{e05\_}, o nome do perfil e o número da repetição, como
+		\texttt{e05\_\allowbreak pf01\_\allowbreak ann\_\allowbreak earlyimag\_\allowbreak dep\_\allowbreak rep0}. Os arquivos de resultado recebem mais um
+		prefixo \texttt{e05\_} antes dessa etiqueta, e a pasta dos modelos usa a etiqueta sem ele;
+		uma busca pelo nome de um perfil deve levar isso em conta. A
+		\autoref{fig:arvoreExecucao} mostra o que a repetição~0 desse perfil deixa no disco.}
+
+		\begin{figure}[htb]
+			\centering
+			\caption[Arquivos de uma execução]{Arquivos que a repetição~0 do perfil \texttt{pf01\_ann\_earlyimag\_dep} deixa em \texttt{results/\allowbreak thesis/\allowbreak perfold/}}
+			\label{fig:arvoreExecucao}
+			\begin{minipage}{0.92\textwidth}
+			\renewcommand*\DTstyle{\ttfamily\small}
+			\renewcommand*\DTstylecomment{\rmfamily\small}
+			\dirtree{%
+				.1 results/thesis/perfold/.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_summary.json.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_metrics.csv.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_comparison.dat.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_learning\_curves.dat.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_paraconsistent.csv.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_selection\_extractors.csv.
+				.2 e05\_e05\_pf01\_ann\_earlyimag\_dep\_rep0\_selection\_grid.csv.
+				.2 models/e05\_pf01\_ann\_earlyimag\_dep\_rep0/.
+				.3 per-fold-fused-early/.
+				.4 fold\_0.bin \ldots{} fold\_4.bin\DTcomment{um modelo por dobra}.
+				.2 logs/pf01\_ann\_earlyimag\_dep.rep0.log.
+				.2 .done/pf01\_ann\_earlyimag\_dep.rep0.done.
+				.2 significance\_*.csv\DTcomment{testes de significância do diretório}.
+			}
+			\end{minipage}
+			\legend{Fonte: Elaborado pelo autor, 2026.}
+		\end{figure}
+
+		\par A \autoref{tab:tiposArquivo} diz o que cada tipo de arquivo contém. Nem todo
+		diretório tem todos os tipos: a Fase~00 e as varreduras não treinam classificador, de modo
+		que não têm métricas de verificação nem modelos, e têm, em troca, a ordenação
+		paraconsistente por subconjunto de locutores; só as execuções por dobra têm os dois arquivos
+		de seleção.
+
+		{\small
+		\tableZebraStripe
+		\begin{longtable}{@{}Y{0.30\textwidth}Y{0.64\textwidth}@{}}
+			\caption[Tipos de arquivo de uma execução]{Tipos de arquivo de uma execução} \label{tab:tiposArquivo} \\
+			\tableHeaderRow \textbf{Arquivo} & \textbf{Conteúdo} \\
+			\endfirsthead
+			\tableHeaderRow \textbf{Arquivo} & \textbf{Conteúdo} \\
+			\endhead
+			\bottomrule
+			\endlastfoot
+			\raggedright\texttt{\_summary.json} & A configuração completa que a execução leu (o campo \texttt{config}), a sua impressão digital, a semente e os resultados agregados; é o registro de referência da execução. \\
+			\raggedright\texttt{\_metrics.csv} & Uma linha por dobra: \ac{EER}, \ac{AUC}, acurácia e as demais métricas, os tempos de treino e de inferência e o caminho do modelo salvo. \\
+			\raggedright\texttt{\_comparison.dat} & A média de cada métrica sobre as dobras e, para a acurácia e a \ac{EER}, também o desvio-padrão e o intervalo de confiança de 95\,\%, em colunas separadas por espaço. \\
+			\raggedright\texttt{\_learning\_\allowbreak curves.dat} & Uma linha por dobra e época: perda de treino e de validação, duração da época, taxa de disparo e operações sinápticas da rede de pulsos. Falta nas execuções que não treinam (a similaridade do cosseno). \\
+			\raggedright\texttt{\_paraconsistent.csv} & Os graus $\alpha$ e $\beta$, as distâncias $G_1$ e $G_2$, $D_{\text{verdade}}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
+			\raggedright\texttt{\_paraconsistent\_\allowbreak subsets.csv} & As mesmas grandezas em cada subconjunto de locutores (Fase~00 e varreduras), usadas para medir a estabilidade do vencedor. \\
+			\raggedright\texttt{\_selection\_\allowbreak extractors.csv} & Por dobra, cada extrator candidato, o seu $D_{\text{penalizado}}$ e qual foi escolhido (execuções por dobra). \\
+			\raggedright\texttt{\_selection\_grid.csv} & Por dobra, cada ponto da grade de hiperparâmetros, a \ac{EER} em cada dobra interna, a média e qual ponto foi escolhido (execuções por dobra). \\
+			\raggedright\texttt{models/\allowbreak <etiqueta>/\allowbreak <características>/\allowbreak fold\_<k>.bin} & Os pesos do modelo treinado na dobra $k$; o nome da subpasta intermediária diz quais características o modelo leu. \\
+			\raggedright\texttt{logs/<perfil>.rep<k>.log} & A saída do programa na execução; na Fase~00 e nas varreduras, uma por perfil (\texttt{logs/<perfil>.log}). \\
+			\raggedright\texttt{.done/<unidade>.done} & O marcador de execução concluída, com a revisão do código (\autoref{sec:revisaoCodigo}). \\
+			\raggedright\texttt{significance\_*.csv} & Os testes de significância de uma família de comparações, escritos no próprio diretório pelos programas de significância da \autoref{tab:reprodutibilidade}. \\
+		\end{longtable}
+		}
+		\vspace{36pt}
+
+		\subsection{Os diretórios de execução}
+
+		\par A \autoref{tab:diretoriosExecucao} lista os diretórios de \texttt{results/thesis/}.
+		Cada um guarda resultados de uma única revisão do código, com os perfis numa pasta de mesmo nome em
+		\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/}; a sonda dos
+		níveis altos da \ac{DTWPT} guarda os seus perfis dentro do próprio diretório de resultados.
+		Os valores da tabela são contados nos arquivos por \texttt{thesis\_build\_\allowbreak text\_\allowbreak numbers.py}.
+		Na sonda, \tn{layout.p00probe.failed} dos \tn{layout.p00probe.profiles} perfis terminam sem
+		resultado, porque nesses níveis as sub-bandas ficam curtas demais para um dos descritores: o
+		\textit{jitter} pede três picos positivos por sub-banda e, no nível mais alto, a taxa de
+		cruzamentos por zero pede duas amostras. Esse limite é a resposta que a sonda procurava
+		(\autoref{sec:nivelDtwpt}).
+
+		{\small
+		\tableZebraStripe
+		\begin{longtable}{@{}Y{0.13\textwidth}Y{0.26\textwidth}Y{0.07\textwidth}Y{0.10\textwidth}Y{0.09\textwidth}Y{0.18\textwidth}@{}}
+			\caption[Diretórios de execução]{Diretórios de execução em \texttt{results/thesis/}: perfis, execuções (perfil $\times$ repetição), modelos salvos e revisão do código} \label{tab:diretoriosExecucao} \\
+			\tableHeaderRow \textbf{Diretório} & \textbf{O que executa} & \textbf{Perfis} & \textbf{Execu\-ções} & \textbf{Mode\-los} & \textbf{Revisão} \\
+			\endfirsthead
+			\tableHeaderRow \textbf{Diretório} & \textbf{O que executa} & \textbf{Perfis} & \textbf{Execu\-ções} & \textbf{Mode\-los} & \textbf{Revisão} \\
+			\endhead
+			\bottomrule
+			\endlastfoot
+			\texttt{phase00/} & Fase~00: ordenação paraconsistente dos extratores (\autoref{chap:testsResults:sec:Fase00}) & \tn{layout.phase00.profiles} & \tn{layout.phase00.runs} & \tn{layout.phase00.models} & \texttt{\tn{layout.phase00.commit}\newline /\tn{layout.phase00.tree}} \\
+			\texttt{p00lvl/} & Varredura do nível da \ac{DTWPT} (\autoref{sec:nivelDtwpt}) & \tn{layout.p00lvl.profiles} & \tn{layout.p00lvl.runs} & \tn{layout.p00lvl.models} & \texttt{\tn{layout.p00lvl.commit}\newline /\tn{layout.p00lvl.tree}} \\
+			\texttt{p00lvle/} & Extensão da varredura do nível para os níveis baixos, só no \ac{EEG} (\autoref{sec:nivelDtwpt}) & \tn{layout.p00lvle.profiles} & \tn{layout.p00lvle.runs} & \tn{layout.p00lvle.models} & \texttt{\tn{layout.p00lvle.commit}\newline /\tn{layout.p00lvle.tree}} \\
+			\texttt{p00probe/} & Sonda dos níveis altos da \ac{DTWPT} numa só configuração (\autoref{sec:nivelDtwpt}) & \tn{layout.p00probe.profiles} & \tn{layout.p00probe.runs} & \tn{layout.p00probe.models} & \texttt{\tn{layout.p00probe.commit}} \\
+			\texttt{p00frm/} & Janela inteira contra quadros curtos (\autoref{sec:quadrosDtwpt}) & \tn{layout.p00frm.profiles} & \tn{layout.p00frm.runs} & \tn{layout.p00frm.models} & \texttt{\tn{layout.p00frm.commit}\newline /\tn{layout.p00frm.tree}} \\
+			\texttt{perfold/} & Fase~01 pelo protocolo por dobra, resultado principal (\autoref{chap:testsResults:sec:Fase01}) & \tn{layout.perfold.profiles} & \tn{layout.perfold.runs} & \tn{layout.perfold.models} & \texttt{\tn{layout.perfold.commit}\newline /\tn{layout.perfold.tree}} \\
+			\texttt{phase01/} & Fase~01 na configuração fixa de comparação (\autoref{sec:perfoldVsFixed}) & \tn{layout.phase01.profiles} & \tn{layout.phase01.runs} & \tn{layout.phase01.models} & \texttt{\tn{layout.phase01.commit}\newline /\tn{layout.phase01.tree}} \\
+			\texttt{pfbiomex/} & Replicação na BIOMEX-DB, por dobra (\autoref{sec:resultadosBiomex}) & \tn{layout.pfbiomex.profiles} & \tn{layout.pfbiomex.runs} & \tn{layout.pfbiomex.models} & \texttt{\tn{layout.pfbiomex.commit}\newline /\tn{layout.pfbiomex.tree}} \\
+			\texttt{biomex/} & Replicação na BIOMEX-DB, configuração fixa (\autoref{sec:resultadosBiomex}) & \tn{layout.biomex.profiles} & \tn{layout.biomex.runs} & \tn{layout.biomex.models} & \texttt{\tn{layout.biomex.commit}\newline /\tn{layout.biomex.tree}} \\
+			\texttt{pilot/} & Piloto de identidade da ressíntese (\autoref{sec:disfoniaSimulada}) & \tn{layout.pilot.profiles} & \tn{layout.pilot.runs} & \tn{layout.pilot.models} & \texttt{\tn{layout.pilot.commit}} \\
+			\texttt{pfworld/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfworld.profiles} & \tn{layout.pfworld.runs} & \tn{layout.pfworld.models} & \texttt{\tn{layout.pfworld.commit}\newline /\tn{layout.pfworld.tree}} \\
+			\texttt{pfbxworld/} & Disfonia por edição da fonte, BIOMEX-DB, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfbxworld.profiles} & \tn{layout.pfbxworld.runs} & \tn{layout.pfbxworld.models} & \texttt{\tn{layout.pfbxworld.commit}\newline /\tn{layout.pfbxworld.tree}} \\
+			\texttt{world/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, configuração fixa (\autoref{sec:resultadosWorld}) & \tn{layout.world.profiles} & \tn{layout.world.runs} & \tn{layout.world.models} & \texttt{\tn{layout.world.commit}\newline /\tn{layout.world.tree}} \\
+			\texttt{bxworld/} & Disfonia por edição da fonte, BIOMEX-DB, configuração fixa (\autoref{sec:resultadosWorld}) & \tn{layout.bxworld.profiles} & \tn{layout.bxworld.runs} & \tn{layout.bxworld.models} & \texttt{\tn{layout.bxworld.commit}\newline /\tn{layout.bxworld.tree}} \\
+			\texttt{pftdbn/} & Ablação da \ac{TDBN}, por dobra (\autoref{sec:tdbn}) & \tn{layout.pftdbn.profiles} & \tn{layout.pftdbn.runs} & \tn{layout.pftdbn.models} & \texttt{\tn{layout.pftdbn.commit}\newline /\tn{layout.pftdbn.tree}} \\
+		\end{longtable}
+		}
+		\vspace{36pt}
+
+		\par {\sloppy Outros arquivos de \texttt{results/thesis/} são análises que leem esses diretórios:
+		\texttt{phase00/\allowbreak winners.json} e \texttt{winner\_\allowbreak stability.csv}, os vencedores da
+		Fase~00 e a sua estabilidade, lidos pelo gerador de perfis;
+		\texttt{biomex/\allowbreak coretto\_\allowbreak phase00\_\allowbreak winners\_\allowbreak frozen.json}, os
+		vencedores congelados para a replicação; \texttt{pilot/\allowbreak pilot\_\allowbreak verdict.json}, o
+		veredito do piloto; \texttt{dysphonia\_\allowbreak calibration/}, a calibração da disfonia
+		(\texttt{calibration.json}) e as medidas do Praat que a sustentam
+		(\texttt{measurements.csv}); \texttt{identity\_\allowbreak margin/} e
+		\texttt{world\_\allowbreak margin/}, os vetores de características limpos e degradados
+		que as margens de verificação leem; \texttt{world\_\allowbreak analysis/}, as análises da
+		grade de disfonia; \texttt{pftdbn\_\allowbreak report/}, o relatório da ablação da
+		\ac{TDBN}; e, na raiz, \texttt{base\_\allowbreak facts.csv}, \texttt{eeg\_\allowbreak band\_\allowbreak power.csv},
+		\texttt{eeg\_\allowbreak level\_\allowbreak effect.csv} e \texttt{ae\_\allowbreak input\_\allowbreak reference.csv}, as medidas das bases,
+		do \ac{EEG} e da entrada dos \textit{autoencoders}.}
+
+		\subsection{A revisão do código de cada execução}
+		\label{sec:revisaoCodigo}
+
+		\par Um resultado só pode ser conferido contra o código que o produziu. Por isso, quando
+		uma execução termina, o marcador \texttt{.done} da execução recebe a revisão do código
+		enviado ao aglomerado e o número de \textit{threads}. Em \texttt{phase01/}, por exemplo,
+		todos os marcadores contêm
+		\texttt{\tn{layout.phase01.commit}/\tn{layout.phase01.tree} threads=1}. A revisão tem
+		duas partes, que respondem a perguntas diferentes:
+
+		\begin{itemize}
+			\item antes da barra, os primeiros oito caracteres do \textit{commit} do git a partir
+			do qual o código foi enviado: diz em que ponto do histórico o código estava;
+			\item depois da barra, os primeiros doze caracteres de uma impressão digital
+			(SHA-256) do conteúdo de todos os arquivos-fonte enviados: diz quais bytes foram
+			compilados, inclusive alterações ainda não registradas em \textit{commit}.
+		\end{itemize}
+
+		\par O número de \textit{threads} também faz parte da revisão, porque muda o resultado:
+		uma soma paralela acumula as parcelas em outra ordem, e o treino amplifica a diferença
+		nas últimas casas. O programa que roda cada tarefa no aglomerado
+		(\texttt{thesis\_\allowbreak gridunesp.sbatch}) recusa gravar num diretório que já tenha marcadores
+		de outra revisão ou de outro número de \textit{threads}; uma execução refeita começa,
+		portanto, num diretório vazio, e o diretório anterior sai de \texttt{results/thesis/}
+		(se tinha sido registrado, continua no histórico do git). Assim, cada diretório tem uma
+		única revisão, e o gerador dos números do texto recusa um diretório com duas.
+
+		\par A marca \texttt{+dirty} depois do \textit{commit} indica que a cópia de trabalho
+		tinha alterações não registradas quando o código foi enviado. Isso ocorreu em
+		\tn{layout.total.dirty} dos \tn{layout.total.dirs} diretórios da
+		\autoref{tab:diretoriosExecucao}. Nesses casos, a impressão digital identifica o código
+		exato, mas esse código não pode ser recuperado do histórico: o \textit{commit} indica
+		apenas o ponto de partida. Duas execuções guardam a revisão de outro modo. A sonda dos
+		níveis altos registra o \textit{commit} e a marca, sem a impressão digital, nos seus
+		arquivos \texttt{probe\_status/}. O piloto de identidade não tem marcador; a tabela dá o
+		\textit{commit} que registrou os seus resultados.
+
 %	\chapter{A inferência bayesiana}
 %	\label{ch:bayesInfer}
 %	
