@@ -52,8 +52,17 @@ Rules
 - RULE: SHOW_THE_SHAPE
   DO: Draw it. An ASCII table, a row layout, a spike raster, a mermaid flow — whatever
       makes the structure visible.
+      THESIS PREFERRED MODEL (2026-12-19, `images/researchQuestion4.pdf`): for
+      conceptual/experimental comparisons, draw a left-to-right numbered flow
+      (`1. setup fixo -> elemento compartilhado -> 2a/2b ramos contrastados ->
+      métrica/diferença final`), filled with concrete real thesis examples inside
+      color-coded chips (e.g. `/a/`, `/e/`, `arriba`, `abajo`, `derecha` vs. `/i/`,
+      `/o/`, `/u/`, `adelante`, `atrás`). Show explicitly what stays fixed vs. what
+      changes, add a 1-line takeaway below, and place each figure directly beside
+      its own question/topic instead of bundling several questions into one figure.
   AVOID: Do not describe a data layout in prose alone. If it has rows, columns, or an
-      order, the reader must be able to SEE it.
+      order, the reader must be able to SEE it. Avoid abstract placeholders (`E1..E10`,
+      foo/bar) or disconnected flat rows when a real causal flow can be shown.
 
 - RULE: CONTRAST_TABLE
   DO: When two things are confusable, put them side by side in a table with a column that
@@ -72,6 +81,9 @@ Rules
   THESIS: say it in plain words ("nada no resultado avisa que...", "o programa para com uma
       mensagem"). The words "loud", "silent", "silenciosa", "nenhum número denuncia" are
       this guide's working vocabulary; they leaked into the thesis and made it cryptic.
+      Also avoid speculative "what-if" detours between a problem and its solution in thesis
+      prose (e.g., "Nada falha se a correção faltar: ..." between attenuation and
+      pre-emphasis — state the problem and go straight to the solution; 2026-12-19).
 
 - RULE: PLAIN_WORDS_FIRST
   DO: Use the ordinary word, then introduce the technical term once the idea has landed.

@@ -167,10 +167,20 @@ Rules
       "a ressalva é silenciosa".
 
 - RULE: DIRECT_ORDER_AND_VISIBLE_AGENT
-  DO: Subject-verb-complement order. In methods, say who does what to what.
-  AVOID: Inversions for elegance and "calcula-se a média" when the reader needs to know of
-      what and by which step. (Portuguese-specific; from analysis of the language, not a
-      cited study.)
+  DO: Subject-verb-complement order, starting with the concrete subject before temporal or
+      gerund/infinitive clauses ("As pregas vocais, ao vibrarem, se abrem e se fecham..."),
+      and using active defining verbs ("A taxa de amostragem $f_s$ define as amostras por
+      segundo, e $f_{\text{Nyq}}$ a frequência de Nyquist:"). In methods, say who does what
+      to what, and state the purpose before listing items ("Para simular a voz disfônica,
+      dois tipos de alteração são usados:").
+  AVOID: Opening with an adverbial clause that delays the subject ("Ao vibrar, as pregas
+      vocais..."), metalinguistic passives ("A taxa de amostragem é escrita $f_s$"),
+      unnecessary qualifiers between a noun and its symbol ("o critério clássico, $D_{1,0}$,
+      é..."), vague size phrases ("em grupos maiores" instead of "uma quantidade maior de
+      sub-bandas"), or bare comma appositives when defining a symbol ("$\alpha$, quão
+      parecidos..." instead of "$\alpha$ que significa o quão parecidos..."). Also avoid
+      speculative "what-if" detours between a problem and its solution ("Nada falha se a
+      correção faltar: ..."). (Learned from the author's edits, 2026-12-19.)
   NOTE: Active voice is preferred, but the evidence on passives is inconclusive (Balling
       2018); fix a passive when it hides the agent or the object, not by reflex.
 
@@ -210,6 +220,7 @@ Checklist before handing over Portuguese prose
 - [ ] Results and claims in main clauses, not in subordinates or parentheses?
 - [ ] Actions in verbs with a named agent, not in "a realização da ..." nominalizations?
 - [ ] Subject close to its verb; no chain of "que"/"de" with a guessed referent?
+- [ ] Subject placed before "ao + infinitivo" clauses; purpose stated before lists; active defining verbs ("define") instead of "é escrita"; no speculative "Nada falha se..." detours between problem and solution?
 - [ ] One name per concept, every term and acronym defined where it first appears?
 - [ ] Calculations displayed as equations, step by step?
 - [ ] Read as an outsider to the field: understood on the first reading?
