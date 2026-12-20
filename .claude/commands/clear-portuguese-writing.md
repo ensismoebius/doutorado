@@ -105,6 +105,15 @@ Rules
       prevents a real error (a common misreading that the text must correct). Then name B
       once, in its own sentence, with the reason it fails.
 
+- RULE: PLAIN_DIRECT_HEADINGS
+  DO: Name only the topic directly in section, subsection, paragraph and bold lead-in
+      headings ("O que os autoencoders e a PCA leem", "O nível de decomposição da
+      DTWPT", "Comparação entre as codificações temporais").
+  AVOID: Two-part titles with a colon that append a contrastive slogan, verdict or
+      editorial commentary ("O que os autoencoders e a PCA leem: o espectro, e não a
+      forma de onda", "medido, e não fixado", "medido, e não suposto", "uma previsão
+      que não se confirmou"). (Learned from the author's edit, 2026-12-20.)
+
 - RULE: CAPTIONS_STAND_ALONE
   DO: A caption states the rule or the finding of the table/figure in the positive, in
       plain words, and defines every term a column or axis uses that a reader outside the
@@ -218,6 +227,7 @@ Checklist before handing over Portuguese prose
 - [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
 - [ ] No empty rhetorical filler sentences ("não é um detalhe", "não é arbitrária", "vale destacar")?
 - [ ] No "A, não B" / "não X, mas Y" contrasts unless they correct a likely misreading?
+- [ ] Headings name only the topic directly, without colon slogans or "A, e não B" subtitles?
 - [ ] Caption states the point positively and defines the table's terms?
 - [ ] Items to compare named first, then one paragraph per item; every pronoun next to its noun?
 - [ ] Analogy read literally without contradiction; term defined in its own sentence, not after a dash?
