@@ -890,6 +890,39 @@
 	}
 	\vspace{\TableGap}
 
+	\subsection{Fator de escala da taxa de aprendizado biofísica}
+	\label{sec:resAblacaoLrBiofisico}
+
+	\par Seguindo a metodologia descrita na \autoref{sec:bpttBiofisicos}, a \autoref{tab:ablationSnnLrScale} apresenta os resultados da ablação controlada sobre o fator de escala $s$ aplicado à taxa de aprendizado de $R$, $C$ e $V_{th}$.
+
+	\begin{table}[htb]
+		\centering
+		\caption[Ablação controlada do fator de escala $s$ para $R$, $C$ e $V_{th}$]{Ablação controlada do fator de escala $s$ aplicado à taxa de aprendizado de $R$, $C$ e $V_{th}$ na \ac{DSNN} (15 dobras por modalidade, $\eta_{\text{global}} = 10^{-3}$, 50 épocas). As colunas $\tau$ e $V_{th}$ mostram a faixa mínimo--máximo entre camadas e dobras ao fim do treino; a coluna Disparo mostra a faixa da taxa média de disparo das camadas LIF no teste}
+		\label{tab:ablationSnnLrScale}
+		\small
+		\tableZebraStripe
+		\begin{tabular}{@{}l c c c c c c@{}}
+			\tableHeaderRow \textbf{Sinal} & \textbf{$s$} & \textbf{EER (\%)} & \textbf{Perda} & \textbf{$\tau$ final} & \textbf{$V_{th}$ final} & \textbf{Disparo (\%)} \\
+			Voz & $0$    & $32{,}21 \pm 12{,}68$ & $0{,}0078$ & $1{,}00$--$1{,}00$  & $1{,}00$--$1{,}00$  & $26{,}3$--$43{,}6$ \\
+			Voz & $0{,}01$ & $32{,}15 \pm 12{,}79$ & $0{,}0078$ & $1{,}00$--$1{,}00$  & $1{,}00$--$1{,}00$  & $26{,}4$--$43{,}7$ \\
+			Voz & $0{,}1$  & $31{,}97 \pm 12{,}88$ & $0{,}0078$ & $1{,}02$--$1{,}04$  & $0{,}97$--$0{,}98$  & $26{,}8$--$43{,}5$ \\
+			Voz & $1{,}0$  & $31{,}40 \pm 12{,}49$ & $0{,}0079$ & $1{,}33$--$1{,}72$  & $0{,}75$--$0{,}87$  & $29{,}3$--$43{,}2$ \\
+			Voz & $10{,}0$ & $29{,}74 \pm 12{,}95$ & $0{,}0486$ & $12{,}68$--$33{,}83$ & $-0{,}53$--$9{,}42$ & $5{,}3$--$64{,}5$ \\
+			\midrule
+			\ac{EEG} & $0$    & $29{,}95 \pm 10{,}14$ & $0{,}0750$ & $1{,}00$--$1{,}00$  & $1{,}00$--$1{,}00$   & $24{,}2$--$40{,}9$ \\
+			\ac{EEG} & $0{,}01$ & $30{,}20 \pm 10{,}18$ & $0{,}0748$ & $1{,}00$--$1{,}00$  & $1{,}00$--$1{,}00$   & $24{,}3$--$40{,}9$ \\
+			\ac{EEG} & $0{,}1$  & $29{,}83 \pm 9{,}83$  & $0{,}0747$ & $0{,}96$--$1{,}04$  & $0{,}97$--$0{,}99$   & $24{,}5$--$40{,}5$ \\
+			\ac{EEG} & $1{,}0$  & $30{,}21 \pm 10{,}31$ & $0{,}0817$ & $0{,}81$--$2{,}45$  & $0{,}72$--$0{,}96$   & $25{,}1$--$39{,}2$ \\
+			\ac{EEG} & $10{,}0$ & $27{,}13 \pm 9{,}69$  & $0{,}2914$ & $22{,}82$--$57{,}10$ & $-0{,}50$--$11{,}05$ & $4{,}1$--$67{,}6$ \\
+			\bottomrule
+		\end{tabular}
+		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{tools/\allowbreak thesis\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale\_\allowbreak ablation.cpp}, base de \citeonline{10.1117/12.2255697}).}
+	\end{table}
+
+	\par Cada valor de $s$ é avaliado nas mesmas 15 dobras que $s = 0{,}1$, produzindo 15 diferenças de \ac{EER}. Dois testes verificam se essas 15 diferenças representam uma mudança real ou oscilação do acaso. O \textbf{teste $t$ pareado} avalia se a média das diferenças difere de zero, supondo que elas sigam uma curva normal em sino. O \textbf{teste de Wilcoxon} avalia a mesma hipótese sem supor a curva normal: ele ordena o tamanho das 15 diferenças do menor para o maior, troca cada tamanho pela sua posição nessa fila e compara a soma das posições positivas com a soma das posições negativas. Quando nenhum dos dois valores de $s$ vence com regularidade, as duas somas se equilibram e o valor-$p$ fica alto.
+
+	\par Na faixa $s \in [0;\ 1{,}0]$, os dois testes não encontram diferença estatística de \ac{EER} em relação a $s = 0{,}1$ ($p > 0{,}16$ nas duas modalidades). O comportamento dos parâmetros biofísicos, porém, muda com $s$. Em $s = 1{,}0$, $\tau$ já sobe até $2{,}45$ e $V_{th}$ cai até $0{,}72$. Em $s = 10{,}0$, $\tau$ salta para a faixa de $12{,}68$ a $57{,}10$, $V_{th}$ fica negativo ($-0{,}53$ em voz e $-0{,}50$ em \ac{EEG}), a perda de treino sobe de quatro a seis vezes e a taxa de disparo entre camadas desbalanceia para $4{,}1\%$ a $67{,}6\%$. O valor $s = 0{,}1$ mantém a menor perda de treino e permite ajustes suaves de $3\%$ a $4\%$ em $R$, $C$ e $V_{th}$, preservando a dinâmica estável do neurônio LIF.
+
 	\section{Replicação na BIOMEX-DB}
 		\label{sec:resultadosBiomex}
 

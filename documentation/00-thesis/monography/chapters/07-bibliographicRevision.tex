@@ -190,13 +190,13 @@
 
 			\par Os exemplos mostrados na \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF} permitem perceber como se dão as transformações na porção de \textbf{baixa} e de \textbf{alta} frequências, respectivamente, após a transformação \textit{wavelet-packet} de nível 1, 2, 3 e 4.
 			
-			\par O \textit{downsampling} aplicado às saídas do filtro passa-alta faz o espectro dessas porções ficar ``espelhado'' \cite{Jensen_2001}, ou seja, as frequências mais altas e mais baixas desse trecho trocam de posição. Para visualizar esse efeito, a \autoref{fig:espelhamentoWavelet} aplica a Transformada \textit{Wavelet-Packet} de nível~2 a um trem de quatro pulsos senoidais em sequência, cada um mais agudo que o anterior ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz, com $f_s = 200$\,Hz e $f_{Nyq} = 100$\,Hz). Quando os filtros são aplicados sempre na mesma ordem (passa-baixa seguido de passa-alta), as duas saídas do ramo passa-baixa mantêm os pulsos~1 e~2 na ordem correta, mas as duas saídas do ramo passa-alta saem invertidas: o pulso~4 ($87{,}5$\,Hz) aparece antes do pulso~3 ($62{,}5$\,Hz). Para preservar a ordem crescente das sub-bandas no sinal transformado, os filtros passam a ser aplicados em ordem inversa (passa-alta antes de passa-baixa) sempre que derivam de uma saída passa-alta, restaurando a sequência $1, 2, 3, 4$ (\autoref{fig:espelhamentoWavelet}). Isso altera a implementação do algoritmo de Mallat para a Transformada \textit{Wavelet-Packet}, pois exige controlar a ordem dos filtros em cada ramo.
+			\par O \textit{downsampling} aplicado às saídas do filtro passa-alta ($g$) faz o espectro dessas porções ficar ``espelhado'' \cite{Jensen_2001}, ou seja, as frequências mais altas e mais baixas desse trecho trocam de posição. A \autoref{fig:espelhamentoWavelet} mostra esse efeito no mesmo formato das Tabelas~\ref{tab:packetWaveletExampleLF} e~\ref{tab:packetWaveletExampleHF}, com as sub-bandas colocadas lado a lado em um único vetor de 2048 coeficientes. O sinal de entrada é um trem de quatro pulsos senoidais de frequência crescente ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz, com $f_s = 200$\,Hz e $f_{Nyq} = 100$\,Hz). Já no nível~1, a saída passa-baixa ($h$) mantém o pulso~1 lento seguido do pulso~2 rápido, mas a saída passa-alta ($g$) espelha os outros dois: o pulso~4 ($87{,}5$\,Hz) passa a oscilar mais devagar que o pulso~3 ($62{,}5$\,Hz). Por isso, quando o nível~2 repete a mesma ordem de filtros ($h, g, h, g$), a onda final sai distorcida, com o pulso~4 antes do pulso~3 ($1, 2, 4, 3$). A inversão dos filtros no ramo passa-alta ($h, g, g, h$) desfaz essa troca e restaura a sequência crescente $1, 2, 3, 4$ na onda final. Isso altera a implementação do algoritmo de Mallat para a Transformada \textit{Wavelet-Packet}, pois exige controlar a ordem dos filtros em cada ramo.
 
 			\begin{figure}[htb]
 				\centering
-				\caption[Demonstração gráfica do espelhamento na Transformada Wavelet-Packet]{Demonstração do espelhamento na Transformada \textit{Wavelet-Packet} de nível~2 aplicada a um trem de quatro pulsos de frequência crescente ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz). (1) Sinal de entrada no tempo. (2a) Sem inverter os filtros no ramo passa-alta, as duas últimas sub-bandas saem trocadas (pulso~4 antes do pulso~3). (2b) Com a inversão dos filtros no ramo passa-alta, as quatro sub-bandas saem na ordem crescente de frequência ($1, 2, 3, 4$)}
+				\caption[Demonstração gráfica do espelhamento na Transformada Wavelet-Packet]{Demonstração do espelhamento na Transformada \textit{Wavelet-Packet} de nível~2 com as sub-bandas dispostas lado a lado em um vetor de 2048 coeficientes, no mesmo formato das Tabelas~\ref{tab:packetWaveletExampleLF} e~\ref{tab:packetWaveletExampleHF}. (1)~Sinal de entrada com quatro pulsos de frequência crescente ($12{,}5$, $37{,}5$, $62{,}5$ e $87{,}5$\,Hz). (2)~Nível~1 ($h \mid g$): a saída passa-alta ($g$) espelha os pulsos~3 e~4, tornando o pulso~4 mais lento que o~3. (3a)~Nível~2 sem inversão ($h \mid g \mid h \mid g$): a onda final sai distorcida, na ordem $1, 2, 4, 3$. (3b)~Nível~2 com inversão no ramo passa-alta ($h \mid g \mid g \mid h$): a sequência crescente $1, 2, 3, 4$ é restaurada. Decomposição calculada com a \textit{wavelet} \textit{Discrete Meyer} (\texttt{dmey}, aproximação FIR de 62 coeficientes): ortogonal, simétrica (fase linear, sem deslocamento desigual no tempo entre frequências) e com alta seletividade em frequência, concentrando cada pulso na sua sub-banda}
 				\includegraphics[width=\linewidth]{images/waveletMirroring}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak wavelet\_\allowbreak mirroring\_\allowbreak figure.py}, decomposição com PyWavelets).}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak wavelet\_\allowbreak mirroring\_\allowbreak figure.py}, decomposição com a \textit{wavelet} \texttt{dmey} no PyWavelets).}
 				\label{fig:espelhamentoWavelet}
 			\end{figure}
 	
@@ -1823,14 +1823,14 @@
 			\begin{equation*}
 				\beta = e^{-\Delta t/(R \cdot C)} \qquad.
 			\end{equation*}
-			Por isso, o gradiente de $R$ tem duas partes, quanto a perda muda com $\beta$ e quanto $\beta$ muda com $R$:
+			Por isso, o gradiente de $R$ tem duas partes: quanto a perda muda com $\beta$ e quanto $\beta$ muda com $R$.
 			\begin{equation}
 				\label{eq:bpttR}
-				\frac{\partial\mathcal{L}}{\partial R} = \frac{\partial\mathcal{L}}{\partial \beta} \cdot \frac{\partial \beta}{\partial R} \qquad,
+				\frac{\partial\mathcal{L}}{\partial R} = \frac{\partial\mathcal{L}}{\partial \beta} \cdot \frac{\partial \beta}{\partial R} \qquad.
 			\end{equation}
-			e o de $C$ é igual, com $C$ no lugar de $R$.
+			O gradiente de $C$ segue a mesma regra, trocando $R$ por $C$.
 
-			\par \textbf{1. O gradiente de $\beta$.} Em cada passo, $\beta$ multiplica o potencial do passo anterior, no termo $\beta \cdot V(t-1)$. Aumentar $\beta$ em uma pequena quantidade aumenta $V(t)$ em $V(t-1)$ vezes essa quantidade, e a perda muda, por esse caminho, $g(t) \cdot V(t-1)$ vezes essa quantidade. Como no peso (\autoref{eq:bpttPeso}), o gradiente soma os passos:
+			\par \textbf{1. O gradiente de $\beta$.} Em cada passo, $\beta$ multiplica o potencial do passo anterior, no termo $\beta \cdot V(t-1)$. Um pequeno aumento em $\beta$ eleva $V(t)$ na proporção de $V(t-1)$. Por esse caminho, a perda varia na proporção de $g(t) \cdot V(t-1)$. Como no peso (\autoref{eq:bpttPeso}), o gradiente soma os passos:
 			\begin{equation}
 				\label{eq:bpttBeta}
 				\frac{\partial\mathcal{L}}{\partial \beta} = \sum_{t=1}^{T} g(t) \cdot V(t-1) \qquad.
@@ -1859,7 +1859,7 @@
 				\frac{\partial\mathcal{L}}{\partial C} &= (-3) \times 0{,}3466 \approx -1{,}0398 \qquad.
 			\end{align*}
 
-			\par \textbf{3. A atualização.} É a mesma do peso. Com a taxa $\eta = 0{,}1$ do exemplo do peso,
+			\par \textbf{3. A atualização.} A regra de atualização de $R$ é a mesma dos pesos. Com $\eta = 0{,}1$, como no exemplo anterior,
 			\begin{align*}
 				R &\leftarrow R - \eta \cdot \frac{\partial\mathcal{L}}{\partial R}\\
 				&= 1{,}4427 - 0{,}1 \times (-0{,}7206)\\
@@ -1871,12 +1871,12 @@
 				V(3) &= 2 \times 0{,}5168^2 + 2 \approx 2{,}5342 \qquad,\\
 				\mathcal{L} &= \frac{1}{2}\,(2{,}5342 - 4)^2 \approx 1{,}0743 \qquad,
 			\end{align*}
-			menor que a perda inicial, $1{,}125$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa dez vezes menor que a dos pesos (\autoref{sec:snnLrScale}) e ficam fora do decaimento de peso; o exemplo usa a mesma taxa só para mostrar o sentido da mudança.
+			A perda cai abaixo do valor inicial de $1{,}125$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa dez vezes menor que a dos pesos e ficam fora do decaimento de peso, conforme detalhado ao final desta subseção. O exemplo acima usou $\eta = 0{,}1$ apenas para mostrar o sentido da mudança.
 
 			\par \textbf{O limiar $V_{th}$.} O exemplo não tem limiar. Com pulsos (\autoref{eq:bpttPulsos}), $V_{th}$ age em dois pontos de cada passo:
 			\begin{itemize}
-				\item \textbf{no disparo}: o pulso depende de $V(t) - V_{th}$, e aumentar $V_{th}$ tem sobre o pulso o mesmo efeito que diminuir $V(t)$. A derivada do pulso em relação a $V_{th}$ é, por isso, a do gradiente substituto com o sinal trocado, $-\partial\tilde{S}/\partial V$;
-				\item \textbf{no reinício}: com reinício a zero, o potencial que passa ao passo seguinte vale $V(t)$ se não houve pulso e $V_{\text{reset}} = 0$ se houve. Aumentar $V_{th}$ torna o pulso menos provável e preserva mais do potencial, que chega ao passo seguinte multiplicado por $\beta$.
+				\item \textbf{no disparo}: o pulso depende de $V(t) - V_{th}$, e aumentar $V_{th}$ tem sobre o pulso o mesmo efeito que diminuir $V(t)$. A derivada do pulso em relação a $V_{th}$ é a do gradiente substituto (\autoref{sec:gradienteSubstituto}) com o sinal trocado, $-\partial\tilde{S}/\partial V$;
+				\item \textbf{no reinício}: no reinício a zero, o potencial que passa ao passo seguinte vale $V(t)$ sem pulso e $V_{\text{reset}} = 0$ com pulso. Aumentar $V_{th}$ torna o pulso menos provável. Isso preserva uma parcela maior do potencial, que segue para o próximo passo multiplicada por $\beta$.
 			\end{itemize}
 			Somando os dois caminhos em todos os passos,
 			\begin{equation}
@@ -1893,13 +1893,34 @@
 			\par \textbf{Três cuidados.}
 			\begin{enumerate}
 				\item \textbf{Um valor por camada.} Cada camada de pulsos tem um único $R$, um único $C$ e um único $V_{th}$, compartilhados por todos os seus neurônios. O gradiente de cada um soma as contribuições de todos os neurônios, passos e amostras do lote. Numa camada de 128 neurônios, cada neurônio tem os seus pesos, e os 128 têm o mesmo limiar.
-				\item \textbf{$R$ e $C$ são redundantes.} O neurônio depende só do produto $\tau = R \cdot C$: os pares $(R, C) = (1{,}4427;\ 1)$ e $(1;\ 1{,}4427)$ dão o mesmo $\beta = 0{,}5$ e o mesmo neurônio. As duas derivadas empurram $\tau$ para o mesmo lado, pois
+				\item \textbf{$R$ e $C$ são redundantes.} O neurônio depende só do produto $\tau = R \cdot C$: os pares $(R, C) = (1{,}4427;\ 1)$ e $(1;\ 1{,}4427)$ dão o mesmo $\beta = 0{,}5$ e o mesmo neurônio. As duas derivadas atuam no mesmo sentido sobre $\tau$:
 				\begin{equation*}
 					R \cdot \frac{\partial \beta}{\partial R} = C \cdot \frac{\partial \beta}{\partial C} = \frac{\beta \cdot \Delta t}{\tau} \qquad.
 				\end{equation*}
-				Treinar os dois repete um grau de liberdade. O código mantém os dois por compatibilidade com os arquivos de configuração e de pesos; o que o treinamento ajusta, de fato, é $\tau$.
-				\item \textbf{Limite inferior.} Na propagação direta, $R$ e $C$ nunca valem menos que $10^{-6}$. Se uma atualização levar um deles abaixo disso, o neurônio usa $10^{-6}$, $\beta = e^{-10^{6}}$ fica praticamente zero (o potencial vaza inteiro a cada passo), e o gradiente desse parâmetro é zerado. A falha é silenciosa: o treinamento segue sem aviso, com o parâmetro preso no limite.
+				Treinar os dois repete um grau de liberdade. Os dois parâmetros permanecem separados por compatibilidade com os arquivos de configuração e de pesos, mas o treinamento ajusta apenas o produto $\tau$.
+				\item \textbf{Limite inferior.} Na propagação direta, $R$ e $C$ têm limite inferior de $10^{-6}$. Se uma atualização levar um deles abaixo desse valor, o neurônio fixa o parâmetro em $10^{-6}$ e zera o seu gradiente. Nesse limite, $\beta$ torna-se praticamente nulo e o potencial de membrana decai a zero a cada passo, mantendo o parâmetro travado sem interromper o treinamento.
 			\end{enumerate}
+
+			\par \textbf{Taxa de aprendizado por grupo de parâmetros.} Pesos e vieses apenas multiplicam ou somam o sinal. Já $R$ e $C$ determinam a constante de tempo $\tau = R \cdot C$ (\autoref{eq:finalMem}), e $V_{th}$ define o limiar de disparo. Uma atualização grande demais nos parâmetros biofísicos pode levar $\tau$ a valores extremos ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho reduz a taxa de aprendizado de $R$, $C$ e $V_{th}$ por um fator $s = 0{,}1$ em relação à taxa global; com $\eta_{\text{global}} = 10^{-3}$,
+			\begin{equation*}
+				\eta_{\text{biofísico}} = 0{,}1 \times \eta_{\text{global}} = 0{,}1 \times 10^{-3} = 10^{-4} \qquad.
+			\end{equation*}
+
+			\par \textbf{Metodologia de escolha do fator $s$.} A escolha do fator $0{,}1$ é empírica. Para avaliá-la, este trabalho conduz uma ablação controlada sobre a \ac{DSNN} na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de 5 dobras por locutor em 3 repetições, totalizando 15 dobras por modalidade. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes permanecem idênticos, variando apenas o fator $s \in \{0;\ 0{,}01;\ 0{,}1;\ 1{,}0;\ 10{,}0\}$. O teste mede o \ac{EER}, a perda de treino, as faixas finais de $\tau$ e $V_{th}$ e as taxas de disparo das camadas LIF. Os resultados da ablação e a justificativa do valor $s = 0{,}1$ são apresentados no \autoref{chap:testsResults} (\autoref{sec:resAblacaoLrBiofisico}).
+
+			\par \textbf{Mecanismo.} No otimizador Adam desta tese, cada parâmetro treinável $\theta_i$ recebe uma taxa efetiva
+			\begin{equation}
+				\label{eq:lrscale}
+				\eta_i = \eta_{\text{global}} \times s_i \qquad,
+			\end{equation}
+			com o fator de escala definido pelo tipo do parâmetro:
+			\begin{equation}
+				\label{eq:lrscalefix}
+				s_i = \begin{cases} 0{,}1 & \text{se } \theta_i \text{ é } R,\ C \text{ ou } V_{th} \\ 1{,}0 & \text{se } \theta_i \text{ é peso ou viés} \end{cases} \qquad.
+			\end{equation}
+			A regra de atualização do otimizador Adam permanece idêntica para todos os parâmetros, alterando apenas o fator $s_i$.
+
+			\par O decaimento de peso L2 segue uma regra distinta e atua apenas sobre as matrizes de pesos. Os parâmetros biofísicos $R$, $C$ e $V_{th}$ e os vieses ficam fora desse decaimento, embora os vieses mantenham a taxa de aprendizado completa ($s_i = 1{,}0$) da \autoref{eq:lrscalefix}.
 
 		\FloatBarrier
 		\subsubsection{Gradiente substituto}
@@ -2123,9 +2144,9 @@
 			\subsubsection{Inicialização de Pesos}
 				\label{sec:init}
 
-				\par Antes do treinamento, os pesos de cada camada precisam receber valores iniciais. Essa escolha não é um detalhe: se os pesos começam grandes demais, os sinais crescem a cada camada até saturar (explosão); se começam pequenos demais, os sinais encolhem até desaparecer (desvanecimento). Em ambos os casos o gradiente também degenera e a rede não aprende \cite{glorot2010understanding}. Uma boa inicialização mantém a variância do sinal aproximadamente constante ao longo da profundidade.
+				\par Antes do treinamento, os pesos de cada camada precisam receber valores iniciais. Se os pesos começam grandes demais, as ativações das camadas crescem até saturar (explosão das ativações e dos gradientes); se começam pequenos demais, as ativações encolhem até desaparecer (desvanecimento das ativações e dos gradientes). Em ambos os casos o gradiente também degenera e a rede não aprende \cite{glorot2010understanding}. Uma boa inicialização mantém a variância das ativações aproximadamente constante ao longo das camadas: a dispersão numérica das saídas não cresce nem encolhe conforme o sinal atravessa a profundidade da rede.
 
-				\par Antes de apresentar a fórmula, definem-se os símbolos utilizados:
+				\par Seja:
 				\begin{itemize}
 					\item $W$ --- matriz de pesos de uma camada, com elemento $W_{ij}$;
 					\item $n_{in}$ --- número de entradas de cada neurônio (o \textit{fan-in}, isto é, o número de colunas de $W$);
@@ -2134,7 +2155,7 @@
 					\item $b$ --- o vetor de vieses (\textit{bias}) da camada.
 				\end{itemize}
 
-				\par Este trabalho utiliza a inicialização de \textbf{He} (também chamada de \textbf{Kaiming}), na sua forma uniforme, proposta para ativações do tipo retificadora \cite{he2015delving}. O artigo não trata de redes de pulsos; o uso aqui também nos neurônios de pulso se apoia numa analogia, explicada a seguir, e não numa demonstração. Cada peso é sorteado de forma independente e os vieses começam em zero:
+				\par Este trabalho utiliza a inicialização de \textbf{He} (também chamada de \textbf{Kaiming}), na sua forma uniforme, proposta para ativações retificadoras \cite{he2015delving}. Uma ativação retificadora é uma função como a ReLU, que zera entradas negativas e mantém as positivas. O trabalho de \citeonline{he2015delving} deduz essa inicialização para redes convencionais com retificadores, e não para redes de pulsos; o uso nos neurônios de pulso apoia-se na analogia descrita logo após a \autoref{eq:kaiming}. Cada peso é sorteado de forma independente e os vieses começam em zero:
 
 				\begin{equation}
 					\label{eq:kaiming}
@@ -2143,7 +2164,21 @@
 					b = 0.
 				\end{equation}
 
-				\par A escolha de $\ell = \sqrt{6/n_{in}}$ não é arbitrária. Para a distribuição uniforme em $[-\ell,\ell]$, a variância de cada peso é $\ell^2/3 = 2/n_{in}$. Esse valor é justamente o que \citeonline{he2015delving} demonstram manter a variância das ativações estável entre camadas quando a não-linearidade descarta cerca de metade dos sinais, como faz o retificador. O disparo de um neurônio de pulso também deixa passar apenas parte das entradas, e é essa semelhança que motiva usar a mesma escala nele. Assim, quanto mais entradas um neurônio possui (maior $n_{in}$), menor o intervalo de sorteio --- evitando que a soma de muitas entradas cresça sem controle.
+				\par Para uma variável aleatória uniforme $W_{ij} \sim \mathcal{U}(-\ell, +\ell)$, a variância vale $\frac{(b - a)^2}{12}$ com $a = -\ell$ e $b = \ell$. Substituindo $\ell = \sqrt{6/n_{in}}$, obtém-se:
+				\begin{align*}
+					\operatorname{Var}(W_{ij}) &= \frac{(\ell - (-\ell))^2}{12} = \frac{4\ell^2}{12} = \frac{\ell^2}{3} \qquad, \\
+					\operatorname{Var}(W_{ij}) &= \frac{6 / n_{in}}{3} = \frac{2}{n_{in}} \qquad.
+				\end{align*}
+				\par Para entender por que o numerador é $2$, considere a saída pré-ativação de um neurônio, $y_i = \sum_{j=1}^{n_{in}} W_{ij} x_j$, em que os pesos $W_{ij}$ têm média zero, são independentes das entradas $x_j$ e compartilham a mesma variância $\operatorname{Var}(W)$. A variância da soma é então
+				\begin{equation*}
+					\operatorname{Var}(y_i) = n_{in} \, \operatorname{Var}(W) \, \mathbb{E}[x^2] \qquad.
+				\end{equation*}
+				Quando $x = \operatorname{ReLU}(y_{\text{ant}})$ e a pré-ativação anterior $y_{\text{ant}}$ tem média zero e distribuição simétrica, a ReLU zera toda a metade negativa e preserva a metade positiva. Isso reduz o segundo momento à metade, $\mathbb{E}[x^2] = \frac{1}{2}\operatorname{Var}(y_{\text{ant}})$. Exigir que a variância se mantenha de uma camada para a seguinte ($\operatorname{Var}(y_i) = \operatorname{Var}(y_{\text{ant}})$) resulta em \cite{he2015delving}:
+				\begin{align*}
+					n_{in} \, \operatorname{Var}(W) \, \frac{1}{2}\operatorname{Var}(y_{\text{ant}}) &= \operatorname{Var}(y_{\text{ant}}) \qquad, \\
+					\frac{1}{2}\, n_{in} \, \operatorname{Var}(W) &= 1 \implies \operatorname{Var}(W) = \frac{2}{n_{in}} \qquad.
+				\end{align*}
+				O disparo de um neurônio LIF também deixa passar apenas parte das entradas (as que fazem a tensão cruzar o limiar $V_{th}$), e essa semelhança motiva adotar a mesma escala nos neurônios de pulso. Além disso, quanto mais entradas o neurônio recebe (maior $n_{in}$), menor fica o intervalo $[-\ell, +\ell]$, impedindo que a soma de muitas entradas cresça sem controle.
 
 				\par \textbf{Exemplo numérico.} Para uma camada com $n_{in}=64$ entradas, a \autoref{eq:kaiming} dá
 				\begin{equation*}
@@ -2159,7 +2194,7 @@
 					\label{fig:kaimingdist}
 				\end{figure}
 
-				\par \textbf{Reprodutibilidade.} O sorteio dos pesos usa um gerador de números pseudoaleatórios. Se esse gerador for iniciado a partir de uma \textbf{semente} fixa, a mesma sequência de pesos é obtida a cada execução, tornando os experimentos reprodutíveis. Neste trabalho, ambos os classificadores --- a \ac{DSNN} e a sua gêmea não pulsante, as duas residuais --- semeiam o gerador com a semente do experimento, de modo que uma mesma configuração produz sempre os mesmos pesos iniciais. O \autoref{lst:kaiming} descreve o procedimento em C simplificado, e a \autoref{fig:kaimingflux} apresenta o mesmo procedimento como fluxograma.
+				\par \textbf{Reprodutibilidade.} O sorteio dos pesos usa um gerador de números pseudoaleatórios. Se esse gerador for iniciado a partir de uma \textbf{semente} fixa, a mesma sequência de pesos é obtida a cada execução, tornando os experimentos reprodutíveis. Neste trabalho, ambos os classificadores --- a \ac{DSNN} e a sua gêmea não pulsante, as duas residuais --- semeiam o gerador com a semente do experimento, de modo que uma mesma configuração produz sempre os mesmos pesos iniciais. O \autoref{lst:kaiming} descreve a inicialização de Kaiming em pseudocódigo, e a \autoref{fig:kaimingflux} apresenta o mesmo procedimento como fluxograma.
 
 				\input{listings/kaimingInit.c.tex}
 
@@ -2171,36 +2206,7 @@
 					\label{fig:kaimingflux}
 				\end{figure}
 
-				\par Vale registrar que a inicialização de He é uma evolução da inicialização de \textbf{Xavier} (ou Glorot), que usa $\ell = \sqrt{6/(n_{in}+n_{out})}$ e foi concebida para ativações simétricas como a tangente hiperbólica \cite{glorot2010understanding}. A forma de He ajusta o fator para não-linearidades retificadoras, sendo por isso a mais adequada às redes deste trabalho.
-
-			\subsubsection{Taxa de aprendizado por grupo de parâmetros}
-				\label{sec:snnLrScale}
-
-				\par Uma RNP treinada por retropropagação tem dois tipos de parâmetro qualitativamente distintos: os pesos e vieses das camadas Lineares, de um lado, e os parâmetros biofísicos do neurônio LIF ($R$, $C$ e $V_{th}$), do outro. Os primeiros só aparecem multiplicando ou somando o sinal; os segundos entram na constante de tempo $\tau=R\cdot C$ (\autoref{eq:finalMem}) e no próprio limiar de disparo --- uma atualização grande demais pode levar $\tau$ a um valor absurdo ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho usa uma taxa de aprendizado menor para o segundo grupo: um fator de escala interno de $0{,}1$ aplicado sobre a taxa global; com $\eta_{\text{global}} = 10^{-3}$,
-				\begin{equation*}
-					\eta_{\text{biofísico}} = 0{,}1 \times \eta_{\text{global}} = 0{,}1 \times 10^{-3} = 10^{-4} \qquad.
-				\end{equation*}
-				Esse fator $0{,}1$ é uma escolha de engenharia deste trabalho, e não um valor extraído da literatura.
-
-				\par \textbf{Mecanismo.} O otimizador Adam implementado aceita um multiplicador de taxa de aprendizado por parâmetro: dado o vetor achatado de parâmetros do modelo $\theta_1,\dots,\theta_n$ e um vetor de escalas $s_1,\dots,s_n$, a taxa efetiva do parâmetro $i$ é
-
-				\begin{equation}
-					\label{eq:lrscale}
-					\eta_i = \eta_{\text{global}} \times s_i \: ,
-				\end{equation}
-
-				\par de modo que $s_i=1$ mantém a taxa global e $s_i=0{,}1$ aplica a redução --- em ambos os casos o restante da atualização de Adam (médias móveis dos gradientes, correção de viés) segue idêntico. A intenção de projeto era popular esse vetor com $s_i=0{,}1$ exatamente nas posições correspondentes a $R$, $C$ e $V_{th}$, e $s_i=1$ em todas as demais.
-
-				\par \textbf{Como as posições são identificadas.} Marcar explicitamente quais posições do vetor $\theta$ são biofísicas exigiria mudar a interface comum de todas as camadas. A implementação usa, em vez disso, uma regularidade da própria rede: $R$, $C$ e $V_{th}$ são, em todo neurônio LIF, tensores escalares $1\times1$, e nenhum peso ou viés o é. O vetor de escalas é, então,
-
-				\begin{equation}
-					\label{eq:lrscalefix}
-					s_i = \begin{cases} 0{,}1 & \text{se } \theta_i \text{ tem exatamente 1 elemento} \\ 1{,}0 & \text{caso contrário} \end{cases}
-				\end{equation}
-
-				\par Um teste automatizado verifica a distinção: com um parâmetro $1\times1$ e um $2\times2$ recebendo o mesmo gradiente, um passo do Adam desloca o primeiro por $\eta_{\text{global}}\times0{,}1$ e o segundo pelo $\eta_{\text{global}}$ completo. Aplicar o fator a todos os parâmetros, e não só aos biofísicos, reduziria em dez vezes a taxa de toda a rede, sem nenhum erro aparente.
-
-				\par O decaimento de peso usa um critério de forma parecido, mas não idêntico: ele só se aplica a parâmetros com mais de uma linha \emph{e} mais de uma coluna, isto é, às matrizes de pesos. Ficam de fora os escalares $1\times1$ ($R$, $C$, $V_{th}$) e também os vieses, que são vetores de uma linha; os vieses, porém, têm mais de um elemento e recebem a taxa completa da \autoref{eq:lrscalefix}.
+				\par A inicialização de He é uma evolução da inicialização de \textbf{Xavier} (ou Glorot), que usa $\ell = \sqrt{6/(n_{in}+n_{out})}$ e foi concebida para ativações simétricas como a tangente hiperbólica \cite{glorot2010understanding}. A forma de He ajusta o fator para não-linearidades retificadoras (funções que zeram a parte negativa do sinal, como a ReLU), sendo por isso a mais adequada às redes deste trabalho.
 
 		\subsection{\textit{Autoencoders}}
 			\label{sec:autoencoders}
