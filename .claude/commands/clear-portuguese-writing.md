@@ -159,6 +159,13 @@ Rules
       "drasticamente", "decisiva", "inteiramente", "de fato", "sim," (9-10 per cryptic section,
       0-1 in the author's).
 
+- RULE: NO_RHETORICAL_FILLER
+  DO: Start directly with the technical fact, cause, or derivation.
+  AVOID: Empty rhetorical throat-clearing sentences that add zero information to the
+      thesis, such as "Essa escolha não é um detalhe:", "A escolha de ... não é
+      arbitrária.", "É importante notar que...", "Vale destacar que...". (Learned from
+      the author's edits, 2026-12-20.)
+
 - RULE: NO_METAPHORS_IN_CLAIMS
   DO: Say what happens in literal terms: "a distância D não muda quando o ponto se move ao
       longo desse eixo".
@@ -209,6 +216,7 @@ Rules
 Checklist before handing over Portuguese prose
 - [ ] Each sentence brings at most one new concept or number?
 - [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
+- [ ] No empty rhetorical filler sentences ("não é um detalhe", "não é arbitrária", "vale destacar")?
 - [ ] No "A, não B" / "não X, mas Y" contrasts unless they correct a likely misreading?
 - [ ] Caption states the point positively and defines the table's terms?
 - [ ] Items to compare named first, then one paragraph per item; every pronoun next to its noun?
