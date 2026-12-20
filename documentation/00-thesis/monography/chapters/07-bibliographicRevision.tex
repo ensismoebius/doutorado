@@ -2106,40 +2106,40 @@
 			\subsubsection{Regularização da taxa de disparo}
 				\label{sec:frReg}
 
-				\par Enquanto a tdBN (\autoref{sec:tdbn}) ataca o problema da ausência de disparos \textbf{estruturalmente} --- reescalando a corrente para que uma fração fixa de neurônios ultrapasse o limiar, independentemente da profundidade --- uma segunda estratégia, complementar, atua sobre a \textbf{função de perda}: penalizar a taxa média de disparo de cada camada pulsante quando ela sai de uma faixa-alvo $[r_{min}, r_{max}]$. Diferente da tdBN, essa penalidade não garante estruturalmente uma taxa de disparo saudável --- ela apenas empurra o gradiente nessa direção --- mas dispensa qualquer camada de normalização adicional e se aplica mesmo quando a rede pulsante já está construída sem tdBN, como é o caso do \textit{autoencoder} de RNP deste trabalho (\autoref{sec:snnAeFrReg}).
+				\par A \ac{TDBN} (\autoref{sec:tdbn}) corrige a ausência de disparos reescalando a corrente de entrada para que uma fração fixa dos neurônios ultrapasse o limiar em qualquer profundidade. A regularização da taxa de disparo atua por outro caminho: soma uma penalidade à função de perda sempre que a taxa média de disparo de uma camada sai de uma faixa-alvo $[r_{min}, r_{max}]$. Essa técnica dispensa camadas adicionais de normalização e pode ser usada em redes sem \ac{TDBN}, como o \textit{autoencoder} pulsante deste trabalho (\autoref{sec:snnAeFrReg}).
 
-				\par \textbf{Formulação.} Seja $S_l \in \mathbb{R}^{N_l}$ o tensor de pulsos (0 ou 1) emitido pela camada pulsante $l$ ao longo do lote e do tempo, com $N_l$ elementos. A taxa de disparo dessa camada é a sua média:
+				\par \textbf{Formulação.} Seja $S_l \in \mathbb{R}^{N_l}$ o tensor de pulsos ($0$ ou $1$) emitido pela camada pulsante $l$ ao longo do lote e dos passos de tempo, com $N_l$ elementos. A taxa de disparo $r_l$ dessa camada é a média desses elementos:
 
 				\begin{equation}
 					\label{eq:frrate}
 					r_l = \frac{1}{N_l}\sum_{i=1}^{N_l} S_{l,i}.
 				\end{equation}
 
-				\par A penalidade, somada à perda de reconstrução (ou de classificação), é uma função de banda quadrática --- nula dentro da faixa-alvo, crescendo quadraticamente fora dela:
+				\par A penalidade $\mathcal{L}_{fr}$, somada à perda de reconstrução ou de classificação, é nula dentro da faixa-alvo $[r_{min}, r_{max}]$ e cresce de forma quadrática fora dela:
 
 				\begin{equation}
 					\label{eq:frreg}
 					\mathcal{L}_{fr} = \lambda \sum_{l} \Big[\max(0,\, r_{min} - r_l)^2 + \max(0,\, r_l - r_{max})^2\Big],
 				\end{equation}
 
-				\par em que $\lambda \geq 0$ é o peso da regularização (inerte quando $\lambda=0$), $r_{min}$ é a borda inferior da faixa (guarda contra neurônios mortos) e $r_{max}$ é a borda superior (guarda contra disparo excessivo, que satura a seletividade do neurônio). Sua derivada em relação a cada pulso individual é constante dentro de uma mesma camada:
+				\par em que $\lambda \geq 0$ é o peso da penalidade (desligada quando $\lambda = 0$). O limite inferior $r_{min}$ penaliza camadas com poucos disparos, e o limite superior $r_{max}$ penaliza camadas que disparam em quase todos os passos. A derivada de $\mathcal{L}_{fr}$ em relação a cada pulso $S_{l,i}$ tem o mesmo valor para todos os elementos da camada $l$:
 
 				\begin{equation}
 					\label{eq:frreggrad}
-					\frac{\partial \mathcal{L}_{fr}}{\partial S_{l,i}} = \frac{2\lambda\big(r_l - \operatorname{clamp}(r_l,\, r_{min},\, r_{max})\big)}{N_l}, \qquad \forall i,
+					\frac{\partial \mathcal{L}_{fr}}{\partial S_{l,i}} = \frac{2\lambda\big(r_l - \operatorname{clamp}(r_l,\, r_{min},\, r_{max})\big)}{N_l}, \qquad \forall i.
 				\end{equation}
 
-				\par ou seja, o efeito da regularização sobre o \textit{backward} é somar essa mesma constante a todo elemento do gradiente que chega na saída da camada pulsante $l$, imediatamente antes de retropropagá-lo através do neurônio LIF. Quando $r_l$ já está dentro da faixa, o gradiente adicional é zero e a regularização não interfere no treinamento.
+				\par Durante a retropropagação, o otimizador soma esse valor constante a cada elemento do gradiente que chega à saída da camada pulsante $l$, imediatamente antes do neurônio LIF. Quando $r_l$ permanece dentro de $[r_{min}, r_{max}]$, a derivada adicional vale zero e a regularização fica inativa.
 
-				\par \textbf{Exemplo numérico.} Considere $\lambda=0{,}1$, faixa $[r_{min}, r_{max}] = [0{,}05,\ 0{,}80]$ e uma camada com $N_l=1024$ elementos disparando a uma taxa $r_l=0{,}02$ (abaixo da borda inferior, sinal de colapso). O termo de clamp e o gradiente adicional (\autoref{eq:frreggrad}) são
+				\par \textbf{Exemplo numérico.} Considere $\lambda = 0{,}1$, faixa $[r_{min}, r_{max}] = [0{,}05,\ 0{,}80]$ e uma camada com $N_l = 1024$ elementos operando com taxa $r_l = 0{,}02$, abaixo do limite inferior. A função $\operatorname{clamp}$ e o termo adicional do gradiente (\autoref{eq:frreggrad}) valem:
 				\begin{align*}
 					\operatorname{clamp}(0{,}02;\,0{,}05;\,0{,}80) &= 0{,}05 \qquad,\\
 					\frac{\partial \mathcal{L}_{fr}}{\partial S_{l,i}} &= \frac{2\times0{,}1\times(0{,}02-0{,}05)}{1024} = \frac{2\times0{,}1\times(-0{,}03)}{1024}\\
-					&= \frac{-0{,}006}{1024} \approx -5{,}86\times10^{-6} \qquad,
+					&= \frac{-0{,}006}{1024} \approx -5{,}86\times10^{-6} \qquad.
 				\end{align*}
-				\par um empurrão negativo (uniforme, em todo elemento do gradiente) que incentiva o otimizador a aumentar a corrente de entrada da camada, elevando a taxa de disparo até que ela reentre na faixa-alvo.
+				Esse valor negativo leva o otimizador a aumentar a corrente de entrada da camada, elevando a taxa de disparo até que $r_l$ volte à faixa-alvo.
 
-				\par \textbf{Limitação conhecida.} A penalidade opera sobre a taxa \textbf{média} da camada, um sinal agregado. Uma camada pode satisfazer $r_l \in [r_{min}, r_{max}]$ mesmo com uma distribuição desigual entre neurônios --- alguns disparando muito, outros nunca --- sem que a média o revele. A eficácia depende também de $r_{min}$ estar acima do ponto de equilíbrio para o qual o treinamento convergeria de outra forma: se a rede já converge, sem regularização, para uma taxa dentro da faixa, a penalidade permanece inerte durante boa parte do treinamento e só atua quando a taxa realmente cruza a borda. Por isso $r_{min}$ é posto acima da taxa medida na inicialização de He/Kaiming ($8{,}3\%$, \autoref{sec:snnAeFrReg}): ali a taxa começa fora da faixa, e a penalidade atua desde o início.
+				\par \textbf{Limitação conhecida.} A penalidade avalia apenas a taxa média da camada. Uma camada pode manter $r_l$ dentro de $[r_{min}, r_{max}]$ mesmo que parte dos neurônios dispare em excesso e outra parte nunca dispare, pois a média oculta essa desigualdade. Além disso, a penalidade permanece inativa enquanto a taxa média estiver dentro da faixa. Por isso, este trabalho define $r_{min}$ acima da taxa de $8{,}3\%$ medida na inicialização de He/Kaiming (\autoref{sec:snnAeFrReg}), garantindo atuação desde o início do treinamento.
 
 			\subsubsection{Inicialização de Pesos}
 				\label{sec:init}
@@ -2281,29 +2281,30 @@
 					\label{fig:denoisingAutoencoder}
 				\end{figure}
 
-			\subsubsection{Colapso do latente no autoencoder pulsante e regularização da taxa de disparo}
+			\subsubsection{Colapso da camada de código no autoencoder pulsante e regularização da taxa de disparo}
 				\label{sec:snnAeFrReg}
 
-				\par Um \textit{autoencoder} de pulsos só transmite informação pelo latente se os neurônios do codificador disparam. Esta subseção mostra por que, na inicialização usual, eles quase não disparam, o que acontece então com o treino, e a defesa adotada.
+				\par Em um \textit{autoencoder} de pulsos, a camada de código só recebe informação sobre a entrada quando os neurônios do codificador disparam.
 
-				\par \textbf{Por que o codificador nasce quase mudo.} Na menor configuração usada nesta tese, o codificador é uma camada Linear de 256 entradas para 16 neurônios LIF, seguida de uma Linear para um latente de 8 valores. Com a codificação direta ($T=1$), o neurônio LIF não acumula carga entre passos e se reduz a um teste de limiar sobre a saída da primeira Linear: todo o poder de discriminação do codificador depende de quantos desses 16 neurônios disparam. Um teste sobre essa camada, com pesos inicializados por He/Kaiming (\autoref{sec:init}) e entradas uniformes em $[0,1]$, mediu a taxa de disparo em função da escala dos pesos:
+				\par \textbf{Por que o codificador inicia quase inativo.} Na menor configuração usada nesta tese, o codificador possui uma camada linear de 256 entradas para 16 neurônios LIF, seguida de outra camada linear para uma camada de código com 8 valores. Quando o sinal entra em um único passo de tempo ($T = 1$, codificação direta), o neurônio LIF não acumula potencial entre passos e apenas compara a saída da primeira camada linear com o limiar $V_{th}$. Para medir a atividade inicial dessa camada, um teste aplicou 64 amostras uniformes em $[0,1]$ sobre os 16 neurônios ($64 \times 16 = 1024$ combinações). Os pesos foram inicializados pelo método de He/Kaiming (\autoref{sec:init}) e multiplicados por fatores crescentes de escala, de $1\times$ até $20\times$:
 
 				\begin{center}
 					\begin{tabular}{@{}lccccc@{}}
-						\tableHeaderRow \textbf{Escala dos pesos} & $1\times$ & $2\times$ & $5\times$ & $10\times$ & $20\times$ \\
+						\tableHeaderRow \textbf{Escala dos pesos} & \textcolor{white}{$1\times$} & \textcolor{white}{$2\times$} & \textcolor{white}{$5\times$} & \textcolor{white}{$10\times$} & \textcolor{white}{$20\times$} \\
 						Taxa de disparo & $8{,}30\%$ & $24{,}51\%$ & $35{,}45\%$ & $37{,}11\%$ & $39{,}06\%$ \\
 						\bottomrule
 					\end{tabular}
 				\end{center}
 
-				\par Na escala da inicialização ($1\times$), apenas $8{,}3\%$ das combinações neurônio$\times$amostra disparam:
+				\par Na escala padrão da inicialização ($1\times$), apenas $85$ das $1024$ combinações geraram disparo:
 				\begin{equation*}
 					\frac{85 \text{ disparos}}{1024 \text{ combinações}} \approx 0{,}083 = 8{,}3\% \qquad.
-				\end{equation*} É o \textbf{problema da ausência de disparos} de \autoref{sec:tdbn}: pré-ativação quase sempre abaixo do limiar $\Rightarrow$ poucos disparos $\Rightarrow$ gradiente substituto próximo de zero na maioria dos neurônios $\Rightarrow$ esses neurônios deixam de ser ajustados e permanecem mudos.
+				\end{equation*}
+				Esse comportamento reproduz o problema da ausência de disparos da \autoref{sec:tdbn}. Na inicialização padrão, a entrada da maioria dos neurônios fica abaixo do limiar de disparo. Com poucos disparos, o gradiente substituto (\autoref{sec:gradienteSubstituto}) fica próximo de zero, e o otimizador deixa de ajustar os pesos desses neurônios.
 
-				\par \textbf{O que o treino faz com um latente mudo.} Um \textit{autoencoder} treinado por erro quadrático médio cujo latente carrega pouca informação converge para a solução trivial: o decodificador ignora o latente e emite a média do conjunto de treino, que é a saída de menor erro quadrático quando nada distingue as amostras. A saída fica constante, e o vetor de características também, igual para todas as amostras: dentro de cada classe a amplitude é nula ($\alpha=1$), e cada vetor cai dentro da faixa de todas as outras classes ($\beta=1$) --- o vértice \textit{Ambiguidade} de \autoref{sec:dPenalizado}. Isso aconteceu durante o desenvolvimento desta tese: um \textit{autoencoder} de pulsos com o latente colapsado chegou a $\alpha = 1{,}0000$ e $\beta = 1{,}0000$ e, pelo critério $D_{1,0}$, ficaria à frente do melhor extrator manual do \ac{EEG} de fala pronunciada. É o caso que a distância penalizada corrige.
+				\par \textbf{Efeito da inatividade no treinamento.} Quando quase nenhum neurônio do codificador dispara, a camada de código deixa de distinguir as amostras de entrada. Treinado por erro quadrático médio, o decodificador minimiza a perda emitindo a média do conjunto de treino para qualquer entrada. Assim, o vetor da camada de código torna-se constante para todas as amostras. Dentro de cada classe a dispersão é nula ($\alpha = 1$), e cada vetor sobrepõe-se a todas as outras classes ($\beta = 1$), correspondendo ao vértice \textit{Ambiguidade} da \autoref{sec:dPenalizado}. Durante o desenvolvimento desta tese, um \textit{autoencoder} de pulsos com a camada de código colapsada atingiu $\alpha = 1{,}0000$ e $\beta = 1{,}0000$. Pelo critério $D_{1,0}$, esse modelo ficaria à frente do melhor extrator manual no \ac{EEG} de fala pronunciada, caso que a distância penalizada $D_{\text{penalizado}}$ corrige.
 
-				\par \textbf{A defesa adotada.} A regularização da taxa de disparo (\autoref{sec:frReg}) penaliza camadas cuja taxa média sai de uma faixa $[r_{min}, r_{max}]$. Aplicada às camadas LIF do codificador, ela empurra os neurônios mudos de volta para a região em que o gradiente substituto existe. Todos os \ac{SNN}-AE desta tese usam $\lambda=0{,}5$, $r_{min}=0{,}10$ e $r_{max}=0{,}80$: $r_{min}$ fica acima da taxa de $8{,}3\%$ medida na inicialização, para que a penalidade atue desde o início do treino, e $r_{max}$ é o mesmo do classificador. A regularização trata o colapso do latente, não a sobreposição entre classes: um latente que varia entre amostras pode ainda separar mal os locutores, e é $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}) que mede isso.
+				\par \textbf{Solução adotada.} A regularização da taxa de disparo (\autoref{sec:frReg}) penaliza camadas cuja taxa média sai da faixa $[r_{min}, r_{max}]$. Aplicada às camadas LIF do codificador, ela eleva a corrente de entrada dos neurônios inativos até que eles voltem a disparar e recebam gradiente substituto não nulo. Todos os \ac{SNN}-AE desta tese usam $\lambda = 0{,}5$, $r_{min} = 0{,}10$ e $r_{max} = 0{,}80$. O limite inferior $r_{min} = 0{,}10$ fica acima da taxa inicial de $8{,}3\%$ para que a penalidade atue desde a primeira época, e o limite superior $r_{max} = 0{,}80$ evita que os neurônios disparem em quase todos os passos. A regularização garante que a camada de código varie entre as amostras, enquanto a métrica $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}) mede se essa variação separa bem os locutores.
 
 		\subsection{Redes neurais residuais (ResNets)}
 			\par Segundo \citeonline{DBLP:journals/corr/HeZRS15} a ideia-chave por trás das \textit{ResNets} é a inclusão de conexões de salto como ilustrado na  \autoref{fig:residualblock}, também conhecidas como mapeamentos de identidade, permitindo que a saída de uma camada seja adicionada elemento-a-elemento diretamente à entrada de uma camada subsequente. Para que isso aconteça é importante que tanto a saída quanto a entrada tenham a mesma dimensão.
