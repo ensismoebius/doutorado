@@ -74,12 +74,14 @@
 		locutores (\autoref{sec:resultadosBiomex}), as mesmas configurações dão
 		\ac{EER} médio de $\tn{pfbx.mean.dsnn}$, contra $\tn{pfbx.coretto.mean.dsnn}$
 		nas mesmas células da outra base, com a mesma pior célula. Das conclusões
-		que ela permite testar, cinco se repetem e duas mudam, ambas na direção de
-		um efeito que \tn{base.coretto.subjects} locutores não tinham poder para
-		detectar: a \ac{DSNN} passa a superar o cosseno direto, e os estímulos não
-		vistos passam a piorar a voz e a fusão tardia. Este último resultado
-		vem de um teste otimista: o teste de Mann--Whitney trata as 15 dobras
-		como independentes, e elas não são.
+		que ela permite testar, cinco se repetem e duas mudam nas famílias de
+		testes declaradas antes da execução: a \ac{DSNN} passa a superar o cosseno
+		direto, e os estímulos não vistos passam a piorar a voz e a fusão tardia.
+		Essas famílias corrigem cada célula e cada fonte em separado. Com a
+		correção de Holm estendida a todas as células, a \ac{DSNN} supera o
+		cosseno em \tn{pfbxsens.cosine.significant} das \tn{pfbxsens.cosine.cells}.
+		O efeito dos estímulos não vistos não resiste à correção entre as fontes
+		nem ao teste pareado por dobra.
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
 		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
 		diferença tem o mesmo sinal e não é significativa.
@@ -97,9 +99,10 @@
 		hipóteses (\autoref{chap:testsResults}). Um
 		classificador sem rede alguma --- o cosseno direto sobre as
 		características --- fica a poucos pontos percentuais das duas redes,
-		diferença que não é significativa nesta base e passa a ser, em
-		\tn{pfbxsiggroup.ctrl.cosine.significant} das \tn{pfbx.cells} células, na
-		BIOMEX-DB; a rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
+		diferença que não é significativa nesta base e passa a ser, na
+		BIOMEX-DB, em \tn{pfbxsiggroup.ctrl.cosine.significant} das \tn{pfbx.cells}
+		células com a correção dentro de cada célula e em
+		\tn{pfbxsens.cosine.significant} com a correção entre as células; a rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.
 
@@ -119,7 +122,8 @@
 		Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (estímulos
 		vistos) a $\tn{pf01.text.mean.unseen}$ (estímulos não vistos), sem diferença
 		significativa em nenhuma fonte; na BIOMEX-DB, os estímulos não vistos pioram
-		significativamente a voz e a fusão tardia.
+		a voz e a fusão tardia, mas essa piora não resiste à correção entre as fontes
+		nem ao teste pareado por dobra.
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---

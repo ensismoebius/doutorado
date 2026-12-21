@@ -1173,6 +1173,77 @@ def pfbiomex(n: Numbers, profiles: pathlib.Path, results: pathlib.Path, co: dict
                  script="11_thesis_pfbiomex_significance.sh")
 
 
+def _holm(pvals: dict) -> dict:
+    """Holm-Bonferroni step-down adjusted p (the procedure of thesis_cross_profile_significance)."""
+    items = sorted(pvals.items(), key=lambda kv: kv[1])
+    out, running = {}, 0.0
+    for i, (key, p) in enumerate(items):
+        running = max(running, min(1.0, (len(items) - i) * p))
+        out[key] = running
+    return out
+
+
+def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
+    """How the two BIOMEX-DB-only differences read under a wider correction (pfbxsens.*).
+
+    The declared families (11_thesis_pfbiomex_significance.sh) apply Holm within each cell: a
+    text_<source> family holds ONE comparison, so its p_holm is the raw p, and a ctrl family two.
+    This is a sensitivity reading, not a re-declaration: (1) the DSNN-vs-cosine p of the declared
+    files, Holm over all cells; (2) the text-mode Mann-Whitney p of the declared files, Holm over
+    the sources; (3) the text mode paired by (repetition, fold) -- the two modes share the outer
+    folds' speakers and the training set (outer_fold_rows) -- with the Nadeau-Bengio corrected t
+    (n_test/n_train = 1/(k-1)), Holm over the sources."""
+    from scipy import stats
+
+    cosine = {}
+    for path in sorted(results.glob("significance_ctrl_*.csv")):
+        with path.open(newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if "_cosine_" in r["condition"]:
+                    cosine[path.stem] = float(r["p_value"])
+    if not cosine:
+        fail(f"no DSNN-vs-cosine rows in {results}/significance_ctrl_*.csv")
+    adj = _holm(cosine)
+    n.count("pfbxsens.cosine.cells", len(cosine))
+    n.count("pfbxsens.cosine.significant", sum(1 for p in adj.values() if p < 0.05))
+    n.pvalue("pfbxsens.cosine.pholm.min", min(adj.values()))
+
+    mw, paired = {}, {}
+    for path in sorted(results.glob("significance_text_*.csv")):
+        src = path.stem[len("significance_text_"):]
+        with path.open(newline="", encoding="utf-8") as fh:
+            rows = list(csv.DictReader(fh))
+        if len(rows) != 1:
+            fail(f"{path}: {len(rows)} rows; a text family compares seen with unseen phrases once")
+        mw[src] = float(rows[0]["p_value"])
+        folds = {}
+        for text in ("dep", "indep"):
+            files = sorted(results.glob(f"e05_e05_pfbx01_dsnn_{src}_{text}_rep*_metrics.csv"))
+            if not files:
+                fail(f"no metrics of pfbx01_dsnn_{src}_{text} in {results}")
+            vals = {}
+            for f in files:
+                rep = int(re.search(r"_rep(\d+)_metrics", f.name).group(1))
+                with f.open(newline="", encoding="utf-8") as fh:
+                    for r in csv.DictReader(fh):
+                        vals[(rep, int(r["fold"]))] = float(r["eer"])
+            folds[text] = vals
+        if set(folds["dep"]) != set(folds["indep"]):
+            fail(f"pfbx01_dsnn_{src}: the two text modes hold different (repetition, fold) sets")
+        keys = sorted(folds["dep"])
+        d = [folds["indep"][k] - folds["dep"][k] for k in keys]
+        k_folds = len({k[1] for k in keys})
+        t = statistics.mean(d) / math.sqrt((1.0 / len(d) + 1.0 / (k_folds - 1)) * statistics.variance(d))
+        paired[src] = float(2.0 * stats.t.sf(abs(t), df=len(d) - 1))
+    for name, pv in (("mw", mw), ("paired", paired)):
+        a = _holm(pv)
+        n.count(f"pfbxsens.text.{name}.sources", len(pv))
+        n.count(f"pfbxsens.text.{name}.significant", sum(1 for p in a.values() if p < 0.05))
+        n.pvalue(f"pfbxsens.text.{name}.pholm.min", min(a.values()))
+        for src, p in a.items():
+            n.pvalue(f"pfbxsens.text.{name}.{src}.pholm", p)
+
+
 def world_perfold(n: Numbers, out_dir: pathlib.Path) -> None:
     """Part B of the WORLD analysis (EER, descriptive) under the per-fold protocol
     (world_eer_perfold.csv, 08_ --protocol per-fold): world.pf.<co|bx>.eer.n|sig|absmax|pholm.min
@@ -2322,6 +2393,12 @@ CLAIMS = [
      and v("pfsiggroup.ctrl.cosine.significant") == 0
      and v("pfbxsiggroup.ctrl.cosine.significant") > 0
      and v("pfsiggroup.text.significant") == 0 and v("pfbxsiggroup.text.significant") > 0),
+    ("pf ch9/ch10/abstract bx sensitivity: with Holm over the sources, or paired by fold with the "
+     "corrected t, the text-mode effect is not significant; with Holm over the cells, the network "
+     "beats the cosine in exactly one cell",
+     lambda v, t: v("pfbxsens.text.mw.significant") == 0
+     and v("pfbxsens.text.paired.significant") == 0
+     and v("pfbxsens.cosine.significant") == 1),
     ("pf ch9 WORLD: under the per-fold protocol too no EER comparison is significant on either "
      "base, and none moves the EER by 0.02",
      lambda v, t: v("world.pf.eer.sig") == 0 and v("world.pf.eer.absmax") < 0.02),
@@ -2384,6 +2461,7 @@ def main() -> int:
                  tag="pf01", splits=(("ctrl", ("ann", "cosine")), ("cmp", ("cmp-ae", "cmp-pca"))),
                  script="10_thesis_perfold_significance.sh")
     pfbiomex(n, pathlib.Path(args.pfbiomex_profiles), pathlib.Path(args.pfbiomex_results), co_perfold)
+    pfbiomex_sensitivity(n, pathlib.Path(args.pfbiomex_results))
     dysphonia_calibration(n, pathlib.Path(args.dysphonia_calibration))
     identity_pilot(n, pathlib.Path(args.identity_pilot))
     identity_margin(n, pathlib.Path(args.identity_margin))

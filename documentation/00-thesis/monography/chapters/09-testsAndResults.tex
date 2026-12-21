@@ -1050,7 +1050,11 @@
 	$\tn{pfbx.mean.dsnn}$ e $\tn{pfbx.mean.ann}$. Já o cosseno direto
 	($\ac{EER}$ médio $\tn{pfbx.mean.cosine}$) fica atrás da \ac{DSNN} em todas
 	as \tn{pfbx.cells} células, e a diferença é significativa em
-	\tn{pfbxsiggroup.ctrl.cosine.significant} delas. Na outra base, nenhuma era:
+	\tn{pfbxsiggroup.ctrl.cosine.significant} delas. Cada célula é uma família
+	própria, e a correção de Holm corrige apenas as duas comparações de controle
+	da célula. Com a correção estendida às \tn{pfbxsens.cosine.cells} células, a
+	diferença continua significativa em \tn{pfbxsens.cosine.significant}
+	($p_{\text{Holm}} = \tn{pfbxsens.cosine.pholm.min}$). Na outra base, nenhuma era:
 	o que lá era ``uma melhora de alguns pontos percentuais que os dados não
 	permitem confirmar'' se confirma em parte com três vezes mais locutores. A
 	energia aponta na mesma direção da outra base: a \ac{DSNN} gasta de
@@ -1067,16 +1071,26 @@
 	nenhuma das \tn{pfbxsiggroup.dysph.n} comparações é significativa
 	($p_{\text{Holm}} \ge \tn{pfbxsiggroup.dysph.pholm.min}$).
 
-	\par \textbf{O modo de texto passa a ter efeito em duas fontes.} Estímulos não
+	\par \textbf{O efeito do modo de texto.} Estímulos não
 	vistos dão \ac{EER} maior em todas as fontes, e a diferença é significativa
 	na voz ($\Delta = \tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$,
 	$p_{\text{Holm}} = \tn{pfbxsig.text_voice.dsnn_voice_indep.pholm}$) e na
 	fusão tardia ($\Delta = \tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$,
 	$p_{\text{Holm}} = \tn{pfbxsig.text_latepron.dsnn_latepron_indep.pholm}$).
-	Esse resultado pede uma ressalva de método: os dois modos têm conjuntos de
-	teste diferentes, e o teste usado, o de Mann--Whitney, trata as 15 dobras
-	como independentes, o que torna o seu $p$ otimista
-	(\autoref{sec:respostasQuestoes}, Questão~4). As duas fontes em que o efeito
+	Esse resultado depende de duas escolhas de método. A primeira é o alcance da
+	correção: cada família do modo de texto tem uma única comparação, e por isso
+	o seu $p_{\text{Holm}}$ é o próprio $p$. Com a correção estendida às
+	\tn{pfbxsens.text.mw.sources} fontes, nenhuma diferença é significativa
+	($p_{\text{Holm}} \ge \tn{pfbxsens.text.mw.pholm.min}$). A segunda é o
+	teste: o de Mann--Whitney trata as 15 dobras como independentes, o que torna o
+	seu $p$ otimista. As dobras dos dois modos com a mesma repetição e o mesmo
+	índice têm a mesma semente e, por isso, os mesmos locutores de teste e os
+	mesmos estímulos de treino. Pareadas assim e comparadas pelo teste $t$
+	corrigido, com a correção de Holm entre as fontes, as diferenças também não
+	são significativas ($p_{\text{Holm}} \ge \tn{pfbxsens.text.paired.pholm.min}$).
+	As famílias declaradas antes da execução continuam sendo o resultado
+	principal; esta análise de sensibilidade mostra que o efeito do modo de texto
+	na BIOMEX-DB não resiste a uma correção mais ampla. As duas fontes em que ele
 	aparece são as que leem a voz, o que é coerente com a voz depender mais do
 	estímulo que o \ac{EEG}.
 
@@ -1142,9 +1156,11 @@
 	se distingue significativamente da voz; a rede de pulsos é indistinguível da
 	gêmea no erro; a rede de pulsos gasta mais energia estimada que a gêmea; e a
 	disfonia simulada não tem efeito significativo. Duas mudam,
-	ambas de não significativo para significativo: a rede treinada
-	supera o cosseno direto, e os estímulos não vistos pioram a voz e a fusão
-	tardia. Nenhuma conclusão se inverte. Na configuração fixa, a
+	ambas de não significativo para significativo nas famílias declaradas: a
+	rede treinada supera o cosseno direto, e os estímulos não vistos pioram a voz
+	e a fusão tardia. Sob uma correção que abrange todas as células ou todas as
+	fontes, a primeira mudança fica restrita a \tn{pfbxsens.cosine.significant}
+	célula, e a segunda desaparece. Nenhuma conclusão se inverte. Na configuração fixa, a
 	replicação tinha lido outra coisa em dois pontos: lá a fusão tardia superava
 	a voz significativamente nos dois modos de texto, e o modo de texto não tinha
 	efeito significativo em fonte alguma. As duas leituras que mudam com o
@@ -1270,8 +1286,8 @@
 
 	\subsection*{Questão 4 --- O desempenho é afetado pela dependência de texto?}
 
-	\par \textbf{Pouco, na direção esperada, e sem significância na base de
-	Coretto; na BIOMEX-DB, nas fontes que leem a voz.} Os dois modos treinam com
+	\par \textbf{Pouco, na direção esperada, e sem significância robusta nas
+	duas bases.} Os dois modos treinam com
 	os mesmos estímulos e diferem apenas em o teste usar esses estímulos ou outros
 	(\autoref{sec:fase01}). Na base de Coretto, o \ac{EER} médio das
 	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
@@ -1285,8 +1301,10 @@
 	independentes e é, por isso, otimista: se nem ele encontra diferença, a
 	ausência de efeito detectável é robusta. Na BIOMEX-DB, os estímulos não vistos
 	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz
-	e na fusão tardia (\autoref{sec:resultadosBiomex}); pelo mesmo motivo, esse
-	resultado é mais fraco do que o seu $p$ sugere.
+	e na fusão tardia (\autoref{sec:resultadosBiomex}). Essa diferença não
+	resiste à correção de Holm entre as fontes nem ao teste pareado por dobra
+	($p_{\text{Holm}} \ge \tn{pfbxsens.text.mw.pholm.min}$ e
+	$p_{\text{Holm}} \ge \tn{pfbxsens.text.paired.pholm.min}$).
 
 	\par A leitura é que o sistema reconhece sobretudo o locutor, e não o
 	estímulo: na base de Coretto, testar com estímulos que a rede nunca viu custa,
