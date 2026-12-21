@@ -42,7 +42,7 @@
 		dessas diferenças é significativa. Duas consequências: a \ac{PCA}, sem
 		treino iterativo, acompanha ou supera os \textit{autoencoders}; e o critério
 		paraconsistente, útil para ordenar extratores de uma mesma família,
-		antecipou o desempenho entre famílias em dois dos três sinais, mas não no
+		ordenou as famílias como o \ac{EER} em dois dos três sinais, mas não no
 		\ac{EEG} de fala imaginada, onde levou as dobras a escolher o extrator
 		manual embora a \ac{PCA} desse \ac{EER} menor.
 
@@ -51,8 +51,9 @@
 		\tn{pf01.best.label} ---
 		atinge $\text{EER} = \tn{pf01.best.eer}$ e
 		$\text{AUC} = \tn{pf01.best.auc}$. O \ac{EEG} e as fusões ficam à frente
-		da voz ($\tn{pf01.grid.voice.dep.eer}$ na melhor configuração de voz), com
-		tamanho de efeito grande, mas nenhuma dessas diferenças é
+		da voz ($\tn{pf01.grid.voice.dep.eer}$ na melhor configuração de voz),
+		com $d$ de Cohen de $\tn{pfsig.vsvoice_dep.d.max}$ a
+		$\tn{pfsig.vsvoice_indep.d.min}$, mas nenhuma dessas diferenças é
 		estatisticamente significativa com \tn{base.coretto.subjects} locutores. A fusão de voz e
 		\ac{EEG} não se distingue do \ac{EEG} sozinho, e o \ac{EEG} de fala
 		imaginada não se distingue do de fala pronunciada.
@@ -87,7 +88,9 @@
 		as hipóteses de memória. Na contagem que considera apenas a aritmética,
 		a diferença encolhe, mas não se inverte: a rede de pulsos gasta de
 		$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$
-		vezes a energia da gêmea. Um
+		vezes a energia da gêmea. Com as duas redes no mesmo tamanho, na
+		configuração fixa, a rede de pulsos também gasta mais, sob todas as
+		hipóteses (\autoref{chap:testsResults}). Um
 		classificador sem rede alguma --- o cosseno direto sobre as
 		características --- fica a poucos pontos percentuais das duas redes,
 		diferença que não é significativa nesta base e passa a ser, em
@@ -118,14 +121,18 @@
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
 		é apoiada apenas na direção dos resultados: sob disfonia simulada, a voz
 		piora e as fusões pioram menos, mas nenhuma das diferenças é significativa.
-		Na grade WORLD, nem o \ac{EER} da voz muda: nesses perfis não há
-		degradação que o \ac{EEG} precise compensar, e a hipótese fica sem teste.
-		A primeira hipótese secundária se confirmou só em parte: o critério
-		paraconsistente ordena extratores de uma mesma família, e antecipou o
-		desempenho entre famílias na voz e no \ac{EEG} de fala pronunciada, mas
-		não no de fala imaginada. A segunda foi refutada nesta tarefa: a rede
-		de pulsos não se distingue da gêmea não pulsante no erro e gasta mais
-		energia.
+		Os dados também não mostram o mecanismo que a hipótese supõe, o \ac{EEG}
+		compensando a perda da voz: as fusões pioram menos porque já dependiam
+		pouco da voz, e nenhuma fusão se distingue do \ac{EEG} sozinho. Na grade
+		WORLD, nem o \ac{EER} da voz muda: nesses perfis não há degradação que o
+		\ac{EEG} precise compensar, e a hipótese fica sem teste. A primeira
+		hipótese secundária não pôde ser confirmada: o critério paraconsistente
+		ordena extratores de uma mesma família, e a sua ordem entre famílias
+		coincidiu com a do \ac{EER} na voz e no \ac{EEG} de fala pronunciada,
+		mas não no de fala imaginada, e nenhuma dessas diferenças de \ac{EER} é
+		significativa. A segunda não se sustentou nesta tarefa: a rede de pulsos
+		não se distingue da gêmea não pulsante no erro e gasta mais energia
+		estimada.
 
 	\section{Contribuições}
 

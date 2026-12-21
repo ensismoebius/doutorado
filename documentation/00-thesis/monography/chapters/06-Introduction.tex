@@ -18,9 +18,9 @@
 
 	\section{Lacuna e hipótese}
 	
-		\par Esta tese fez duas buscas bibliográficas para saber se a combinação de voz e \ac{EEG} já foi estudada (\autoref{sec:trabalhosMaisRecentes}). Nos trabalhos que essas buscas encontraram, nenhum avalia a combinação de voz e \ac{EEG} em verificação, nem mede o que acontece com ela quando a voz de teste se degrada. Essa é a lacuna que esta tese ocupa.
+		\par Esta tese fez duas buscas bibliográficas para saber se a combinação de voz e \ac{EEG} já foi estudada. As fontes, os termos e as datas das buscas estão na \autoref{sec:trabalhosMaisRecentes}; a atualização chega até 12/11/2026. Nos trabalhos recuperados por essas buscas, nenhum avalia a combinação de voz e \ac{EEG} em verificação, nem mede o que acontece com ela quando a voz de teste se degrada. Essa é a lacuna que esta tese ocupa.
 
-		\par As buscas encontraram apenas trabalhos que autenticam pessoas por caminhos separados: pela voz, pela voz patológica e pelo \ac{EEG}, este último inclusive durante a fala imaginada. Bases com voz e \ac{EEG} gravados ao mesmo tempo existem, como a base principal desta tese \cite{10.1117/12.2255697} e a KaraOne \cite{7178118}, mas foram gravadas para estudar a fala, e não para reconhecer quem fala. Isso não impede o seu uso em biometria: basta que cada tentativa traga a identidade de quem a produziu, e é assim que esta tese usa a sua base principal. Apenas uma base com os dois sinais foi gravada para biometria e avaliada nela, a BIOMEX-DB \cite{morenorodriguez2021biomex}. O trabalho que a apresenta avalia uma tarefa diferente da desta tese. As duas tarefas são:
+		\par As buscas encontraram trabalhos que autenticam pessoas por caminhos separados: pela voz, pela voz patológica e pelo \ac{EEG}, este último inclusive durante a fala imaginada. Bases com voz e \ac{EEG} gravados ao mesmo tempo existem, como a base principal desta tese \cite{10.1117/12.2255697} e a KaraOne \cite{7178118}, mas foram gravadas para estudar a fala, e não para reconhecer quem fala. Isso não impede o seu uso em biometria: basta que cada tentativa traga a identidade de quem a produziu, e é assim que esta tese usa a sua base principal. Entre as bases e os trabalhos recuperados, apenas a BIOMEX-DB \cite{morenorodriguez2021biomex} foi gravada para biometria e avaliada nela. O trabalho que a apresenta avalia uma tarefa diferente da desta tese. As duas tarefas são:
 
 		\begin{itemize}
 			\item \textbf{identificação de conjunto fechado}, a tarefa avaliada no trabalho da BIOMEX-DB: o sistema responde ``qual das pessoas que eu conheço está falando?'', e todas as pessoas testadas já apareceram no treino;
@@ -81,9 +81,9 @@
 
 		\par \textbf{Questão 1 --- Agrupamento das sub-bandas:} a maneira de agrupar as sub-bandas muda quão bem as características separam os locutores (\autoref{fig:questao1})? As sub-bandas produzidas pela transformada \textit{wavelet} (\ac{DTWPT}) podem ser agrupadas de três maneiras, formando as três representações de Categoria~1:
 		\begin{itemize}
-			\item \textit{Linear-band energies}, na escala linear: cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
-			\item \textit{Mel-band energies}, na escala Mel (na voz, 11 grupos, 66 valores);
-			\item \textit{Bark-band energies}, na escala Bark (na voz, 9 grupos, 54 valores).
+			\item \textit{Linear-band energies}, na escala linear, em que cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
+			\item \textit{Mel-band energies}, na escala Mel (11 grupos, 66 valores por gravação);
+			\item \textit{Bark-band energies}, na escala Bark (9 grupos, 54 valores por gravação).
 		\end{itemize}
 		As escalas Mel e Bark referenciam-se na audição humana, que distingue melhor as frequências graves do que as agudas, e por isso agrupam uma quantidade maior de sub-bandas agudas. As três representações são comparadas na Fase~00, pelo $D_{\text{penalizado}}$. A comparação é feita só na voz: as duas escalas foram construídas para a audição, e no \ac{EEG} elas produzem o mesmo agrupamento da escala linear (\autoref{sec:escalaEeg}), de modo que não há o que comparar.
 

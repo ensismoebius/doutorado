@@ -263,9 +263,9 @@
 	\par \textbf{(i) O \ac{EEG} e as fusões ficam à frente da voz.} As duas
 	configurações de voz são as duas últimas da grade (a primeira delas na
 	\tn{pf01.voice.first_rank}ª posição, com
-	$\text{EER} = \tn{pf01.grid.voice.dep.eer}$). A diferença é grande em
-	tamanho de efeito (o $d$ de Cohen das \tn{pfsiggroup.vsvoice.n} comparações
-	com a voz vai de $\tn{pfsig.vsvoice_dep.d.max}$ a
+	$\text{EER} = \tn{pf01.grid.voice.dep.eer}$). O tamanho de efeito varia
+	entre as comparações (o $d$ de Cohen das \tn{pfsiggroup.vsvoice.n}
+	comparações com a voz vai de $\tn{pfsig.vsvoice_dep.d.max}$ a
 	$\tn{pfsig.vsvoice_indep.d.min}$), mas \emph{nenhuma} dessas comparações é
 	significativa, nem sem correção (o menor $p$ sem correção é
 	$\tn{pfsiggroup.vsvoice.p.min}$). A vantagem do \ac{EEG} sobre a voz é,
@@ -442,6 +442,17 @@
 	duas redes escolheram, nessa fonte, redes de tamanhos diferentes. A
 	diferença que decide, nos outros casos, vem dos acessos à memória, que o
 	modelo cobra a cada evento de disparo.
+
+	\par \textbf{As duas redes no mesmo tamanho.} Sob o protocolo por dobra,
+	cada busca escolhe o tamanho da sua rede, e a razão mistura o efeito do
+	neurônio com o do tamanho. Na configuração fixa, as duas redes têm a
+	mesma arquitetura ($H = 128$ e $B = 1$, \autoref{sec:arquiteturasRedes}).
+	Nela, a \ac{DSNN} gasta de $\tn{p01.energy.ratio.nj.min}$ a
+	$\tn{p01.energy.ratio.nj.max}$ vezes a energia da gêmea na estimativa
+	primária, e a razão fica entre $\tn{p01.energy.ratio.all.min}$ e
+	$\tn{p01.energy.ratio.all.max}$ sob todas as hipóteses, inclusive a que
+	conta apenas a aritmética. A rede de pulsos gasta mais também quando as
+	duas redes têm o mesmo tamanho.
 
 	\par A razão desse resultado é aritmética, e não um defeito da medição. A
 	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = 16$
