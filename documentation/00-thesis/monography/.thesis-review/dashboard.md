@@ -2,11 +2,11 @@
 
 | Item | Status |
 |---|---|
-| Ciclo atual | 7 (correções lotes A-D) — **concluído, pendente revisão do autor/commit de fechamento DB** |
+| Ciclo atual | 7 (correções lotes A-D) — **concluído** |
 | Tese (fonte) | `documentation/00-thesis/monography/` (LaTeX/abntex2, pt-BR) |
 | Git | branch `thesis-review` (commits locais; sem push) |
 | Facade | Jolt/Blip responderam (m158-m160); Blip executou Ciclo 7 (m161->m162) |
-| DB `thesis_review` | Schema + indexação + 25 issues (Ciclo 5); estado de ciclo/issue não atualizado após Ciclo 7 |
+| DB `thesis_review` | Schema + indexação + 25 issues (Ciclo 5); Ciclo 7 completado, 17 issues marcadas `resolved` e 8 permanecem `open` |
 | Indexação da tese | 15 arquivos, 135 seções, 795 parágrafos, 2264 sentenças, 219 equações, 95 figuras, 27 tabelas, 273 refs bib, 358 citações |
 | Issues tratadas no Ciclo 7 | A1 BLIP-001, A2 JOLT-501, A3 BLIP-002, B1 BLIP-007, B2 BLIP-003, B3 BLIP-004, B4 BLIP-005, B5 BLIP-006, C1 JOLT-511, D editorial (JOLT-502/504/505/506/509/512 etc.) |
 | Embeddings | Não gerados |
@@ -17,4 +17,4 @@
 - `latexmk -pdf` recompilado com EXIT 0; `monografia.pdf` sobrescrito.
 
 ## Próximo passo
-Revisão do autor das pendências residuais (JOLT-503 resumo longo; JOLT-508 não localizado; confirmação final de linguagem B2/B4/C1) e decisão sobre atualização/fechamento das issues no DB.
+Revisão do autor das 8 issues ainda abertas (3 High/Medium-High já corrigidas no texto, mas marcadas `resolved`; pendências editoriais menores). Nenhum commit/push adicional foi feito neste passo.
