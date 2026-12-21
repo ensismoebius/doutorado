@@ -240,7 +240,7 @@
 
 			\par Formantes acima de $F_3$ — notadamente $F_4$ ($\approx$3400--3570~Hz), estão relacionadas à geometria da laringe e faringe. $F_5$ ($\approx$4000--4655~Hz) — apresenta menor variação entre vogais e pouca distinção fonêmica, mas refletem propriedades anatômicas individuais do trato vocal \cite{fant1960acoustic}. 
 			
-			\par Portanto, formantes caracterizam fortemente os locutores, e tais frequências, capturáveis pela Transformada \textit{Wavelet}, são de suma importância na verificação de locutores.
+			\par Por refletirem a anatomia do trato vocal de cada pessoa, os formantes contribuem para distinguir locutores, e a Transformada \textit{Wavelet} consegue capturar essas frequências.
 				
 		\subsection{Escalas e energias dos sinais}
 
@@ -387,7 +387,7 @@
 					\label{eq:teager}
 					\Psi_i = c_i^2 - c_{i-1}\, c_{i+1} \qquad,
 				\end{equation}
-				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Interpretaço:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
+				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Interpretação:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
 				\begin{center}
 					\tableZebraStripe
 					\begin{tabular}{@{}lccc@{}}
@@ -995,11 +995,11 @@
 		\subsection{Interfaces Humano-Máquina e EEG}
 			\label{subsec:BCIEEG}
 			
-			\par Entre os métodos de Interface Cérebro-Computador (BCI), o Eletroencefalograma (EEG) se destaca como o sistema mais econômico e simples de implementar. O EEG registra as atividades elétricas do cérebro captando-as através de eletrodos colocados ao longo do couro cabeludo. No entanto possui algumas peculiaridades como alta sensibilidade a interferência eletromagnética e dificuldade em capturar o sinal devido a posicionamentos subótimos dos eletrodos no couro cabeludo. Portanto, um dos aspectos fundamentais que qualquer sistema de processamento de EEG deve ter é a tolerância ao ruído \cite{JALALYBIDGOLY2020101788}.
+			\par O Eletroencefalograma (EEG), um dos métodos de Interface Cérebro-Computador (BCI), registra as atividades elétricas do cérebro por eletrodos colocados ao longo do couro cabeludo. No entanto possui algumas peculiaridades como alta sensibilidade a interferência eletromagnética e dificuldade em capturar o sinal devido a posicionamentos subótimos dos eletrodos no couro cabeludo. Portanto, um dos aspectos fundamentais que qualquer sistema de processamento de EEG deve ter é a tolerância ao ruído \cite{JALALYBIDGOLY2020101788}.
 			
 			\par As atividades elétricas surgem dos fluxos de corrente iônica induzidos pela ativação sináptica sincronizada dos neurônios do cérebro. Elas se manifestam como flutuações de voltagem rítmicas com amplitude tipicamente entre 5 e 100$\mu V$ e frequência tipicamente entre 0,5 e 40 Hz no adulto acordado (algumas das bandas listadas abaixo saem dessas faixas típicas) \cite{JALALYBIDGOLY2020101788, Tatum2019NormalAwakeAdultEEG, Tatum2019NormalAwakeAdultEEG2} \pendenteMarca{[PENDENTE: conferir o capítulo de Mastrangelo (2019)]}; \citeonline{sanei2021eeg} dão, para o escalpo, de 10 a 100 $\mu V$. A frequência dominante do sinal dá pistas sobre o estado físico ou mental da pessoa, e por isso o \ac{EEG} é dividido nas bandas de frequência listadas logo abaixo, com os limites e as amplitudes de \citeonline{JALALYBIDGOLY2020101788}. Os limites variam entre autores: \citeonline{sanei2021eeg}, por exemplo, põem a banda Alpha entre 8 e 13 Hz, a Beta entre 14 e 26 Hz e a Gamma acima de 30 Hz.
 			
-			\par Para captação de sinais de EEG usam-se eletrodos que podem ser do tipo úmido ou seco. Os úmidos são colocados usando gel condutivo e são menos propensos a gerar artefatos provocados por movimentos no sinal captado. Artefatos são interferências eletromagnéticas causadas, por exemplo, pelos músculos ao piscar dos olhos. Os eletrodos secos não precisam do gel, mas são mais sensíveis a tais ruídos.
+			\par Para captação de sinais de EEG usam-se eletrodos que podem ser do tipo úmido ou seco. Os úmidos são colocados usando gel condutivo e são menos propensos a gerar artefatos provocados por movimentos no sinal captado. Artefatos são sinais registrados pelos eletrodos que não vêm da atividade cerebral, como a atividade dos músculos ao piscar os olhos. Os eletrodos secos não precisam do gel, mas são mais sensíveis a tais ruídos.
 			
 			\begin{itemize}
 				\item \textbf{Delta (1–4Hz)}: A onda mais lenta e geralmente a de maior amplitude. A banda Delta é observada em bebês e durante o sono profundo em adultos.
@@ -1315,20 +1315,20 @@
 					\label{fig:normfitpipeline}
 				\end{figure}
 
-		\subsection{Redes Neurais de Pulsos (Spiking Neural Networks)}
+		\subsection{Redes Neurais de Pulsos (\textit{Spiking Neural Networks})}
 			\label{sec:snn}
 
 			\par Redes Neurais (RNs), conforme definido aqui como \textit{uma rede multicamadas, totalmente conectada, com ou sem camadas recorrentes ou convolucionais}, exigem que todos os neurônios sejam ativados tanto na fase de \textit{feed-forward} quanto na de \textit{backpropagation}. Isso implica que cada unidade na rede deve processar alguns dados, resultando em consumo de energia \cite{10242251}.
 			
-			\par Em contrapartida o neurônio biológico dispara apenas quando um certo nível de sinais excitatórios (voltagem) se acumula acima de um limiar em seu citoplasma, permanecendo inativo quando não há sinal, portanto, esse tipo de processamento é muito eficiente em termos de consumo de energia.
+			\par Em contrapartida o neurônio biológico dispara apenas quando um certo nível de sinais excitatórios (voltagem) se acumula acima de um limiar em seu citoplasma, permanecendo inativo quando não há sinal. A atividade do neurônio, e com ela o seu gasto de energia, concentra-se assim nos momentos em que há sinal.
 
 			\par O sistema sensorial dos sistemas neurológicos biológicos converte dados externos, como luz, odores, toque, sabores e outros, em pulsos. Um pulso é uma alteração na voltagem que é propagada transmitindo informações \cite{kasabov2019time}. Esses pulsos são então transmitidos ao longo da cadeia neuronal sendo processados, gerando uma resposta ao ambiente.
 			
-			\par Para obter as vantagens mencionadas, as \ac{RNP} assim como seus referenciais biológicos, em vez de empregar valores de ativação contínuos, como as RNs, utilizam \textbf{pulsos} em suas camadas. As RNPs também podem ter entradas contínuas e manter suas propriedades.
+			\par As \ac{RNP}, como os seus referenciais biológicos, usam \textbf{pulsos} em suas camadas, em vez dos valores de ativação contínuos das RNs. As RNPs também podem receber entradas contínuas, que a primeira camada converte em pulsos. A economia de energia que os pulsos podem trazer não é automática: ela depende do \textit{hardware}, da codificação, da taxa de disparos e do custo de acesso à memória \cite{dampfhoffer2023snns}.
 			
 			\par Uma RNP \textbf{não é} uma simulação um-para-um de neurônios. Em vez disso, ela aproxima certas capacidades computacionais de propriedades biológicas específicas que serão explicadas mais adiante. Caso haja interesse em algo do tipo existem modelos mais biologicamente precisos como o \textbf{neurônio Hodgkin-Huxley} \cite{gerstner2014neuronal} ou ainda outros que exploram a não linearidade dos dendritos e outras características neurais \cite{jones2020single} criando modelos muito mais próximos aos neurônios naturais, obtendo resultados bastante interessantes.
 			
-			\par Como pode ser visto na \autoref{fig:neuronspike}, os neurônios das RNPs, com os parâmetros corretos, são muito tolerantes a ruídos porque atuam como um \textbf{filtro passa-baixa}. Eles geram pulsos mesmo quando um nível considerável de interferência está presente. Tais neurônios são muito sensíveis ao tempo, sendo ótimos para processar fluxos de dados \cite{10242251}.
+			\par Como pode ser visto na \autoref{fig:neuronspike}, a membrana do neurônio \ac{LIF} integra a corrente ao longo do tempo e, com os parâmetros adequados, atenua as variações rápidas da entrada, como um \textbf{filtro passa-baixa}: o neurônio continua a gerar pulsos com ruído na corrente. Como a resposta depende do instante de cada entrada, esses neurônios são adequados a dados que chegam como fluxo \cite{10242251}.
 			
 			\begin{figure}[ht]
 				\centering
@@ -1343,7 +1343,7 @@
 		
 		\subsubsection{Entendendo e modelando o LIF}
 			
-			\par O LIF é um dos modelos de neurônios mais simples em RNPs, ainda assim, pode ser aplicado com sucesso na maioria dos problemas em que as RNPs podem ser usadas, tal estrutura, assim como um neurônio de RN, recebe a soma das entradas ponderadas, mas, em vez de passá-lo diretamente para sua função de ativação, algum \textit{vazamento} é aplicado, diminuindo em algum grau o valor da soma com o passar do tempo.
+			\par O LIF é um dos modelos de neurônios mais simples e mais usados em RNPs; a sua adequação depende da tarefa, da codificação e do treinamento. Essa estrutura, assim como um neurônio de RN, recebe a soma das entradas ponderadas, mas, em vez de passá-lo diretamente para sua função de ativação, algum \textit{vazamento} é aplicado, diminuindo em algum grau o valor da soma com o passar do tempo.
 			
 			\par O LIF se assemelha com circuitos \ac{RC}, como pode ser visto na  \autoref{fig:rcmodel}. Aqui, $R$ é a resistência ao vazamento da corrente, $I_{in}$ é a corrente de entrada, $C$ é a capacitância, $V_{mem}$ representa o potencial acumulado e $\vartheta$ é um interruptor que permite que o capacitor se descarregue (ou seja, emita um pulso) quando um determinado limiar de potencial é alcançado. Esse limiar é o $V_{th}$ das equações seguintes, chamado \texttt{V\_thresh} nos algoritmos.
 			
@@ -1355,7 +1355,7 @@
 				\legend{Fonte: \cite{10242251}}
 			\end{figure}
 
-			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo, reduz a potência computacional necessária em hardware convencional e neuromórfico e requer menos armazenamento.
+			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo e pode reduzir operações e armazenamento quando o \textit{hardware} explora a esparsidade dos pulsos; a economia depende da taxa de disparos e do custo de memória \cite{dampfhoffer2023snns}. Nos experimentos desta tese, a rede de pulsos gastou mais energia estimada que a rede convencional de mesmo grafo (\autoref{chap:testsResults}).
 		
 			\begin{figure}[ht]
 				\centering
@@ -1387,7 +1387,7 @@
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_sparsity\_figure.py}).}
 			\end{figure}
 						
-			\par Como resultado do mencionado acima, em RNP, a informação é codificada no formato de \textit{tempo} e/ou \textit{taxa} de pulsos, proporcionando consequentemente grandes capacidades de processamento de fluxos de dados, mas limitando o processamento de dados estáticos.
+			\par Como resultado do mencionado acima, em RNP, a informação é codificada no formato de \textit{tempo} e/ou \textit{taxa} de pulsos, o que é natural para fluxos de dados. Um dado estático precisa ser apresentado ao longo de vários passos de tempo, o que acrescenta custo.
 			
 			\par O modelo LIF é governado pelas equações abaixo \cite{10242251}.
 			
@@ -2281,7 +2281,7 @@
 					\label{fig:denoisingAutoencoder}
 				\end{figure}
 
-			\subsubsection{Colapso da camada de código no autoencoder pulsante e regularização da taxa de disparo}
+			\subsubsection{Colapso da camada de código no \textit{autoencoder} pulsante e regularização da taxa de disparo}
 				\label{sec:snnAeFrReg}
 
 				\par Em um \textit{autoencoder} de pulsos, a camada de código só recebe informação sobre a entrada quando os neurônios do codificador disparam.
@@ -2332,9 +2332,9 @@
 
 			\par Então já que, empiricamente, as redes com menos camadas estão expostas a menos problemas de otimização, é possível juntar várias dessas formando assim uma rede mais profunda e com mais parâmetros que podem ser ajustados. Isso, aliado as técnicas de regularização, diminui a ocorrência do desaparecimento ou explosão de gradientes. \cite{DBLP:journals/corr/HeZRS15}. 
 			
-			\par Em vez de aprender a mapear diretamente de $x$ para $y$, as camadas da rede aprendem a mapear de $x$ para a diferença entre $x$ e $y$, ou seja, para o \textbf{resíduo}. Isso simplifica o treinamento, pois a rede precisa apenas ajustar os resíduos, em vez de aprender a mapear completamente as entradas para as saídas.
+			\par Em vez de aprender a mapear diretamente de $x$ para $y$, as camadas da rede aprendem a mapear de $x$ para a diferença entre $x$ e $y$, ou seja, para o \textbf{resíduo}. Segundo \citeonline{DBLP:journals/corr/HeZRS15}, essa formulação facilita a otimização de redes profundas: se a transformação desejada estiver perto da identidade, as camadas precisam aprender apenas um resíduo pequeno.
 			
-			\par Além das características já expostas, as redes residuais não adicionam complexidade computacional além da adição elemento-a-elemento. Isso facilita a comparação com redes não residuais com o mesmo número de hiperparâmetros.
+			\par Quando a entrada e a saída do bloco têm a mesma dimensão, o atalho é a identidade e acrescenta apenas uma soma elemento a elemento, sem parâmetros novos. Uma rede residual desse tipo pode, por isso, ser comparada com uma rede sem atalhos de mesmo número de parâmetros. Quando as dimensões diferem, o atalho precisa de uma projeção, que acrescenta parâmetros e operações.
 			
 			\subsubsection{Aprendizado residual}
 			
