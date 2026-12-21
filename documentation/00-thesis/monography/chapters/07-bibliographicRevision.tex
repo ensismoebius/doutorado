@@ -382,12 +382,12 @@
 				\end{align*}
 				entre os dois extremos, mais perto do espalhado, já que seis dos oito coeficientes carregam amplitude.
 
-				\par \textbf{4. Energia de Teager.} A energia da \autoref{eq:energia} só enxerga a amplitude: uma oscilação lenta e uma rápida com a mesma amplitude têm a mesma $E$. O operador de Teager--Kaiser \cite{kaiser1990teager} mede a amplitude \emph{junto com} a rapidez da oscilação. Para cada coeficiente interno ($i = 1, \ldots, M-2$, que tem um vizinho de cada lado),
+				\par \textbf{4. Energia de Teager.} A energia da \autoref{eq:energia} só enxerga a amplitude: uma oscilação lenta e uma rápida com a mesma amplitude têm quase a mesma energia \textit{E}. O operador de Teager--Kaiser \cite{kaiser1990teager} mede a amplitude \emph{junto com} a rapidez da oscilação. Para cada coeficiente interno ($i = 1, \ldots, M-2$, que tem um vizinho de cada lado),
 				\begin{equation}
 					\label{eq:teager}
 					\Psi_i = c_i^2 - c_{i-1}\, c_{i+1} \qquad,
 				\end{equation}
-				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Como ler:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
+				e o descritor é a média dos $M-2$ valores, $\bar{\Psi} = \frac{1}{M-2}\sum_{i=1}^{M-2} \Psi_i$. \textbf{Interpretaço:} numa oscilação pura $c_i = A\cos(\Omega i)$, de amplitude $A$ e frequência $\Omega$ (em radianos por coeficiente), $\Psi_i = A^2 \sin^2 \Omega$ em todo $i$ \cite{kaiser1990teager}: o operador cresce com o quadrado da amplitude e com a frequência (de $\Omega = 0$ até $\Omega = \pi/2$, a oscilação mais rápida em que $\sin^2\Omega$ ainda cresce). Duas oscilações de amplitude $A = 1$ e 64 coeficientes mostram a diferença:
 				\begin{center}
 					\tableZebraStripe
 					\begin{tabular}{@{}lccc@{}}
@@ -410,7 +410,7 @@
 				\end{align*}
 				Um $\Psi_i$ pode ser negativo, como $\Psi_2$: o operador só garante $A^2\sin^2\Omega \geq 0$ numa oscilação pura.
 
-				\par \textbf{5 e 6. \textit{Jitter} e \textit{shimmer}.} Quão irregulares são os picos do grupo: o \textit{jitter} mede a irregularidade dos \emph{intervalos} entre picos, e o \textit{shimmer}, a das \emph{alturas} dos picos. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes de uma sub-banda, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}). As variáveis são:
+				\par \textbf{5 e 6. \textit{Jitter} e \textit{shimmer}.} Quão irregulares são os picos do grupo: o \textit{jitter} mede a irregularidade dos \emph{intervalos} entre picos, e o \textit{shimmer}, a das \emph{alturas} dos picos. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes do grupo, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}). Os dois são calculados em cada grupo, como os outros descritores, para mostrar em que faixa de frequência a oscilação é irregular. Como dependem apenas dos picos dos coeficientes, valem também para o \ac{EEG}, que não tem ciclos glóticos, e para a voz sussurrada, em que esses ciclos faltam. As variáveis são:
 				\begin{itemize}
 					\item um \textbf{pico} é um coeficiente interno maior que o vizinho da esquerda, não menor que o da direita e positivo: $c_i > c_{i-1}$, $c_i \geq c_{i+1}$ e $c_i > 0$;
 					\item $K$ é o número de picos do grupo, e $n_1 < n_2 < \cdots < n_K$ são as suas posições;
@@ -424,7 +424,7 @@
 					\text{\textit{jitter}} = \frac{\frac{1}{K-2}\sum_{k=2}^{K-1} |T_k - T_{k-1}|}{\bar{T}} \qquad\qquad
 					\text{\textit{shimmer}} = \frac{\frac{1}{K-1}\sum_{k=2}^{K} |A_k - A_{k-1}|}{\bar{A}} \qquad.
 				\end{equation}
-				\textbf{Como ler:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
+				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
 				\par \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Pela \autoref{eq:jitterShimmer},
 				\begin{align*}
 					T_1 &= n_2 - n_1 = 3 - 1 = 2, \qquad T_2 = n_3 - n_2 = 6 - 3 = 3, \qquad \bar{T} = \frac{2 + 3}{2} = 2{,}5 \qquad,\\

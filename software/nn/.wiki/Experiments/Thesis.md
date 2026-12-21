@@ -358,8 +358,8 @@ D_penalized, 3 repetitions):
 | frames + deltas | `dtwpt_frames_delta` | + std of Δ and ΔΔ (central difference, interior frames) = 288 |
 
 Jitter/shimmer are read from the whole window in every arm: they need 3 positive peaks per band,
-and below F0 = 3 x 44100/1024 = 129 Hz fewer than 3 periods fit in a frame (a 2048-sample first
-attempt, job 5356384, still failed on Daubechies sub-bands). Δ keeps its std, not its mean: the
+and a 1024-sample frame leaves 64 coefficients per sub-band at level 4, in some frames with fewer than
+3 peaks (a 2048-sample first attempt, job 5356384, still failed on Daubechies sub-bands). Δ keeps its std, not its mean: the
 mean telescopes to (s_{T-1} + s_{T-2} - s_1 - s_0)/2, the edge frames only.
 
 Result (GridUnesp array 5356651, 100/100, revision 5068f07a; keys `frm.*`, thesis ch. 3
@@ -851,8 +851,8 @@ At each leaf node (sub-band), the following descriptors are computed:
 | ZCR | $\frac{1}{N}\sum_n \mathbb{1}[\text{sign}(x[n]) \neq \text{sign}(x[n-1])]$ | Voicing / noisiness |
 | Entropy | $-\sum_k p_k \log p_k$ | Spectral spread |
 | Teager–Kaiser | $\Psi[x(n)] = x^2(n) - x(n+1)x(n-1)$ | Amplitude modulation |
-| Jitter | $\frac{\overline{|T_i - T_{i+1}|}}{\bar{T}}$ | Pitch period irregularity |
-| Shimmer | $\frac{\overline{|A_i - A_{i+1}|}}{\bar{A}}$ | Amplitude irregularity |
+| Jitter | $\frac{\overline{|T_i - T_{i+1}|}}{\bar{T}}$ | Irregularity of the intervals between coefficient peaks of a group |
+| Shimmer | $\frac{\overline{|A_i - A_{i+1}|}}{\bar{A}}$ | Irregularity of the heights of those peaks |
 
 Frequency scales evaluated: **BARK**, **MEL**, **LFCC** (see [LFCC](../Concepts/LFCC.md)).
 
@@ -1552,7 +1552,7 @@ reported** (emitted as NaN); **EER and AUC are the primary metrics**.
 
 3. **EEG and voice window sizes differ.** EEG at 1024 Hz needs different window parameters than voice at 44100 Hz. Do not reuse the same `window_size` across modalities.
 
-4. **`jitter`/`shimmer` require voiced frames.** Unvoiced frames produce undefined period estimates. Filter by voicing flag before computing perturbation measures.
+4. **`jitter`/`shimmer` need 3 positive peaks per group.** They compare consecutive coefficient peaks of a sub-band group, not glottal cycles, so they also apply to EEG and unvoiced speech. With fewer than 3 peaks the extractor throws.
 
 5. **Autoencoder path wires `snn-ae` and `ann-ae`.** `feature_extraction.autoencoder.model` is required and accepts `snn-ae`, `ann-ae`, or `lstm-ae`; the thesis Phase 00 profiles use `snn-ae`/`ann-ae` (`lstm-ae` is the legacy Meeting01 extractor, unused by any profile, and no longer the silent default it was until 2026-11-11).
 

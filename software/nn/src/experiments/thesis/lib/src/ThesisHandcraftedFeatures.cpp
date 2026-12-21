@@ -404,10 +404,10 @@ auto extract_handcrafted(const std::vector<double>& signal,
                                     std::to_string(signal.size()) + " samples gives " +
                                     std::to_string(n_frames));
 
-    // Jitter and shimmer compare consecutive cycles: they need 3 positive peaks in every band,
-    // and a short frame does not guarantee them (2026-12-07: at 1024 samples, F0 < 129 Hz leaves
-    // fewer than 3 periods; at 2048, Daubechies sub-bands of ordinary frames still had 0-2
-    // peaks). They are long-term measures, so they are read once from the whole window, as the
+    // Jitter and shimmer compare consecutive peaks of a group's coefficients (not glottal
+    // cycles) and need 3 positive peaks in every group. A short frame does not guarantee them:
+    // at level 4, 1024 samples leave 64 coefficients per sub-band, and some frames have a
+    // sub-band with fewer than 3. Both are therefore read once from the whole window, as the
     // "dtwpt" transform reads them; every other descriptor is read per frame.
     const std::vector<std::string> long_term = {"jitter", "shimmer"};
     ThesisConfig::HandcraftedConfig per_frame = cfg;

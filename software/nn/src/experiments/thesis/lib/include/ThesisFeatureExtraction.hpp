@@ -100,7 +100,8 @@ auto compute_teager(const std::vector<double>& signal) -> double;
 // Helper: compute sub-band energy.
 auto compute_energy(const std::vector<double>& subband) -> double;
 
-// Jitter and shimmer require voiced frames; return NaN if fewer than 3 peaks found.
+// Relative jitter and shimmer of the positive peaks of a group's coefficients (not of glottal
+// cycles, so voicing is not required). They throw if fewer than 3 peaks are found.
 auto compute_jitter(const std::vector<double>& signal, double sample_rate) -> double;
 auto compute_shimmer(const std::vector<double>& signal, double sample_rate) -> double;
 
