@@ -99,7 +99,7 @@ target_link_libraries(thesis_features
 )
 configure_xtensor_parallel_target(thesis_features)
 
-# Standalone controlled ablation for TrainerConfig::snn_lr_scale (thesis §2.1.10.12).
+# Standalone controlled ablation for TrainerConfig::snn_lr_scale (thesis sec:resAblacaoLrBiofisico).
 add_executable(thesis_snn_lr_scale_ablation
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/thesis_snn_lr_scale_ablation.cpp
 )

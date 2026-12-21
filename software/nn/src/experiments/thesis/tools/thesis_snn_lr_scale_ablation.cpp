@@ -5,7 +5,8 @@
  * Sweeps snn_lr_scale in {0.0, 0.01, 0.1, 1.0, 10.0} on the exact Phase 01 DSNN
  * profiles for Coretto voice and pronounced EEG, keeping folds, initial weights,
  * standardization, and mini-batches identical across scales within each (modality,
- * repeat, fold). Writes results.csv for empirical justification in thesis §2.1.10.12.
+ * repeat, fold). Writes results.csv, read by thesis_build_text_numbers.py (keys lrs.*)
+ * for the thesis section sec:resAblacaoLrBiofisico (chapter 4).
  */
 
 #include <algorithm>
@@ -161,7 +162,7 @@ struct ProfileSpec
 
 } // namespace
 
-int main(int argc, char* argv[])
+int main(int argc, char** argv)
 {
     try
     {
@@ -185,7 +186,8 @@ int main(int argc, char* argv[])
         for (const auto& prof : profiles)
         {
             std::cout << "[Ablation] === Loading " << prof.name << " from " << prof.path
-                      << " ===" << std::endl;
+                      << " ===" << "\n"
+                      << std::flush;
             auto cfg = thesis::ThesisConfig::from_file(prof.path);
             cfg.validate();
 
@@ -225,10 +227,10 @@ int main(int argc, char* argv[])
             // Prepare all (scale, repeat, fold) jobs so OpenMP can run them cleanly.
             struct Job
             {
-                float scale;
-                int rep;
-                int fold;
-                uint32_t seed;
+                float scale = 0.0F;
+                int rep = 0;
+                int fold = 0;
+                uint32_t seed = 0;
                 std::vector<size_t> train_idx;
                 std::vector<size_t> test_idx;
             };
@@ -255,7 +257,8 @@ int main(int argc, char* argv[])
             }
 
             std::cout << "[Ablation] Running " << jobs.size() << " jobs (N=" << N << ", D=" << D
-                      << ", speakers=" << n_speakers << ")..." << std::endl;
+                      << ", speakers=" << n_speakers << ")..." << "\n"
+                      << std::flush;
             std::vector<Row> mod_rows(jobs.size());
 
             const auto t_start = std::chrono::steady_clock::now();
@@ -387,7 +390,8 @@ int main(int argc, char* argv[])
             const double mod_s =
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t_start).count();
             std::cout << "[Ablation] Finished " << prof.name << " in " << std::fixed
-                      << std::setprecision(1) << mod_s << " s." << std::endl;
+                      << std::setprecision(1) << mod_s << " s." << "\n"
+                      << std::flush;
             all_rows.insert(all_rows.end(), mod_rows.begin(), mod_rows.end());
         }
 
@@ -408,12 +412,13 @@ int main(int argc, char* argv[])
                 << r.wall_s << "\n";
         }
         std::cout << "[Ablation] Wrote " << csv_path << " (" << all_rows.size() << " rows)."
-                  << std::endl;
+                  << "\n"
+                  << std::flush;
         return 0;
     }
     catch (const std::exception& e)
     {
-        std::cerr << "[Ablation] ERROR: " << e.what() << std::endl;
+        std::cerr << "[Ablation] ERROR: " << e.what() << "\n" << std::flush;
         return 1;
     }
 }

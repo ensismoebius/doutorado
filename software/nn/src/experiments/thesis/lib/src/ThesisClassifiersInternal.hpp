@@ -818,7 +818,7 @@ void run_one_outer_fold(const FoldContext& ctx,
         [&](auto& model)
         {
             model.load_state_dict(best_cand->state);
-            const EvalMetrics m = evaluate(model,
+            EvalMetrics m = evaluate(model,
                 test_feats,
                 test_labels,
                 ctx.n_speakers,
@@ -917,7 +917,7 @@ FoldResult run_flat_fold(const FoldContext& ctx,
                 std::chrono::steady_clock::now() - train_t0)
                               .count();
             const auto infer_t0 = std::chrono::steady_clock::now();
-            const EvalMetrics m = evaluate(model,
+            EvalMetrics m = evaluate(model,
                 test_feats,
                 test_labels,
                 ctx.n_speakers,

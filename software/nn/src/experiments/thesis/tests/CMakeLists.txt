@@ -17,7 +17,10 @@ target_link_libraries(thesis_profile_audit_gtest
 )
 
 include(GoogleTest)
-gtest_discover_tests(thesis_profile_audit_gtest)
+# One ctest entry, not gtest_discover_tests: the binary has 22 000 cases (8 checks on each of the
+# 2 754 profiles). Registering them one by one took CMake more than 8 minutes per link, and ctest
+# would start one process per case. The binary runs every case and names the ones that fail.
+add_test(NAME thesis_profile_audit_gtest COMMAND thesis_profile_audit_gtest)
 configure_xtensor_parallel_target(thesis_profile_audit_gtest)
 
 # ── Feature extraction unit tests ────────────────────────────────────────────

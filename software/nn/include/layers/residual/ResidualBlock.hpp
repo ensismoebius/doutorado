@@ -43,9 +43,7 @@ struct ResidualBlockImpl : public Module<Backend>
 
         // Add skip connection: assume input and out shapes match (N x D)
         // (No projection layer is provided here; callers must ensure feature dims match.)
-        Tensor res(out.rows(), out.cols());
-        res = out.add(input);
-        return res;
+        return out.add(input);
     }
 
     auto backward(const Tensor& grad_output) -> Tensor override
@@ -61,9 +59,7 @@ struct ResidualBlockImpl : public Module<Backend>
         // Total gradient w.r.t. input is grad from main branch (grad_fc2 propagated through fc2->)
         // + grad from skip (identity)
         // This mirrors: d(x + f(x))/dx = I + df/dx.
-        Tensor total(grad_fc1.rows(), grad_fc1.cols());
-        total = grad_fc1.add(grad_output);
-        return total;
+        return grad_fc1.add(grad_output);
     }
 };
 

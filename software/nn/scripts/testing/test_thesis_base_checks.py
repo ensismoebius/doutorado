@@ -62,7 +62,9 @@ def coretto_db(path, trials):
         CREATE TABLE modalities (id INTEGER PRIMARY KEY, name TEXT);
         CREATE TABLE stimulus (id INTEGER PRIMARY KEY, name TEXT);
         CREATE TABLE trial (id INTEGER PRIMARY KEY, subject_id INT, modality_id INT,
-                            stimulus_id INT, original_row INT);
+                            stimulus_id INT, original_row INT,
+                            eeg_sample_count INT, audio_sample_count INT);
+        CREATE TABLE audio_samples (trial_id INT, samples BLOB);
         CREATE TABLE eeg_samples (trial_id INT, blink INT, F3 BLOB, F4 BLOB, C3 BLOB, C4 BLOB,
                                   P3 BLOB, P4 BLOB);""")
     con.executemany("INSERT INTO modalities VALUES (?, ?)", [(1, "Imagined"), (2, "Pronounced")])
@@ -70,8 +72,9 @@ def coretto_db(path, trials):
     subjects = sorted({t[0] for t in trials})
     con.executemany("INSERT INTO subject VALUES (?, ?)", list(enumerate(subjects, 1)))
     for i, (subj, row, mod, stim, blink, eeg) in enumerate(trials, 1):
-        con.execute("INSERT INTO trial VALUES (?, ?, ?, ?, ?)",
-                    (i, subjects.index(subj) + 1, mod, stim, row))
+        con.execute("INSERT INTO trial VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (i, subjects.index(subj) + 1, mod, stim, row, eeg.shape[1], VOICE_SAMPLES))
+        con.execute("INSERT INTO audio_samples VALUES (?, ?)", (i, VOICE_BLOB))
         con.execute("INSERT INTO eeg_samples VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                     (i, blink, *[eeg[c].astype(np.float32).tobytes() for c in range(6)]))
     con.commit()
@@ -161,6 +164,10 @@ class CorettoMirror(unittest.TestCase):
 EPOCH = 256          # BIOMEX-DB epoch length in this fixture (the real base: 2048)
 
 
+VOICE_SAMPLES = 8  # one stored voice window; the facts read only its length
+VOICE_BLOB = np.zeros(VOICE_SAMPLES, np.float32).tobytes()
+
+
 def biomex_db(path, speakers, pairs, info, excluded=()):
     """`speakers` are the kept ones (pairs all belong to the first); `excluded` are stored too,
     flagged and numbered after them, each with one pair that no reader may count."""
@@ -169,18 +176,18 @@ def biomex_db(path, speakers, pairs, info, excluded=()):
         CREATE TABLE recording (key TEXT PRIMARY KEY, value TEXT);
         CREATE TABLE speaker (id INTEGER PRIMARY KEY, name TEXT,
                               excluded INTEGER NOT NULL, excluded_reason TEXT);
-        CREATE TABLE pair (speaker_id INT, eeg BLOB);""")
+        CREATE TABLE pair (speaker_id INT, voice BLOB, eeg BLOB);""")
     con.executemany("INSERT INTO recording VALUES (?, ?)", info.items())
     con.executemany("INSERT INTO speaker VALUES (?, ?, 0, NULL)", list(enumerate(speakers, 1)))
     con.executemany("INSERT INTO speaker VALUES (?, ?, 1, 'stored, never read')",
                     list(enumerate(excluded, len(speakers) + 1)))
-    con.executemany("INSERT INTO pair VALUES (?, ?)", [(1, e.astype(np.float32).tobytes())
-                                                       for e in pairs])
+    con.executemany("INSERT INTO pair VALUES (?, ?, ?)",
+                    [(1, VOICE_BLOB, e.astype(np.float32).tobytes()) for e in pairs])
     # An excluded volunteer's pair, with an EEG that is not the kept ones' (white-ish noise
     # at 400 Hz would move the below-2-Hz share and the pair count if it were read).
     junk = np.sin(2 * np.pi * 400 * np.arange(EPOCH) / 1024).astype(np.float32)
-    con.executemany("INSERT INTO pair VALUES (?, ?)",
-                    [(len(speakers) + i, np.tile(junk, (14, 1)).tobytes())
+    con.executemany("INSERT INTO pair VALUES (?, ?, ?)",
+                    [(len(speakers) + i, VOICE_BLOB, np.tile(junk, (14, 1)).tobytes())
                      for i, _ in enumerate(excluded, 1)])
     con.commit()
     con.close()
@@ -309,7 +316,9 @@ class BaseFacts(unittest.TestCase):
                      "voice_windows_shifted": "3", "voice_words_cut": "2",
                      "voice_native_rate": "16000", "eeg_native_rate": "128",
                      "voice_sample_rate": "44100", "eeg_sample_rate": "1024",
-                     "eeg_epoch_samples": str(EPOCH)}
+                     "eeg_epoch_samples": str(EPOCH),
+                     "eeg_channels": ",".join(f"E{c}" for c in range(14)),
+                     "voice_window_samples": str(VOICE_SAMPLES)}
         self.bx_facts = {"volunteers": 1, "excluded": ["F007", "M001"], "pairs_equal": 138,
                          "differences": 0, "sessions_without_csv": ["F001 01G10"],
                          "edge_dropped": ["F001 01G04 series 10 digit 4"],
@@ -349,6 +358,9 @@ class BaseFacts(unittest.TestCase):
                 "base.biomex.pairs.dropped": "2", "base.biomex.pairs.edge": "1",
                 "base.biomex.pairs.edge.list": "F001", "base.biomex.pairs.unlabelled": "1",
                 "base.biomex.pairs.unanalysable": "0",
+                "base.biomex.eeg.channels": "14", "base.biomex.eeg.channel.samples": str(EPOCH),
+                "base.coretto.eeg.channels": "6", "base.coretto.eeg.channel.samples": str(N),
+                "base.coretto.voice.window.samples": str(VOICE_SAMPLES),
                 "base.biomex.csv.missing": "1", "base.biomex.voice.shifted": "3",
                 "base.coretto.subjects": "2", "base.coretto.trials": "4",
                 "base.coretto.trials.imagined": "1", "base.coretto.s01o.base": "2",
