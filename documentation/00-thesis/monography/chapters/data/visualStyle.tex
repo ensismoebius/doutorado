@@ -59,11 +59,17 @@
 
 % ── Reusable header row ────────────────────────────────────────────────────
 % Usage inside a tabular/longtable, as the first thing in a header row:
-%   \tableHeaderRow \textbf{A} & \textbf{B} \\
+%   \tableHeaderRow \textbf{A} & \hd{\textbf{B}} \\
 \newcommand{\tableHeaderRow}{\rowcolor{tableHeaderColor}\color{white}}
 % Sigla dentro de uma linha de cabeçalho: \ac{} vira um link na cor dos links (preta), que some no
 % fundo azul. \hac{EEG} imprime a forma curta com o link em branco.
 \newcommand{\hac}[1]{{\hypersetup{linkcolor=white}\acs{#1}}}
+
+% Every header cell after the first: \color{white} in \tableHeaderRow ends with its cell (TeX
+% groups each cell), so the next ones printed in black on the blue fill. A citation link inside
+% the cell also turns white.
+%   \tableHeaderRow \textbf{A} & \hd{\textbf{B}} \\
+\newcommand{\hd}[1]{\textcolor{white}{\hypersetup{linkcolor=white,citecolor=white}#1}}
 
 % ── Zebra striping for table/longtable bodies ─────────────────────────────
 % Call once, right before \begin{tabular}/\begin{longtable}. Colors rows

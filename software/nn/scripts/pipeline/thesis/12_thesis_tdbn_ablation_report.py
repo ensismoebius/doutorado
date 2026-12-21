@@ -27,13 +27,14 @@ PRE-REGISTERED 2026-12-17, BEFORE ANY RUN (with 00_thesis_generate_profiles.py, 
            reproducibility check of the re-run, not part of the verdict.
 
 Outputs (--out-dir): tdbn_ablation_cells.csv, tdbn_ablation_layers.csv,
-tdbn_ablation_verdict.json. Refused rather than skipped: a missing cell, summary or metric.
+tdbn_ablation_verdict.json; and --tables-dir/tdbn_ablation.csv, the thesis table. Refused rather than skipped: a missing cell, summary or metric.
 
 Usage (from software/nn, after 12_thesis_tdbn_ablation.sh):
     python3 scripts/pipeline/thesis/12_thesis_tdbn_ablation_report.py \\
         --results-dir results/thesis/pftdbn \\
         --perfold-results results/thesis/perfold --pfbiomex-results results/thesis/pfbiomex \\
-        --out-dir results/thesis/pftdbn
+        --out-dir results/thesis/pftdbn_report \\
+        --tables-dir ../../documentation/00-thesis/monography/tables
 """
 import argparse
 import csv
@@ -47,6 +48,13 @@ CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "lat
 BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 TEXTS = ("dep", "indep")
 ARMS = ("none", "tdbn")
+# The names the other tables of chapter 4 use (thesis_build_phase01_auth_tables.py).
+BASE_LABEL = {"pftd": "Coretto", "pfbxtd": "BIOMEX-DB"}
+SOURCE_LABEL = {"voice": "Voz", "eegpron": "EEG (fala pronunciada)",
+                "eegimag": "EEG (fala imaginada)", "earlypron": "Fusão precoce (pronunciada)",
+                "earlyimag": "Fusão precoce (imaginada)", "latepron": "Fusão tardia (pronunciada)",
+                "lateimag": "Fusão tardia (imaginada)"}
+TEXT_LABEL = {"dep": "vistos", "indep": "não vistos"}
 # (prefix in pftdbn, the 2026-11-19 prefix it repeats, its results directory argument)
 BASES = (("pftd", "pf01_dsnn", "perfold_results", CORETTO_SOURCES),
          ("pfbxtd", "pfbx01_dsnn", "pfbiomex_results", BIOMEX_SOURCES))
@@ -140,6 +148,7 @@ def main(argv=None):
     ap.add_argument("--perfold-results", required=True)
     ap.add_argument("--pfbiomex-results", required=True)
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--tables-dir", required=True)
     args = ap.parse_args(argv)
 
     rows = []
@@ -178,6 +187,13 @@ def main(argv=None):
             w.writerow([prefix, arm, "input" if i == 0 else f"block{i}", len(acc),
                         sum(a for a, _ in acc) / len(acc), sum(s for _, s in acc) / len(acc),
                         max(s for _, s in acc)])
+    with open(os.path.join(args.tables_dir, "tdbn_ablation.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["base", "source", "text", "eer_none", "eer_tdbn", "delta", "p_value", "p_holm"])
+        for (prefix, _, _, src, text), r in zip(cells(), rows):
+            w.writerow([BASE_LABEL[prefix], SOURCE_LABEL[src], TEXT_LABEL[text],
+                        f"{r['eer_none']:.4f}", f"{r['eer_tdbn']:.4f}", f"{r['delta']:+.4f}",
+                        f"{r['p_value']:.3f}", f"{r['p_holm']:.3f}"])
     v = verdict(rows)
     v.update({"cells": len(rows), "alpha": ALPHA, "family": "Holm over the 22 cells"})
     if any(math.isnan(r["p_value"]) for r in rows):

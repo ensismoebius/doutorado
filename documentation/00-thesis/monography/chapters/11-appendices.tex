@@ -34,9 +34,9 @@
 		\tableZebraStripe
 		\begin{longtable}{@{}Y{0.30\textwidth}Y{0.64\textwidth}@{}}
 			\caption[Arquivos e programas do experimento]{Arquivos e programas do experimento, na ordem em que são usados} \label{tab:reprodutibilidade} \\
-			\tableHeaderRow \textbf{Item} & \textbf{O que faz} \\
+			\tableHeaderRow \textbf{Item} & \hd{\textbf{O que faz}} \\
 			\endfirsthead
-			\tableHeaderRow \textbf{Item} & \textbf{O que faz} \\
+			\tableHeaderRow \textbf{Item} & \hd{\textbf{O que faz}} \\
 			\endhead
 			\bottomrule
 			\endlastfoot
@@ -67,7 +67,9 @@
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak world\_\allowbreak voicing.py} & Lista as vozes em que o WORLD não encontra trecho sonoro; usado por \texttt{biomex\_verify.py} para provar a exclusão dos três pares da BIOMEX-DB. \\
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak world/}, \texttt{bxworld/}, \texttt{pfworld/}, \texttt{pfbxworld/} & Os perfis da grade de disfonia por edição da fonte, nas duas bases, na configuração fixa e por dobra: controle de ressíntese e 14 níveis por célula. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 08\_thesis\_\allowbreak world\_\allowbreak analysis.py}, \texttt{09\_thesis\_\allowbreak world\_\allowbreak floor.py} & A análise da grade (margem por locução, confirmatória; \ac{EER}, descritivo, também por dobra com \texttt{-{}-protocol per-fold}) e o teste do efeito de piso, cada regra escrita antes da execução (\autoref{sec:resultadosWorld}). \\
-			\raggedright\texttt{results/\allowbreak thesis/\allowbreak phase00/}, \texttt{perfold/}, \texttt{pfbiomex/}, \texttt{pfworld/}, \texttt{pfbxworld/}, \texttt{phase01/}, \texttt{biomex/}, \texttt{pilot/}, \texttt{world/}, \texttt{bxworld/} & Resultados brutos de cada execução, os modelos treinados (por dobra, nas execuções por dobra), as escolhas de cada dobra e os testes de significância. \\
+			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak pftdbn/}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 12\_thesis\_\allowbreak tdbn\_\allowbreak ablation.sh}, \texttt{12\_thesis\_\allowbreak tdbn\_\allowbreak ablation\_\allowbreak report.py} & Os perfis da ablação da \ac{TDBN} nas duas bases, os testes de significância dos dois braços e o relatório, que aplica a regra de leitura escrita antes da execução e gera a \autoref{tab:ablacaoTdbn}. \\
+			\raggedright\texttt{thesis\_snn\_\allowbreak lr\_scale\_\allowbreak ablation} (programa C++) & Treina a \ac{DSNN} com cada fator de escala $s$ da taxa de aprendizado de $R$, $C$ e $V_{th}$ nas mesmas dobras e escreve \texttt{results/\allowbreak thesis/\allowbreak ablation\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale/\allowbreak results.csv} (\autoref{sec:resAblacaoLrBiofisico}). \\
+			\raggedright\texttt{results/\allowbreak thesis/\allowbreak phase00/}, \texttt{perfold/}, \texttt{pfbiomex/}, \texttt{pfworld/}, \texttt{pfbxworld/}, \texttt{phase01/}, \texttt{biomex/}, \texttt{pilot/}, \texttt{world/}, \texttt{bxworld/}, \texttt{pftdbn/} & Resultados brutos de cada execução, os modelos treinados (por dobra, nas execuções por dobra), as escolhas de cada dobra e os testes de significância. \\
 			\raggedright\texttt{results/\allowbreak thesis/\allowbreak dysphonia\_\allowbreak calibration/}, \texttt{identity\_\allowbreak margin/}, \texttt{world\_\allowbreak margin/}, \texttt{world\_\allowbreak analysis/} & A calibração da disfonia, o teste da ressíntese, as características da grade de disfonia e as suas análises. \\
 		\end{longtable}
 		}
@@ -112,7 +114,7 @@
 			(\texttt{database.\allowbreak sqlite.\allowbreak pronounced.\allowbreak e05dscache}, por exemplo), que o programa
 			\texttt{thesis} escreve na primeira leitura e reaproveita nas seguintes. As bases não
 			estão no repositório, porque são grandes e pertencem aos seus autores; os programas da
-			\autoref{tab:reprodutibilidade} as baixam e convertem.}
+			\autoref{tab:reprodutibilidade} as baixam e convertem.\par}
 			\item \textbf{O aglomerado computacional GridUnesp}, onde quase todas as execuções
 			rodaram. O envio copia a árvore \texttt{software/nn/} para a pasta
 			\texttt{\textasciitilde/software/nn/} do aglomerado e compila ali o programa; as
@@ -164,7 +166,7 @@
 		\texttt{e05\_\allowbreak pf01\_\allowbreak ann\_\allowbreak earlyimag\_\allowbreak dep\_\allowbreak rep0}. Os arquivos de resultado recebem mais um
 		prefixo \texttt{e05\_} antes dessa etiqueta, e a pasta dos modelos usa a etiqueta sem ele;
 		uma busca pelo nome de um perfil deve levar isso em conta. A
-		\autoref{fig:arvoreExecucao} mostra o que a repetição~0 desse perfil deixa no disco.}
+		\autoref{fig:arvoreExecucao} mostra o que a repetição~0 desse perfil deixa no disco.\par}
 
 		\begin{figure}[htb]
 			\centering
@@ -203,9 +205,9 @@
 		\tableZebraStripe
 		\begin{longtable}{@{}Y{0.30\textwidth}Y{0.64\textwidth}@{}}
 			\caption[Tipos de arquivo de uma execução]{Tipos de arquivo de uma execução} \label{tab:tiposArquivo} \\
-			\tableHeaderRow \textbf{Arquivo} & \textbf{Conteúdo} \\
+			\tableHeaderRow \textbf{Arquivo} & \hd{\textbf{Conteúdo}} \\
 			\endfirsthead
-			\tableHeaderRow \textbf{Arquivo} & \textbf{Conteúdo} \\
+			\tableHeaderRow \textbf{Arquivo} & \hd{\textbf{Conteúdo}} \\
 			\endhead
 			\bottomrule
 			\endlastfoot
@@ -242,9 +244,9 @@
 		\tableZebraStripe
 		\begin{longtable}{@{}Y{0.13\textwidth}Y{0.26\textwidth}Y{0.07\textwidth}Y{0.10\textwidth}Y{0.09\textwidth}Y{0.18\textwidth}@{}}
 			\caption[Diretórios de execução]{Diretórios de execução em \texttt{results/thesis/}: perfis, execuções (perfil $\times$ repetição), modelos salvos e revisão do código} \label{tab:diretoriosExecucao} \\
-			\tableHeaderRow \textbf{Diretório} & \textbf{O que executa} & \textbf{Perfis} & \textbf{Execu\-ções} & \textbf{Mode\-los} & \textbf{Revisão} \\
+			\tableHeaderRow \textbf{Diretório} & \hd{\textbf{O que executa}} & \hd{\textbf{Perfis}} & \hd{\textbf{Execu\-ções}} & \hd{\textbf{Mode\-los}} & \hd{\textbf{Revisão}} \\
 			\endfirsthead
-			\tableHeaderRow \textbf{Diretório} & \textbf{O que executa} & \textbf{Perfis} & \textbf{Execu\-ções} & \textbf{Mode\-los} & \textbf{Revisão} \\
+			\tableHeaderRow \textbf{Diretório} & \hd{\textbf{O que executa}} & \hd{\textbf{Perfis}} & \hd{\textbf{Execu\-ções}} & \hd{\textbf{Mode\-los}} & \hd{\textbf{Revisão}} \\
 			\endhead
 			\bottomrule
 			\endlastfoot
@@ -262,7 +264,7 @@
 			\texttt{pfbxworld/} & Disfonia por edição da fonte, BIOMEX-DB, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfbxworld.profiles} & \tn{layout.pfbxworld.runs} & \tn{layout.pfbxworld.models} & \texttt{\tn{layout.pfbxworld.commit}\newline /\tn{layout.pfbxworld.tree}} \\
 			\texttt{world/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, configuração fixa (\autoref{sec:resultadosWorld}) & \tn{layout.world.profiles} & \tn{layout.world.runs} & \tn{layout.world.models} & \texttt{\tn{layout.world.commit}\newline /\tn{layout.world.tree}} \\
 			\texttt{bxworld/} & Disfonia por edição da fonte, BIOMEX-DB, configuração fixa (\autoref{sec:resultadosWorld}) & \tn{layout.bxworld.profiles} & \tn{layout.bxworld.runs} & \tn{layout.bxworld.models} & \texttt{\tn{layout.bxworld.commit}\newline /\tn{layout.bxworld.tree}} \\
-			\texttt{pftdbn/} & Ablação da \ac{TDBN}, por dobra (\autoref{sec:tdbn}) & \tn{layout.pftdbn.profiles} & \tn{layout.pftdbn.runs} & \tn{layout.pftdbn.models} & \texttt{\tn{layout.pftdbn.commit}\newline /\tn{layout.pftdbn.tree}} \\
+			\texttt{pftdbn/} & Ablação da \ac{TDBN}, por dobra (\autoref{sec:resAblacaoTdbn}) & \tn{layout.pftdbn.profiles} & \tn{layout.pftdbn.runs} & \tn{layout.pftdbn.models} & \texttt{\tn{layout.pftdbn.commit}\newline /\tn{layout.pftdbn.tree}} \\
 		\end{longtable}
 		}
 		\vspace{36pt}
@@ -278,9 +280,11 @@
 		\texttt{world\_\allowbreak margin/}, os vetores de características limpos e degradados
 		que as margens de verificação leem; \texttt{world\_\allowbreak analysis/}, as análises da
 		grade de disfonia; \texttt{pftdbn\_\allowbreak report/}, o relatório da ablação da
-		\ac{TDBN}; e, na raiz, \texttt{base\_\allowbreak facts.csv}, \texttt{eeg\_\allowbreak band\_\allowbreak power.csv},
+		\ac{TDBN} (\autoref{sec:resAblacaoTdbn}); \texttt{ablation\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale/}, as medidas
+		de cada dobra da ablação do fator de escala $s$ (\autoref{sec:resAblacaoLrBiofisico}), o único
+		desses arquivos que vem de treinos próprios; e, na raiz, \texttt{base\_\allowbreak facts.csv}, \texttt{eeg\_\allowbreak band\_\allowbreak power.csv},
 		\texttt{eeg\_\allowbreak level\_\allowbreak effect.csv} e \texttt{ae\_\allowbreak input\_\allowbreak reference.csv}, as medidas das bases,
-		do \ac{EEG} e da entrada dos \textit{autoencoders}.}
+		do \ac{EEG} e da entrada dos \textit{autoencoders}.\par}
 
 		\subsection{A revisão do código de cada execução}
 		\label{sec:revisaoCodigo}
@@ -313,8 +317,11 @@
 		tinha alterações não registradas quando o código foi enviado. Isso ocorreu em
 		\tn{layout.total.dirty} dos \tn{layout.total.dirs} diretórios da
 		\autoref{tab:diretoriosExecucao}. Nesses casos, a impressão digital identifica o código
-		exato, mas esse código não pode ser recuperado do histórico: o \textit{commit} indica
-		apenas o ponto de partida. Duas execuções guardam a revisão de outro modo. A sonda dos
+		exato, mas o \textit{commit} só garante o ponto de partida. Em \texttt{pftdbn/}, a
+		comparação do SHA-256 de cada arquivo-fonte e de configuração da compilação enviado ao
+		aglomerado com o do \textit{commit} não encontrou diferença: o código é o do
+		\textit{commit}, e a alteração não registrada estava em outros arquivos. Nos demais
+		diretórios marcados, o código exato não pode ser recuperado do histórico. Duas execuções guardam a revisão de outro modo. A sonda dos
 		níveis altos registra o \textit{commit} e a marca, sem a impressão digital, nos seus
 		arquivos \texttt{probe\_status/}. O piloto de identidade não tem marcador; a tabela dá o
 		\textit{commit} que registrou os seus resultados.
@@ -811,7 +818,7 @@
 		\begin{figure}[H]
 			\centering
 			\caption[Demonstração numérica das transformadas \textit{wavelet}]{Demonstração numérica das transformadas \textit{wavelet} e \textit{wavelet-packet} de um sinal de 16 amostras em quatro níveis. Por razões didáticas, o par de filtros Haar foi tomado como passa-baixa $\{1/2,\, 1/2\}$ e passa-alta $\{1/2,\, -1/2\}$. (a) A transformada regular decompõe, a cada nível, só a saída do passa-baixa; as demais saídas passam inalteradas ao nível seguinte (em cinza). (b) A \textit{wavelet-packet} decompõe as duas saídas.}
-			\includegraphics[width=0.85\linewidth]{images/haarWaveletExamples.pdf}
+			\includegraphics[width=0.72\linewidth]{images/haarWaveletExamples.pdf}
 			\label{fig:haarWaveletExamples}
 			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_haar\_wavelet\_figure.py}).}
 		\end{figure}

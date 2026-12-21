@@ -120,6 +120,12 @@ $T/04_thesis_biomex_significance.sh $PROF/biomex $RES/biomex
 $T/10_thesis_perfold_significance.sh $PROF/perfold $RES/perfold
 $T/11_thesis_pfbiomex_significance.sh $PROF/pfbiomex $RES/pfbiomex
 
+step "tdBN ablation: tests, report and table"
+$T/12_thesis_tdbn_ablation.sh $PROF/pftdbn $RES/pftdbn
+"$PY" $T/12_thesis_tdbn_ablation_report.py --results-dir $RES/pftdbn \
+  --perfold-results $RES/perfold --pfbiomex-results $RES/pfbiomex \
+  --out-dir $RES/pftdbn_report --tables-dir $TABLES
+
 step "WORLD: identity pilot, identity margin, grid (both protocols), floor test"
 "$PY" $T/06_thesis_identity_pilot.py --results $RES/pilot --out $RES/pilot/pilot_verdict.json
 "$PY" $T/07_thesis_identity_margin.py \
@@ -158,6 +164,7 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --eeg-band-power $RES/eeg_band_power.csv \
   --level-profiles $PROF --level-results $RES \
   --eeg-level-effect $RES/eeg_level_effect.csv \
+  --snn-lr-ablation $RES/ablation_snn_lr_scale/results.csv --tdbn-report $RES/pftdbn_report \
   --out $TABLES/thesis_numbers.tex
 
 if [[ $PDF -eq 1 ]]; then

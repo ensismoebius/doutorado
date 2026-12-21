@@ -296,6 +296,14 @@ decision); "tdBN hurt the DSNN" for a positive one; "no effect detected" otherwi
 not tested: per-layer rates and silent shares, final training loss, and the none arm against
 the 2026-11-19 runs (reproducibility).
 
+**Result (re-run at 2ec67590, all 132 units).** No effect detected: 22 cells, smallest uncorrected
+p 0.319, every p_holm 1.0; tdBN has the lower EER in 15 cells, mean delta −0.0055 (−0.0294 to
++0.0132). It lowers the per-layer firing rate (Coretto 31.8–38.2 % → 21.3–25.9 %, BIOMEX-DB
+32.4–40.5 % → 27.9–30.6 %) and raises the final training loss in 20 cells. The first run (2026-12-17)
+evaluated with a biased running variance and is superseded; its none arm is reproduced exactly.
+No equivalence margin was declared, so this is not a proof of equal performance. Thesis:
+`sec:resAblacaoTdbn`.
+
 **Cost**, from the 2026-11-19 runs (sum of `fold_ms`): a Coretto unit 3.0 h (max 3.33 h), a
 BIOMEX-DB unit 9.9 h (max 10.7 h); 132 units ≈ 726 CPU-hours, plus the feature-cache warm step
 of the new deploy. `THESIS_PHASE=pftdbn sbatch --array=0-131` (one unit per task, ~11 h wall).

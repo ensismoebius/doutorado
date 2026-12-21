@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-21 — thesis: tdBN ablation and learning-rate-scale ablation reported from the data
+
+- `results/thesis/pftdbn/` replaced by the re-run with the unbiased running variance (132 units, one
+  revision, 2ec67590). Verdict: no effect detected (22 cells, smallest uncorrected p 0.319).
+- Chapter 4: new `sec:resAblacaoTdbn`; `sec:resAblacaoLrBiofisico` rewritten. The latter used uncorrected
+  paired tests and typed numbers; it now uses the Nadeau-Bengio corrected t with Holm, like every other
+  comparison, and reports that s = 10 has the lowest mean EER (not significant).
+- `thesis_build_text_numbers.py`: keys `lrs.*` and `tdbn.*` with their claims; new required
+  `--snn-lr-ablation` and `--tdbn-report`. `12_thesis_tdbn_ablation_report.py`: new required `--tables-dir`
+  (`tables/tdbn_ablation.csv`). `thesis_rebuild_from_results.sh` runs both.
+- CI: `argv` signature (cppcheck) and two `const` locals returned by value (clang-tidy).
+  `std::endl` and uninitialised `Job` members in the ablation tool; redundant temporaries in
+  `ResidualBlock`; `thesis_profile_audit_gtest` is one ctest
+  entry (its 22 000 cases still run, in one process; registering each took CMake over 8 minutes).
+- `test_thesis_base_checks.py`: the fixture bases gained the columns and keys `thesis_base_facts.py` reads
+  (4 of its tests failed, unseen because CI stopped earlier).
+- Table headers: `\hd{...}` prints every header cell in white; only the first cell was white before.
+  Appendix: paragraphs past the margin fixed; the blank page before the Haar figure removed.
+
 ## 2026-12-18 — thesis: appendix section on the file organisation
 
 - New §A.1 "Organização dos arquivos" (`chapters/11-appendices.tex`): the four places files live

@@ -76,6 +76,11 @@ The keys (printed with --list):
     world.pf.<co|bx>.eer.*                  WORLD Part B (EER) under the per-fold protocol
                                             (world_eer_perfold.csv); Part A has no per-fold version
 
+    lrs.*                                   the learning-rate-scale ablation of R, C and V_th
+                                            (results/thesis/ablation_snn_lr_scale)
+    tdbn.*                                  the tdBN ablation (results/thesis/pftdbn_report)
+    layout.*                                what each directory of results/thesis/ holds
+
 The sentences, not only the numbers. A number that follows the data is not enough: "the
 same extractor wins on the three signals" has no number in it, and a re-run can make it
 false while every \\tn in the paragraph still compiles. So each qualitative statement the
@@ -109,6 +114,8 @@ Usage:
         --level-profiles src/experiments/thesis/profiles \\
         --level-results results/thesis \\
         --eeg-level-effect results/thesis/eeg_level_effect.csv \\
+        --snn-lr-ablation results/thesis/ablation_snn_lr_scale/results.csv \\
+        --tdbn-report results/thesis/pftdbn_report \\
         --out ../../documentation/00-thesis/monography/tables/thesis_numbers.tex [--list]
 """
 
@@ -1549,6 +1556,98 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
     n.count("layout.total.dirty", dirty)
 
 
+# The learning-rate-scale ablation: the scales it ran (tools/thesis_snn_lr_scale_ablation.cpp) and
+# the key each gets. 0.1 is the thesis's value and the reference of the tests.
+LRS_SCALES = {"s0": 0.0, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0}
+LRS_FOLDS = 5
+
+
+def snn_lr_ablation(n: Numbers, path: pathlib.Path) -> None:
+    """lrs.<voice|eegpron>.<scale>.*: mean and SD of the EER (percent), final training loss, the
+    range of tau, V_th and the layer firing rates over layers and folds, and the Nadeau-Bengio
+    corrected p against scale 0.1 (Holm over the 8 comparisons); lrs.*: the summaries."""
+    sig = load("thesis_cross_profile_significance")
+    with path.open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    n.count("lrs.nonfinite", sum(int(r["nonfinite"]) for r in rows))
+    n.count("lrs.clamped", sum(int(r["clamped_RC"]) for r in rows))
+    tests: list[tuple[str, float]] = []
+    for mod in ("voice", "eegpron"):
+        by = {k: {(int(r["repeat"]), int(r["fold"])): r for r in rows if r["modality"] == mod
+                  and math.isclose(float(r["scale"]), s, rel_tol=1e-6, abs_tol=1e-9)}
+              for k, s in LRS_SCALES.items()}
+        folds = sorted(by["s01"])
+        if len(folds) != 15 or any(sorted(b) != folds for b in by.values()):
+            fail(f"{path}: {mod} does not have the same 15 (repeat, fold) cells at every scale")
+        ref = {k: float(r["eer"]) for k, r in by["s01"].items()}
+        loss_ref = statistics.fmean(float(r["final_train_loss"]) for r in by["s01"].values())
+        for key, cell in by.items():
+            col = lambda c, cell=cell: [float(cell[f][c]) for f in folds]
+            p = f"lrs.{mod}.{key}"
+            n.num(f"{p}.eer", 100 * statistics.fmean(col("eer")), 2)
+            n.num(f"{p}.eersd", 100 * statistics.stdev(col("eer")), 2)
+            loss = statistics.fmean(col("final_train_loss"))
+            n.num(f"{p}.loss", loss, 4)
+            n.num(f"{p}.lossratio", loss / loss_ref, 1)
+            for name, lo, hi, scale, digits in (("tau", "tau_min", "tau_max", 1, 2),
+                                                ("vth", "Vth_min", "Vth_max", 1, 2),
+                                                ("fr", "min_layer_fr", "max_layer_fr", 100, 1)):
+                n.num(f"{p}.{name}min", scale * min(col(lo)), digits)
+                n.num(f"{p}.{name}max", scale * max(col(hi)), digits)
+            if key != "s01":
+                cur = {f: float(cell[f]["eer"]) for f in folds}
+                _, pv, _, note = sig.compare(ref, cur, "corrected", LRS_FOLDS)
+                if pv is None:
+                    fail(f"{path}: no test for {mod} {key} ({note})")
+                n.num(f"{p}.p", pv, 3)
+                tests.append((p, pv))
+        drift = lambda lo, hi: 100 * max(max(abs(float(r[lo]) - 1), abs(float(r[hi]) - 1))
+                                         for r in by["s01"].values())
+        n.num(f"lrs.{mod}.s01.rcdrift", max(drift("R_min", "R_max"), drift("C_min", "C_max")), 1)
+        n.num(f"lrs.{mod}.s01.taudrift", drift("tau_min", "tau_max"), 1)
+        n.num(f"lrs.{mod}.s01.vthdrift", drift("Vth_min", "Vth_max"), 1)
+    running = 0.0
+    adjusted = []
+    for i, (_, pv) in enumerate(sorted(tests, key=lambda t: t[1])):
+        running = max(running, min(1.0, (len(tests) - i) * pv))
+        adjusted.append(running)
+    n.count("lrs.tests", len(tests))
+    n.num("lrs.p.min", min(pv for _, pv in tests), 3)
+    n.num("lrs.pholm.min", min(adjusted), 3)
+
+
+def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
+    """tdbn.*: the tdBN ablation (12_thesis_tdbn_ablation_report.py): how many of the cells have
+    the lower EER with tdBN, the delta (tdBN minus none), the p-values, the training loss, and
+    the per-layer firing rates of the two arms on each base (tdbn.<co|bx>.<none|tdbn>.fr*)."""
+    def rows(name: str) -> list[dict]:
+        with (report / name).open(newline="", encoding="utf-8") as fh:
+            return list(csv.DictReader(fh))
+    cells = rows("tdbn_ablation_cells.csv")
+    delta = [float(r["delta"]) for r in cells]
+    n.count("tdbn.cells", len(cells))
+    n.count("tdbn.better", sum(d < 0 for d in delta))
+    n.count("tdbn.worse", sum(d > 0 for d in delta))
+    n.num("tdbn.delta.mean", statistics.fmean(delta))
+    n.num("tdbn.delta.min", min(delta))
+    n.num("tdbn.delta.max", max(delta))
+    n.num("tdbn.p.min", min(float(r["p_value"]) for r in cells), 3)
+    n.num("tdbn.pholm.min", min(float(r["p_holm"]) for r in cells), 3)
+    n.count("tdbn.significant", sum(int(r["significant_0.05"]) for r in cells))
+    n.count("tdbn.loss.higher",
+            sum(float(r["train_loss_tdbn"]) > float(r["train_loss_none"]) for r in cells))
+    layers = rows("tdbn_ablation_layers.csv")
+    for prefix, base in (("pftd", "co"), ("pfbxtd", "bx")):
+        for arm in ("none", "tdbn"):
+            mine = [r for r in layers if r["base"] == prefix and r["arm"] == arm]
+            if len(mine) != 3:
+                fail(f"{report}: {len(mine)} layer rows for {prefix} {arm}, expected 3")
+            rate = [100 * float(r["mean_rate"]) for r in mine]
+            n.num(f"tdbn.{base}.{arm}.frmin", min(rate), 1)
+            n.num(f"tdbn.{base}.{arm}.frmax", max(rate), 1)
+    n.num("tdbn.silent.max", 100 * max(float(r["max_silent_share"]) for r in layers), 1)
+
+
 # What the prose of chapters 4 (abstract), 8, 9 and 10 states in words. Each entry: the
 # sentence (as the thesis says it), and a condition on the keys; v(key) is the value as a
 # number, t(key) as text. Keep the two in step: change a sentence, change its claim.
@@ -1670,6 +1769,34 @@ def _ch2_tdbn_holds() -> bool:
 
 
 CLAIMS = [
+    ("ch4 learning-rate scale (sec:resAblacaoLrBiofisico): no training diverged; no scale differs "
+     "from 0.1 after correction, nor before it; the lowest mean EER of both signals is at s = 10",
+     lambda v, t: v("lrs.nonfinite") == 0 and v("lrs.clamped") == 0 and v("lrs.p.min") > 0.05
+     and all(v(f"lrs.{m}.s10.eer") < min(v(f"lrs.{m}.{s}.eer") for s in LRS_SCALES if s != "s10")
+             for m in ("voice", "eegpron"))),
+    ("ch4 learning-rate scale: at s = 10 the threshold of some layer ends negative, the training "
+     "loss is several times higher and the firing range is the widest; at s <= 0.1 the losses are "
+     "practically equal",
+     lambda v, t: all(v(f"lrs.{m}.s10.vthmin") < 0 and v(f"lrs.{m}.s10.lossratio") > 3
+                      and v(f"lrs.{m}.s10.frmin") < v(f"lrs.{m}.s01.frmin")
+                      and v(f"lrs.{m}.s10.frmax") > v(f"lrs.{m}.s01.frmax")
+                      and all(abs(v(f"lrs.{m}.{s}.lossratio") - 1) <= 0.05 for s in ("s0", "s001"))
+                      for m in ("voice", "eegpron"))),
+    ("ch4 learning-rate scale: the largest drifts at s = 0.1 and the extremes quoted at s = 10 are "
+     "those of the signal the sentence quotes",
+     lambda v, t: all(v(f"lrs.eegpron.s01.{d}") >= v(f"lrs.voice.s01.{d}")
+                      for d in ("rcdrift", "taudrift", "vthdrift"))
+     and v("lrs.eegpron.s10.taumax") > v("lrs.voice.s10.taumax")
+     and v("lrs.voice.s10.vthmin") < v("lrs.eegpron.s10.vthmin")
+     and v("lrs.eegpron.s10.frmin") < v("lrs.voice.s10.frmin")
+     and v("lrs.eegpron.s10.frmax") > v("lrs.voice.s10.frmax")),
+    ("ch4 tdBN ablation (sec:resAblacaoTdbn): no cell is significant; tdBN has the lower EER in "
+     "most cells and the higher training loss in most; it lowers the firing range on both bases",
+     lambda v, t: v("tdbn.significant") == 0 and v("tdbn.better") > v("tdbn.cells") / 2
+     and v("tdbn.loss.higher") > v("tdbn.cells") / 2 and v("tdbn.delta.mean") < 0
+     and v("tdbn.better") + v("tdbn.worse") == v("tdbn.cells")
+     and all(v(f"tdbn.{b}.tdbn.{e}") < v(f"tdbn.{b}.none.{e}")
+             for b in ("co", "bx") for e in ("frmin", "frmax"))),
     ("ch3 frame test (sec:quadrosDtwpt): the three arms crown the same configuration, the whole window ahead of "
      "frames and frames ahead of frames + deltas; the window arm is Phase 00's best handcrafted "
      "voice extractor",
@@ -2238,7 +2365,7 @@ def main() -> int:
                 "--ae-input-reference", "--base-facts", "--dysphonia-calibration",
                 "--identity-pilot", "--identity-margin", "--world-analysis", "--profiles-manifest",
                 "--eeg-band-power", "--level-profiles", "--level-results",
-                "--eeg-level-effect", "--out"):
+                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report", "--out"):
         ap.add_argument(arg, required=True)
     ap.add_argument("--list", action="store_true", help="also print every key and value")
     args = ap.parse_args()
@@ -2270,6 +2397,8 @@ def main() -> int:
     frames(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
     scale_groups(n)
     results_layout(n, pathlib.Path(args.level_results).resolve())
+    snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
+    tdbn_ablation(n, pathlib.Path(args.tdbn_report))
     check_claims(n)
 
     lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",
