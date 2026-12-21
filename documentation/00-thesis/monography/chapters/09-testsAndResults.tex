@@ -48,7 +48,8 @@
 		depende de quais locutores foram observados;
 		\item \textit{dobras}: em quantas das 15 dobras da Fase~01 a configuração
 		teria o menor $d_{\text{pen}}$ do sinal se a seleção olhasse apenas os
-		locutores de treino daquela dobra;
+		locutores de treino daquela dobra, com todos os estímulos (a seleção da
+		Fase~01 usa só os estímulos de treino, \autoref{sec:perfoldEscolhas});
 		\item $\bar{d}$: média do grau de verdade sem penalização --- a grandeza
 		chamada $D_{\text{verdade}}$ no \autoref{chap:propApproach} e $D_{1,0}$
 		na \autoref{sec:conceitos};
@@ -132,7 +133,7 @@
 
 	\par Dentro dos automatizados, três padrões se repetem nos três sinais.
 	\begin{itemize}
-		\item \textbf{A \ac{PCA} não fica atrás dos \textit{autoencoders}.} A
+		\item \textbf{A melhor \ac{PCA} não fica atrás do melhor \textit{autoencoder}.} A
 		melhor \ac{PCA} tem $\bar{d}_{\text{pen}}$ menor que o melhor
 		\textit{autoencoder} nos três sinais, por margens da ordem do
 		$\sigma_{\text{rep}}$ dos \textit{autoencoders}. Comparando tamanho a
@@ -140,9 +141,11 @@
 		\texttt{small} e \texttt{base}), a \ac{PCA} vence
 		\tn{p00.voice.size.pca_wins} das 3 comparações na voz,
 		\tn{p00.eegpron.size.pca_wins} no \ac{EEG} de fala pronunciada e
-		\tn{p00.eegimag.size.pca_wins} no de fala imaginada. O treino de um
-		modelo não linear não produziu, nesta dimensão e neste orçamento, uma
-		representação mais separável que uma projeção linear.
+		\tn{p00.eegimag.size.pca_wins} no de fala imaginada: no \ac{EEG}, os
+		\textit{autoencoders} vencem a maior parte das comparações tamanho a
+		tamanho. Entre os melhores de cada família, o treino de um modelo não
+		linear não produziu, nesta dimensão e neste orçamento, uma representação
+		mais separável que uma projeção linear.
 		\item \textbf{O \textit{autoencoder} convencional fica à frente do de
 		pulsos.} As três variantes do \ac{ANN}-AE ocupam as três primeiras
 		posições das tabelas de \textit{autoencoder} nos três sinais.
@@ -157,10 +160,12 @@
 	\textit{autoencoders} da voz e de $\tn{p00.voice.pca.beta.min}$ a
 	$\tn{p00.voice.pca.beta.max}$ na \ac{PCA}, contra
 	$\tn{p00.voice.winner.beta}$ do manual ---, o que indica sobreposição
-	grande entre as classes. Como a \ac{PCA}, que não tem treino, chega a
-	valores iguais aos dos \textit{autoencoders}, essa sobreposição não pode ser
-	atribuída a um treino insuficiente: ela é da representação de dimensão $k$
-	do espectro desses sinais.
+	grande entre as classes. A \ac{PCA}, que não tem treino, chega a
+	valores iguais aos dos \textit{autoencoders}: uma projeção linear do
+	espectro com a mesma dimensão $k$ também deixa as classes sobrepostas. Isso
+	não exclui que um \textit{autoencoder} com outro orçamento de treino ou
+	outra capacidade separe melhor os locutores; essa possibilidade não foi
+	testada.
 
 
 	\par Os dados das tabelas são gerados automaticamente a partir dos arquivos
@@ -339,10 +344,21 @@
 	voz com o extrator da voz), as dobras escolheram \tn{pf01.sel.voice.distinct}
 	extratores diferentes, todos manuais de Categoria~1; o
 	\tn{pf01.sel.voice.mode.label}, vencedor da Fase~00, é o mais escolhido, em
-	\tn{pf01.sel.voice.mode.folds.max} das \tn{pf01.sel.voice.folds} dobras. É o
-	que a estabilidade da Fase~00 antecipava
-	(\autoref{chap:testsResults:sec:Fase00}): a família e a escala são firmes, a
-	\textit{wavelet} varia --- e no \ac{EEG}, raramente.
+	\tn{pf01.sel.voice.mode.folds.max} das \tn{pf01.sel.voice.folds} dobras. A
+	família é firme nos três sinais; na voz, a \textit{wavelet} e a escala
+	variam.
+
+	\par \textbf{As dobras escolheram o vencedor menos vezes do que a Fase~00
+	previa.} A estabilidade da Fase~00 (\autoref{chap:testsResults:sec:Fase00})
+	previa o vencedor em \tn{p00.eegpron.stab.fold.wins} das
+	\tn{p00.eegpron.stab.fold.n} dobras em cada condição do \ac{EEG} e em
+	\tn{p00.voice.stab.fold.wins} na voz; as dobras o escolheram em
+	\tn{pf01.sel.eeg.mode.folds.max} e em \tn{pf01.sel.voice.mode.folds.max}.
+	As duas contagens usam os mesmos locutores de treino de cada dobra, mas
+	estímulos diferentes: a Fase~00 pontua todos os 11 estímulos, e a dobra
+	pontua só os 5 estímulos de treino do modo de texto (\autoref{sec:fase01}).
+	Com menos tentativas por locutor, a ordenação muda mais de uma dobra para
+	outra.
 
 	\par \textbf{Os hiperparâmetros variam de dobra para dobra.} Cada célula
 	de rede escolheu de \tn{pf01.sel.grid.points.min} a
@@ -511,8 +527,9 @@
 	significativa ($p_{\text{Holm}} \ge \tn{pfsiggroup.dysph.pholm.min}$): nem a
 	piora da voz está estabelecida. Segundo, a voz parte de um \ac{EER} já alto
 	($\tn{pf01.grid.voice.dep.eer}$), de modo que há pouco a perder; e as fusões
-	se mantêm porque seu desempenho já vinha quase todo do \ac{EEG} (seção
-	anterior), não porque as duas fontes se compensem. Terceiro, o sussurro
+	se mantêm porque seu desempenho já vinha quase todo do \ac{EEG} (a fusão
+	não se distingue do \ac{EEG} sozinho, \autoref{tab:perfoldAuth}), não porque
+	as duas fontes se compensem. Terceiro, o sussurro
 	sintético remove a periodicidade e preserva os formantes; ele modela uma voz
 	soprosa ou afônica, e não a disfonia em geral. O experimento não detectou
 	dependência do sistema em relação à periodicidade da voz, o que não é o
@@ -663,8 +680,10 @@
 		($\tn{pf01.cmp.eegpron.dep.hc.eer}$ contra
 		$\tn{pf01.cmp.eegpron.dep.ae.eer}$ e $\tn{pf01.cmp.eegpron.dep.pca.eer}$
 		com estímulos vistos);
-		\item no \textbf{\ac{EEG} de fala imaginada}, a \ac{PCA} fica à frente do
-		manual nos dois modos ($\tn{pf01.cmp.eegimag.dep.pca.eer}$ contra
+		\item no \textbf{\ac{EEG} de fala imaginada}, os dois automatizados ficam à
+		frente do manual nos dois modos (o \textit{autoencoder}, com
+		$\tn{pf01.cmp.eegimag.dep.ae.eer}$ e $\tn{pf01.cmp.eegimag.indep.ae.eer}$),
+		e a \ac{PCA} fica à frente de ambos ($\tn{pf01.cmp.eegimag.dep.pca.eer}$ contra
 		$\tn{pf01.cmp.eegimag.dep.hc.eer}$ com estímulos vistos;
 		$\tn{pf01.cmp.eegimag.indep.pca.eer}$ contra
 		$\tn{pf01.cmp.eegimag.indep.hc.eer}$ com não vistos). O \ac{EER} da
@@ -815,7 +834,7 @@
 	a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
 	\autoref{tab:nivelEer}) e nenhuma foi testada, de modo que isso é uma tendência, não um resultado. A
 	tese mantém os níveis medidos, por uma razão de método: a regra de escolha
-	foi fixada antes de qualquer \ac{EER} ser visto. Trocar de nível agora,
+	foi fixada antes de qualquer \ac{EER} nos novos níveis ser visto. Trocar de nível agora,
 	porque o \ac{EER} piorou, seria escolher pelo resultado de teste --- e uma
 	escolha assim deixa o \ac{EER} reportado otimista sem que nenhum número
 	denuncie, a falha silenciosa que o protocolo por dobra existe para evitar.
@@ -877,9 +896,11 @@
 	de texto com características padronizadas (média de $\tn{p01.cv.mean.flat}$
 	contra $\tn{p01.cv.mean.nested}$). A direção é a esperada: a aninhada
 	reserva parte do treino para validação, e cada modelo treina com menos
-	dados. Como nenhum hiperparâmetro do classificador foi ajustado em nenhum
-	dos dois esquemas, a diferença mede o custo de reservar dados, e não um
-	otimismo por seleção.
+	dados. Nenhum hiperparâmetro do classificador foi ajustado em nenhum dos
+	dois esquemas, de modo que a diferença não vem de otimismo por seleção.
+	Ela mistura, porém, dois efeitos: a aninhada treina com menos dados e usa
+	parada antecipada na validação (\autoref{sec:fase01}), e a plana treina as
+	50 épocas sem parada antecipada. Os dados não separam os dois efeitos.
 
 	\Phaseonetable{tables/phase01_auth.csv}%
 		{Grade principal da configuração fixa (vencedor da Fase 00 escolhido na base inteira, classificador sem ajuste), com os eixos de validação e padronização, ordenada por EER médio crescente}%
@@ -1117,10 +1138,11 @@
 	\vspace{\TableGap}
 
 	\par \textbf{Em resumo}, das conclusões da Fase~01 que a BIOMEX-DB permite
-	testar, cinco se repetem (a fusão não supera o \ac{EEG}; a fusão tardia não
+	testar, cinco se repetem: a fusão não supera o \ac{EEG}; a fusão tardia não
 	se distingue significativamente da voz; a rede de pulsos é indistinguível da
-	gêmea e mais cara que ela; a disfonia simulada não tem efeito significativo)
-	e duas mudam, ambas de não significativo para significativo: a rede treinada
+	gêmea no erro; a rede de pulsos gasta mais energia estimada que a gêmea; e a
+	disfonia simulada não tem efeito significativo. Duas mudam,
+	ambas de não significativo para significativo: a rede treinada
 	supera o cosseno direto, e os estímulos não vistos pioram a voz e a fusão
 	tardia. Nenhuma conclusão se inverte. Na configuração fixa, a
 	replicação tinha lido outra coisa em dois pontos: lá a fusão tardia superava
@@ -1141,7 +1163,7 @@
 
 	\subsection*{Questão 1 --- O agrupamento espectral influencia a representação?}
 
-	\par \textbf{Sim, mas pouco, e a pergunta só se aplica à voz.} No \ac{EEG}
+	\par \textbf{A ordem favorece a escala linear por uma diferença pequena, e a pergunta só se aplica à voz.} No \ac{EEG}
 	as escalas Mel e Bark dão os mesmos grupos que a linear (\autoref{sec:escalaEeg}).
 	Restringindo a comparação às representações de Categoria~1 da voz, a melhor
 	configuração de cada escala tem $\bar{d}_{\text{pen}}$ de
@@ -1151,10 +1173,8 @@
 	três escalas ($\tn{p00.voice.scale.spread}$) é da mesma ordem do
 	$\sigma_{\text{loc}}$ do vencedor ($\tn{p00.voice.winner.loso}$) e muito
 	menor que a diferença entre as categorias (Questão~2) ou entre as famílias
-	de extrator (Questão~3). A escala importa menos do que se poderia supor:
-	nenhuma das escalas cocleares compensou, na voz, o custo de agrupar bandas
-	de forma não uniforme, e a preferência pela linear não é firme o bastante
-	para ser afirmada como regra.
+	de extrator (Questão~3). A preferência pela escala linear não é firme o
+	bastante para ser afirmada como regra.
 
 	\subsection*{Questão 2 --- A transformação cepstral melhora a representação?}
 

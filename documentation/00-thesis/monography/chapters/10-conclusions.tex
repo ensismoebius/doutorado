@@ -20,15 +20,19 @@
 		\par \textbf{A extração manual venceu a ordenação paraconsistente nos três
 		sinais}, com a mesma configuração --- \textit{wavelet} Haar, os seis
 		descritores por banda em escala linear, sem etapa cepstral --- na voz, no \ac{EEG} de
-		fala pronunciada e no de fala imaginada. No \ac{EEG} a escolha é firme:
-		o vencedor é o mesmo em todos os subconjuntos de locutores avaliados. Na
+		fala pronunciada e no de fala imaginada. No \ac{EEG}, na Fase~00, a
+		escolha é firme: o vencedor é o mesmo em todos os subconjuntos de
+		locutores avaliados. Na
 		voz ela é frágil quanto à \textit{wavelet} (o vencedor se mantém em
 		\tn{p00.voice.stab.fold.wins} das \tn{p00.voice.stab.fold.n} dobras) e
 		firme quanto à categoria: todo extrator que vence alguma dobra dispensa a
-		etapa cepstral. As escolhas feitas dentro das dobras da Fase~01 repetem
-		esse quadro: no \ac{EEG}, todas as dobras escolheram o mesmo extrator; na
-		voz, \tn{pf01.sel.voice.distinct} extratores diferentes, todos sem etapa
-		cepstral.
+		etapa cepstral. As escolhas feitas dentro das dobras da Fase~01, que
+		pontuam só os estímulos de treino, seguem o mesmo padrão com menos
+		unanimidade: no \ac{EEG}, o vencedor foi escolhido em
+		\tn{pf01.sel.eeg.mode.folds.max} das \tn{pf01.sel.eeg.folds} dobras de
+		cada célula, e as demais escolheram \tn{pf01.sel.eeg.others}; na voz,
+		as dobras escolheram \tn{pf01.sel.voice.distinct} extratores diferentes,
+		todos sem etapa cepstral.
 
 		\par \textbf{Os extratores automatizados perdem pelo critério
 		paraconsistente e, pelo classificador, não se distinguem
