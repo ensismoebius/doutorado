@@ -12,7 +12,8 @@
 		\tn{pf01.n.total} de autenticação na Fase~01, cada uma repetida três
 		vezes. Na Fase~01, o extrator e os hiperparâmetros do classificador
 		foram escolhidos dentro de cada dobra da validação cruzada, só com os
-		locutores de treino, por um protocolo fixado antes de qualquer resultado;
+		locutores de treino, por um protocolo fixado antes da execução desta
+		rodada por dobra, depois de ajustes anteriores feitos na mesma base;
 		as \tn{p01.n.total} configurações da configuração fixa que ele substituiu
 		ficaram como comparação.
 
@@ -71,7 +72,9 @@
 		que ela permite testar, cinco se repetem e duas mudam, ambas na direção de
 		um efeito que \tn{base.coretto.subjects} locutores não tinham poder para
 		detectar: a \ac{DSNN} passa a superar o cosseno direto, e os estímulos não
-		vistos passam a piorar a voz e a fusão tardia (por um teste otimista).
+		vistos passam a piorar a voz e a fusão tardia. Este último resultado
+		vem de um teste otimista: o teste de Mann--Whitney trata as 15 dobras
+		como independentes, e elas não são.
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
 		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
 		diferença tem o mesmo sinal e não é significativa.
@@ -81,9 +84,10 @@
 		de hiperparâmetros, atinge \ac{EER} que não se distingue do dela, e gasta
 		de $\tn{pf01.energy.ratio.nj.min}$ a $\tn{pf01.energy.ratio.nj.max}$ vezes
 		\emph{menos} energia por amostra na estimativa primária, e menos sob todas
-		as hipóteses de memória; só a contagem que ignora a memória, numa fonte em
-		que as duas buscas escolheram redes de tamanhos diferentes, põe a rede de
-		pulsos abaixo da gêmea. Um
+		as hipóteses de memória. Na contagem que considera apenas a aritmética,
+		a diferença encolhe, mas não se inverte: a rede de pulsos gasta de
+		$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$
+		vezes a energia da gêmea. Um
 		classificador sem rede alguma --- o cosseno direto sobre as
 		características --- fica a poucos pontos percentuais das duas redes,
 		diferença que não é significativa nesta base e passa a ser, em
@@ -149,14 +153,17 @@
 			o extrator com os mesmos locutores usados depois no teste. Foi essa
 			medida que levou ao protocolo do item seguinte.
 
-			\item \textbf{Um protocolo em que nenhuma escolha vê os locutores de
-			teste} (\autoref{sec:fase01}). O extrator --- inclusive o ajuste dos
-			\textit{autoencoders} e da \ac{PCA} --- e os hiperparâmetros do
-			classificador são escolhidos dentro de cada dobra, só com os locutores
-			de treino; a regra foi fixada antes de qualquer resultado, as escolhas
-			de cada dobra são relatadas, e a configuração fixa que ele substituiu é
-			mantida como comparação. A replicação na segunda base congela o método,
-			e não as escolhas.
+			\item \textbf{Um protocolo em que as escolhas de cada dobra não usam os
+			locutores de teste daquela dobra} (\autoref{sec:fase01}). O extrator
+			--- inclusive o ajuste dos \textit{autoencoders} e da \ac{PCA} --- e os
+			hiperparâmetros do classificador são escolhidos dentro de cada dobra,
+			só com os locutores de treino; a regra foi fixada antes da execução
+			desta rodada por dobra, depois de ajustes anteriores feitos na mesma
+			base, as escolhas de cada dobra são relatadas, e a configuração fixa
+			que ele substituiu é mantida como comparação. A replicação na segunda
+			base congela o método, e não as escolhas. Algumas decisões de desenho
+			anteriores às dobras foram tomadas com a base inteira (ver as
+			limitações abaixo).
 
 			\item \textbf{Um protocolo com controles que isolam o que cada
 			componente acrescenta}: a rede gêmea não pulsante, que difere da
@@ -184,6 +191,14 @@
 		duas dessas comparações passaram a ser significativas, e nenhuma
 		inverteu de sentido.
 
+		\par O tamanho da base limita também cada valor de \ac{EER}. Em cada
+		dobra, os três locutores de teste formam toda a coorte de verificação:
+		cada locutor é cadastrado com uma única gravação, a primeira da sua
+		ordem, e cada sonda é comparada com o seu próprio cadastro e com os
+		cadastros de apenas dois impostores. Um \ac{EER} calculado sobre três
+		identidades varia muito de uma dobra para outra e pode mudar se outra
+		gravação for usada como cadastro. Essa variabilidade não foi medida.
+
 		\par Outras limitações devem acompanhar qualquer leitura dos resultados:
 
 		\begin{itemize}
@@ -208,6 +223,22 @@
 			tem; a pergunta confirmatória dessa grade é, por isso, sobre a
 			representação vencedora, e o seu \ac{EER} é o que mede o sistema
 			montado em cada dobra;
+			\item \textbf{Algumas decisões de desenho viram a base inteira.} O
+			nível de decomposição da \ac{DTWPT}, a descrição da voz pela janela
+			inteira em vez de quadros, a entrada dos \textit{autoencoders} e da
+			\ac{PCA}, a lista de candidatos, a regra que dá às fontes fundidas o
+			extrator da voz e o extrator da margem WORLD foram definidos com os
+			\tn{base.coretto.subjects} locutores, antes das dobras
+			(\autoref{sec:fase01}). O protocolo por dobra não refaz essas
+			decisões, e uma decisão que viu os locutores de teste pode deixar o
+			resultado otimista;
+			\item \textbf{A fusão tardia não usa o extrator do \ac{EEG}.} Ela
+			extrai a parte de \ac{EEG} com o extrator e o nível de decomposição
+			escolhidos para a voz (\autoref{sec:nivelDtwpt}), e o \ac{EEG}
+			sozinho usa o extrator e o nível escolhidos para o \ac{EEG}. A
+			comparação entre a fusão e o \ac{EEG} sozinho mistura, portanto, o
+			efeito de somar a voz com o efeito de mudar a representação do
+			\ac{EEG};
 			\item \textbf{A energia é estimada}, por um modelo analítico em
 			tecnologia de 45\,nm, e cobre apenas o classificador. Nenhum
 			\textit{hardware} neuromórfico foi avaliado, e o custo do extrator de
@@ -256,6 +287,15 @@
 			conferência da base, é um primeiro passo nessa direção, restrito à fala
 			pronunciada --- a base não tem fala imaginada ---, e as suas duas sessões,
 			gravadas no mesmo dia, não substituem o item anterior;
+
+			\item \textbf{Medir a incerteza de cada \ac{EER}}: calcular um \ac{EER}
+			agregado sobre as pontuações de todas as dobras, com intervalo de
+			confiança, e medir o quanto ele muda quando outra gravação de cada
+			locutor é usada como cadastro;
+
+			\item \textbf{Executar a fusão tardia com o extrator do \ac{EEG}} na
+			parte de \ac{EEG}, para que a comparação entre a fusão e o \ac{EEG}
+			sozinho meça só o efeito de somar a voz;
 
 			\item \textbf{Avaliar locutores disfônicos reais}, ou, na falta deles,
 			validar com ouvintes os perfis de edição da fonte, cujos níveis são hoje

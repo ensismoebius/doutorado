@@ -282,7 +282,10 @@
 	\tn{pfsiggroup.fusion.pholm.min}$), e com estímulos não vistos a ordem se
 	inverte na fala pronunciada ($\tn{pf01.grid.eegpron.indep.eer}$ do \ac{EEG}
 	contra $\tn{pf01.grid.latepron.indep.eer}$ da fusão tardia). Os dados não
-	mostram que somar a voz ao \ac{EEG} acrescente algo.
+	mostram que somar a voz ao \ac{EEG} acrescente algo. Na fusão tardia, a
+	parte de \ac{EEG} usa o extrator e o nível escolhidos para a voz
+	(\autoref{sec:fusaoMultimodal}), de modo que essa comparação também muda a
+	representação do \ac{EEG}.
 
 	\par \textbf{(iii) A condição do \ac{EEG} quase não muda o resultado.} O
 	\ac{EEG} de fala imaginada e o de fala pronunciada dão \ac{EER} próximos em
@@ -935,10 +938,10 @@
 	{\footnotesize\setlength{\tabcolsep}{3pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}lllrrrr@{}}
-		\caption[EER da DSNN sem e com a tdBN]{EER da DSNN sem e com a tdBN, por base, fonte e modo de texto. $\Delta$ é a EER com a tdBN menos a EER sem ela (negativo: a tdBN erra menos); $p$ é o do teste $t$ corrigido, antes da correção de Holm} \label{tab:ablacaoTdbn} \\
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Sem tdBN}} & \hd{\textbf{Com tdBN}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p$}} \\
+		\caption[EER da DSNN sem e com a TDBN]{EER da DSNN sem e com a TDBN, por base, fonte e modo de texto. $\Delta$ é a EER com a TDBN menos a EER sem ela (negativo: a TDBN erra menos); $p$ é o do teste $t$ corrigido, antes da correção de Holm} \label{tab:ablacaoTdbn} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Sem TDBN}} & \hd{\textbf{Com TDBN}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p$}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Sem tdBN}} & \hd{\textbf{Com tdBN}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p$}} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Sem TDBN}} & \hd{\textbf{Com TDBN}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p$}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -1242,7 +1245,7 @@
 	(\autoref{sec:fase01}). Na base de Coretto, o \ac{EER} médio das
 	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
 	vistos e $\tn{pf01.text.mean.unseen}$ com estímulos não vistos. Os estímulos
-	vistas dão \ac{EER} menor em \tn{pf01.text.seen_better} das
+	vistos dão \ac{EER} menor em \tn{pf01.text.seen_better} das
 	\tn{pf01.text.sources} fontes; a diferença vai de $\tn{pf01.text.delta.min}$
 	a $\tn{pf01.text.delta.max}$, e nenhuma das \tn{pfsiggroup.text.n}
 	comparações é significativa ($p \ge \tn{pfsiggroup.text.p.min}$). Como os

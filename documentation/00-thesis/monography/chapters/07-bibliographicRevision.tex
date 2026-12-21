@@ -5,14 +5,14 @@
 
 	\section{Conceitos utilizados}
 		\label{sec:conceitos}
-		\subsection{Sinais digitais e sub-amostragem (\textit{downsampling})}
+		\subsection{Sinais digitais e subamostragem (\textit{downsampling})}
 			\label{sec:subamostragem}
-			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além do processo de digitalização, inerente ao ato de armazenar sinais em computadores, os mesmos podem sofrer, a depender da necessidade ou possibilidade, sub-amostragens ou \textit{downsamplings} \cite{robi2003}. Esse procedimento pode atuar como estratégia de redução da dimensão e, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet} (\autoref{sec:filtrosWavelet}): após cada par de filtros passa-baixa e passa-alta, cada metade do espectro é sub-amostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Tendo em vista que este trabalho está baseado em sinais digitais de voz e EEG com base em \textit{wavelets}, o processo de sub-amostragem é parte integrante no processamento dos dados.
+			\par Sinais digitais, tanto de voz quanto de EEG, isto é, aqueles que estão amostrados e quantizados \cite{haykin2011sistemas}, constituem a base deste trabalho. Além da digitalização, inerente ao armazenamento em computador, esses sinais podem ser subamostrados (\textit{downsampling}) quando for necessário ou possível \cite{robi2003}. Esse procedimento pode atuar como estratégia de redução da dimensão e, neste trabalho, ocorre dentro da decomposição por filtros digitais do tipo \textit{wavelet} (\autoref{sec:filtrosWavelet}): após cada par de filtros passa-baixa e passa-alta, cada metade do espectro é subamostrada, mantendo-se uma de cada duas amostras. A \autoref{fig:downsampling}, na qual as amostras em azul contêm dados e as brancas, tracejadas, são as removidas, ilustra como o sinal é reamostrado. Como este trabalho decompõe os sinais digitais de voz e de EEG por \textit{wavelets}, a subamostragem faz parte do processamento dos dados.
 
 			\par O Teorema de Nyquist-Shannon \cite{haykin2011sistemas} estabelece que um sinal digital pode ser reconstruído sem perdas quando a taxa de amostragem é ao menos o dobro da maior frequência presente no sinal. Esse dobro é o limite de Nyquist, e a metade da taxa de amostragem (a maior frequência representável) é a frequência de Nyquist. Se a taxa de amostragem for reduzida à metade sem restringir antes as frequências do sinal, componentes acima da nova frequência de Nyquist sobrepõem-se às frequências válidas, causando uma distorção irreversível chamada \textit{aliasing}. Na decomposição em \textit{wavelets}, os filtros passa-baixa e passa-alta limitam a faixa de frequências antes do descarte de amostras, evitando esse efeito.
 			\begin{figure}[ht]
 				\centering
-				\caption{Sub-amostragem}
+				\caption{Subamostragem}
 				\input{images/downsampling.tex}
 				\label{fig:downsampling}
 				\legend{Fonte: Elaborado pelo autor, 2022.}
@@ -1940,7 +1940,7 @@
 
 			\par Valores maiores de $\kappa$ produzem uma função mais próxima da derivada da função em degrau, enquanto valores menores resultam em uma aproximação mais suave e numericamente estável. A função é centrada em $V_{th}$ e decai exponencialmente ao se afastar do ponto de disparo, ponderando mais os gradientes próximos ao limiar do neurônio e atenuando contribuições distantes do mesmo.
 
-			\subsubsection{Normalização em Lote Dependente do Limiar (tdBN)}
+			\subsubsection{Normalização em Lote Dependente do Limiar (TDBN)}
 				\label{sec:tdbn}
 
 				\par \textbf{O problema: a escala da corrente.} O neurônio \ac{LIF} só emite um pulso quando o seu potencial passa do limiar $V_{th}$ (\autoref{sec:lifImplementado}). A corrente que carrega o potencial é a saída da camada anterior, e o tamanho dessa corrente depende dos pesos dessa camada. Nada no treinamento obriga esse tamanho a combinar com o limiar. A \autoref{fig:tdbnEscala} mostra o neurônio da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $\beta \approx 0{,}8187$, $V_{th} = 1$) com três correntes constantes:
@@ -1996,11 +1996,11 @@
 
 				\par Depois do treinamento, a rede recebe uma amostra de cada vez, e não há mais lote para calcular $\mu$ e $\sigma^2$. Por isso, durante o treinamento, a \ac{BN} acumula médias móveis de $\mu$ e $\sigma^2$ e, depois dele, usa esses valores fixos \cite{ioffe2015batchnorm}. Assim, a saída de uma amostra não depende das outras amostras do lote.
 
-				\par \textbf{O que a tdBN muda.} A \ac{TDBN} é a \ac{BN} adaptada às RNPs, proposta por \citeonline{zheng2021goingdeeper} para treinar diretamente RNPs profundas. Na rede, ela fica entre a camada Linear e o neurônio \ac{LIF}: a camada Linear calcula a corrente, a \ac{TDBN} a normaliza, e o \ac{LIF} a recebe. A \ac{TDBN} muda dois pontos da \ac{BN}, resumidos na \autoref{tab:bnVsTdbn}.
+				\par \textbf{O que a TDBN muda.} A \ac{TDBN} é a \ac{BN} adaptada às RNPs, proposta por \citeonline{zheng2021goingdeeper} para treinar diretamente RNPs profundas. Na rede, ela fica entre a camada Linear e o neurônio \ac{LIF}: a camada Linear calcula a corrente, a \ac{TDBN} a normaliza, e o \ac{LIF} a recebe. A \ac{TDBN} muda dois pontos da \ac{BN}, resumidos na \autoref{tab:bnVsTdbn}.
 
 				\begin{table}[!htb]
 					\centering
-					\caption[BN e tdBN]{As duas diferenças entre a \ac{BN} e a \ac{TDBN}, para um lote de $B$ amostras que atravessam a rede em $T$ passos de tempo. $V_{th}$ é o limiar do neurônio \ac{LIF} que recebe a corrente, e $\alpha$, um número escolhido conforme a arquitetura da rede}
+					\caption[BN e TDBN]{As duas diferenças entre a \ac{BN} e a \ac{TDBN}, para um lote de $B$ amostras que atravessam a rede em $T$ passos de tempo. $V_{th}$ é o limiar do neurônio \ac{LIF} que recebe a corrente, e $\alpha$, um número escolhido conforme a arquitetura da rede}
 					\label{tab:bnVsTdbn}
 					{\small
 					\tableZebraStripe
@@ -2033,7 +2033,7 @@
 
 				\begin{table}[!htb]
 					\centering
-					\caption[Exemplo da tdBN com dois passos e duas amostras]{Exemplo da \ac{TDBN} para um neurônio, com $T = 2$ passos e $B = 2$ amostras, nas linhas na ordem do código: o passo 1, depois o passo 2. $X$ é a corrente. $\hat{X}$ é o valor padronizado, com a média e a variância dos quatro valores ($\mu = 3$, $\sigma^2 = 5$) ou de cada passo, como na BNTT. $Y$ é a saída da \ac{TDBN}, com $\alpha = 1$, $\gamma = 1$ e $\delta = 0$, para dois limiares; o valor de $Y$ acima do limiar está em negrito}
+					\caption[Exemplo da TDBN com dois passos e duas amostras]{Exemplo da \ac{TDBN} para um neurônio, com $T = 2$ passos e $B = 2$ amostras, nas linhas na ordem do código: o passo 1, depois o passo 2. $X$ é a corrente. $\hat{X}$ é o valor padronizado, com a média e a variância dos quatro valores ($\mu = 3$, $\sigma^2 = 5$) ou de cada passo, como na BNTT. $Y$ é a saída da \ac{TDBN}, com $\alpha = 1$, $\gamma = 1$ e $\delta = 0$, para dois limiares; o valor de $Y$ acima do limiar está em negrito}
 					\label{tab:tdbnExemplo}
 					{\small
 					\tableZebraStripe
@@ -2451,7 +2451,7 @@
 			
 			\par Dada a pouca quantidade de dados e bases existentes quando se trata de EEG, o artigo \cite{PanachakelJerrinRamakrishnan} usou uma técnica de expansão de informação baseada em ``janelas deslizantes'' ao mesmo tempo em que, em vez de considerar separadamente cada sensor, agrupou os dados dos mesmos em matrizes tridimensionais semelhantes a imagens que foram processadas por uma rede Resnet50 \cite{DBLP:journals/corr/HeZRS15} adaptada usando a técnica de transferência de aprendizado. A base de dados usada \cite{nguyen2018inferring} é composta por EEG capturado de 64 canais a 1000Hz para as seguintes falas imaginadas por 11 pessoas do sexo masculino e 4 do feminino: \textit{``independent'', ``cooperate'', ``in'', ``out'', ``up'', ``a'', ``i'', ``u''}. As taxas de amostragem foram posteriormente diminuídas para 250Hz e filtradas para remoção de ruídos e artefatos. Os resultados variaram de um mínimo de 79,7\% de acurácia para classificação de vogais até um máximo de 95,5\% para palavras curtas e longas.
 			
-			\par \citeonline{tamm2020classification} usou uma base de dados composta por 15 sujeitos imaginando as letras \textit{``a'', ``e'', ``i'', ``o'', ``u''} e mais seis diferentes palavras \cite{10.1117/12.2255697} e simplificou a estrutura de uma CNN criada em outro estudo usando uma técnica de transferência de aprendizado enquanto tentou manter a mesma acurácia. Os dados iniciais foram submetidos a sub-amostragem para que se chegasse a uma taxa de amostragem de 128Hz e dispostos em uma matriz de duas dimensões. O classificador simplificado atingiu uma acurácia média de 23,98\%.
+			\par \citeonline{tamm2020classification} usou uma base de dados composta por 15 sujeitos imaginando as letras \textit{``a'', ``e'', ``i'', ``o'', ``u''} e mais seis diferentes palavras \cite{10.1117/12.2255697} e simplificou a estrutura de uma CNN criada em outro estudo usando uma técnica de transferência de aprendizado enquanto tentou manter a mesma acurácia. Os dados iniciais foram submetidos a subamostragem para que se chegasse a uma taxa de amostragem de 128Hz e dispostos em uma matriz de duas dimensões. O classificador simplificado atingiu uma acurácia média de 23,98\%.
 			
 			\par \citeonline{Panachakel_2019} utilizou 11 palavras da base de dados \cite{7178118}, extraindo de cada canal características baseadas em transformadas \textit{Wavelet} de nível 7, alcançando uma acurácia média de 57,15\%. A inovação aqui foi tratar separadamente os vetores de características dos 11 canais, inserindo-os, um por vez, em uma rede neural profunda com 2 camadas ocultas. A classificação foi realizada por votação de maioria simples após o processamento dos 11 sinais da fala imaginada a ser classificada. A base de dados é composta por 7 fonemas e 4 palavras imaginadas, com uma taxa de amostragem de 1\,kHz. Os dados foram filtrados em uma banda de 1 a 50Hz.
 			
