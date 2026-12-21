@@ -714,7 +714,7 @@
 
 	\section{Decaimento de Peso (Regularização L2)}
 		\label{Apend:regularization}
-		\par Considere uma rede neural simples com pesos \( W \). Sejam $L_{\text{dados}}$ a perda de dados (por exemplo, erro quadrático médio para tarefas de regressão), $\lambda$ o parâmetro de regularização e $\|W\|_2^2$ a norma L2 dos pesos. Durante o treinamento, adiciona-se um termo de regularização à função de perda, que penaliza o quadrado dos pesos \cite{krogh1991simple}:
+		\par Considere uma rede neural simples com pesos \( W \). Sejam $L_{\text{dados}}$ a perda de dados (por exemplo, o erro quadrático médio em tarefas de regressão), $\lambda$ o parâmetro de regularização e $\|W\|_2^2$ a norma L2 dos pesos. A regularização L2 soma à perda um termo que penaliza o quadrado dos pesos \cite{krogh1991simple}:
 		\begin{equation}
 			L_{\text{total}} = L_{\text{dados}} + \lambda \|W\|^2_2
 		\end{equation}
@@ -729,29 +729,28 @@
 			&= 0{,}1 \times (1 + 0{,}25 + 0{,}09 + 0{,}64)\\
 			&= 0{,}1 \times 1{,}98 = 0{,}198 \qquad.
 		\end{align*}
-				Durante o treinamento, o otimizador atualiza os pesos considerando tanto a perda de dados quanto o termo de regularização. O termo de regularização incentiva pesos menores, prevenindo o sobreajuste.
+		O otimizador atualiza os pesos com o gradiente da perda total. O gradiente do termo de regularização leva cada peso em direção a zero e, assim, favorece pesos menores, o que reduz o sobreajuste.
 
-		\par O exemplo acima soma a penalidade diretamente à perda, que é a forma clássica da regularização L2. O \textit{framework} implementa outra forma, equivalente à L2 apenas sob o gradiente descendente simples e, com o otimizador Adam, diferente dela e mais estável: o \textbf{decaimento de peso desacoplado} (\textit{decoupled weight decay}), proposto por \citeonline{loshchilov2019decoupled} no algoritmo AdamW.
+		\par O exemplo acima soma a penalidade à perda, que é a forma clássica da regularização L2. O \textit{framework} implementa outra forma, o \textbf{decaimento de peso desacoplado} (\textit{decoupled weight decay}), proposto por \citeonline{loshchilov2019decoupled} no algoritmo AdamW. Com o gradiente descendente simples, as duas formas são equivalentes depois que $\lambda$ é reescalado pela taxa de aprendizado. Com o otimizador Adam, elas diferem.
 
-		\par A ideia é simples: em vez de modificar o gradiente, encolhe-se cada peso por uma pequena fração a cada passo de treinamento, logo após a atualização normal do otimizador. Sejam $\theta$ um peso qualquer da rede, $\eta$ a taxa de aprendizado e $\lambda$ o parâmetro que controla a força do decaimento:
+		\par O decaimento desacoplado não altera o gradiente. A cada passo de treinamento, cada peso é encolhido por uma fração fixa, antes da atualização do otimizador. Sejam $\theta$ um peso qualquer da rede, $\eta$ a taxa de aprendizado e $\lambda$ o parâmetro que controla a força do decaimento:
 		\begin{equation}
-			\theta \leftarrow \theta - \eta\, \lambda\, \theta,
+			\theta \leftarrow \theta - \eta\, \lambda\, \theta \qquad.
 		\end{equation}
-		Em outras palavras, a cada iteração o peso perde uma fração $\eta\lambda$ do seu valor. Por exemplo, com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
+		A cada passo, o peso perde a fração $\eta\lambda$ do seu valor. Com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
 		\begin{equation*}
 			1 - \eta\,\lambda = 1 - 0{,}01 \times 0{,}1 = 1 - 0{,}001 = 0{,}999 \qquad,
 		\end{equation*}
-		sendo lentamente puxado em direção a zero. Pesos realmente úteis recebem gradientes que compensam esse encolhimento e sobrevivem; pesos irrelevantes, que quase não recebem gradiente, definham até desaparecer.
+		e se aproxima lentamente de zero. Um peso que reduz a perda recebe gradientes que compensam esse encolhimento e mantém o seu valor. Um peso que quase não recebe gradiente diminui até ficar perto de zero.
 
-		\par Por que separar o encolhimento do gradiente? O Adam divide cada gradiente por uma estimativa da sua própria escala (o fator $1/\sqrt{\hat{v}}$). Se a penalidade fosse somada ao gradiente, ela também seria dividida por esse fator e o decaimento ficaria mais forte para alguns pesos e mais fraco para outros. Mantendo o encolhimento à parte, todos os pesos diminuem na mesma proporção.
+		\par No Adam, o decaimento precisa ficar separado do gradiente. O Adam divide cada gradiente por uma estimativa da sua própria escala (o fator $1/\sqrt{\hat{v}}$). Se a penalidade fosse somada ao gradiente, ela também seria dividida por esse fator, e o decaimento ficaria mais forte para alguns pesos e mais fraco para outros. Com o encolhimento separado do gradiente, todos os pesos diminuem na mesma proporção.
 
-		\par Um cuidado importante: o decaimento é aplicado \textbf{apenas às matrizes de peso} das camadas densas. Os vieses (\textit{bias}) e os parâmetros biofísicos dos neurônios de pulso --- resistência $R$, capacitância $C$ e limiar de disparo $V_{th}$ --- ficam de fora. O motivo é direto: esses valores não são ``pesos'' a serem reduzidos. Empurrar $R$ ou $C$ para zero destruiria a constante de tempo da membrana $\tau = R\cdot C$, e empurrar $V_{th}$ para zero faria o neurônio disparar o tempo todo.
+		\par O decaimento é aplicado apenas às matrizes de peso. Os vieses (\textit{bias}) e os parâmetros biofísicos dos neurônios de pulso (resistência $R$, capacitância $C$ e limiar de disparo $V_{th}$) ficam de fora. Para os parâmetros biofísicos, o motivo é o efeito sobre o neurônio: levar $R$ ou $C$ para zero anularia a constante de tempo da membrana $\tau = R\cdot C$, e levar $V_{th}$ para zero faria o neurônio disparar em todo instante.
 
 	\section{Penalidade de Esparsidade}
-		\par Vamos considerar um autoencoder esparsificado com uma penalidade de esparsidade adicionada à função de perda para encorajar a esparsidade nas ativações das unidades ocultas.
+		\par Um \textit{autoencoder} esparso acrescenta à função de perda uma penalidade que favorece ativações esparsas nas unidades ocultas. Uma ativação esparsa fica perto de zero na maior parte das amostras.
 
-
-		\par Segundo \citeonline{ng2011sparse}, o termo de penalidade de esparsidade pode ser definido como a divergência Kullback-Leibler (KL) entre o nível de esparsidade desejado \( \rho \) e $\hat{\rho}_i$, a média da ativação da unidade oculta $i$, somada sobre todas as unidades ocultas:
+		\par Segundo \citeonline{ng2011sparse}, essa penalidade é a divergência de Kullback-Leibler (KL) entre o nível de esparsidade desejado \( \rho \) e $\hat{\rho}_i$, a ativação média da unidade oculta $i$, somada sobre todas as unidades ocultas:
 
 		\begin{equation}
 			\Omega(h) = \sum_i \left(\rho \log(\rho / \hat{\rho}_i) + (1 - \rho) \log((1 - \rho) / (1 - \hat{\rho}_i))\right)
@@ -771,45 +770,47 @@
 							&= 0{,}1927 
 			\end{aligned}
 		\end{equation}
-		\par Durante o treinamento, a penalidade de esparsidade incentiva a rede a ter ativações esparsas, focando em características importantes dos dados.
+		\par A penalidade vale zero quando $\hat{\rho}_i = \rho$ e cresce à medida que $\hat{\rho}_i$ se afasta de $\rho$. Durante o treinamento, junto com as demais parcelas da perda, ela favorece ativações médias próximas de $\rho$.
 
 	\section{Regularização da Taxa de Disparo em Redes Neurais de Pulsos}
 		\label{Apend:firingRateReg}
-		\par Penalizar a atividade das camadas pulsantes é prática estabelecida no treino de RNPs por gradiente substituto \cite{zenke2021remarkable}. A forma usada aqui --- uma faixa $[r_{\min}, r_{\max}]$, com penalidade nula dentro dela e quadrática fora --- é uma escolha de implementação deste trabalho, que adapta a penalidade de esparsidade (seção anterior) ao caráter binário e temporal dos neurônios de pulso; não se reivindica novidade para ela.
+		\par Penalizar a atividade das camadas pulsantes é prática estabelecida no treino de RNPs por gradiente substituto \cite{zenke2021remarkable}. A forma usada aqui é uma faixa $[r_{\min}, r_{\max}]$, com penalidade nula dentro dela e quadrática fora. Ela adapta a penalidade de esparsidade da seção anterior aos neurônios de pulso, cuja saída é binária e se estende no tempo. Essa forma é uma escolha de implementação deste trabalho, para a qual não se reivindica novidade.
 
-		\par Diferentemente de um neurônio clássico, que produz um número real, um neurônio de pulso só pode emitir $0$ ou $1$ a cada instante. A informação que ele transmite está, portanto, na \textbf{frequência} com que dispara ao longo do tempo --- a chamada \textit{taxa de disparo}. Um detalhe simples ilustra o problema: se um neurônio quase nunca dispara, ou se dispara a toda hora, ele praticamente não distingue um exemplo de outro. Surgem assim dois extremos que prejudicam o aprendizado:
+		\par Um neurônio clássico produz um número real, e um neurônio de pulso emite $0$ ou $1$ a cada instante. A atividade do neurônio de pulso ao longo do tempo pode ser resumida pela \textbf{taxa de disparo}, a frequência com que ele dispara. Um neurônio que quase nunca dispara, ou que dispara em quase todo instante, responde quase igual a todos os exemplos. Há, assim, dois extremos que prejudicam o aprendizado:
 		\begin{itemize}
-			\item \textbf{Neurônios mortos} (\textit{dead neurons}): a taxa de disparo cai para perto de zero. O neurônio para de contribuir para a saída. Pior: como o gradiente substituto só existe nas proximidades do limiar, deixa de chegar gradiente ao neurônio, que nunca mais é ajustado e fica ``preso'' inativo.
-			\item \textbf{Neurônios saturados} (\textit{bursting neurons}): a taxa de disparo sobe para perto de um. O neurônio dispara em quase todo instante, responde igual a qualquer entrada (perde seletividade) e ainda gasta energia à toa --- o oposto da economia que motiva o uso de RNP.
+			\item \textbf{Neurônios mortos} (\textit{dead neurons}): a taxa de disparo cai para perto de zero, e o neurônio deixa de contribuir para a saída. O gradiente substituto fica quase nulo longe do limiar; por isso, chega pouco gradiente ao neurônio, que tende a permanecer inativo.
+			\item \textbf{Neurônios saturados} (\textit{bursting neurons}): a taxa de disparo sobe para perto de um. O neurônio dispara em quase todo instante, responde de forma semelhante a entradas diferentes e gasta energia em pulsos que não distinguem um exemplo de outro. Esse gasto contraria a economia de energia que motiva o uso de RNP.
 		\end{itemize}
 
-		\par A solução é tratar a taxa de disparo como algo que deve ficar dentro de uma faixa saudável $[r_{\min}, r_{\max}]$ --- nem baixa demais, nem alta demais. Seja $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. Adiciona-se à perda uma penalidade que só ``acende'' quando $r_\ell$ sai da faixa saudável, funcionando como duas cercas elásticas que a empurram de volta:
+		\par A regularização mantém a taxa de disparo de cada camada dentro da faixa $[r_{\min}, r_{\max}]$. Sejam $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. A penalidade somada à perda é
 		\begin{equation}
 			\label{eq:firingRateReg}
-			\Omega_{\text{disparo}} = \lambda \sum_{\ell\,\in\,\text{camadas}} \Big( \underbrace{\max(0,\; r_{\min} - r_\ell)^2}_{\text{pune taxa baixa}} + \underbrace{\max(0,\; r_\ell - r_{\max})^2}_{\text{pune taxa alta}} \Big),
+			\Omega_{\text{disparo}} = \lambda \sum_{\ell\,\in\,\text{camadas}} \Big( \underbrace{\max(0,\; r_{\min} - r_\ell)^2}_{\text{pune taxa baixa}} + \underbrace{\max(0,\; r_\ell - r_{\max})^2}_{\text{pune taxa alta}} \Big) \qquad.
 		\end{equation}
-		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até a borda.
+		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até o limite mais próximo.
 
-		\par Um exemplo torna isso concreto. Sejam $r_{\min}=0{,}05$, $r_{\max}=0{,}80$ e $\lambda = 0{,}01$. Para uma camada com taxa média $r_\ell = 0{,}02$ (quase morta), apenas o primeiro termo atua:
+		\par Sejam $r_{\min}=0{,}05$, $r_{\max}=0{,}80$ e $\lambda = 0{,}01$. Uma camada com taxa média $r_\ell = 0{,}02$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
 		\begin{equation}
 			\Omega = 0{,}01 \times (0{,}05 - 0{,}02)^2 = 0{,}01 \times 0{,}0009 = 9 \times 10^{-6}.
 		\end{equation}
-		Já uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula. Sejam $s_j$ o pulso ($0$ ou $1$) do $j$-ésimo neurônio-instante da camada, $n$ o número total desses elementos ($n$ neurônios $\times$ passos de tempo) e $\operatorname{clamp}(r_\ell, r_{\min}, r_{\max})$ a função que satura $r_\ell$ nos limites $r_{\min}$ e $r_{\max}$. O gradiente dessa penalidade em relação a cada pulso é
+		Uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula.
+
+		\par Sejam $s_j$ o pulso ($0$ ou $1$) do $j$-ésimo par neurônio-instante da camada, $n$ o número desses pares (o número de neurônios vezes o número de passos de tempo) e $\operatorname{clamp}(r_\ell, r_{\min}, r_{\max})$ a função que limita $r_\ell$ ao intervalo $[r_{\min}, r_{\max}]$. O gradiente da penalidade em relação a cada pulso é
 		\begin{equation}
-			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big),
+			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big) \qquad.
 		\end{equation}
-		\par \textbf{Exemplo numérico.} Continuando o caso $r_\ell=0{,}02$ (quase morta) com $\lambda=0{,}01$, para uma camada de
+		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=0{,}02$ e $\lambda=0{,}01$, sejam
 		\begin{equation*}
-			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{elementos} \qquad,
+			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{pares} \qquad.
 		\end{equation*}
-		$r_\ell$ satura no limite inferior, e o gradiente é
+		Como $r_\ell$ está abaixo do limite inferior, o gradiente é
 		\begin{align*}
 			\operatorname{clamp}(0{,}02,\,0{,}05,\,0{,}80) &= 0{,}05 \qquad,\\
 			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}01}{20}\,(0{,}02-0{,}05) = 0{,}001\times(-0{,}03) = -3\times10^{-5} \qquad.
 		\end{align*}
-		O gradiente negativo empurra $s_j$ para cima durante a atualização (que subtrai o gradiente), ou seja, incentiva mais disparos --- consistente com a camada estar abaixo de $r_{\min}$.
+		A atualização subtrai o gradiente. Com o gradiente negativo, ela favorece mais disparos nessa camada, que está abaixo de $r_{\min}$.
 
-		Esse gradiente é somado ao que já chega a cada camada pulsante durante a retropropagação: se a taxa está baixa, ele empurra os neurônios a disparar mais; se está alta, a disparar menos. Em resumo, esta é uma forma de regularização de esparsidade adaptada ao mundo temporal e binário das RNP, complementar à penalidade de esparsidade da seção anterior.
+		\par Na retropropagação, esse gradiente é somado ao gradiente que já chega a cada camada pulsante. Se a taxa está abaixo da faixa, ele favorece mais disparos; se está acima, menos.
 
 
 	\begin{landscape}
