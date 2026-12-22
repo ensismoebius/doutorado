@@ -91,7 +91,7 @@
 			\centering
 			\caption[Agrupamento das sub-bandas da voz (Questão 1)]{Questão 1: agrupamento das 16 sub-bandas da \ac{DTWPT} da voz nas escalas linear (16 grupos), Mel (11 grupos) e Bark (9 grupos)}
 			\includegraphics[width=0.92\linewidth]{images/researchQuestion1}
-			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			{\raggedright\sloppy\legend{Fonte: Elaborado pelo autor, 2026 (\path{images/generate_research_questions_figure.py}).}\par}
 			\label{fig:questao1}
 		\end{figure}
 
@@ -101,7 +101,7 @@
 			\centering
 			\caption[Transformação cepstral na Categoria 2 (Questão 2)]{Questão 2: comparação entre a Categoria~1 (energias diretas) e a Categoria~2 (energias substituídas por coeficientes cepstrais via $\log + \text{DCT}$, mantendo os outros cinco descritores)}
 			\includegraphics[width=0.92\linewidth]{images/researchQuestion2}
-			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			{\raggedright\sloppy\legend{Fonte: Elaborado pelo autor, 2026 (\path{images/generate_research_questions_figure.py}).}\par}
 			\label{fig:questao2}
 		\end{figure}
 
@@ -115,7 +115,7 @@
 			\centering
 			\caption[Extração manual vs. automatizada (Questão 3)]{Questão 3: comparação entre extratores manuais (Categorias~1 e~2), \textit{autoencoders} (Categoria~3) e a \ac{PCA} como referência linear na Fase~00 e na Fase~01}
 			\includegraphics[width=0.92\linewidth]{images/researchQuestion3}
-			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			{\raggedright\sloppy\legend{Fonte: Elaborado pelo autor, 2026 (\path{images/generate_research_questions_figure.py}).}\par}
 			\label{fig:questao3}
 		\end{figure}
 
@@ -140,7 +140,7 @@
 			\centering
 			\caption[Estímulos vistos e não vistos no treino (Questão 4)]{Questão 4: o mesmo classificador, treinado com 5 estímulos, é testado com locutores novos usando os mesmos 5 estímulos (vistos, verificação dependente de texto) ou outros 5 estímulos distintos (não vistos, verificação independente de texto). Os exemplos mostram uma partição possível dos 11 estímulos da base; a diferença de \ac{EER} isola o efeito de o estímulo de teste ter aparecido no treino}
 			\includegraphics[width=0.98\linewidth]{images/researchQuestion4}
-			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak research\_\allowbreak questions\_\allowbreak figure.py}).}
+			{\raggedright\sloppy\legend{Fonte: Elaborado pelo autor, 2026 (\path{images/generate_research_questions_figure.py}).}\par}
 			\label{fig:questao4}
 		\end{figure}
 
@@ -150,7 +150,10 @@
 		\begin{enumerate}
 			\item \textbf{A métrica $D_{\text{penalizado}}$} (\autoref{sec:dPenalizado}), que corrige um ponto cego do critério paraconsistente clássico, $D_{1,0}$. Um extrator defeituoso, que devolve o mesmo vetor para toda gravação, não carrega informação nenhuma sobre o locutor, mas obtém $\alpha = 1$ e $\beta = 1$ e, com isso,
 			\begin{equation*}
-				G_1 = 1 - 1 = 0, \qquad G_2 = 1 + 1 - 1 = 1, \qquad D_{1,0} = \sqrt{(0-1)^2 + 1^2} = \sqrt{2} \approx 1{,}41 \qquad,
+				\begin{aligned}
+					G_1 &= 1 - 1 = 0, \qquad G_2 = 1 + 1 - 1 = 1, \\
+					D_{1,0} &= \sqrt{(0-1)^2 + 1^2} = \sqrt{2} \approx 1{,}41 \qquad,
+				\end{aligned}
 			\end{equation*}
 			valor bom o bastante para ficar à frente de extratores úteis. Isso aconteceu nesta tese: um \textit{autoencoder} de pulsos cuja camada central parou de variar teria vencido o extrator manual no \ac{EEG}. O $D_{\text{penalizado}}$ soma a $D_{1,0}$ uma penalidade proporcional ao grau de contradição, que é máximo exatamente nesse tipo de extrator: ele passa a valer 2, a mesma pontuação dos piores estados do critério, e vai para o fim da ordenação. Nos resultados, é essa penalidade que decide o extrator vencedor da voz;
 			\item \textbf{Uma medida de confiabilidade da escolha do extrator} (\autoref{sec:estabilidadeOrdenacao}). Para extratores determinísticos, como os manuais e a \acs{PCA}, as três repetições do experimento produzem sempre o mesmo valor de $D_{\text{penalizado}}$, com desvio nulo. Esse desvio zero não informa se o extrator vencedor mudaria caso outro grupo de locutores fosse observado. Para medir essa sensibilidade, cada extrator é reavaliado em 30 subconjuntos de locutores: os 15 subconjuntos que deixam um locutor de fora por vez e os 15 conjuntos de locutores de treino das dobras da Fase~01. Se o vencedor varia entre esses subconjuntos, a escolha depende fortemente de quais locutores estão presentes. Essa análise revelou o viés de escolher o extrator usando também os locutores de teste e motivou o protocolo do item seguinte;

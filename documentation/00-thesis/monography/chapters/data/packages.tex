@@ -67,8 +67,9 @@
 % Adds some symbols (like slash on a non mathematical context)
 \usepackage{textcomp}
 
-% Enables the use of subfigures
-\usepackage{subfig}
+% Custom captions: previously loaded transitively by subfig, which is unused
+% (memoir warns that subfig has not been updated since 2005).
+\usepackage{caption}
 
 % Float barriers, prevents figures floats accross
 % an determined \FloatBarrier
@@ -120,6 +121,11 @@
 % Space above a longtable caption; at 0pt the caption touches the paragraph above.
 \setlength{\LTpre}{\baselineskip}
 \setlength{\LTpost}{-30pt}
+
+% Tables set at 7.4pt request a 3.7pt math scriptscript font, which CM does not
+% provide (it was being substituted by 5pt). Declare available sizes for 7.4pt
+% so the rendering stays the same without font-size substitution warnings.
+\DeclareMathSizes{7.4}{7.4}{5.18}{5}
 
 % Backref confis
 \renewcommand{\backrefpagesname}{Citado na(s) página(s):~}

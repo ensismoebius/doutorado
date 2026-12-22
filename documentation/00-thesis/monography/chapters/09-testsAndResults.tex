@@ -951,7 +951,7 @@
 			\ac{EEG} & $10$ & $\tn{lrs.eegpron.s10.eer} \pm \tn{lrs.eegpron.s10.eersd}$ & $\tn{lrs.eegpron.s10.p}$ & $\tn{lrs.eegpron.s10.loss}$ & $\tn{lrs.eegpron.s10.taumin}$ a $\tn{lrs.eegpron.s10.taumax}$ & $\tn{lrs.eegpron.s10.vthmin}$ a $\tn{lrs.eegpron.s10.vthmax}$ & $\tn{lrs.eegpron.s10.frmin}$ a $\tn{lrs.eegpron.s10.frmax}$ \\
 			\bottomrule
 		\end{tabular}
-		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{tools/\allowbreak thesis\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale\_\allowbreak ablation.cpp} e \texttt{thesis\_\allowbreak build\_\allowbreak text\_\allowbreak numbers.py}, base de \citeonline{10.1117/12.2255697}).}
+		\legend{\raggedright Fonte: Elaborado pelo autor, 2026 (\texttt{tools/\allowbreak thesis\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale\_\allowbreak ablation.cpp} e \texttt{thesis\_\allowbreak build\_\allowbreak text\_\allowbreak numbers.py}, base de \citeonline{10.1117/12.2255697}).}
 	\end{table}
 
 	\par \textbf{O efeito no erro.} Nenhum valor de $s$ difere de $0{,}1$ de forma detectável: o menor $p$ é $\tn{lrs.p.min}$ antes da correção, e todos os $p_{\text{Holm}}$ são iguais a $\tn{lrs.pholm.min}$. A menor \ac{EER} média dos dois sinais ocorre em $s = 10$ ($\tn{lrs.voice.s10.eer}\%$ em voz e $\tn{lrs.eegpron.s10.eer}\%$ em \ac{EEG}, contra $\tn{lrs.voice.s01.eer}\%$ e $\tn{lrs.eegpron.s01.eer}\%$ em $s = 0{,}1$). Com 15 dobras, os dados não permitem dizer se essa vantagem é real ou acaso.
@@ -967,7 +967,7 @@
 
 	% Colunas: base,source,text,eer_none,eer_tdbn,delta,p_value,p_holm
 	\par\medskip
-	{\footnotesize\setlength{\tabcolsep}{3pt}
+	{\footnotesize\setlength{\tabcolsep}{2.5pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}lllrrrr@{}}
 		\caption[EER da DSNN sem e com a TDBN]{EER da DSNN sem e com a TDBN, por base, fonte e modo de texto. $\Delta$ é a EER com a TDBN menos a EER sem ela (negativo: a TDBN erra menos); $p$ é o do teste $t$ corrigido, antes da correção de Holm} \label{tab:ablacaoTdbn} \\
@@ -1096,9 +1096,9 @@
 
 	% Colunas: source,text,coretto_dsnn_eer,dsnn_eer,dsnn_std,ann_eer,ann_std,cosine_eer,dsnn_nj,ann_nj,dsnn_over_ann
 	\par\medskip
-	{\footnotesize\setlength{\tabcolsep}{3pt}
+	{\footnotesize\setlength{\tabcolsep}{2.5pt}
 	\tableZebraStripe
-	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}rrrrrrr@{}}
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.11\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}rrrrrrr@{}}
 		\caption[Replicação na BIOMEX-DB]{EER na BIOMEX-DB, ao lado da mesma célula da DSNN na base de Pressel Coretto, sob o mesmo protocolo (extrator e hiperparâmetros escolhidos em cada dobra). A última coluna é a razão entre a energia de inferência da DSNN e a da rede gêmea} \label{tab:pfbiomexAuth} \\
 		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Pressel Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{ANN gêmea}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Cosseno}} & \hd{\textbf{Energia}} \\
 		\endfirsthead

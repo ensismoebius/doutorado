@@ -427,7 +427,8 @@
 				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
 				\par \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Pela \autoref{eq:jitterShimmer},
 				\begin{align*}
-					T_1 &= n_2 - n_1 = 3 - 1 = 2, \qquad T_2 = n_3 - n_2 = 6 - 3 = 3, \qquad \bar{T} = \frac{2 + 3}{2} = 2{,}5 \qquad,\\
+					T_1 &= n_2 - n_1 = 3 - 1 = 2, \qquad T_2 = n_3 - n_2 = 6 - 3 = 3 \qquad,\\
+					\bar{T} &= \frac{2 + 3}{2} = 2{,}5 \qquad,\\
 					\text{\textit{jitter}} &= \frac{\frac{1}{K-2}\,|T_2 - T_1|}{\bar{T}} = \frac{\frac{1}{1}\,|3 - 2|}{2{,}5} = \frac{1}{2{,}5} = 0{,}4 \qquad,\\
 					\bar{A} &= \frac{0{,}6 + 0{,}4 + 0{,}7}{3} = \frac{1{,}7}{3} \approx 0{,}567 \qquad,\\
 					\text{\textit{shimmer}} &= \frac{\frac{1}{K-1}\big(|A_2 - A_1| + |A_3 - A_2|\big)}{\bar{A}} = \frac{\frac{1}{2}\big(|0{,}4 - 0{,}6| + |0{,}7 - 0{,}4|\big)}{0{,}567}\\
@@ -1103,7 +1104,7 @@
 			\begin{figure}[H]
 				\centering
 				\caption[Lobo parietal]{Áreas relacionadas a fala no lobo parietal: A área de Wernicke também ocupa parte do lobo temporal e geralmente se encontra no hemisfério esquerdo.}
-				\includegraphics[width=0.6\linewidth]{images/loboparietal}
+				\includegraphics[width=0.57\linewidth]{images/loboparietal}
 				\legend{Fonte: Elaborado pelo autor, 2024.}
 				\label{fig:loboparietal}
 			\end{figure}
@@ -1111,7 +1112,7 @@
 			\begin{figure}[H]
 				\centering
 				\caption[Lobo temporal]{Áreas relacionadas a fala no lobo temporal: A área de Wernicke também ocupa parte do lobo parietal e geralmente se encontra no hemisfério esquerdo.}
-				\includegraphics[width=0.6\linewidth]{images/loboTemporal}
+				\includegraphics[width=0.57\linewidth]{images/loboTemporal}
 				\legend{Fonte: Elaborado pelo autor, 2024.}
 				\label{fig:lobotemporal}
 			\end{figure}
@@ -1119,7 +1120,7 @@
 			\begin{figure}[p]
 				\centering
 				\caption[Visão geral do telencéfalo]{Visão geral do telencéfalo e as áreas relacionadas à fala, tais regiões avizinham-se da fissura de Sylvius, sendo então chamadas de perissilvianas. O lobo occipital não contém regiões relacionadas a fala \cite{pinto2012manual}}
-				\includegraphics[angle=-90,width=.76\paperwidth,keepaspectratio]{images/teleencefaloTudo}
+				\includegraphics[angle=-90,width=.70\paperwidth,keepaspectratio]{images/teleencefaloTudo}
 				\legend{Fonte: Elaborado pelo autor, 2024.}
 				\label{fig:teleencefalotudo}
 			\end{figure}
@@ -1793,9 +1794,9 @@
 			\begin{figure}[!htb]
 				\centering
 				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = 3$, $\beta = 0{,}5$, $w = 2$, $x = (1, 0, 1)$, alvo $y = 4$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}1$ (barras cheias), mais perto do alvo.}
-				\includegraphics[width=.95\linewidth]{images/bpttSequence}
+				\includegraphics[width=.95\linewidth,height=.68\textheight,keepaspectratio]{images/bpttSequence}
 				\label{fig:bpttSequencia}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_sequence\_figure.py}).}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak bptt\_\allowbreak sequence\_\allowbreak figure.py}).}
 			\end{figure}
 
 			\par \textbf{Passos antigos ensinam menos.} Na conta direta, a entrada do passo 1 chega a $V(3)$ multiplicada por $\beta^2 = 0{,}25$, a do passo 2 por $\beta = 0{,}5$, e a do passo 3 por 1. Na retropropagação, o mesmo fator aparece em $g(t)$: cada passo para trás multiplica $g$ por $\beta$. Com $T = 16$ passos e $\beta = 0{,}5$, a contribuição do primeiro passo é multiplicada por
@@ -1851,9 +1852,9 @@
 			\begin{figure}[!htb]
 				\centering
 				\caption[A BPTT com pulsos em sequência]{O exemplo com pulsos ($T = 4$, $\beta = 0{,}5$, $w = 1$, $V_{th} = 1$, $x = (0{,}8;\ 0{,}8;\ 0{,}6;\ 0{,}6)$, alvo $\hat{s} = (0, 1, 0, 1)$), quadro a quadro. (a) Propagação direta: o potencial $V(t)$ antes do reinício. A barra escura passa do limiar $V_{th}$ (linha tracejada), o neurônio dispara, e o potencial volta a zero. (b) Os pulsos $S(t)$, o alvo $\hat{s}(t)$ e a derivada da perda em relação ao pulso, $-1$ no passo 4, onde o pulso faltou. (c) O gradiente substituto exponencial ($\kappa = 5$), a derivada suave que a retropropagação usa no lugar da derivada da função de disparo, nos quatro potenciais. (d)--(g) Retropropagação, do passo 4 ao 1. Nesses quadros, $g(t)$ é a variação da perda por unidade de variação de $V(t)$. No passo 2, o pulso zera o fator $1 - S(2)$ e corta o caminho de volta (X vermelho). As barras tracejadas cinza mostram quanto $g(2)$ e $g(1)$ valeriam sem o corte. (h) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (i) O potencial com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}05$: o neurônio passa a disparar também no passo 4.}
-				\includegraphics[width=\linewidth]{images/bpttSpikeSequence}
+				\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{images/bpttSpikeSequence}
 				\label{fig:bpttPulsosSequencia}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_spike\_sequence\_figure.py}).}
+				\legend{\raggedright Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak bptt\_\allowbreak spike\_\allowbreak sequence\_\allowbreak figure.py}).}
 			\end{figure}
 
 			\par O \autoref{lst:bptt} traz o exemplo sem limiar como programa, e a \autoref{fig:bptt-fluxogram} mostra o seu fluxo: a primeira fase calcula e guarda os potenciais; a segunda percorre os passos ao contrário, acumula o gradiente do peso e, no fim, atualiza o peso.
@@ -2460,7 +2461,7 @@
 					\item palavras chave: +voice +authentication
 					\item filtros aplicados: \textit{Período específico...} 2019 - 2024; \textit{Incluir citações};
 				\end{itemize}
-				\item Athena \footnote{https://unesp.primo.exlibrisgroup.com/discovery/search?vid=55UNESP\_INST:UNESP (Necessita autenticação da Central de Acessos da UNESP)}:
+				\item Athena \footnote{\raggedright\url{https://unesp.primo.exlibrisgroup.com/discovery/search?vid=55UNESP_INST:UNESP} (Necessita autenticação da Central de Acessos da UNESP)}:
 				\begin{itemize}
 					\item palavras chave: \textit{Qualquer campo contém} Imagined Speech; \textit{E qualquer campo contém} EEG; \textit{E qualquer campo contém} wavelet
 					\item filtros aplicados: \textit{Data inicial:} 30/03/2019; \textit{Data final:} 30/03/2024; \textit{Idiomas:} Excluir Coreano e Japonês
@@ -2607,7 +2608,7 @@
 
 			\par As razões para cada ausência, e o que ela implica, são estas:
 			\begin{itemize}
-				\item {\sloppy \textbf{Referência pela média comum} (CAR) \cite{AgarwalPrabhakar2022Ebia,Hernandez-Del-ToroTonatiuh2021TaEB,MOCTEZUMA2019201}: subtrai de cada eletrodo a média de todos. Com seis eletrodos, todos frontais, centrais ou parietais, essa média é uma estimativa pobre de uma referência neutra e subtrairia atividade comum aos seis canais (argumento de projeto, não medido aqui);\par}
+				\item {\raggedright \textbf{Referência pela média comum} (CAR) \cite{AgarwalPrabhakar2022Ebia,Hernandez-Del-ToroTonatiuh2021TaEB,MOCTEZUMA2019201}: subtrai de cada eletrodo a média de todos. Com seis eletrodos, todos frontais, centrais ou parietais, essa média é uma estimativa pobre de uma referência neutra e subtrairia atividade comum aos seis canais (argumento de projeto, não medido aqui);\par}
 				\item \textbf{Análise de componentes independentes} (ICA) \cite{MahapatraNrushinghCharan2022MCoI}: com seis canais há no máximo seis componentes a separar, o que limita a remoção de artefatos (mesmo argumento, não medido);
 				\item \textbf{Filtro da frequência da rede elétrica} \cite{MahapatraNrushinghCharan2023Ecoi}: desnecessário nesta base. A interferência da rede argentina estaria em 50\,Hz, onde o nível medido fica 58,5\,dB abaixo do da faixa $\alpha$ (\autoref{tab:potenciaEeg}): o filtro passa-faixa de 2 a 40\,Hz aplicado pelos autores da base já a remove;
 				\item \textbf{Separação dos ritmos $\delta$, $\theta$, $\alpha$ e $\beta$} \cite{AgarwalPrabhakar2022Ebia}: a 1024\,Hz, o \ac{EEG} de fala pronunciada é decomposto até o nível~$\tn{lvl.eegpron.chosen}$, em sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz, e o de fala imaginada até o nível~$\tn{lvl.eegimag.chosen}$, em sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz (\autoref{tab:niveisEfeito}); os quatro ritmos, todos abaixo de cerca de 30\,Hz, caem na \emph{primeira}. Somada ao filtro de 2 a 40\,Hz da base, essa partição põe $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência na sub-banda~0 e deixa as demais sem sinal. As características manuais do \ac{EEG} desta tese não distinguem os ritmos, e todas as sub-bandas, exceto a primeira, descrevem resíduo do filtro, e não atividade cerebral (leitura a partir da distribuição da potência; o conteúdo de cada característica não foi medido). No nível~4 a situação era a mesma com mais sub-bandas vazias ($\tn{eegpow.share.0-32}\%$ da potência na primeira de 16), e a varredura de níveis preferiu os níveis com menos delas (\autoref{sec:nivelDtwpt}). Reamostrar o \ac{EEG} para 128\,Hz antes da decomposição, o que o filtro de 2 a 40\,Hz da base permite sem perda, daria sub-bandas de 16\,Hz no nível~2 e de 8\,Hz no nível~3; essa alternativa não foi testada. É uma limitação do extrator manual para o \ac{EEG}, registrada no \autoref{chap:conclusions}.

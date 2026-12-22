@@ -102,7 +102,7 @@
 			\texttt{thesis\_numbers.tex}, que contém cada número citado no texto. A subpasta
 			\texttt{images/} guarda os programas que desenham as figuras; a legenda de cada figura
 			gerada nomeia o seu programa.
-			\item {\sloppy\textbf{As bases de sinais, fora do repositório}, na pasta
+			\item {\sloppy\raggedright\textbf{As bases de sinais, fora do repositório}, na pasta
 			\texttt{\textasciitilde/\allowbreak Documentos/\allowbreak academico/\allowbreak UNESP/\allowbreak doutorado/\allowbreak databases/},
 			cujo caminho os perfis declaram. Ali ficam \texttt{database.\allowbreak sqlite}, a base de
 			\citeonline{10.1117/12.2255697}, e \texttt{biomex.\allowbreak sqlite}, a BIOMEX-DB convertida
@@ -157,7 +157,7 @@
 
 		\subsection{O caminho de uma execução}
 
-		\par {\sloppy Um exemplo concreto mostra como os nomes se formam. O perfil
+		\par {\sloppy\raggedright Um exemplo concreto mostra como os nomes se formam. O perfil
 		\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak perfold/\allowbreak pf01\_\allowbreak ann\_\allowbreak earlyimag\_\allowbreak dep.json}
 		declara, no seu bloco \texttt{dataset}, a base que lê (\texttt{root}) e o diretório em
 		que grava (\texttt{results\_dir}, aqui \texttt{results/\allowbreak thesis/\allowbreak perfold}).
@@ -709,7 +709,7 @@
 %
 %
 %
-	\chapter{Estudo preliminar com \textit{autoencoders} e PCA}
+	\chapter[Estudo preliminar com \texorpdfstring{\protect\newline}{} \textit{autoencoders} e PCA][Estudo preliminar com \textit{autoencoders} e PCA]{Estudo preliminar com \textit{autoencoders} e PCA}
 	\label{apend:estudoPreliminar}
 
 		\par Antes dos experimentos desta tese, o autor mediu, em um estudo preliminar, o erro de reconstrução de \textit{autoencoders} com e sem pulsos e o da \ac{PCA} em janelas curtas de fala e de \ac{EEG}. O estudo usa o \textit{framework} desta tese. Duas escolhas do \autoref{chap:propApproach} dependem dele: a \ac{PCA} como referência dos \textit{autoencoders} e o descarte dos \textit{autoencoders} de sequência. Este apêndice descreve o estudo e os seus resultados. Os números saem dos arquivos de resultado do estudo, pelo mesmo programa que gera os números do texto da tese.
@@ -897,7 +897,7 @@
 			\item \textbf{Neurônios saturados} (\textit{bursting neurons}): a taxa de disparo sobe para perto de um. O neurônio dispara em quase todo instante, responde de forma semelhante a entradas diferentes e gasta energia em pulsos que não distinguem um exemplo de outro. Esse gasto contraria a economia de energia que motiva o uso de RNP.
 		\end{itemize}
 
-		\par A regularização mantém a taxa de disparo de cada camada dentro da faixa $[r_{\min}, r_{\max}]$. Sejam $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. A penalidade somada à perda é
+		\par {\raggedright A regularização mantém a taxa de disparo de cada camada dentro da faixa $[r_{\min}, r_{\max}]$. Sejam $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. A penalidade somada à perda é\par}
 		\begin{equation}
 			\label{eq:firingRateReg}
 			\Omega_{\text{disparo}} = \lambda \sum_{\ell\,\in\,\text{camadas}} \Big( \underbrace{\max(0,\; r_{\min} - r_\ell)^2}_{\text{pune taxa baixa}} + \underbrace{\max(0,\; r_\ell - r_{\max})^2}_{\text{pune taxa alta}} \Big) \qquad.
