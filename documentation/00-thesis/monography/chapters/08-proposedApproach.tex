@@ -205,6 +205,33 @@
 					\label{fig:arquiteturaAutoencoders}
 				\end{figure}
 
+				\par As tabelas de arquiteturas usam uma notação compacta para descrever o fluxo entre camadas, ativações e operações temporais. A \autoref{tab:sintaxeRedesPerfis} define essa notação antes da especificação de cada rede.
+
+				\begin{table}[htb]
+					\centering
+					\caption[Sintaxe das especificações de rede]{Sintaxe usada para descrever as redes neurais nos perfis experimentais}
+					\label{tab:sintaxeRedesPerfis}
+					\tableZebraStripe
+					\footnotesize
+					\setlength{\tabcolsep}{4pt}
+					\begin{tabular}{@{}Y{0.22\textwidth}Y{0.28\textwidth}Y{0.42\textwidth}@{}}
+						\tableHeaderRow \textbf{\textcolor{white}{Elemento}} & \textbf{\textcolor{white}{Sintaxe}} & \textbf{\textcolor{white}{Significado}} \\
+						Fluxo entre elementos & \texttt{A} $\to$ \texttt{B} & A saída de \texttt{A} alimenta \texttt{B}. \\
+						Camada linear & \texttt{Linear($N_{\mathrm{in}}\to N_{\mathrm{out}}$)} & Camada totalmente conectada com $N_{\mathrm{in}}$ entradas e $N_{\mathrm{out}}$ saídas. \\
+						Largura oculta & \texttt{Linear(256$\to$H)} & A camada recebe 256 valores e produz $H$ ativações. \\
+						Dimensão do código & \texttt{Linear(H$\to$C)} & A camada reduz a representação de largura $H$ para o código de dimensão $C$. \\
+						LeakyReLU & \texttt{LeakyReLU($\alpha$)} & Ativação que usa a inclinação $\alpha$ para valores negativos. \\
+						Neurônio LIF com BPTT & \texttt{LIF(BPTT)} & Camada de neurônios \ac{LIF} treinada por retropropagação através do tempo. \\
+						Ativação ReLU & \texttt{ReLU} & Ativação usada na rede gêmea \ac{ANN} em passagem única. \\
+						Normalização temporal & \texttt{TDBN} & Camada de normalização aplicada entre uma camada linear e uma camada \ac{LIF}. \\
+						Atalho residual & \texttt{+ atalho} & Soma a saída do bloco à sua entrada, quando as duas possuem a mesma largura. \\
+						Média temporal & \texttt{$\to$ média em $T$} & Calcula a média das saídas ao longo dos $T$ passos de tempo. \\
+						Símbolos dos perfis & $H$, $C$, $d$, $N$, $B$ & Representam, respectivamente, a largura oculta, a dimensão do código, a dimensão de entrada, o número de saídas e o número de blocos residuais. \\
+						\bottomrule
+					\end{tabular}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+				\end{table}
+
 				\par A \autoref{tab:arquiteturaAutoencoders} resume as camadas, as regras de treino e a contagem de parâmetros treináveis de cada arquitetura.
 
 				\begin{table}[htb]
