@@ -1,0 +1,165 @@
+\begin{frame}
+	\frametitle{As duas bases}
+	\begin{columns}[T]
+		\column{.5\textwidth}
+		\begin{block}{Base de Pressel Coretto (principal)}
+			\begin{itemize}
+				\item base pública, \tn{base.coretto.subjects} locutores;
+				\item EEG de 6 canais e voz, 11 estímulos (5 vogais e 6 comandos);
+				\item \tn{base.coretto.trials.pronounced} tentativas de fala pronunciada e \tn{base.coretto.trials.imagined} de fala imaginada;
+				\item só a fala pronunciada tem voz; o EEG de fala imaginada é sorteado entre as tentativas do mesmo locutor e estímulo, e \textbf{não} é simultâneo à voz;
+				\item uma única sessão por locutor.
+			\end{itemize}
+		\end{block}
+		\column{.47\textwidth}
+		\begin{exampleblock}{BIOMEX-DB (replicação)}
+			\begin{itemize}
+				\item gravada para biometria: \tn{base.biomex.recorded} voluntários, \tn{base.biomex.kept} incluídos por uma regra mecânica, \tn{base.biomex.pairs} pares de voz e EEG;
+				\item sem fala imaginada;
+				\item replicação \textbf{confirmatória}: o método é congelado e executado numa única rodada.
+			\end{itemize}
+		\end{exampleblock}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Estratégia proposta}
+	\centering
+	\resizebox{!}{.76\textheight}{\input{images/strategicStructure.tex}}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Sete fontes de sinal}
+	\framesubtitle{Fusão precoce e fusão tardia}
+	\begin{columns}[T]
+		\column{.3\textwidth}
+		\footnotesize
+		\begin{itemize}
+			\item voz;
+			\item EEG de fala pronunciada;
+			\item EEG de fala imaginada;
+			\item \textbf{fusão precoce}: os sinais brutos são concatenados antes da extração;
+			\item \textbf{fusão tardia}: os vetores de características de cada sinal são concatenados;
+			\item as duas fusões com cada condição de EEG.
+		\end{itemize}
+		\column{.68\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{images/fusionComparison}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{O classificador: rede de pulsos residual (DSNN)}
+	\begin{columns}[T]
+		\column{.38\textwidth}
+		\footnotesize
+		\begin{itemize}
+			\item rede residual com neurônios LIF, treinada por BPTT com gradiente substituto, 16 passos de tempo;
+			\item \textbf{rede gêmea} (ANN): o mesmo grafo e os mesmos pesos iniciais, com ReLU no lugar do LIF e uma única passagem;
+			\item a saída serve de vetor de representação: o cadastro é a primeira gravação do locutor, e cada gravação nova é comparada com ele pela similaridade de cosseno.
+		\end{itemize}
+		\column{.6\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,height=.8\textheight,keepaspectratio]{images/classifierArchitectures}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{O protocolo em duas fases}
+	\begin{columns}[T]
+		\column{.38\textwidth}
+		\footnotesize
+		\begin{itemize}
+			\item \textbf{Fase 00}: ordena todos os extratores pelo $D_{\text{penalizado}}$, sem classificador, na base inteira. Responde às Questões 1 e 2.
+			\item \textbf{Fase 01}: em cada dobra, refaz a ordenação só com os locutores de treino e leva o extrator escolhido ao classificador. Mede o EER.
+			\item A \textbf{replicação} na BIOMEX-DB e a \textbf{grade WORLD} usam o mesmo programa de execução.
+		\end{itemize}
+		\vspace{0.3em}
+		\fonte{Configurações: \tn{p00.n.total} na Fase 00, \tn{pf01.n.total} na Fase 01, \tn{pfbx.n.total} na BIOMEX-DB; cada uma repetida três vezes.}
+		\column{.6\textwidth}
+		\centering
+		\resizebox{!}{.8\textheight}{\input{images/e05PipelineTwoPhase.tex}}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Fase 01: as escolhas ficam dentro de cada dobra}
+	\begin{itemize}
+		\item Validação cruzada com 5 dobras, disjuntas por locutor: em cada dobra, 12 locutores de treino e 3 de teste.
+		\item Em cada dobra, só com os locutores de treino:
+		\begin{enumerate}
+			\item ordenar os extratores pelo $D_{\text{penalizado}}$, com \textit{autoencoders} e PCA reajustados;
+			\item escolher os hiperparâmetros do classificador numa busca interna (4 dobras) sobre 36 pontos: largura $H$, número de blocos residuais $B$, taxa de aprendizagem e decaimento dos pesos;
+			\item retreinar com os 12 locutores;
+			\item avaliar uma única vez nos 3 locutores de teste.
+		\end{enumerate}
+		\item Três repetições $\times$ 5 dobras = 15 valores de EER por configuração.
+	\end{itemize}
+	\vspace{0.3em}
+	\begin{alertblock}{Decisões tomadas com a base inteira}
+		O nível de decomposição da DTWPT, a janela inteira, a entrada dos \textit{autoencoders} e a lista de candidatos foram fixados antes das dobras, usando todos os locutores.
+	\end{alertblock}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Controles: o que cada comparação isola}
+	\centering\small
+	\tableZebraStripe
+	\begin{tabular}{@{}Y{0.2\textwidth}Y{0.42\textwidth}Y{0.3\textwidth}@{}}
+		\tableHeaderRow \textbf{Classificador} & \hd{\textbf{Vetor comparado pelo cosseno}} & \hd{\textbf{O que a comparação isola}} \\
+		DSNN & a saída da rede de pulsos treinada & --- (é a proposta) \\
+		rede gêmea (ANN) & a saída da rede gêmea treinada, com as mesmas características na entrada & DSNN contra gêmea: o efeito dos pulsos \\
+		cosseno direto & as próprias características, apenas padronizadas, sem rede & redes contra cosseno direto: o efeito de treinar uma rede \\
+		\bottomrule
+	\end{tabular}
+	\vspace{1em}
+	\raggedright
+	\begin{itemize}
+		\item \textbf{Modos de texto}: o treino usa sempre os mesmos 5 estímulos; o teste usa os mesmos 5 (vistos) ou outros 5 (não vistos).
+		\item \textbf{Energia de inferência}: estimada a partir dos pulsos contados no teste, pelo modelo de \citeonline{lemaire2022analytical} com os custos de \citeonline{horowitz2014computing} (45\,nm).
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Métricas e testes estatísticos}
+	\begin{columns}[T]
+		\column{.5\textwidth}
+		\textbf{Métricas} (verificação):
+		\begin{itemize}
+			\item \textbf{EER} (taxa de erro igual): o ponto em que a taxa de falsa aceitação iguala a de falsa rejeição; menor é melhor;
+			\item \textbf{AUC}: a probabilidade de uma tentativa genuína pontuar acima de uma impostora; maior é melhor.
+		\end{itemize}
+		\column{.47\textwidth}
+		\textbf{Testes}:
+		\begin{itemize}
+			\item os 15 EER de uma configuração não são independentes (as dobras compartilham locutores de treino);
+			\item teste $t$ corrigido de \citeonline{nadeau2003inference}, com a correção de \citeonline{holm1979simple} por família de comparações, declarada antes dos resultados.
+		\end{itemize}
+	\end{columns}
+	\vspace{1em}
+	\begin{alertblock}{Como ler ``não significativo''}
+		Com \tn{base.coretto.subjects} locutores, o teste tem pouco poder. ``Não significativo'' quer dizer ``os dados não permitem afirmar'', e não ``não há diferença''.
+	\end{alertblock}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Disfonia simulada: voz sussurrada sintética}
+	\begin{columns}[T]
+		\column{.4\textwidth}
+		\begin{itemize}
+			\item a predição linear estima o filtro do trato vocal em quadros curtos;
+			\item ruído branco passa pelo filtro e produz o sussurro $w$;
+			\item a voz degradada mistura a original $x$ e o sussurro, com a potência preservada:
+		\end{itemize}
+		\begin{equation*}
+			y = \sqrt{1-m}\;x + \sqrt{m}\;w \qquad,
+		\end{equation*}
+		com $m \in \{0{,}25;\ 0{,}5;\ 0{,}75;\ 1\}$.
+		\begin{itemize}
+			\item o EEG nunca é degradado.
+		\end{itemize}
+		\column{.58\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,height=.78\textheight,keepaspectratio]{images/simulatedDysphonia}
+	\end{columns}
+\end{frame}

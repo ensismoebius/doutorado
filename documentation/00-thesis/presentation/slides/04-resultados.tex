@@ -1,0 +1,240 @@
+% Os números vêm de \tn{chave} (tables/thesis_numbers.tex) ou dos CSV que a tese
+% lê (tables/*.csv); nenhum foi digitado. Os vereditos repetem os da tese.
+
+\begin{frame}
+	\frametitle{Fase 00: o mesmo extrator vence nos três sinais}
+	\centering\small
+	\tableZebraStripe
+	\begin{tabular}{@{}lccc@{}}
+		\tableHeaderRow \textbf{Sinal} & \hd{\textbf{Melhor manual}} & \hd{\textbf{Melhor \textit{autoencoder}}} & \hd{\textbf{Melhor PCA}} \\
+		Voz & \dest{\tn{p00.voice.best.hc.dpen}} & \tn{p00.voice.best.ae.dpen} & \tn{p00.voice.best.pca.dpen} \\
+		EEG de fala pronunciada & \dest{\tn{p00.eegpron.best.hc.dpen}} & \tn{p00.eegpron.best.ae.dpen} & \tn{p00.eegpron.best.pca.dpen} \\
+		EEG de fala imaginada & \dest{\tn{p00.eegimag.best.hc.dpen}} & \tn{p00.eegimag.best.ae.dpen} & \tn{p00.eegimag.best.pca.dpen} \\
+		\bottomrule
+	\end{tabular}
+	\fonte{$D_{\text{penalizado}}$ médio (menor é melhor). Melhor manual: \tn{p00.voice.winner.label} nos três sinais; melhor \textit{autoencoder}: \tn{p00.voice.best.ae.label} nos três sinais; melhor PCA: \tn{p00.voice.best.pca.label}.}
+	\vspace{0.6em}
+	\raggedright
+	\begin{itemize}
+		\item Os extratores automatizados ficam atrás do manual nos três sinais. A diferença equivale a \tn{p00.gapratio.min} a \tn{p00.gapratio.max} vezes a variação observada entre subconjuntos de locutores.
+		\item No EEG, a escolha é firme: o vencedor é o mesmo em \tn{p00.eegpron.stab.fold.wins} de \tn{p00.eegpron.stab.fold.n} dobras, nas duas condições.
+		\item Na voz, a escolha é frágil quanto à \textit{wavelet} (vence em \tn{p00.voice.stab.fold.wins} de \tn{p00.voice.stab.fold.n} dobras) e firme quanto à categoria: nenhum vencedor usa a etapa cepstral.
+		\item A melhor PCA não fica atrás do melhor \textit{autoencoder}.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Respostas às Questões 1 e 2}
+	\begin{block}{Questão 1: agrupamento das sub-bandas}
+		A comparação entre escalas só se aplica à voz. A escala linear tem o menor valor, por uma diferença pequena. Melhores $D_{\text{penalizado}}$: linear \tn{p00.voice.scale.linear.best}, Mel \tn{p00.voice.scale.mel.best}, Bark \tn{p00.voice.scale.bark.best}. A amplitude (\tn{p00.voice.scale.spread}) é da ordem da variação entre subconjuntos de locutores (\tn{p00.voice.winner.loso}).
+	\end{block}
+	\vspace{0.4em}
+	\begin{block}{Questão 2: etapa cepstral}
+		A etapa cepstral não melhora a representação. Na voz, ela a piora sem exceção: o melhor extrator com etapa cepstral (\tn{p00.voice.c2.best}) fica atrás do melhor sem ela (\tn{p00.voice.c1.best}). No EEG, ela também piora, mas por pouco e não em toda configuração (fala pronunciada: \tn{p00.eegpron.c1.best} contra \tn{p00.eegpron.c2.best}; imaginada: \tn{p00.eegimag.c1.best} contra \tn{p00.eegimag.c2.best}).
+	\end{block}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Fase 01: grade principal}
+	\begin{columns}[T]
+		\column{.58\textwidth}
+		{\tiny\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.05}
+		\tableZebraStripe
+		\begin{tabular}{@{}rlrr@{}}
+			\tableHeaderRow \textbf{\#} & \hd{\textbf{Fonte e estímulos}} & \hd{\textbf{EER}} & \hd{\textbf{AUC}} \\
+			\csvreader[late after line=\\, late after last line=\\\bottomrule]{../monography/tables/perfold_auth.csv}{}%
+				{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcolv}}%
+		\end{tabular}}
+		\column{.4\textwidth}
+		\small
+		\begin{itemize}
+			\item Melhor: \tn{pf01.best.label}, EER \dest{\tn{pf01.best.eer}} e AUC \tn{pf01.best.auc}: longe do acaso, e ainda longe de um uso prático.
+			\item O EEG e as fusões ficam à frente da voz (\tn{pf01.grid.voice.dep.eer}), mas nenhuma das \tn{pfsiggroup.vsvoice.n} comparações é significativa, nem sem correção.
+			\item A fusão não se distingue do EEG sozinho (\tn{pfsiggroup.fusion.n} comparações).
+			\item O EEG de fala imaginada não se distingue do de fala pronunciada.
+		\end{itemize}
+	\end{columns}
+	\fonte{DSNN; extrator e hiperparâmetros escolhidos em cada dobra; média de 15 EER.}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Controles: pulsos e rede treinada}
+	\begin{columns}[T]
+		\column{.6\textwidth}
+		{\tiny\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.05}
+		\tableZebraStripe
+		\begin{tabular}{@{}llrrr@{}}
+			\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{DSNN}} & \hd{\textbf{Gêmea}} & \hd{\textbf{Cosseno}} \\
+			\csvreader[late after line=\\, late after last line=\\\bottomrule]{../monography/tables/perfold_controls.csv}{}%
+				{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcolv} & \dec{\csvcolvii}}%
+		\end{tabular}}
+		\column{.38\textwidth}
+		\footnotesize
+		\begin{block}{A rede de pulsos não se distingue da gêmea}
+			A DSNN vence em \tn{pf01.ctrl.dsnn_better_ann} de \tn{pf01.cells} combinações; nenhuma das \tn{pfsiggroup.ctrl.ann.n} comparações é significativa.
+		\end{block}
+		\begin{block}{A rede acrescenta pouco ao extrator}
+			As redes vencem o cosseno direto em \tn{pf01.ctrl.dsnn_better_cosine} de \tn{pf01.cells}, sem significância. A maior parte do desempenho já está nas características extraídas e padronizadas.
+		\end{block}
+	\end{columns}
+	\fonte{EER médio por fonte e modo de texto.}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Energia de inferência estimada}
+	\begin{columns}[T]
+		\column{.55\textwidth}
+		{\tiny\setlength{\tabcolsep}{3pt}
+		\tableZebraStripe
+		\begin{tabular}{@{}lrrrr@{}}
+			\tableHeaderRow \textbf{Fonte} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{Gêmea (nJ)}} & \hd{\textbf{Razão}} & \hd{\textbf{Só aritm.}} \\
+			\csvreader[late after line=\\, late after last line=\\\bottomrule]{../monography/tables/perfold_energy.csv}{}%
+				{\csvcoli & \dec{\csvcoliii} & \dec{\csvcolix} & \dec{\csvcolxv} & \dec{\csvcolxx}}%
+		\end{tabular}}
+		\fonte{Energia por amostra, só o classificador, estímulos vistos. Razão = DSNN/gêmea na estimativa primária; ``só aritm.'' conta apenas as operações aritméticas.}
+		\column{.43\textwidth}
+		\begin{alertblock}{A rede de pulsos gasta mais energia que a gêmea}
+			De \tn{pf01.energy.ratio.nj.min} a \tn{pf01.energy.ratio.nj.max} vezes na estimativa primária, e a razão fica acima de 1 sob todas as hipóteses de acesso à memória. Contando só a aritmética, de \tn{pf01.energy.ratio.ops_nj.min} a \tn{pf01.energy.ratio.ops_nj.max} vezes.
+		\end{alertblock}
+		\small
+		Causa: 16 passos de tempo contra uma única passagem, com cerca de \tn{p01.energy.voice.spike.share}\,\% dos neurônios disparando a cada passo. A estimativa é analítica (45\,nm), e não uma medida em hardware neuromórfico.
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Questão 3: extratores comparados pelo classificador}
+	\begin{columns}[T]
+		\column{.55\textwidth}
+		\footnotesize\setlength{\tabcolsep}{3pt}
+		\tableZebraStripe
+		\begin{tabular}{@{}llrrr@{}}
+			\tableHeaderRow \textbf{Sinal} & \hd{\textbf{Estímulos}} & \hd{\textbf{Manual}} & \hd{\textbf{AE}} & \hd{\textbf{PCA}} \\
+			Voz & vistos & \tn{pf01.cmp.voice.dep.hc.eer} & \tn{pf01.cmp.voice.dep.ae.eer} & \tn{pf01.cmp.voice.dep.pca.eer} \\
+			Voz & não vistos & \tn{pf01.cmp.voice.indep.hc.eer} & \tn{pf01.cmp.voice.indep.ae.eer} & \tn{pf01.cmp.voice.indep.pca.eer} \\
+			EEG pron. & vistos & \tn{pf01.cmp.eegpron.dep.hc.eer} & \tn{pf01.cmp.eegpron.dep.ae.eer} & \tn{pf01.cmp.eegpron.dep.pca.eer} \\
+			EEG pron. & não vistos & \tn{pf01.cmp.eegpron.indep.hc.eer} & \tn{pf01.cmp.eegpron.indep.ae.eer} & \tn{pf01.cmp.eegpron.indep.pca.eer} \\
+			EEG imag. & vistos & \tn{pf01.cmp.eegimag.dep.hc.eer} & \tn{pf01.cmp.eegimag.dep.ae.eer} & \tn{pf01.cmp.eegimag.dep.pca.eer} \\
+			EEG imag. & não vistos & \tn{pf01.cmp.eegimag.indep.hc.eer} & \tn{pf01.cmp.eegimag.indep.ae.eer} & \dest{\tn{pf01.cmp.eegimag.indep.pca.eer}} \\
+			\bottomrule
+		\end{tabular}
+		\fonte{EER do melhor extrator de cada família, escolhido em cada dobra, com a mesma DSNN.}
+		\column{.43\textwidth}
+		\small
+		\begin{itemize}
+			\item Nenhuma das \tn{pfsiggroup.cmp.n} diferenças entre famílias é significativa, e a direção muda entre a voz, o EEG de fala pronunciada e o de fala imaginada.
+			\item No EEG de fala imaginada, a PCA com estímulos não vistos tem o menor EER de todo o experimento.
+			\item O critério paraconsistente antecipou a ordem das famílias em dois dos três sinais. Ele serve para escolher dentro de uma família, mas não deve ser usado, sozinho, para comparar famílias diferentes.
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Disfonia simulada: voz sussurrada}
+	{\scriptsize\setlength{\tabcolsep}{3pt}
+	\centering
+	\tableZebraStripe
+	\begin{tabular}{@{}llrrrrr@{}}
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Alteração em}} & \hd{\textbf{$m=0$}} & \hd{\textbf{$0{,}25$}} & \hd{\textbf{$0{,}5$}} & \hd{\textbf{$0{,}75$}} & \hd{\textbf{$1$}} \\
+		\csvreader[late after line=\\, late after last line=\\\bottomrule]{../monography/tables/perfold_dysphonia.csv}{}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii}}%
+	\end{tabular}\par}
+	\fonte{EER por fração de sussurro $m$ na voz de teste (estímulos vistos).}
+	\vspace{0.4em}
+	\begin{itemize}
+		\item A voz tende a piorar: o EER sobe \tn{pf01.dysph.voice.probes.rise} com só o teste alterado; as fusões mudam menos.
+		\item Nenhuma das \tn{pfsiggroup.dysph.n} comparações entre a voz limpa e o sussurro puro é significativa ($p_{\text{Holm}} \ge \tn{pfsiggroup.dysph.pholm.min}$).
+		\item As fusões se mantêm porque o seu desempenho já vinha quase todo do EEG.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Questão 4 e o protocolo por dobra}
+	\begin{block}{Questão 4: estímulos vistos e não vistos no treino}
+		Muda pouco, na direção esperada. O EER médio passa de \tn{pf01.text.mean.seen} (vistos) a \tn{pf01.text.mean.unseen} (não vistos); os vistos são melhores em \tn{pf01.text.seen_better} de \tn{pf01.text.sources} fontes, sem diferença significativa em nenhuma ($p \ge \tn{pfsiggroup.text.p.min}$). O sistema reconhece sobretudo o locutor, e não o estímulo.
+	\end{block}
+	\vspace{0.4em}
+	\begin{block}{Escolher dentro da dobra não muda os veredictos}
+		Comparado com a configuração fixa, que escolhia o extrator com todos os locutores, o protocolo por dobra melhora a voz e piora a maior parte das fusões (em média \tn{pf01.vsfixed.dsnn.fusion.mean}), e não muda o veredicto de nenhum teste.
+	\end{block}
+	\vspace{0.4em}
+	\begin{block}{A padronização é necessária}
+		Ela melhora o EER em \tn{p01.std.better} de \tn{p01.std.pairs} pares de configurações; sem ela, o EEG e as fusões ficam perto do acaso.
+	\end{block}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Replicação confirmatória na BIOMEX-DB}
+	\begin{columns}[T]
+		\column{.6\textwidth}
+		{\tiny\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{1.1}
+		\tableZebraStripe
+		\begin{tabular}{@{}llrrrr@{}}
+			\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{Gêmea}} & \hd{\textbf{Cosseno}} \\
+			\csvreader[late after line=\\, late after last line=\\\bottomrule]{../monography/tables/pfbiomex_auth.csv}{}%
+				{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolvi} & \dec{\csvcolviii}}%
+		\end{tabular}}
+		\fonte{EER na BIOMEX-DB (\tn{base.biomex.kept} locutores), ao lado da DSNN na mesma célula da base de Pressel Coretto.}
+		\column{.38\textwidth}
+		\footnotesize
+		\begin{itemize}
+			\item Método congelado, uma única rodada, testes declarados antes.
+			\item EER médio \tn{pfbx.mean.dsnn}, contra \tn{pfbx.coretto.mean.dsnn} nas mesmas células da primeira base.
+			\item \textbf{Cinco conclusões se repetem.} Duas passam de não significativas a significativas nas famílias declaradas: a DSNN supera o cosseno direto, e os estímulos não vistos pioram a voz e a fusão tardia.
+			\item Com a correção estendida a todas as células, a DSNN supera o cosseno em \tn{pfbxsens.cosine.significant} de \tn{pfbxsens.cosine.cells}; o efeito dos estímulos não resiste.
+			\item Nenhuma conclusão se inverte.
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Edições da fonte pelo vocoder WORLD}
+	\begin{columns}[T]
+		\column{.52\textwidth}
+		{\tiny\setlength{\tabcolsep}{2.5pt}
+		\tableZebraStripe
+		\begin{tabular}{@{}lrrrr@{}}
+			\tableHeaderRow \textbf{Nível} & \hd{\textbf{Coretto $\Delta$}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{BIOMEX $\Delta$}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
+			rugosidade, \textit{jitter} 0,5\,\% & \tn{world.co.rough-j05.mean} & \tn{world.co.rough-j05.pholm} & \tn{world.bx.rough-j05.mean} & \tn{world.bx.rough-j05.pholm} \\
+			rugosidade, 1\,\% & \tn{world.co.rough-j1.mean} & \tn{world.co.rough-j1.pholm} & \tn{world.bx.rough-j1.mean} & \tn{world.bx.rough-j1.pholm} \\
+			rugosidade, 2\,\% & \tn{world.co.rough-j2.mean} & \tn{world.co.rough-j2.pholm} & \tn{world.bx.rough-j2.mean} & \tn{world.bx.rough-j2.pholm} \\
+			rugosidade, 4\,\% & \tn{world.co.rough-j4.mean} & \tn{world.co.rough-j4.pholm} & \tn{world.bx.rough-j4.mean} & \tn{world.bx.rough-j4.pholm} \\
+			rugosidade, 7\,\% & \tn{world.co.rough-j7.mean} & \tn{world.co.rough-j7.pholm} & \tn{world.bx.rough-j7.mean} & \tn{world.bx.rough-j7.pholm} \\
+			tremor, 2\,\% & \tn{world.co.tremor-d2.mean} & \tn{world.co.tremor-d2.pholm} & \tn{world.bx.tremor-d2.mean} & \tn{world.bx.tremor-d2.pholm} \\
+			tremor, 4\,\% & \tn{world.co.tremor-d4.mean} & \tn{world.co.tremor-d4.pholm} & \tn{world.bx.tremor-d4.mean} & \tn{world.bx.tremor-d4.pholm} \\
+			tremor, 10\,\% & \tn{world.co.tremor-d10.mean} & \tn{world.co.tremor-d10.pholm} & \tn{world.bx.tremor-d10.mean} & \tn{world.bx.tremor-d10.pholm} \\
+			saltos de $F_0$, 0,5/s & \tn{world.co.jump-r05.mean} & \tn{world.co.jump-r05.pholm} & \tn{world.bx.jump-r05.mean} & \tn{world.bx.jump-r05.pholm} \\
+			saltos de $F_0$, 1/s & \tn{world.co.jump-r1.mean} & \tn{world.co.jump-r1.pholm} & \tn{world.bx.jump-r1.mean} & \tn{world.bx.jump-r1.pholm} \\
+			saltos de $F_0$, 2/s & \tn{world.co.jump-r2.mean} & \tn{world.co.jump-r2.pholm} & \tn{world.bx.jump-r2.mean} & \tn{world.bx.jump-r2.pholm} \\
+			trechos afônicos, 0,5/s & \tn{world.co.aphonic-r05.mean} & \tn{world.co.aphonic-r05.pholm} & \tn{world.bx.aphonic-r05.mean} & \tn{world.bx.aphonic-r05.pholm} \\
+			trechos afônicos, 1/s & \tn{world.co.aphonic-r1.mean} & \tn{world.co.aphonic-r1.pholm} & \tn{world.bx.aphonic-r1.mean} & \tn{world.bx.aphonic-r1.pholm} \\
+			trechos afônicos, 2/s & \tn{world.co.aphonic-r2.mean} & \tn{world.co.aphonic-r2.pholm} & \tn{world.bx.aphonic-r2.mean} & \tn{world.bx.aphonic-r2.pholm} \\
+			\bottomrule
+		\end{tabular}}
+		\fonte{$\Delta$: mudança média da margem de verificação por locutor, em relação à ressíntese intacta.}
+		\column{.46\textwidth}
+		\small
+		\begin{itemize}
+			\item Na base de Pressel Coretto, \tn{world.co.sig} de \tn{world.levels} níveis diferem da ressíntese intacta na margem de verificação: a rugosidade a reduz, os trechos afônicos a aumentam.
+			\item Na BIOMEX-DB, nenhum nível difere do controle, e portanto nenhum se replica.
+			\item No EER, nenhum nível difere da ressíntese: nenhuma das \tn{world.pf.eer.n} comparações é significativa ($p_{\text{Holm}} \ge \tn{world.pf.eer.pholm.min}$).
+			\item Um teste posterior não sustenta que o resultado nulo seja um efeito de piso.
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Ablações e uma ressalva sobre o EEG}
+	\begin{columns}[T]
+		\column{.48\textwidth}
+		\begin{block}{Ablações da rede de pulsos}
+			\begin{itemize}
+				\item \textbf{Normalização tdBN}: nenhuma das \tn{tdbn.cells} combinações muda de forma detectável ($p_{\text{Holm}} = \tn{tdbn.pholm.min}$).
+				\item \textbf{Fator $s$ da taxa de aprendizagem de $R$, $C$ e $V_{th}$}: nenhum valor difere de 0,1 de forma detectável (\tn{lrs.tests} testes, $p_{\text{Holm}} = \tn{lrs.pholm.min}$).
+			\end{itemize}
+		\end{block}
+		\column{.48\textwidth}
+		\begin{alertblock}{O EEG pode estar reconhecendo a gravação}
+			A base tem uma única sessão por locutor. Um classificador linear sobre o espectro bruto do EEG acerta \tn{aeinput.eeg.new.all} dos locutores (acaso: \tn{aeinput.chance}), e o EER é igual na fala pronunciada e na imaginada. Os resultados de EEG e de fusão são um \textbf{limite superior} do desempenho entre sessões.
+		\end{alertblock}
+	\end{columns}
+\end{frame}

@@ -1,0 +1,80 @@
+\begin{frame}
+	\frametitle{As hipóteses}
+	\small
+	\begin{block}{Hipótese principal: apoiada só na direção dos resultados}
+		Sob disfonia simulada, a voz piora e as fusões pioram menos, mas nenhuma das diferenças é significativa. As fusões pioram menos porque já dependiam pouco da voz, e nenhuma fusão se distingue do EEG sozinho. Na grade WORLD, nem o EER da voz muda, e a hipótese fica sem teste.
+	\end{block}
+	\vspace{0.3em}
+	\begin{block}{1ª secundária (critério paraconsistente): não pôde ser confirmada}
+		O critério ordena extratores de uma mesma família. A ordem que ele dá às famílias coincidiu com a do EER na voz e no EEG de fala pronunciada, mas não no de fala imaginada.
+	\end{block}
+	\vspace{0.3em}
+	\begin{alertblock}{2ª secundária (rede de pulsos): não se sustentou nesta tarefa}
+		A rede de pulsos não se distingue da gêmea no erro e gasta mais energia estimada.
+	\end{alertblock}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Síntese dos resultados}
+	\begin{itemize}
+		\item A extração manual (Haar, seis descritores por banda, escala linear, sem etapa cepstral) venceu a ordenação paraconsistente nos três sinais.
+		\item Pelo classificador, os extratores automatizados não se distinguem significativamente do manual; a PCA, sem treino iterativo, acompanha ou supera os \textit{autoencoders}.
+		\item A autenticação opera acima do acaso e longe de um uso prático: melhor EER \tn{pf01.best.eer}, contra \tn{pf01.grid.voice.dep.eer} da voz isolada, sem significância com \tn{base.coretto.subjects} locutores.
+		\item A maior parte do desempenho vem do extrator e da padronização das características.
+		\item Escolher dentro da dobra não muda os veredictos. A replicação na BIOMEX-DB mantém cinco conclusões e não inverte nenhuma.
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Contribuições}
+	\begin{enumerate}
+		\item \textbf{A métrica $D_{\text{penalizado}}$}, que corrige o ponto cego de $D_{1,0}$ diante de extratores degenerados. Nesta tese, é a penalização que decide o vencedor da voz.
+		\item \textbf{Uma medida da incerteza da seleção paraconsistente}, pontuando cada extrator em subconjuntos de locutores.
+		\item \textbf{Um protocolo em que as escolhas de cada dobra não usam os locutores de teste daquela dobra}, com a configuração fixa mantida como comparação e a replicação que congela o método, e não as escolhas.
+		\item \textbf{Controles que isolam o que cada componente acrescenta}: a rede gêmea, o cosseno direto, os dois modos de texto e a energia estimada pelos disparos contados.
+	\end{enumerate}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Limitações}
+	\begin{columns}[T]
+		\column{.5\textwidth}
+		\begin{itemize}
+			\item \textbf{Tamanho da base}: \tn{base.coretto.subjects} locutores, 3 de teste por dobra. Quase todas as conclusões comparativas são ``os dados não permitem distinguir''.
+			\item \textbf{Sessão única de EEG}: os resultados de EEG são um limite superior do desempenho entre sessões.
+			\item \textbf{O EEG de fala imaginada não é simultâneo à voz.}
+			\item \textbf{A disfonia é simulada}; nenhum ouvinte avaliou os níveis, e nenhum locutor disfônico foi avaliado.
+		\end{itemize}
+		\column{.47\textwidth}
+		\begin{itemize}
+			\item \textbf{Algumas decisões de desenho usaram a base inteira}: o nível da DTWPT, a janela inteira e a entrada dos \textit{autoencoders}.
+			\item \textbf{A fusão tardia usa o extrator da voz} também na parte de EEG.
+			\item \textbf{A energia é estimada} por um modelo analítico e cobre apenas o classificador.
+			\item \textbf{Vocabulário pequeno} (11 estímulos) e \textbf{busca de hiperparâmetros compacta} (36 pontos).
+		\end{itemize}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Trabalhos futuros}
+	\begin{enumerate}
+		\item Avaliar entre sessões, com gravações do mesmo locutor em dias diferentes.
+		\item Ampliar o número de locutores, antes do número de amostras por locutor.
+		\item Medir a incerteza de cada EER e a sensibilidade à gravação de cadastro.
+		\item Executar a fusão tardia com o extrator do EEG.
+		\item Avaliar locutores disfônicos reais, ou validar com ouvintes os perfis de edição da fonte.
+		\item Refinar a decomposição do EEG, para separar os ritmos $\delta$, $\theta$, $\alpha$ e $\beta$.
+		\item Medir a energia do sistema completo, em \textit{hardware} neuromórfico.
+	\end{enumerate}
+\end{frame}
+
+\begin{frame}[plain,noframenumbering]
+	\vfill
+	\centering
+	\begin{beamercolorbox}[sep=18pt,center,shadow=true,rounded=true]{title}
+		\usebeamerfont{title}Obrigado\par
+		\vspace{6pt}
+		\normalsize André Furlan
+	\end{beamercolorbox}
+	\vfill
+\end{frame}
