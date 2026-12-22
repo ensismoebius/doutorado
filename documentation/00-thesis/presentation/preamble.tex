@@ -1,112 +1,63 @@
 \documentclass[aspectratio=169,dvipsnames,table]{beamer}
 
-% Basic packages 
-
-\usepackage{hyperref}
-
-% Absolute position for text and elements
-\usepackage[absolute,overlay]{textpos}
-
-% Enables text replacing
-\usepackage{xstring}
-
-% Enable long tables
-\usepackage{longtable}
-
-% Enable cvs data load
-\usepackage{csvsimple, booktabs}
-
-% Allow more floats whatever it is
-\usepackage{morefloats}
-
-% Use latim special characters
+% ── Pacotes ────────────────────────────────────────────────────────────────
 \usepackage[utf8]{inputenc}
-
-% Use colors
-\usepackage{color}
-
-% Enables landscape pages
-\usepackage{lscape}
-
-% Enables graphics
-\usepackage{graphicx}
-
-% Better text jstification
-\usepackage{microtype}
-
-% Indent the section first paragraph.
-\usepackage{indentfirst}
-
-% Enables code listing
-\usepackage{listings}
-
-% Enables multicolumn text
-\usepackage{multicol}
-
-% Enables math
-\usepackage{amsthm}
-\usepackage{amsmath}
-\usepackage{amssymb}
-
-% Adds some symbols (like slash on a non mathematical context)
-\usepackage{textcomp}
-
-% Enables the use of subfigures
-\usepackage{subfig}
-
-% Float barriers, prevents figures floats accross
-% an determined \FloatBarrier
-\usepackage[section]{placeins}
-
-% Eanbles the use of landscape pages
-\usepackage{lscape}
-\usepackage{pdflscape}
-
-% Quote packages
-% ABNT standard
-\usepackage[alf]{abntex2cite}
-
-% Portuguese-specific commands
+\usepackage[T1]{fontenc}
 \usepackage[portuguese]{babel}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{csvsimple}
+\usepackage{array}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage[absolute,overlay]{textpos}   % blocos com posição absoluta
+\usepackage[alf]{abntex2cite}            % citações ABNT, como na tese
 
-% Bibliography 
-\usepackage[brazilian,hyperpageref]{backref}
-
-% Drawing and plot packages
-\usepackage{relsize}
 \usepackage{tikz}
-\usetikzlibrary{snakes}
-\usetikzlibrary{calc}
-\usetikzlibrary{datavisualization}
-\usetikzlibrary{positioning}
-\usetikzlibrary{mindmap}
-\usetikzlibrary{decorations}
-\usetikzlibrary{shapes}
-\usetikzlibrary{decorations.pathreplacing}
-\usetikzlibrary{spy}
-\usetikzlibrary{backgrounds}
-\usetikzlibrary{patterns}
-\usetikzlibrary{fit}
+\usetikzlibrary{calc, positioning, shapes, fit, arrows.meta,
+	decorations.pathreplacing, backgrounds}
 
-\usepackage{pgfplots}
-\usepackage{pgfplotstable}
-\usepgfplotslibrary{units}
-\pgfplotsset{compat=newest}
+% ── A tese é a fonte única de figuras, cores e números ─────────────────────
+% As figuras (\includegraphics{images/...}, \input{images/...}) e o arquivo de
+% números (tables/thesis_numbers.tex) são procurados na pasta da tese.
+\makeatletter
+\def\input@path{{../monography/}}
+\makeatother
+\graphicspath{{../monography/}}
 
-% Packages configuration
+% Siglas: as figuras TikZ da tese usam \ac{...}. Nos slides basta a sigla.
+\providecommand{\ac}[1]{#1}
+\providecommand{\acs}[1]{#1}
+\providecommand{\acp}[1]{#1s}
 
-% Long tables pre and post spacing
-\setlength{\LTpre}{0pt}
-\setlength{\LTpost}{-30pt}
+% Paleta Okabe-Ito, papéis de cor das tabelas e dos fluxogramas, estilos TikZ
+% (fstart, fproc, farr, ...) e \tn{chave}: os números gerados a partir dos
+% resultados, os mesmos que a tese imprime. Nenhum número é digitado à mão.
+\input{chapters/data/visualStyle.tex}
 
-\setbeamercolor{background canvas}{bg=}
-\setbeamercolor{normal text}{bg=black!20}
-\setbeamercolor{title}{parent=structure,bg=cyan}
-\setbeamercolor{frametitle}{parent=structure,bg=cyan}
+% ── Identidade visual da apresentação original, na paleta da tese ──────────
+% Mesmo esquema da versão anterior (tema padrão, faixa colorida no título do
+% quadro, separador de seção em caixa arredondada com sombra); o ciano virou o
+% azul da tese (cbBlue, o mesmo do cabeçalho das tabelas).
+\setbeamercolor{structure}{fg=cbBlue}
+\setbeamercolor{title}{fg=white,bg=cbBlue}
+\setbeamercolor{frametitle}{fg=white,bg=cbBlue}
+\setbeamercolor{framesubtitle}{fg=white}
+\setbeamercolor{alerted text}{fg=cbVermillion}
+\setbeamercolor{block title}{fg=white,bg=cbBlue}
+\setbeamercolor{block body}{bg=cbBlue!10}
+\setbeamercolor{block title alerted}{fg=white,bg=cbVermillion}
+\setbeamercolor{block body alerted}{bg=cbVermillion!10}
+\setbeamercolor{block title example}{fg=white,bg=cbGreen}
+\setbeamercolor{block body example}{bg=cbGreen!10}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\setbeamertemplate{footline}[frame number]
+\setbeamertemplate{bibliography item}{}
 
-% Enables section slides
 \AtBeginSection[]{
-	\begin{frame}
+	\begin{frame}[plain,noframenumbering]
 		\vfill
 		\centering
 		\begin{beamercolorbox}[sep=18pt,center,shadow=true,rounded=true]{title}
@@ -116,35 +67,8 @@
 	\end{frame}
 }
 
-% Code listing settings
-% Translate Listing -> Algoritmo
-\renewcommand{\lstlistingname}{Algoritmo}
-% Translate List of Listings -> Lista de Algoritmos
-\renewcommand{\lstlistlistingname}{Lista de \lstlistingname}
-
-% The code style
-\definecolor{codegreen}{rgb}{0,0.6,0}
-\definecolor{codegray}{rgb}{0.5,0.5,0.5}
-\definecolor{codepurple}{rgb}{0.58,0,0.82}
-\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
-
-% Defines code listing style
-\lstdefinestyle{mystyle}{
-	backgroundcolor=\color{backcolour},   
-	commentstyle=\color{codegreen},
-	keywordstyle=\color{magenta},
-	numberstyle=\tiny\color{codegray},
-	stringstyle=\color{codepurple},
-	basicstyle=\tiny,
-	breakatwhitespace=false,         
-	breaklines=true,                 
-	captionpos=b,                    
-	keepspaces=true,                 
-	numbers=left,                    
-	numbersep=2pt,                  
-	showspaces=false,                
-	showstringspaces=false,
-	showtabs=false,                  
-	tabsize=2
-}
-\lstset{style=mystyle}
+% ── Atalhos dos slides ─────────────────────────────────────────────────────
+% Fonte de uma figura ou tabela retirada da tese.
+\newcommand{\fonte}[1]{\par\vspace{2pt}{\scriptsize\color{black!60}#1}}
+% Destaque de um número ou veredicto.
+\newcommand{\dest}[1]{\textcolor{cbBlue}{\textbf{#1}}}

@@ -1,0 +1,98 @@
+\begin{frame}
+	\frametitle{O problema}
+	\begin{itemize}
+		\item A autenticação biométrica por voz responde: \textbf{esta pessoa é quem diz ser?}
+		\item Ela perde confiabilidade quando o locutor tem \textbf{disfonia grave}: a voz de teste deixa de parecer com a voz cadastrada.
+		\item A disfonia altera a fonte da voz: as pregas vocais vibram menos, com irregularidade, ou não vibram.
+	\end{itemize}
+	\vspace{1em}
+	\begin{block}{Ideia da tese}
+		O eletroencefalograma (EEG) registrado durante a fala, \textbf{pronunciada} ou \textbf{imaginada}, pode carregar informação de identidade que não depende da qualidade da voz. Combinado à voz, ele manteria a autenticação quando a voz se degrada.
+	\end{block}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Lacuna}
+	\begin{itemize}
+		\item Duas buscas bibliográficas, atualizadas até 12/11/2026, encontraram autenticação pela voz, pela voz patológica e pelo EEG, este também durante a fala imaginada.
+		\item \citeonline{han2020robust} avaliou a verificação de locutores novos com voz e EEG gravados sob ruído ambiente.
+		\item Nenhum trabalho encontrado avalia voz e EEG quando a \textbf{própria voz de teste se altera}, como na disfonia, nem usa o \textbf{EEG da fala imaginada}.
+	\end{itemize}
+	\vspace{0.6em}
+	\begin{columns}[T]
+		\column{.48\textwidth}
+		\begin{block}{Identificação de conjunto fechado}
+			``Qual das pessoas que eu conheço está falando?'' Todas as pessoas testadas apareceram no treino. O trabalho da BIOMEX-DB avalia essa tarefa.
+		\end{block}
+		\column{.48\textwidth}
+		\begin{exampleblock}{Verificação (esta tese)}
+			``Esta pessoa é quem diz ser?'' As pessoas testadas nunca apareceram no treino, como um novo usuário que se cadastra.
+		\end{exampleblock}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Hipóteses}
+	\begin{block}{Hipótese principal}
+		O EEG registrado durante a fala, pronunciada ou imaginada, carrega informação de identidade que não depende da qualidade da voz e, combinado a ela, mantém a autenticação quando a voz de teste se degrada.
+	\end{block}
+	\vspace{0.5em}
+	\textbf{Hipóteses secundárias}, ligadas às escolhas de método:
+	\begin{enumerate}
+		\item a engenharia paraconsistente de características mede a separabilidade das classes; o seu critério escolhe os extratores que levam ao menor erro de autenticação;
+		\item uma rede neural de pulsos atinge o mesmo erro de autenticação que uma rede convencional de mesmo grafo, com menor consumo de energia.
+	\end{enumerate}
+\end{frame}
+
+\begin{frame}
+	\frametitle{A disfonia avaliada é simulada}
+	\framesubtitle{As duas bases não têm locutores disfônicos}
+	\begin{columns}[T]
+		\column{.48\textwidth}
+		\textbf{Dois cenários de teste} (treino sempre com vozes saudáveis):
+		\begin{itemize}
+			\item \textbf{só o teste alterado}: o locutor se cadastrou antes da disfonia;
+			\item \textbf{cadastro e teste alterados}: o locutor já tinha disfonia no cadastro.
+		\end{itemize}
+		\column{.48\textwidth}
+		\textbf{Dois tipos de alteração:}
+		\begin{itemize}
+			\item \textbf{Voz sussurrada sintética} (experimentos principais). Ruído filtrado pelo trato vocal substitui a vibração das pregas vocais.
+			\item \textbf{Edições da fonte pelo vocoder WORLD} (experimentos complementares). Rugosidade, tremor e quebras de sonoridade, medidos contra a ressíntese intacta.
+		\end{itemize}
+	\end{columns}
+	\vspace{0.4em}
+	\begin{alertblock}{Escopo}
+		Nenhum ouvinte avaliou se o áudio soa como disfonia real, e nenhum paciente disfônico foi avaliado.
+	\end{alertblock}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Objetivos}
+	\textbf{Objetivo geral:} avaliar se a combinação da voz com o EEG registrado durante a fala mantém a autenticação de locutores sob degradação da voz. A tese também compara os extratores e os classificadores usados nessa combinação.
+	\vspace{0.6em}
+
+	\textbf{Objetivos específicos:}
+	\begin{enumerate}
+		\item comparar a extração manual de características (DTWPT com descritores por grupo de sub-bandas) com a extração automatizada por \textit{autoencoders} convencionais e de pulsos e pela PCA;
+		\item medir quão bem cada sinal autentica o locutor: voz, EEG de fala pronunciada, EEG de fala imaginada e as fusões da voz com cada EEG, precoce ou tardia;
+		\item medir o efeito de uma disfonia simulada na voz de teste;
+		\item comparar a rede neural de pulsos com uma rede gêmea convencional e com um classificador sem rede.
+	\end{enumerate}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Questões de pesquisa}
+	\only<1>{\framesubtitle{Questão 1: o agrupamento das sub-bandas muda a separação dos locutores?}
+		\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{images/researchQuestion1}
+		\fonte{As 16 sub-bandas da DTWPT da voz agrupadas nas escalas linear (16 grupos), Mel (11) e Bark (9).}}
+	\only<2>{\framesubtitle{Questão 2: a etapa cepstral muda a separação dos locutores?}
+		\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{images/researchQuestion2}
+		\fonte{Categoria 1 (energias diretas) contra Categoria 2 (energias trocadas por coeficientes cepstrais, $\log$ + DCT).}}
+	\only<3>{\framesubtitle{Questão 3: os \textit{autoencoders} separam os locutores melhor que o extrator manual?}
+		\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{images/researchQuestion3}
+		\fonte{Extratores manuais, \textit{autoencoders} e PCA, na Fase 00 e na Fase 01.}}
+	\only<4>{\framesubtitle{Questão 4: o erro muda quando o estímulo do teste já apareceu no treino?}
+		\centering\includegraphics[width=\linewidth,height=.72\textheight,keepaspectratio]{images/researchQuestion4}
+		\fonte{O mesmo classificador, treinado com 5 estímulos, testado com locutores novos nos mesmos 5 estímulos ou em outros 5.}}
+\end{frame}

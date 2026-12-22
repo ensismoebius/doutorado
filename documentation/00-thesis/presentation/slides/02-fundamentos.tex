@@ -1,0 +1,145 @@
+\begin{frame}
+	\frametitle{Os sinais}
+	\begin{columns}[T]
+		\column{.55\textwidth}
+		\begin{itemize}
+			\item \textbf{Voz}: a gravação de áudio da fala pronunciada.
+			\item \textbf{EEG}: potenciais elétricos medidos no escalpo por eletrodos posicionados segundo o sistema 10-20.
+			\begin{itemize}
+				\item \textbf{EEG de fala pronunciada}: gravado na mesma tentativa que a voz e ao mesmo tempo que ela.
+				\item \textbf{EEG de fala imaginada}: gravado enquanto o locutor apenas imagina a fala, sem emitir som.
+			\end{itemize}
+			\item \textbf{Fusões}: voz com cada EEG, combinados antes (precoce) ou depois (tardia) da extração de características.
+		\end{itemize}
+		\column{.42\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{images/10–20StandardAndLobes}
+		\fonte{Sistema 10-20 e lobos cerebrais.}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Extração manual: a DTWPT}
+	\framesubtitle{Transformada \textit{Wavelet-Packet} de Tempo Discreto}
+	\begin{itemize}
+		\item A DTWPT passa o sinal por pares de filtros (passa-baixas e passa-altas) e subamostra cada saída, nível após nível.
+		\item No nível escolhido, o sinal fica dividido em \textbf{sub-bandas de mesma largura}: 16 na voz, \tn{lvl.eegpron.chosen.bands} no EEG de fala pronunciada e \tn{lvl.eegimag.chosen.bands} no de fala imaginada.
+		\item Cada sub-banda guarda os coeficientes que descrevem o sinal naquela faixa de frequências.
+	\end{itemize}
+	\vspace{0.3em}
+	\centering
+	\resizebox{!}{0.42\textheight}{\input{images/linearBandEnergies.tex}}
+	\fonte{Cálculo do vetor de características com bandas lineares.}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Agrupamento das sub-bandas e descritores}
+	\centering
+	\resizebox{.7\linewidth}{!}{\input{images/gruposEscala.tex}}\hspace*{.08\linewidth}
+	\fonte{Para qual grupo Bark e Mel vai cada uma das 16 sub-bandas da voz.}
+	\vspace{0.3em}
+	\raggedright\footnotesize
+	\begin{itemize}
+		\item \textbf{Categoria 1}: linear (16 grupos, 96 valores), Mel (11 grupos, 66 valores) ou Bark (9 grupos, 54 valores). As escalas Mel e Bark dão mais resolução às frequências graves, que a audição discrimina melhor.
+		\item \textbf{Seis descritores por grupo}: energia, taxa de cruzamentos por zero, entropia, energia de Teager, \textit{jitter} e \textit{shimmer}.
+		\item \textbf{Categoria 2}: a energia trocada pelos coeficientes cepstrais (LFCC, MFCC, BFCC: $\log$ + DCT).
+	\end{itemize}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Engenharia paraconsistente de características}
+	\begin{columns}[T]
+		\column{.42\textwidth}
+		\small
+		A engenharia paraconsistente resume um conjunto de vetores de características em dois graus, sem treinar um classificador:
+		\begin{itemize}
+			\item $\alpha$ (crença): quão parecidos são os vetores de um mesmo locutor; 1 quando são idênticos;
+			\item $\beta$ (descrença): quanto os vetores de locutores diferentes se sobrepõem; 0 quando não se sobrepõem.
+		\end{itemize}
+		O extrator ideal está em \textit{Verdade} ($\alpha = 1$, $\beta = 0$), com $D_{1,0} = 0$.
+		\column{.56\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{images/alfaBetaPlano}
+		\fonte{(a) Os valores possíveis de $(\alpha, \beta)$; (b) o mesmo conjunto no plano paraconsistente.}
+	\end{columns}
+	\vspace{-0.4em}
+	\begin{equation*}
+		G_1 = \alpha - \beta \qquad,\qquad G_2 = \alpha + \beta - 1 \qquad,\qquad D_{1,0} = \sqrt{(G_1 - 1)^2 + G_2^2} \qquad.
+	\end{equation*}
+\end{frame}
+
+\begin{frame}
+	\frametitle{O critério $D_{\text{penalizado}}$ (contribuição da tese)}
+	\begin{columns}[T]
+		\column{.5\textwidth}
+		\textbf{O ponto cego de $D_{1,0}$.} Um extrator que devolve o mesmo vetor para toda gravação tem $\alpha = 1$ e $\beta = 1$ e cai em \textit{Ambiguidade}, com $D_{1,0} = \sqrt{2}$. Todo extrator à esquerda do arco tracejado, mesmo separando parte dos locutores, fica atrás dele.
+		\vspace{0.5em}
+
+		\textbf{A correção} soma uma penalidade proporcional ao grau de contradição:
+		\begin{equation*}
+			D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2| \qquad,\qquad \lambda = 2 - \sqrt{2} \qquad.
+		\end{equation*}
+		Com esse peso, os três vértices que não são \textit{Verdade} valem 2, o pior valor. Quanto menor, melhor.
+		\column{.48\textwidth}
+		\centering
+		\resizebox{!}{0.62\textheight}{\input{images/dPenalizadoPlano.tex}}
+		\fonte{O extrator constante e dois exemplos no plano paraconsistente.}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Extração automatizada: \textit{autoencoders} e PCA}
+	\begin{columns}[T]
+		\column{.5\textwidth}
+		\small
+		\begin{itemize}
+			\item Um \textbf{\textit{autoencoder}} é uma rede treinada para reproduzir a própria entrada depois de projetá-la numa camada de código de menor dimensão. Os valores do código são as características (Categoria 3).
+			\item A tese usa um \textit{autoencoder} convencional (ANN-AE) e um de pulsos (SNN-AE).
+			\item A \textbf{PCA} projeta cada amostra nos $k$ eixos de maior variância, sem treino iterativo. É a referência linear.
+			\item Entrada comum: o espectro de potência da gravação; o código tem 8, 16 ou 32 valores.
+		\end{itemize}
+		\column{.47\textwidth}
+		\centering
+		\resizebox{.95\linewidth}{!}{\input{images/autoencoder2.tex}}
+		\fonte{Esquema de um \textit{autoencoder} sub-completo.}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{O neurônio de pulsos LIF}
+	\framesubtitle{\textit{Leaky Integrate-and-Fire}}
+	\begin{columns}[T]
+		\column{.42\textwidth}
+		A cada passo de tempo $t$:
+		\begin{align*}
+			V(t) &= \beta\,V(t-1) + w\,x(t) \qquad, \\
+			S(t) &= \begin{cases} 1, & V(t) > V_{th} \\ 0, & \text{caso contrário} \end{cases} \qquad.
+		\end{align*}
+		\begin{itemize}
+			\item o potencial vaza (fator $\beta < 1$) e acumula a entrada;
+			\item ao passar do limiar $V_{th}$, o neurônio emite um pulso e o potencial volta a zero;
+			\item a saída é um trem de 0 e 1, esparso no tempo.
+		\end{itemize}
+		\column{.56\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{images/membranePotentialFull}
+		\fonte{O potencial de membrana do neurônio LIF.}
+	\end{columns}
+\end{frame}
+
+\begin{frame}
+	\frametitle{Treino de uma rede de pulsos: gradiente substituto e BPTT}
+	\begin{columns}[T]
+		\column{.3\textwidth}
+		\footnotesize
+		\begin{itemize}
+			\item O disparo é um degrau: a sua derivada é zero em quase todo ponto.
+			\item O \textbf{gradiente substituto} usa, no lugar dela, uma curva suave em torno do limiar.
+			\item A \textbf{BPTT} desenrola o neurônio no tempo e retropropaga do último passo ao primeiro.
+			\item No passo em que o neurônio dispara, o reinício corta o caminho de volta.
+		\end{itemize}
+		\column{.68\textwidth}
+		\centering
+		\includegraphics[width=\linewidth,height=.78\textheight,keepaspectratio]{images/bpttSpikeSequence}
+	\end{columns}
+\end{frame}
