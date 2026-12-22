@@ -73,7 +73,7 @@
 
 			\begin{figure}[htb]
 				\centering
-				\caption[Fluxograma da conferência da base de Coretto]{Conferência da base de \citeonline{10.1117/12.2255697} contra o artigo e contra a cópia independente do \ac{EEG}}
+				\caption[Fluxograma da conferência da base de Pressel Coretto]{Conferência da base de \citeonline{10.1117/12.2255697} contra o artigo e contra a cópia independente do \ac{EEG}}
 				\input{images/conferenciaCorettoFlow.tex}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
 				\label{fig:conferenciaCorettoFlow}
@@ -278,7 +278,7 @@
 						Extração e ordenação\newline (\texttt{phase00/}) & \ac{ANN}-AE,\newline \ac{SNN}-AE & Tamanho (\texttt{tiny}, \texttt{small}, \texttt{base}); no \ac{SNN}-AE, codificação (\texttt{poisson}, \texttt{latency}, \texttt{direct}) e $T, V_{th}$ associados; sinal (voz e dois \ac{EEG}) & Entrada (256), razão $2:1$, perda EQM, Adam ($10^{-3}$), 100 épocas, lote 32; no \ac{SNN}-AE, $\lambda=0{,}5$ e faixa $[0{,}10;\,0{,}80]$ \\
 						Autenticação por dobra\newline (\texttt{perfold/}, \texttt{pfbiomex/}, \texttt{pfworld/}, \texttt{pfbxworld/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Grade interna de 36 pontos: $H \in \{64, 128, 256\}$, $B \in \{0, 1, 2\}$, taxa de aprendizado $\{10^{-3}, 3\times 10^{-4}\}$, decaimento $\{0, 10^{-4}\}$; fonte, modo de texto e disfonia & $T=16$ na \ac{DSNN}, Adam, 50 épocas, lote 32, padronização \textit{z-score}, \ac{TDBN} desligada e regularização de disparo desligada \\
 						Configuração fixa\newline (\texttt{phase01/}, \texttt{biomex/}, \texttt{world/}, \texttt{bxworld/}, \texttt{pilot/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Validação plana ou aninhada; características brutas ou padronizadas; fonte, modo de texto e disfonia & $H=128$, $B=1$, taxa $10^{-3}$, decaimento 0, $T=16$ na \ac{DSNN}, lote 32, \ac{TDBN} desligada; 50 épocas (100 na comparação de extratores) \\
-						Ablação de \ac{TDBN}\newline (\texttt{pftdbn/}) & \ac{DSNN} & Braço com \ac{TDBN} desligada ou ligada ($\alpha = 1{,}0$); base (Coretto ou BIOMEX-DB), fonte e modo de texto & Mesma grade de 36 pontos por dobra, $T=16$, Adam, 50 épocas, lote 32 e regularização de disparo desligada \\
+						Ablação de \ac{TDBN}\newline (\texttt{pftdbn/}) & \ac{DSNN} & Braço com \ac{TDBN} desligada ou ligada ($\alpha = 1{,}0$); base (Pressel Coretto ou BIOMEX-DB), fonte e modo de texto & Mesma grade de 36 pontos por dobra, $T=16$, Adam, 50 épocas, lote 32 e regularização de disparo desligada \\
 						\bottomrule
 					\end{tabular}
 					\legend{Fonte: Elaborado pelo autor, 2026.}

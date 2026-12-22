@@ -116,7 +116,7 @@ def main():
     ax.text(
         0.3475,
         0.19,
-        f"sem reamostragem;\nEEG = {frac_coretto*100:.1f}% (Coretto) ou\n{frac_biomex*100:.1f}% (BIOMEX-DB)".replace(".", ","),
+        f"sem reamostragem;\nEEG = {frac_coretto*100:.1f}% (Pressel Coretto) ou\n{frac_biomex*100:.1f}% (BIOMEX-DB)".replace(".", ","),
         ha="center",
         va="center",
         fontsize=6.9,

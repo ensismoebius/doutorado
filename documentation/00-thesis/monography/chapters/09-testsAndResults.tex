@@ -570,7 +570,7 @@
 	(\tn{world.co.speakers} na base de \citeonline{10.1117/12.2255697},
 	\tn{world.bx.speakers} na BIOMEX-DB); valores negativos afastam a voz do seu locutor.
 
-	\par \textbf{Na base de Coretto, a rugosidade, o tremor forte e as quebras afônicas mudam a
+	\par \textbf{Na base de Pressel Coretto, a rugosidade, o tremor forte e as quebras afônicas mudam a
 	identidade além da ressíntese.} \tn{world.co.sig} dos \tn{world.levels} níveis diferem do
 	controle. Os cinco níveis de rugosidade reduzem a margem; o efeito cresce de 0,5 a 2\,\% de
 	\textit{jitter} e depois para em torno de $\tn{world.co.rough-j2.mean}$. O tremor só
@@ -587,7 +587,7 @@
 	a voz do seu locutor ($\tn{world.bx.controlclean.mean}$, de $\tn{world.bx.controlclean.lo}$ a
 	$\tn{world.bx.controlclean.hi}$; \tn{world.bx.controlclean.below} de
 	\tn{world.bx.speakers} locutores) e deixa apenas \tn{world.bx.control.share.pct}\,\% da
-	margem da voz limpa, contra \tn{world.co.control.share.pct}\,\% na base de Coretto. Com tão
+	margem da voz limpa, contra \tn{world.co.control.share.pct}\,\% na base de Pressel Coretto. Com tão
 	pouca margem restante, um efeito de piso parecia plausível: a edição não teria mais para onde
 	afastar a voz.
 
@@ -599,7 +599,7 @@
 	com sinais opostos e tornaria a correlação negativa por regressão à média, justamente o sinal
 	previsto. A correlação entre os \tn{world.floor.bx.speakers} locutores, testada por
 	permutação (\tn{world.floor.permutations} permutações), é $r = \tn{world.floor.bx.r}$
-	($p = \tn{world.floor.bx.p}$), sem significância e sem o sinal previsto. Na base de Coretto,
+	($p = \tn{world.floor.bx.p}$), sem significância e sem o sinal previsto. Na base de Pressel Coretto,
 	apenas descritivamente (\tn{world.floor.co.speakers} locutores), a relação é forte e também
 	tem o sinal oposto ($r = \tn{world.floor.co.r}$): lá a rugosidade afasta mais os locutores que
 	guardam pouca margem. Com \tn{world.floor.bx.speakers} locutores, o teste só tem poder de
@@ -609,14 +609,14 @@
 	\par \textbf{No \ac{EER}, nada muda além da ressíntese, nos dois protocolos.}
 	Com extrator e hiperparâmetros escolhidos em cada dobra, nenhuma das
 	\tn{world.pf.eer.n} comparações entre um nível e o controle da sua célula é
-	significativa (\tn{world.pf.co.eer.n} na base de Coretto,
+	significativa (\tn{world.pf.co.eer.n} na base de Pressel Coretto,
 	\tn{world.pf.bx.eer.n} na BIOMEX-DB; $p_{\text{Holm}} \ge
 	\tn{world.pf.eer.pholm.min}$), e nenhuma diferença passa de
 	\tn{world.pf.eer.absmax}. Na configuração fixa, o mesmo: nenhuma das
 	\tn{world.eer.n} é significativa ($p_{\text{Holm}} \ge
 	\tn{world.eer.pholm.min}$), e nenhuma diferença passa de
 	\tn{world.eer.absmax}. As edições da fonte que mudam a margem por locução na
-	base de Coretto não chegam a mudar a taxa de erro do sistema. Como na
+	base de Pressel Coretto não chegam a mudar a taxa de erro do sistema. Como na
 	\autoref{sec:disfoniaSimulada}, os níveis são descritos pelo valor acústico
 	medido, e não por uma severidade percebida: nenhum ouvinte os avaliou.
 
@@ -626,10 +626,10 @@
 	\setlength{\tabcolsep}{3pt}
 	\begin{longtable}{@{}lrcrrcr@{}}
 		\caption[Disfonia por edição da fonte: margem de verificação]{Variação da margem de verificação por locução de cada nível em relação ao controle de ressíntese, na fonte de voz (média dos locutores, intervalo de confiança de 95\,\% pelo teste $t$, $p$ corrigido por Holm sobre os \tn{world.levels} níveis de cada base)} \label{tab:worldMargin} \\
-		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
+		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Pressel Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
 		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
+		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Pressel Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
 		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
 		\endhead
 		\endfoot
@@ -787,7 +787,7 @@
 		\small
 		\begin{tabular}{@{}lrrr@{}}
 			\tableHeaderRow \textbf{Classificador, \hac{EEG}, estímulos} & \hd{\textbf{Nível 4}} & \hd{\textbf{Nível escolhido}} & \hd{\textbf{Diferença}} \\
-		\multicolumn{4}{@{}l}{\textit{Base de Coretto}} \\
+		\multicolumn{4}{@{}l}{\textit{Base de Pressel Coretto}} \\
 		DSNN, pronunciada, vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.diff}$ \\
 		DSNN, pronunciada, não vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$ \\
 		DSNN, imaginada, vistos & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegimag.dep.diff}$ \\
@@ -812,7 +812,7 @@
 		\legend{Fonte: Elaborado pelo autor, 2026.}
 	\end{table}
 
-	\par \textbf{Na base de Coretto, a autenticação piorou na maioria das
+	\par \textbf{Na base de Pressel Coretto, a autenticação piorou na maioria das
 	células.} O \ac{EER} subiu em \tn{lvl.eer.pf01.worse} das
 	\tn{lvl.eer.pf01.n} células e caiu em \tn{lvl.eer.pf01.better}; a diferença média é de
 	$\tn{lvl.eer.pf01.mean}$. A maior alta é a da \ac{DSNN} no \ac{EEG} de fala
@@ -865,7 +865,7 @@
 	montado sem ver os locutores de teste obteria, e é por isso que a tese os
 	cita.
 
-	\par \textbf{Os veredictos não mudam.} Na base de Coretto, nenhuma família
+	\par \textbf{Os veredictos não mudam.} Na base de Pressel Coretto, nenhuma família
 	de testes declarada era significativa na configuração fixa, e nenhuma é no
 	protocolo por dobra. As conclusões das seções anteriores valem para os dois
 	protocolos; o que muda são os números de cada célula.
@@ -1004,7 +1004,7 @@
 	referência, mesmo pareamento, mesma correção de Holm dentro de cada família),
 	restritos às fontes que a BIOMEX-DB tem, e foram declarados antes de qualquer
 	número da replicação ser lido. A Tabela~\ref{tab:pfbiomexAuth} põe cada
-	célula ao lado da mesma célula da base de Coretto, sob o mesmo protocolo.
+	célula ao lado da mesma célula da base de Pressel Coretto, sob o mesmo protocolo.
 
 	\par \textbf{As escolhas das dobras repetem o padrão.} No \ac{EEG}, o
 	\tn{pfbx.sel.eeg.mode.label}, vencedor da Fase~00, foi o mais escolhido em
@@ -1059,7 +1059,7 @@
 	permitem confirmar'' encontra confirmação parcial nas famílias declaradas, com três vezes mais locutores. A
 	energia aponta na mesma direção da outra base: a \ac{DSNN} gasta de
 	$\tn{pfbx.energy.ratio.min}$ a $\tn{pfbx.energy.ratio.max}$ vezes a energia
-	da gêmea (na base de Coretto, de $\tn{pf01.energy.ratio.nj.min}$ a
+	da gêmea (na base de Pressel Coretto, de $\tn{pf01.energy.ratio.nj.min}$ a
 	$\tn{pf01.energy.ratio.nj.max}$), e em nenhuma célula é a mais econômica.
 
 	\par \textbf{A disfonia simulada não tem efeito significativo}, como na
@@ -1099,10 +1099,10 @@
 	{\footnotesize\setlength{\tabcolsep}{3pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.15\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}rrrrrrr@{}}
-		\caption[Replicação na BIOMEX-DB]{EER na BIOMEX-DB, ao lado da mesma célula da DSNN na base de Coretto, sob o mesmo protocolo (extrator e hiperparâmetros escolhidos em cada dobra). A última coluna é a razão entre a energia de inferência da DSNN e a da rede gêmea} \label{tab:pfbiomexAuth} \\
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{ANN gêmea}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Cosseno}} & \hd{\textbf{Energia}} \\
+		\caption[Replicação na BIOMEX-DB]{EER na BIOMEX-DB, ao lado da mesma célula da DSNN na base de Pressel Coretto, sob o mesmo protocolo (extrator e hiperparâmetros escolhidos em cada dobra). A última coluna é a razão entre a energia de inferência da DSNN e a da rede gêmea} \label{tab:pfbiomexAuth} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Pressel Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{ANN gêmea}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Cosseno}} & \hd{\textbf{Energia}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{ANN gêmea}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Cosseno}} & \hd{\textbf{Energia}} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Estímulos}} & \hd{\textbf{Pressel Coretto}} & \hd{\textbf{DSNN}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{ANN gêmea}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Cosseno}} & \hd{\textbf{Energia}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -1118,10 +1118,10 @@
 	{\footnotesize\setlength{\tabcolsep}{3pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}rrrrrrr@{}}
-		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível 0 ao 1, nesta base (``Subida'') e na outra (``Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Coretto}} \\
+		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível 0 ao 1, nesta base (``Subida'') e na outra (``Pressel Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Coretto}} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -1289,7 +1289,7 @@
 	\par \textbf{Pouco, na direção esperada, e sem significância robusta nas
 	duas bases.} Os dois modos treinam com
 	os mesmos estímulos e diferem apenas em o teste usar esses estímulos ou outros
-	(\autoref{sec:fase01}). Na base de Coretto, o \ac{EER} médio das
+	(\autoref{sec:fase01}). Na base de Pressel Coretto, o \ac{EER} médio das
 	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
 	vistos e $\tn{pf01.text.mean.unseen}$ com estímulos não vistos. Os estímulos
 	vistos dão \ac{EER} menor em \tn{pf01.text.seen_better} das
@@ -1307,7 +1307,7 @@
 	$p_{\text{Holm}} \ge \tn{pfbxsens.text.paired.pholm.min}$).
 
 	\par A leitura é que o sistema reconhece sobretudo o locutor, e não o
-	estímulo: na base de Coretto, testar com estímulos que a rede nunca viu custa,
+	estímulo: na base de Pressel Coretto, testar com estímulos que a rede nunca viu custa,
 	em média, menos de um ponto percentual de \ac{EER}. A ressalva é o alcance da
 	afirmação: os estímulos são vogais e palavras isoladas de um vocabulário de
 	onze itens, e ``estímulos não vistos'' significa, aqui, outros itens desse
@@ -1315,7 +1315,7 @@
 
 	\subsection*{Uma ressalva sobre os resultados de EEG}
 
-	\par Na base de Coretto, com o extrator manual e as características
+	\par Na base de Pressel Coretto, com o extrator manual e as características
 	padronizadas, o \ac{EEG} supera a voz em todas as células deste capítulo
 	(sem a padronização, a voz fica à frente em todas, Tabela~\ref{tab:phase01auth};
 	com \textit{autoencoder} ou \ac{PCA} e estímulos vistos, a voz fica à frente do
