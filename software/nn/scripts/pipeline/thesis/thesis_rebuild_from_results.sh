@@ -165,6 +165,11 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --level-profiles $PROF --level-results $RES \
   --eeg-level-effect $RES/eeg_level_effect.csv \
   --snn-lr-ablation $RES/ablation_snn_lr_scale/results.csv --tdbn-report $RES/pftdbn_report \
+  --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \
+  --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \
+  --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \
+  --prelim-overview ../../documentation/07-articlesProduced/meeting01/data/paper_loso_overview.csv \
+  --prelim-config ../../documentation/07-articlesProduced/meeting01/data/paper_config.tex \
   --out $TABLES/thesis_numbers.tex
 
 if [[ $PDF -eq 1 ]]; then

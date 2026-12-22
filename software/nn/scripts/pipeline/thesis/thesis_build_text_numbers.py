@@ -80,6 +80,8 @@ The keys (printed with --list):
                                             (results/thesis/ablation_snn_lr_scale)
     tdbn.*                                  the tdBN ablation (results/thesis/pftdbn_report)
     layout.*                                what each directory of results/thesis/ holds
+    prelim.*                                the preliminary study (meeting01 grid and its sequence-AE
+                                            pre-validation), appendix apend:estudoPreliminar
 
 The sentences, not only the numbers. A number that follows the data is not enough: "the
 same extractor wins on the three signals" has no number in it, and a re-run can make it
@@ -1687,6 +1689,119 @@ def snn_lr_ablation(n: Numbers, path: pathlib.Path) -> None:
     n.num("lrs.pholm.min", min(adjusted), 3)
 
 
+PRELIM_DATASETS = ("fsdd", "audiomnist", "eegmmidb", "siena")
+PRELIM_PRE_DATASETS = ("fsdd", "eegmmidb")
+PRELIM_MODELS = {"snn-ae": "snn", "ann-ae": "ann", "lstm-ae": "lstm", "gru-ae": "gru",
+                 "transformer-ae": "tf"}
+PRELIM_SEQ = ("lstm", "gru", "tf")
+
+
+def prelim(n: Numbers, summary: pathlib.Path, profile: pathlib.Path, significance_json: pathlib.Path,
+           overview: pathlib.Path, paper_config: pathlib.Path) -> None:
+    """prelim.*: the preliminary study of appendix apend:estudoPreliminar (the meeting01 grid).
+    prelim.pre.<fsdd|eegmmidb>.<snn|ann|lstm|gru|tf>.{mse,msesd,foldh,wallx,enj}: the sequence-AE
+    pre-validation on fold 0 (prevalidation_summary.csv, 00_meeting01_prevalidation_report.py),
+    prelim.pre.<ds>.pca its PCA test MSE, prelim.pre.<ds>.<seq>.energyxann the energy-per-window
+    ratio to the ANN-AE; prelim.pre.{seeds,epochs,pop,gen,evals,winnerseeds,window}: its budget
+    (profile meeting01-prevalidation.json); prelim.main.<ds>.<pca|snn|ann|mean>.mse: the test MSE
+    on the headline folds (paper_loso_overview.csv, 02_), prelim.main.<ds>.<snn|ann>.dpca,
+    .dpcalo, .dpcahi, .pholm: the group-level difference to PCA, its 95% interval and the
+    Holm-corrected p (meeting01_loso_significance.json, 04_); prelim.main.<ds>.{groups,latent}."""
+    with summary.open(newline="", encoding="utf-8") as fh:
+        rows = {(r["dataset"], r["model"]): r for r in csv.DictReader(fh)}
+    for ds in PRELIM_PRE_DATASETS:
+        pcas = {float(rows[(ds, m)]["pca_test_mse"]) for m in PRELIM_MODELS if (ds, m) in rows}
+        if len(pcas) != 1:
+            fail(f"{summary}: {ds} has {len(pcas)} different PCA test errors")
+        n.num(f"prelim.pre.{ds}.pca", pcas.pop(), 3)
+        seeds = set()
+        for model, short in PRELIM_MODELS.items():
+            if (ds, model) not in rows:
+                fail(f"{summary}: no row for {ds} {model}")
+            r = rows[(ds, model)]
+            p = f"prelim.pre.{ds}.{short}"
+            seeds.add(int(r["n_seeds"]))
+            n.num(f"{p}.mse", float(r["test_mse_mean"]), 3)
+            n.num(f"{p}.msesd", float(r["test_mse_sd"]), 3)
+            n.num(f"{p}.foldh", float(r["fold_wall_h"]), 1)
+            n.num(f"{p}.wallx", float(r["fold_wall_ratio_vs_snn"]), 0)
+            n.num(f"{p}.enj", float(r["energy_nj_per_window"]), 0)
+        ann = float(rows[(ds, "ann-ae")]["energy_nj_per_window"])
+        for model, short in PRELIM_MODELS.items():
+            if short in PRELIM_SEQ:
+                n.num(f"prelim.pre.{ds}.{short}.energyxann",
+                      float(rows[(ds, model)]["energy_nj_per_window"]) / ann, 0)
+        if len(seeds) != 1:
+            fail(f"{summary}: {ds} families ran different seed counts {seeds}")
+        n.count(f"prelim.pre.{ds}.seeds", seeds.pop())
+    prof = json.loads(profile.read_text(encoding="utf-8"))
+    ga = prof["evaluation"]["ga"]
+    families = {k: g for k, g in ga.items() if not k.startswith("_")}
+    if sorted(families) != ["gru", "lstm", "snn", "transformer"]:
+        fail(f"{profile}: search families {sorted(families)}")
+    budgets = {(g["population_size"], g["generations"], g["winner_seeds"]) for g in families.values()}
+    if len(budgets) != 1:
+        fail(f"{profile}: the families do not share one search budget: {budgets}")
+    pop, gen, wseeds = budgets.pop()
+    n.count("prelim.pre.pop", pop)
+    n.count("prelim.pre.gen", gen)
+    n.count("prelim.pre.winnerseeds", wseeds)
+    n.count("prelim.pre.epochs", prof["training"]["epochs"])
+    n.count("prelim.pre.window", prof["dataset"]["window_size"])
+    if prof["dataset"]["cv_fold"] != 0:
+        fail(f"{profile}: pre-validation fold is {prof['dataset']['cv_fold']}, the text says 0")
+
+    cfg = {}
+    for m in re.finditer(r"\\newcommand\{\\(cfg\w+)\}\{([^}]*)\}",
+                         paper_config.read_text(encoding="utf-8")):
+        cfg[m.group(1)] = m.group(2)
+    for key in ("cfgFolds", "cfgEpochs", "cfgGaPop", "cfgGaGen", "cfgGaWinnerSeeds", "cfgWindow"):
+        if key not in cfg:
+            fail(f"{paper_config}: no {key}")
+    n.count("prelim.main.folds", int(cfg["cfgFolds"]))
+    n.count("prelim.main.epochs", int(cfg["cfgEpochs"]))
+    n.count("prelim.main.pop", int(cfg["cfgGaPop"]))
+    n.count("prelim.main.gen", int(cfg["cfgGaGen"]))
+    n.count("prelim.main.winnerseeds", int(cfg["cfgGaWinnerSeeds"]))
+    if int(cfg["cfgWindow"]) != prof["dataset"]["window_size"]:
+        fail("main grid and pre-validation windows differ")
+    seeds = re.fullmatch(r"(\d+)--(\d+)", cfg.get("cfgSeeds", ""))
+    if not seeds:
+        fail(f"{paper_config}: cfgSeeds is not a range")
+    n.count("prelim.main.seeds", int(seeds.group(2)) - int(seeds.group(1)) + 1)
+
+    with overview.open(newline="", encoding="utf-8") as fh:
+        ov = {r["model"]: r for r in csv.DictReader(fh, delimiter=";")}
+    names = {"PCA": "pca", "SNN-AE": "snn", "ANN-AE (control)": "ann", "Mean": "mean"}
+    if set(ov) != set(names):
+        fail(f"{overview}: models {sorted(ov)}")
+    sig = json.loads(significance_json.read_text(encoding="utf-8"))
+    for ds in PRELIM_DATASETS:
+        latent = cfg.get(f"cfgLatent{ds.capitalize()}")
+        if latent is None:
+            fail(f"{paper_config}: no latent width for {ds}")
+        n.count(f"prelim.main.{ds}.latent", int(latent))
+        for label, short in names.items():
+            m = re.match(r"(?:\\textbf\{)?([0-9.]+)", ov[label][f"{ds}mse"])
+            if not m:
+                fail(f"{overview}: {label} {ds} has no MSE")
+            n.num(f"prelim.main.{ds}.{short}.mse", float(m.group(1)), 3)
+        groups = set()
+        for model, short in (("snn-ae", "snn"), ("ann-ae", "ann")):
+            g = sig[ds]["comparisons"][model]["pca"]["group_level"]
+            groups.add(g["n_groups"])
+            p = f"prelim.main.{ds}.{short}"
+            n.num(f"{p}.dpca", g["mean_d"], 3)
+            n.num(f"{p}.dpcalo", g["ci95"][0], 3)
+            n.num(f"{p}.dpcahi", g["ci95"][1], 3)
+            n.pvalue(f"{p}.pholm", g["t_p_holm"], 3)
+            n.text(f"{p}.pholmval", repr(g["t_p_holm"]))
+        if len(groups) != 1:
+            fail(f"{significance_json}: {ds} group counts differ {groups}")
+        n.count(f"prelim.main.{ds}.groups", groups.pop())
+        n.count(f"prelim.main.{ds}.nfolds", len(sig[ds]["folds"]))
+
+
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
     """tdbn.*: the tdBN ablation (12_thesis_tdbn_ablation_report.py): how many of the cells have
     the lower EER with tdBN, the delta (tdBN minus none), the p-values, the training loss, and
@@ -1840,6 +1955,42 @@ def _ch2_tdbn_holds() -> bool:
 
 
 CLAIMS = [
+    ("ch3 + appendix apend:estudoPreliminar: none of the three sequence autoencoders (LSTM, GRU, "
+     "Transformer) reconstructed better than PCA on either development fold",
+     lambda v, t: all(v(f"prelim.pre.{d}.{s}.mse") > v(f"prelim.pre.{d}.pca")
+                      for d in PRELIM_PRE_DATASETS for s in PRELIM_SEQ)),
+    ("ch3 + appendix: on the four bases PCA erred less than the SNN-AE and the ANN-AE, every "
+     "interval above zero and every Holm-corrected p below 0.05",
+     lambda v, t: all(v(f"prelim.main.{d}.{m}.dpcalo") > 0
+                      and float(t(f"prelim.main.{d}.{m}.pholmval")) < 0.05
+                      for d in PRELIM_DATASETS for m in ("snn", "ann"))),
+    ("appendix: the ANN-AE erred less than the SNN-AE on the four bases (overview means)",
+     lambda v, t: all(v(f"prelim.main.{d}.ann.mse") < v(f"prelim.main.{d}.snn.mse")
+                      for d in PRELIM_DATASETS)),
+    ("ch3 + appendix: the LSTM-AE cost over 100 times the ANN-AE's energy per window and over "
+     "10 hours per fold on both development folds, more than any other family",
+     lambda v, t: all(v(f"prelim.pre.{d}.lstm.energyxann") > 100 and v(f"prelim.pre.{d}.lstm.foldh") > 10
+                      and all(v(f"prelim.pre.{d}.lstm.foldh") >= v(f"prelim.pre.{d}.{s}.foldh")
+                              for s in ("snn", "ann", "gru", "tf"))
+                      for d in PRELIM_PRE_DATASETS)),
+    ("ch3 + appendix: every sequence family took longer per fold than the SNN-AE fold and spent "
+     "more energy per window than the ANN-AE; the LSTM-AE had the highest energy of all families",
+     lambda v, t: all(v(f"prelim.pre.{d}.{s}.foldh") > v(f"prelim.pre.{d}.snn.foldh")
+                      and v(f"prelim.pre.{d}.{s}.energyxann") > 1
+                      and v(f"prelim.pre.{d}.lstm.enj") >= max(v(f"prelim.pre.{d}.{m}.enj")
+                                                              for m in ("snn", "ann", "gru", "tf"))
+                      for d in PRELIM_PRE_DATASETS for s in PRELIM_SEQ)),
+    ("ch3 + appendix: on EEGMMIDB the two LSTM-AE seeds disagree (SD above 0.1), on FSDD they "
+     "agree (SD below 0.05)",
+     lambda v, t: v("prelim.pre.eegmmidb.lstm.msesd") > 0.1 and v("prelim.pre.fsdd.lstm.msesd") < 0.05),
+    ("appendix: FSDD and EEGMMIDB report 4 of the 6 folds (folds 0 and 1 served the design), "
+     "AudioMNIST and Siena all 6; the pre-validation ran 2 seeds per family on both folds",
+     lambda v, t: v("prelim.main.fsdd.nfolds") == v("prelim.main.eegmmidb.nfolds") == 4
+     and v("prelim.main.audiomnist.nfolds") == v("prelim.main.siena.nfolds") == v("prelim.main.folds") == 6
+     and v("prelim.pre.fsdd.seeds") == v("prelim.pre.eegmmidb.seeds") == 2),
+    ("appendix: the pre-validation searched less and trained shorter than the main grid",
+     lambda v, t: v("prelim.pre.pop") < v("prelim.main.pop") and v("prelim.pre.gen") < v("prelim.main.gen")
+     and v("prelim.pre.epochs") < v("prelim.main.epochs")),
     ("ch4 learning-rate scale (sec:resAblacaoLrBiofisico): no training diverged; no scale differs "
      "from 0.1 after correction, nor before it; the lowest mean EER of both signals is at s = 10",
      lambda v, t: v("lrs.nonfinite") == 0 and v("lrs.clamped") == 0 and v("lrs.p.min") > 0.05
@@ -2442,7 +2593,9 @@ def main() -> int:
                 "--ae-input-reference", "--base-facts", "--dysphonia-calibration",
                 "--identity-pilot", "--identity-margin", "--world-analysis", "--profiles-manifest",
                 "--eeg-band-power", "--level-profiles", "--level-results",
-                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report", "--out"):
+                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report",
+                "--prelim-summary", "--prelim-profile", "--prelim-significance",
+                "--prelim-overview", "--prelim-config", "--out"):
         ap.add_argument(arg, required=True)
     ap.add_argument("--list", action="store_true", help="also print every key and value")
     args = ap.parse_args()
@@ -2477,6 +2630,9 @@ def main() -> int:
     results_layout(n, pathlib.Path(args.level_results).resolve())
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
+    prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
+           pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
+           pathlib.Path(args.prelim_config))
     check_claims(n)
 
     lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",
