@@ -1788,6 +1788,16 @@
 			\end{equation*}
 			O treinamento repete os passos 1 a 4 até a perda parar de cair.
 
+			\par A \autoref{fig:bpttSequencia} reúne os passos 1 a 4 em sequência, um quadro por operação, na ordem em que o algoritmo as executa.
+
+			\begin{figure}[!htb]
+				\centering
+				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = 3$, $\beta = 0{,}5$, $w = 2$, $x = (1, 0, 1)$, alvo $y = 4$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}1$ (barras cheias), mais perto do alvo.}
+				\includegraphics[width=.95\linewidth]{images/bpttSequence}
+				\label{fig:bpttSequencia}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_sequence\_figure.py}).}
+			\end{figure}
+
 			\par \textbf{Passos antigos ensinam menos.} Na conta direta, a entrada do passo 1 chega a $V(3)$ multiplicada por $\beta^2 = 0{,}25$, a do passo 2 por $\beta = 0{,}5$, e a do passo 3 por 1. Na retropropagação, o mesmo fator aparece em $g(t)$: cada passo para trás multiplica $g$ por $\beta$. Com $T = 16$ passos e $\beta = 0{,}5$, a contribuição do primeiro passo é multiplicada por
 			\begin{equation*}
 				\beta^{15} = 0{,}5^{15} \approx 0{,}00003 \qquad.
