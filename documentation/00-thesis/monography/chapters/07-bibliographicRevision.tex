@@ -1811,6 +1811,51 @@
 			\end{equation}
 			em que $\partial\mathcal{L}/\partial S(t)$ é a derivada da perda em relação ao pulso do passo $t$, vinda da camada seguinte. Quando $S(t) = 1$, o fator $1 - S(t)$ zera o segundo termo. A camada de pulsos das redes desta tese calcula essa recorrência, e o gradiente dos pesos é a soma da \autoref{eq:bpttPeso}.
 
+			\par \textbf{Exemplo com pulsos.} Neste exemplo, o neurônio tem limiar $V_{th} = 1$ e, ao disparar, reinicia o potencial em zero. Os valores são: $T = 4$ passos, $\beta = 0{,}5$, $w = 1$, $V(0) = 0$ e as entradas $x(1) = x(2) = 0{,}8$ e $x(3) = x(4) = 0{,}6$. O gradiente substituto é o exponencial da \autoref{sec:gradienteSubstituto}, com $\kappa = 5$. O alvo é a sequência de pulsos $\hat{s} = (0, 1, 0, 1)$, e o neurônio deve disparar nos passos 2 e 4. A perda soma, em cada passo, metade do quadrado da diferença entre o pulso e o alvo. A sua derivada em relação ao pulso é a própria diferença:
+			\begin{equation*}
+				\mathcal{L} = \frac{1}{2}\sum_{t=1}^{T}\big(S(t) - \hat{s}(t)\big)^2 \qquad, \qquad \frac{\partial\mathcal{L}}{\partial S(t)} = S(t) - \hat{s}(t) \qquad.
+			\end{equation*}
+			Na propagação direta, $V(t)$ é o potencial depois da soma da entrada e antes do reinício:
+			\begin{align*}
+				V(1) &= 0{,}5 \times 0 + 1 \times 0{,}8 = 0{,}8 \qquad,\\
+				V(2) &= 0{,}5 \times 0{,}8 + 1 \times 0{,}8 = 1{,}2 \qquad,\\
+				V(3) &= 0{,}5 \times 0 + 1 \times 0{,}6 = 0{,}6 \qquad,\\
+				V(4) &= 0{,}5 \times 0{,}6 + 1 \times 0{,}6 = 0{,}9 \qquad.
+			\end{align*}
+			Só $V(2)$ passa do limiar ($1{,}2 > 1$), e o neurônio dispara no passo 2. O disparo reinicia o potencial em zero, e por isso a soma do passo 3 parte de zero ($0{,}5 \times 0$). No passo 4, $0{,}9 < 1$, e o pulso que o alvo pede não acontece. A perda é $\mathcal{L} = \frac{1}{2}(0 - 1)^2 = 0{,}5$, e $\partial\mathcal{L}/\partial S(t)$ vale $-1$ no passo 4 e zero nos demais.
+
+			\par O gradiente substituto de cada passo é calculado com o potencial desse passo:
+			\begin{align*}
+				V = 0{,}8 \text{ ou } 1{,}2: &\quad 5 \times e^{-5 \times 0{,}2} = 5 \times e^{-1} \approx 1{,}8394 \qquad,\\
+				V = 0{,}6: &\quad 5 \times e^{-5 \times 0{,}4} = 5 \times e^{-2} \approx 0{,}6767 \qquad,\\
+				V = 0{,}9: &\quad 5 \times e^{-5 \times 0{,}1} = 5 \times e^{-0{,}5} \approx 3{,}03265 \qquad.
+			\end{align*}
+			A retropropagação aplica a \autoref{eq:bpttPulsos} do último passo ao primeiro:
+			\begin{align*}
+				g(4) &= (-1) \times 3{,}03265 + 0 = -3{,}03265 \qquad,\\
+				g(3) &= 0 \times 0{,}6767 + 0{,}5 \times (1 - 0) \times (-3{,}03265) \approx -1{,}5163 \qquad,\\
+				g(2) &= 0 \times 1{,}8394 + 0{,}5 \times (1 - 1) \times (-1{,}5163) = 0 \qquad,\\
+				g(1) &= 0 \times 1{,}8394 + 0{,}5 \times (1 - 0) \times 0 = 0 \qquad.
+			\end{align*}
+			No passo 2, o neurônio disparou, e o fator $1 - S(2) = 0$ corta o caminho de volta. O corte reproduz a dependência da propagação direta. O reinício do passo 2 zerou o potencial, e por isso $V(3)$ e $V(4)$ não dependem de $V(1)$ nem de $V(2)$. Sem o corte, a retropropagação daria $g(2) \approx -0{,}7582$ e $g(1) \approx -0{,}3791$, e atribuiria aos passos 1 e 2 uma influência sobre o passo 4 que eles não têm. O gradiente do peso soma as contribuições dos passos 3 e 4:
+			\begin{align*}
+				\frac{\partial\mathcal{L}}{\partial w} &= 0 \times 0{,}8 + 0 \times 0{,}8 + (-1{,}5163) \times 0{,}6 + (-3{,}03265) \times 0{,}6\\
+				&\approx 0 + 0 - 0{,}9098 - 1{,}8196 = -2{,}7294 \qquad.
+			\end{align*}
+			Com a taxa de aprendizagem $\eta = 0{,}05$, o peso passa a
+			\begin{equation*}
+				w \leftarrow 1 - 0{,}05 \times (-2{,}7294) \approx 1 + 0{,}1365 = 1{,}1365 \qquad.
+			\end{equation*}
+			Com o novo peso, os potenciais são $V(1) \approx 0{,}9092$, $V(2) \approx 1{,}3638$, $V(3) \approx 0{,}6819$ e $V(4) \approx 1{,}0229$: o neurônio dispara nos passos 2 e 4, como o alvo pede, e a perda cai de $0{,}5$ para zero. Com $\eta = 0{,}1$, o passo seria grande demais: $V(1)$ passaria de 1, e o neurônio dispararia também no passo 1. A \autoref{fig:bpttPulsosSequencia} mostra esse exemplo quadro a quadro.
+
+			\begin{figure}[!htb]
+				\centering
+				\caption[A BPTT com pulsos em sequência]{O exemplo com pulsos ($T = 4$, $\beta = 0{,}5$, $w = 1$, $V_{th} = 1$, $x = (0{,}8;\ 0{,}8;\ 0{,}6;\ 0{,}6)$, alvo $\hat{s} = (0, 1, 0, 1)$), quadro a quadro. (a) Propagação direta: o potencial $V(t)$ antes do reinício. A barra escura passa do limiar $V_{th}$ (linha tracejada), o neurônio dispara, e o potencial volta a zero. (b) Os pulsos $S(t)$, o alvo $\hat{s}(t)$ e a derivada da perda em relação ao pulso, $-1$ no passo 4, onde o pulso faltou. (c) O gradiente substituto exponencial ($\kappa = 5$), a derivada suave que a retropropagação usa no lugar da derivada da função de disparo, nos quatro potenciais. (d)--(g) Retropropagação, do passo 4 ao 1. Nesses quadros, $g(t)$ é a variação da perda por unidade de variação de $V(t)$. No passo 2, o pulso zera o fator $1 - S(2)$ e corta o caminho de volta (X vermelho). As barras tracejadas cinza mostram quanto $g(2)$ e $g(1)$ valeriam sem o corte. (h) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (i) O potencial com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}05$: o neurônio passa a disparar também no passo 4.}
+				\includegraphics[width=\linewidth]{images/bpttSpikeSequence}
+				\label{fig:bpttPulsosSequencia}
+				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_spike\_sequence\_figure.py}).}
+			\end{figure}
+
 			\par O \autoref{lst:bptt} traz o exemplo sem limiar como programa, e a \autoref{fig:bptt-fluxogram} mostra o seu fluxo: a primeira fase calcula e guarda os potenciais; a segunda percorre os passos ao contrário, acumula o gradiente do peso e, no fim, atualiza o peso.
 
 			\input{listings/bptt.c.tex}
