@@ -49,7 +49,7 @@ BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 TEXTS = ("dep", "indep")
 ARMS = ("none", "tdbn")
 # The names the other tables of chapter 4 use (thesis_build_phase01_auth_tables.py).
-BASE_LABEL = {"pftd": "Coretto", "pfbxtd": "BIOMEX-DB"}
+BASE_LABEL = {"pftd": "Pressel Coretto", "pfbxtd": "BIOMEX-DB"}
 SOURCE_LABEL = {"voice": "Voz", "eegpron": "EEG (fala pronunciada)",
                 "eegimag": "EEG (fala imaginada)", "earlypron": "Fusão precoce (pronunciada)",
                 "earlyimag": "Fusão precoce (imaginada)", "latepron": "Fusão tardia (pronunciada)",

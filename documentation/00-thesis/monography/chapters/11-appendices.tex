@@ -41,7 +41,7 @@
 			\bottomrule
 			\endlastfoot
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 00\_thesis\_\allowbreak generate\_\allowbreak profiles.py} & Escreve os arquivos de configuração (``perfis'', em \ac{JSON}) das duas fases, da replicação e da disfonia simulada, e a lista que os declara; os perfis por dobra levam os candidatos e a grade de hiperparâmetros, e os da configuração fixa, os vencedores da Fase~00 e a calibração da disfonia, lidos dos resultados, sem valor provisório; um teste automatizado recusa um perfil que a lista não declare. \\
-			\raggedright\texttt{.wiki/\allowbreak Experiments/\allowbreak Thesis-\allowbreak Per-\allowbreak Fold-\allowbreak Protocol.md} & O pré-registro do protocolo por dobra (\autoref{sec:fase01}): a regra, escrita antes de qualquer resultado, e as emendas datadas, cada uma antes da execução que ela afeta. \\
+			\raggedright\texttt{.wiki/\allowbreak Experiments/\allowbreak Thesis-\allowbreak Per-\allowbreak Fold-\allowbreak Protocol.md} & O pré-registro do protocolo por dobra (\autoref{sec:fase01}): a regra, escrita antes da execução desta rodada por dobra, depois de ajustes anteriores feitos na mesma base, e as emendas datadas, cada uma antes da execução que ela afeta. \\
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak phase00/}, \texttt{perfold/}, \texttt{phase01/} & Os perfis: um por execução da Fase~00, um por configuração da Fase~01 (protocolo por dobra) e um por configuração da configuração fixa de comparação. \\
 			\raggedright\texttt{thesis} (programa C++) & Executa um perfil: carrega a base, extrai as características, pontua pela engenharia paraconsistente (Fase~00) ou treina e avalia o classificador (Fase~01). Num perfil por dobra, faz em cada dobra a ordenação dos candidatos, a busca interna e o retreino (\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak lib/\allowbreak src/\allowbreak ThesisPerFold.cpp}) e grava as escolhas da dobra junto com o resultado. \\
 			\raggedright\texttt{thesis -{}-warm-feature-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak feature\_\allowbreak cache.sbatch} & Calcula uma vez as características manuais de cada sinal e as guarda num cache em disco, que as execuções por dobra só leem; a chave do cache inclui a revisão do código e uma impressão digital dos dados, e uma entrada ausente interrompe a execução em vez de recalculá-la. \\
@@ -709,12 +709,127 @@
 %
 %
 %
+	\chapter{Estudo preliminar com \textit{autoencoders} e PCA}
+	\label{apend:estudoPreliminar}
+
+		\par Antes dos experimentos desta tese, o autor mediu, em um estudo preliminar, o erro de reconstrução de \textit{autoencoders} com e sem pulsos e o da \ac{PCA} em janelas curtas de fala e de \ac{EEG}. O estudo usa o \textit{framework} desta tese. Duas escolhas do \autoref{chap:propApproach} dependem dele: a \ac{PCA} como referência dos \textit{autoencoders} e o descarte dos \textit{autoencoders} de sequência. Este apêndice descreve o estudo e os seus resultados. Os números saem dos arquivos de resultado do estudo, pelo mesmo programa que gera os números do texto da tese.
+
+	\section{Tarefa, bases e protocolo}
+	\label{apend:estudoPreliminar:sec:protocolo}
+
+		\par Cada modelo recebe uma janela de \tn{prelim.pre.window} amostras consecutivas de um sinal. A janela é padronizada com a média e o desvio-padrão dela própria. O modelo comprime a janela em uma camada de código de $d$ valores e a reconstrói a partir desse código. O erro de reconstrução é o erro quadrático médio (EQM) entre a janela e a reconstrução. Como as janelas são padronizadas, um preditor que devolve sempre a janela média do treino tem EQM perto de 1 (\tn{prelim.main.fsdd.mean.mse} no FSDD).
+
+		\par O estudo usa quatro bases. O FSDD \cite{jackson2018fsdd} e o AudioMNIST \cite{becker2024audiomnist} trazem dígitos falados. O EEGMMIDB \cite{schalk2004bci2000,goldberger2000physiobank} e a base de Siena \cite{detti2020siena} trazem \ac{EEG} de escalpo, do qual o estudo lê o primeiro canal de cada registro. A camada de código tem $d = \tn{prelim.main.fsdd.latent}$ valores nas bases de fala e $d = \tn{prelim.main.eegmmidb.latent}$ nas bases de \ac{EEG}.
+
+		\par A validação cruzada separa locutores e sujeitos. O grupo é o locutor, nas bases de fala, e o sujeito, nas bases de \ac{EEG}. Os grupos são ordenados e divididos em \tn{prelim.main.folds} blocos. Na dobra $f$, o bloco $f$ é o teste, o bloco $f+1$ é a validação e os demais blocos são o treino. Nenhum grupo aparece em dois conjuntos da mesma dobra. No FSDD e no EEGMMIDB, as dobras 0 e 1 serviram ao desenvolvimento do método, e os resultados usam só as outras \tn{prelim.main.fsdd.nfolds}. No AudioMNIST e em Siena, os resultados usam as \tn{prelim.main.audiomnist.nfolds} dobras.
+
+		\par O estudo compara três modelos:
+		\begin{itemize}
+			\item o \ac{SNN}-AE, cujo codificador usa neurônios \ac{LIF}. Em cada dobra, o algoritmo genético multiobjetivo NSGA-II \cite{deb2002fast} escolhe a arquitetura, com população de \tn{prelim.main.pop} indivíduos e \tn{prelim.main.gen} gerações, pelo menor erro na validação;
+			\item o \ac{ANN}-AE, que copia as larguras das camadas do \ac{SNN}-AE escolhido e troca cada neurônio \ac{LIF} por uma ReLU com vazamento (\textit{leaky} ReLU). O \ac{ANN}-AE não tem busca própria;
+			\item a \ac{PCA} \cite{jolliffe2006principal} com $k = d$ componentes, ajustada nas janelas de treino e de validação da dobra. São as mesmas janelas em que os \textit{autoencoders} fazem o treino final, e as janelas de teste ficam de fora. A pré-validação da \autoref{apend:estudoPreliminar:sec:seq} usa a mesma \ac{PCA}.
+		\end{itemize}
+		Os dois \textit{autoencoders} treinam no máximo \tn{prelim.main.epochs} épocas, e cada dobra se repete com \tn{prelim.main.seeds} sementes.
+
+	\section{A PCA contra os dois \textit{autoencoders}}
+	\label{apend:estudoPreliminar:sec:pca}
+
+		\par Para comparar um \textit{autoencoder} com a \ac{PCA}, o estudo calcula uma diferença $d_g$ em cada grupo de teste $g$. A diferença $d_g$ é o EQM médio do \textit{autoencoder} nas janelas do grupo, com as sementes promediadas, menos o EQM médio da \ac{PCA} nas mesmas janelas. Uma diferença positiva indica que a \ac{PCA} errou menos. Sobre os grupos, o estudo calcula a média das diferenças, o intervalo de confiança de 95\% pela distribuição $t$ de Student e o valor $p$ do teste $t$ de uma amostra. O método de Holm \cite{holm1979simple} corrige o valor $p$ entre as referências com que cada \textit{autoencoder} é comparado na mesma base: três para o \ac{SNN}-AE (a \ac{PCA}, o \ac{ANN}-AE e o preditor da média) e duas para o \ac{ANN}-AE (a \ac{PCA} e o preditor da média).
+
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: erro de teste das quatro bases]{Erro quadrático médio (EQM) de teste do estudo preliminar, médio sobre as dobras de resultado e as sementes. A janela tem \tn{prelim.pre.window} amostras padronizadas; ``Grupos'' é o número de locutores ou sujeitos de teste nessas dobras, e ``Média'' é o preditor que devolve sempre a janela média do treino. Em todas as bases, a \ac{PCA} tem o menor erro.}
+			\label{tab:estudoPreliminarEqm}
+			\begin{tabular}{lrrrrr}
+				\toprule
+				Base & Grupos & Média & \ac{PCA} & \ac{SNN}-AE & \ac{ANN}-AE \\
+				\midrule
+				FSDD       & \tn{prelim.main.fsdd.groups}       & \tn{prelim.main.fsdd.mean.mse}       & \tn{prelim.main.fsdd.pca.mse}       & \tn{prelim.main.fsdd.snn.mse}       & \tn{prelim.main.fsdd.ann.mse} \\
+				AudioMNIST & \tn{prelim.main.audiomnist.groups} & \tn{prelim.main.audiomnist.mean.mse} & \tn{prelim.main.audiomnist.pca.mse} & \tn{prelim.main.audiomnist.snn.mse} & \tn{prelim.main.audiomnist.ann.mse} \\
+				EEGMMIDB   & \tn{prelim.main.eegmmidb.groups}   & \tn{prelim.main.eegmmidb.mean.mse}   & \tn{prelim.main.eegmmidb.pca.mse}   & \tn{prelim.main.eegmmidb.snn.mse}   & \tn{prelim.main.eegmmidb.ann.mse} \\
+				Siena      & \tn{prelim.main.siena.groups}      & \tn{prelim.main.siena.mean.mse}      & \tn{prelim.main.siena.pca.mse}      & \tn{prelim.main.siena.snn.mse}      & \tn{prelim.main.siena.ann.mse} \\
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{results/meeting01}).}
+		\end{table}
+
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: diferença de erro para a PCA]{Diferença média de erro entre cada \textit{autoencoder} e a \ac{PCA} no estudo preliminar, sobre os grupos de teste (locutores ou sujeitos). Um valor positivo indica que a \ac{PCA} errou menos. IC 95\%: intervalo de confiança de 95\% da média; $p$: valor $p$ do teste $t$ corrigido pelo método de Holm.}
+			\label{tab:estudoPreliminarDif}
+			\begin{tabular}{lrcrrcr}
+				\toprule
+				& \multicolumn{3}{c}{\ac{SNN}-AE $-$ \ac{PCA}} & \multicolumn{3}{c}{\ac{ANN}-AE $-$ \ac{PCA}} \\
+				\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+				Base & Média & IC 95\% & $p$ & Média & IC 95\% & $p$ \\
+				\midrule
+				FSDD       & \tn{prelim.main.fsdd.snn.dpca}       & [\tn{prelim.main.fsdd.snn.dpcalo}; \tn{prelim.main.fsdd.snn.dpcahi}]             & \tn{prelim.main.fsdd.snn.pholm}       & \tn{prelim.main.fsdd.ann.dpca}       & [\tn{prelim.main.fsdd.ann.dpcalo}; \tn{prelim.main.fsdd.ann.dpcahi}]             & \tn{prelim.main.fsdd.ann.pholm} \\
+				AudioMNIST & \tn{prelim.main.audiomnist.snn.dpca} & [\tn{prelim.main.audiomnist.snn.dpcalo}; \tn{prelim.main.audiomnist.snn.dpcahi}] & \tn{prelim.main.audiomnist.snn.pholm} & \tn{prelim.main.audiomnist.ann.dpca} & [\tn{prelim.main.audiomnist.ann.dpcalo}; \tn{prelim.main.audiomnist.ann.dpcahi}] & \tn{prelim.main.audiomnist.ann.pholm} \\
+				EEGMMIDB   & \tn{prelim.main.eegmmidb.snn.dpca}   & [\tn{prelim.main.eegmmidb.snn.dpcalo}; \tn{prelim.main.eegmmidb.snn.dpcahi}]     & \tn{prelim.main.eegmmidb.snn.pholm}   & \tn{prelim.main.eegmmidb.ann.dpca}   & [\tn{prelim.main.eegmmidb.ann.dpcalo}; \tn{prelim.main.eegmmidb.ann.dpcahi}]     & \tn{prelim.main.eegmmidb.ann.pholm} \\
+				Siena      & \tn{prelim.main.siena.snn.dpca}      & [\tn{prelim.main.siena.snn.dpcalo}; \tn{prelim.main.siena.snn.dpcahi}]           & \tn{prelim.main.siena.snn.pholm}      & \tn{prelim.main.siena.ann.dpca}      & [\tn{prelim.main.siena.ann.dpcalo}; \tn{prelim.main.siena.ann.dpcahi}]           & \tn{prelim.main.siena.ann.pholm} \\
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{results/meeting01}).}
+		\end{table}
+
+		\par A \autoref{tab:estudoPreliminarEqm} traz o erro de cada modelo, e a \autoref{tab:estudoPreliminarDif} traz as diferenças para a \ac{PCA}. Nas quatro bases, a \ac{PCA} errou menos que os dois \textit{autoencoders}: todos os intervalos ficam acima de zero, e todos os valores $p$ corrigidos ficam abaixo de 0,05. No FSDD, o intervalo se apoia em só \tn{prelim.main.fsdd.groups} locutores. Entre os dois \textit{autoencoders}, o \ac{ANN}-AE errou menos que o \ac{SNN}-AE nas quatro bases.
+
+	\section{Pré-validação dos \textit{autoencoders} de sequência}
+	\label{apend:estudoPreliminar:sec:seq}
+
+		\par Um \textit{autoencoder} de sequência lê a janela como uma sequência de quadros curtos e comprime a sequência em um código de $d$ valores. O estudo testou três famílias: o \ac{LSTM}-AE, o \ac{GRU}-AE e o Transformer-AE. Essas famílias diferem do \ac{SNN}-AE em mais de um aspecto ao mesmo tempo: a recorrência, o comprimento da sequência e a capacidade. As suas buscas também levavam mais tempo que a do \ac{SNN}-AE. Por isso, o estudo as avaliou em uma pré-validação, antes da comparação principal.
+
+		\par A pré-validação usa um orçamento menor que o da comparação principal. Cada família, inclusive o \ac{SNN}-AE, passou por uma busca NSGA-II com população de \tn{prelim.pre.pop} indivíduos e \tn{prelim.pre.gen} gerações. Cada modelo treinou no máximo \tn{prelim.pre.epochs} épocas, com \tn{prelim.pre.fsdd.seeds} sementes. A pré-validação usa só a dobra 0 do FSDD e do EEGMMIDB, que é uma dobra de desenvolvimento. O \ac{ANN}-AE copia as larguras do \ac{SNN}-AE, como na comparação principal.
+
+		\par A \autoref{tab:estudoPreliminarSeq} traz o erro e o custo de cada família. O tempo da dobra é o tempo de relógio da busca, do treino final e do teste. A dobra do \ac{SNN}-AE treina também o \ac{ANN}-AE, e por isso os dois têm o mesmo tempo. A energia por janela é a estimativa do estudo para reconstruir uma janela depois do treino, que soma o custo das operações aritméticas e o dos acessos à memória.
+
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: pré-validação dos \textit{autoencoders} de sequência]{Pré-validação dos \textit{autoencoders} de sequência na dobra 0 do FSDD e do EEGMMIDB. EQM: erro quadrático médio de teste, média $\pm$ desvio-padrão entre as \tn{prelim.pre.fsdd.seeds} sementes. Dobra: tempo de relógio da dobra, em horas, e a sua razão para o tempo da dobra do \ac{SNN}-AE. Energia: energia estimada para reconstruir uma janela, em nJ, e a sua razão para a do \ac{ANN}-AE. Nenhuma família de sequência errou menos que a \ac{PCA}.}
+			\label{tab:estudoPreliminarSeq}
+			\footnotesize
+			\setlength{\tabcolsep}{4pt}
+			\begin{tabular}{llcrrrr}
+				\toprule
+				Base & Modelo & EQM & Dobra (h) & $\times$\ac{SNN}-AE & Energia (nJ) & $\times$\ac{ANN}-AE \\
+				\midrule
+				FSDD & \ac{PCA}         & \tn{prelim.pre.fsdd.pca} & & & & \\
+				     & \ac{SNN}-AE      & \tn{prelim.pre.fsdd.snn.mse} $\pm$ \tn{prelim.pre.fsdd.snn.msesd}   & \tn{prelim.pre.fsdd.snn.foldh}  & \tn{prelim.pre.fsdd.snn.wallx}  & \tn{prelim.pre.fsdd.snn.enj}  & \\
+				     & \ac{ANN}-AE      & \tn{prelim.pre.fsdd.ann.mse} $\pm$ \tn{prelim.pre.fsdd.ann.msesd}   & \tn{prelim.pre.fsdd.ann.foldh}  & \tn{prelim.pre.fsdd.ann.wallx}  & \tn{prelim.pre.fsdd.ann.enj}  & \\
+				     & \ac{LSTM}-AE     & \tn{prelim.pre.fsdd.lstm.mse} $\pm$ \tn{prelim.pre.fsdd.lstm.msesd} & \tn{prelim.pre.fsdd.lstm.foldh} & \tn{prelim.pre.fsdd.lstm.wallx} & \tn{prelim.pre.fsdd.lstm.enj} & \tn{prelim.pre.fsdd.lstm.energyxann} \\
+				     & \ac{GRU}-AE      & \tn{prelim.pre.fsdd.gru.mse} $\pm$ \tn{prelim.pre.fsdd.gru.msesd}   & \tn{prelim.pre.fsdd.gru.foldh}  & \tn{prelim.pre.fsdd.gru.wallx}  & \tn{prelim.pre.fsdd.gru.enj}  & \tn{prelim.pre.fsdd.gru.energyxann} \\
+				     & Transformer-AE   & \tn{prelim.pre.fsdd.tf.mse} $\pm$ \tn{prelim.pre.fsdd.tf.msesd}     & \tn{prelim.pre.fsdd.tf.foldh}   & \tn{prelim.pre.fsdd.tf.wallx}   & \tn{prelim.pre.fsdd.tf.enj}   & \tn{prelim.pre.fsdd.tf.energyxann} \\
+				\midrule
+				EEGMMIDB & \ac{PCA}     & \tn{prelim.pre.eegmmidb.pca} & & & & \\
+				     & \ac{SNN}-AE      & \tn{prelim.pre.eegmmidb.snn.mse} $\pm$ \tn{prelim.pre.eegmmidb.snn.msesd}   & \tn{prelim.pre.eegmmidb.snn.foldh}  & \tn{prelim.pre.eegmmidb.snn.wallx}  & \tn{prelim.pre.eegmmidb.snn.enj}  & \\
+				     & \ac{ANN}-AE      & \tn{prelim.pre.eegmmidb.ann.mse} $\pm$ \tn{prelim.pre.eegmmidb.ann.msesd}   & \tn{prelim.pre.eegmmidb.ann.foldh}  & \tn{prelim.pre.eegmmidb.ann.wallx}  & \tn{prelim.pre.eegmmidb.ann.enj}  & \\
+				     & \ac{LSTM}-AE     & \tn{prelim.pre.eegmmidb.lstm.mse} $\pm$ \tn{prelim.pre.eegmmidb.lstm.msesd} & \tn{prelim.pre.eegmmidb.lstm.foldh} & \tn{prelim.pre.eegmmidb.lstm.wallx} & \tn{prelim.pre.eegmmidb.lstm.enj} & \tn{prelim.pre.eegmmidb.lstm.energyxann} \\
+				     & \ac{GRU}-AE      & \tn{prelim.pre.eegmmidb.gru.mse} $\pm$ \tn{prelim.pre.eegmmidb.gru.msesd}   & \tn{prelim.pre.eegmmidb.gru.foldh}  & \tn{prelim.pre.eegmmidb.gru.wallx}  & \tn{prelim.pre.eegmmidb.gru.enj}  & \tn{prelim.pre.eegmmidb.gru.energyxann} \\
+				     & Transformer-AE   & \tn{prelim.pre.eegmmidb.tf.mse} $\pm$ \tn{prelim.pre.eegmmidb.tf.msesd}     & \tn{prelim.pre.eegmmidb.tf.foldh}   & \tn{prelim.pre.eegmmidb.tf.wallx}   & \tn{prelim.pre.eegmmidb.tf.enj}   & \tn{prelim.pre.eegmmidb.tf.energyxann} \\
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{results/meeting01\_prevalidation}).}
+		\end{table}
+
+		\par Nenhuma das três famílias de sequência reconstruiu melhor que a \ac{PCA}, em nenhuma das duas bases. No FSDD, o EQM do \ac{LSTM}-AE foi \tn{prelim.pre.fsdd.lstm.mse}, contra \tn{prelim.pre.fsdd.pca} da \ac{PCA}. No EEGMMIDB, as duas sementes do \ac{LSTM}-AE terminaram com erros distantes, e o desvio-padrão do EQM chegou a \tn{prelim.pre.eegmmidb.lstm.msesd}. Entre todas as famílias, o \ac{LSTM}-AE teve o maior tempo de dobra e a maior energia por janela nas duas bases. A sua dobra levou \tn{prelim.pre.fsdd.lstm.foldh} horas no FSDD e \tn{prelim.pre.eegmmidb.lstm.foldh} horas no EEGMMIDB, e a sua energia por janela foi \tn{prelim.pre.fsdd.lstm.energyxann} e \tn{prelim.pre.eegmmidb.lstm.energyxann} vezes a do \ac{ANN}-AE.
+
+		\par O resultado vale no escopo em que foi medido. A busca teve orçamento reduzido, a avaliação usou só as dobras de desenvolvimento, com \tn{prelim.pre.fsdd.seeds} sementes, o critério foi a reconstrução, e as janelas tinham \tn{prelim.pre.window} amostras. Em janelas curtas, a memória longa de uma recorrência tem pouco a oferecer. Por isso, a pré-validação não mostra que modelos de sequência extraem pior a identidade em locuções longas.
+
+	\section{Dados e programas}
+
+		\par Os caminhos abaixo partem da pasta \texttt{software/\allowbreak nn} do repositório. Os resultados da comparação principal estão em \texttt{results/\allowbreak meeting01}, e os da pré-validação, em \texttt{results/\allowbreak meeting01\_prevalidation}. Três programas da pasta \texttt{scripts/\allowbreak pipeline/\allowbreak meeting01} resumem esses resultados, e nenhum deles treina modelos:
+		\begin{itemize}
+			\item \texttt{00\_meeting01\_prevalidation\_report.py} resume a pré-validação;
+			\item \texttt{02\_meeting01\_build\_loso\_paper\_data.py} resume a comparação principal;
+			\item \texttt{04\_meeting01\_significance\_tests.py} calcula as diferenças por grupo e os testes.
+		\end{itemize}
+
 	\chapter{Regularização em redes neurais}
 	\label{chap:regularizacao}
 
 	\section{Decaimento de Peso (Regularização L2)}
 		\label{Apend:regularization}
-		\par Considere uma rede neural simples com pesos \( W \). Sejam $L_{\text{dados}}$ a perda de dados (por exemplo, erro quadrático médio para tarefas de regressão), $\lambda$ o parâmetro de regularização e $\|W\|_2^2$ a norma L2 dos pesos. Durante o treinamento, adiciona-se um termo de regularização à função de perda, que penaliza o quadrado dos pesos \cite{krogh1991simple}:
+		\par Considere uma rede neural simples com pesos \( W \). Sejam $L_{\text{dados}}$ a perda de dados (por exemplo, o erro quadrático médio em tarefas de regressão), $\lambda$ o parâmetro de regularização e $\|W\|_2^2$ a norma L2 dos pesos. A regularização L2 soma à perda um termo que penaliza o quadrado dos pesos \cite{krogh1991simple}:
 		\begin{equation}
 			L_{\text{total}} = L_{\text{dados}} + \lambda \|W\|^2_2
 		\end{equation}
@@ -729,29 +844,28 @@
 			&= 0{,}1 \times (1 + 0{,}25 + 0{,}09 + 0{,}64)\\
 			&= 0{,}1 \times 1{,}98 = 0{,}198 \qquad.
 		\end{align*}
-				Durante o treinamento, o otimizador atualiza os pesos considerando tanto a perda de dados quanto o termo de regularização. O termo de regularização incentiva pesos menores, prevenindo o sobreajuste.
+		O otimizador atualiza os pesos com o gradiente da perda total. O gradiente do termo de regularização leva cada peso em direção a zero e, assim, favorece pesos menores, o que reduz o sobreajuste.
 
-		\par O exemplo acima soma a penalidade diretamente à perda, que é a forma clássica da regularização L2. O \textit{framework} implementa outra forma, equivalente à L2 apenas sob o gradiente descendente simples e, com o otimizador Adam, diferente dela e mais estável: o \textbf{decaimento de peso desacoplado} (\textit{decoupled weight decay}), proposto por \citeonline{loshchilov2019decoupled} no algoritmo AdamW.
+		\par O exemplo acima soma a penalidade à perda, que é a forma clássica da regularização L2. O \textit{framework} implementa outra forma, o \textbf{decaimento de peso desacoplado} (\textit{decoupled weight decay}), proposto por \citeonline{loshchilov2019decoupled} no algoritmo AdamW. Com o gradiente descendente simples, as duas formas são equivalentes depois que $\lambda$ é reescalado pela taxa de aprendizado. Com o otimizador Adam, elas diferem.
 
-		\par A ideia é simples: em vez de modificar o gradiente, encolhe-se cada peso por uma pequena fração a cada passo de treinamento, logo após a atualização normal do otimizador. Sejam $\theta$ um peso qualquer da rede, $\eta$ a taxa de aprendizado e $\lambda$ o parâmetro que controla a força do decaimento:
+		\par O decaimento desacoplado não altera o gradiente. A cada passo de treinamento, cada peso é encolhido por uma fração fixa, antes da atualização do otimizador. Sejam $\theta$ um peso qualquer da rede, $\eta$ a taxa de aprendizado e $\lambda$ o parâmetro que controla a força do decaimento:
 		\begin{equation}
-			\theta \leftarrow \theta - \eta\, \lambda\, \theta,
+			\theta \leftarrow \theta - \eta\, \lambda\, \theta \qquad.
 		\end{equation}
-		Em outras palavras, a cada iteração o peso perde uma fração $\eta\lambda$ do seu valor. Por exemplo, com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
+		A cada passo, o peso perde a fração $\eta\lambda$ do seu valor. Com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
 		\begin{equation*}
 			1 - \eta\,\lambda = 1 - 0{,}01 \times 0{,}1 = 1 - 0{,}001 = 0{,}999 \qquad,
 		\end{equation*}
-		sendo lentamente puxado em direção a zero. Pesos realmente úteis recebem gradientes que compensam esse encolhimento e sobrevivem; pesos irrelevantes, que quase não recebem gradiente, definham até desaparecer.
+		e se aproxima lentamente de zero. Um peso que reduz a perda recebe gradientes que compensam esse encolhimento e mantém o seu valor. Um peso que quase não recebe gradiente diminui até ficar perto de zero.
 
-		\par Por que separar o encolhimento do gradiente? O Adam divide cada gradiente por uma estimativa da sua própria escala (o fator $1/\sqrt{\hat{v}}$). Se a penalidade fosse somada ao gradiente, ela também seria dividida por esse fator e o decaimento ficaria mais forte para alguns pesos e mais fraco para outros. Mantendo o encolhimento à parte, todos os pesos diminuem na mesma proporção.
+		\par No Adam, o decaimento precisa ficar separado do gradiente. O Adam divide cada gradiente por uma estimativa da sua própria escala (o fator $1/\sqrt{\hat{v}}$). Se a penalidade fosse somada ao gradiente, ela também seria dividida por esse fator, e o decaimento ficaria mais forte para alguns pesos e mais fraco para outros. Com o encolhimento separado do gradiente, todos os pesos diminuem na mesma proporção.
 
-		\par Um cuidado importante: o decaimento é aplicado \textbf{apenas às matrizes de peso} das camadas densas. Os vieses (\textit{bias}) e os parâmetros biofísicos dos neurônios de pulso --- resistência $R$, capacitância $C$ e limiar de disparo $V_{th}$ --- ficam de fora. O motivo é direto: esses valores não são ``pesos'' a serem reduzidos. Empurrar $R$ ou $C$ para zero destruiria a constante de tempo da membrana $\tau = R\cdot C$, e empurrar $V_{th}$ para zero faria o neurônio disparar o tempo todo.
+		\par O decaimento é aplicado apenas às matrizes de peso. Os vieses (\textit{bias}) e os parâmetros biofísicos dos neurônios de pulso (resistência $R$, capacitância $C$ e limiar de disparo $V_{th}$) ficam de fora. Para os parâmetros biofísicos, o motivo é o efeito sobre o neurônio: levar $R$ ou $C$ para zero anularia a constante de tempo da membrana $\tau = R\cdot C$, e levar $V_{th}$ para zero faria o neurônio disparar em todo instante.
 
 	\section{Penalidade de Esparsidade}
-		\par Vamos considerar um autoencoder esparsificado com uma penalidade de esparsidade adicionada à função de perda para encorajar a esparsidade nas ativações das unidades ocultas.
+		\par Um \textit{autoencoder} esparso acrescenta à função de perda uma penalidade que favorece ativações esparsas nas unidades ocultas. Uma ativação esparsa fica perto de zero na maior parte das amostras.
 
-
-		\par Segundo \citeonline{ng2011sparse}, o termo de penalidade de esparsidade pode ser definido como a divergência Kullback-Leibler (KL) entre o nível de esparsidade desejado \( \rho \) e $\hat{\rho}_i$, a média da ativação da unidade oculta $i$, somada sobre todas as unidades ocultas:
+		\par Segundo \citeonline{ng2011sparse}, essa penalidade é a divergência de Kullback-Leibler (KL) entre o nível de esparsidade desejado \( \rho \) e $\hat{\rho}_i$, a ativação média da unidade oculta $i$, somada sobre todas as unidades ocultas:
 
 		\begin{equation}
 			\Omega(h) = \sum_i \left(\rho \log(\rho / \hat{\rho}_i) + (1 - \rho) \log((1 - \rho) / (1 - \hat{\rho}_i))\right)
@@ -771,45 +885,47 @@
 							&= 0{,}1927 
 			\end{aligned}
 		\end{equation}
-		\par Durante o treinamento, a penalidade de esparsidade incentiva a rede a ter ativações esparsas, focando em características importantes dos dados.
+		\par A penalidade vale zero quando $\hat{\rho}_i = \rho$ e cresce à medida que $\hat{\rho}_i$ se afasta de $\rho$. Durante o treinamento, junto com as demais parcelas da perda, ela favorece ativações médias próximas de $\rho$.
 
 	\section{Regularização da Taxa de Disparo em Redes Neurais de Pulsos}
 		\label{Apend:firingRateReg}
-		\par Penalizar a atividade das camadas pulsantes é prática estabelecida no treino de RNPs por gradiente substituto \cite{zenke2021remarkable}. A forma usada aqui --- uma faixa $[r_{\min}, r_{\max}]$, com penalidade nula dentro dela e quadrática fora --- é uma escolha de implementação deste trabalho, que adapta a penalidade de esparsidade (seção anterior) ao caráter binário e temporal dos neurônios de pulso; não se reivindica novidade para ela.
+		\par Penalizar a atividade das camadas pulsantes é prática estabelecida no treino de RNPs por gradiente substituto \cite{zenke2021remarkable}. A forma usada aqui é uma faixa $[r_{\min}, r_{\max}]$, com penalidade nula dentro dela e quadrática fora. Ela adapta a penalidade de esparsidade da seção anterior aos neurônios de pulso, cuja saída é binária e se estende no tempo. Essa forma é uma escolha de implementação deste trabalho, para a qual não se reivindica novidade.
 
-		\par Diferentemente de um neurônio clássico, que produz um número real, um neurônio de pulso só pode emitir $0$ ou $1$ a cada instante. A informação que ele transmite está, portanto, na \textbf{frequência} com que dispara ao longo do tempo --- a chamada \textit{taxa de disparo}. Um detalhe simples ilustra o problema: se um neurônio quase nunca dispara, ou se dispara a toda hora, ele praticamente não distingue um exemplo de outro. Surgem assim dois extremos que prejudicam o aprendizado:
+		\par Um neurônio clássico produz um número real, e um neurônio de pulso emite $0$ ou $1$ a cada instante. A atividade do neurônio de pulso ao longo do tempo pode ser resumida pela \textbf{taxa de disparo}, a frequência com que ele dispara. Um neurônio que quase nunca dispara, ou que dispara em quase todo instante, responde quase igual a todos os exemplos. Há, assim, dois extremos que prejudicam o aprendizado:
 		\begin{itemize}
-			\item \textbf{Neurônios mortos} (\textit{dead neurons}): a taxa de disparo cai para perto de zero. O neurônio para de contribuir para a saída. Pior: como o gradiente substituto só existe nas proximidades do limiar, deixa de chegar gradiente ao neurônio, que nunca mais é ajustado e fica ``preso'' inativo.
-			\item \textbf{Neurônios saturados} (\textit{bursting neurons}): a taxa de disparo sobe para perto de um. O neurônio dispara em quase todo instante, responde igual a qualquer entrada (perde seletividade) e ainda gasta energia à toa --- o oposto da economia que motiva o uso de RNP.
+			\item \textbf{Neurônios mortos} (\textit{dead neurons}): a taxa de disparo cai para perto de zero, e o neurônio deixa de contribuir para a saída. O gradiente substituto fica quase nulo longe do limiar; por isso, chega pouco gradiente ao neurônio, que tende a permanecer inativo.
+			\item \textbf{Neurônios saturados} (\textit{bursting neurons}): a taxa de disparo sobe para perto de um. O neurônio dispara em quase todo instante, responde de forma semelhante a entradas diferentes e gasta energia em pulsos que não distinguem um exemplo de outro. Esse gasto contraria a economia de energia que motiva o uso de RNP.
 		\end{itemize}
 
-		\par A solução é tratar a taxa de disparo como algo que deve ficar dentro de uma faixa saudável $[r_{\min}, r_{\max}]$ --- nem baixa demais, nem alta demais. Seja $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. Adiciona-se à perda uma penalidade que só ``acende'' quando $r_\ell$ sai da faixa saudável, funcionando como duas cercas elásticas que a empurram de volta:
+		\par A regularização mantém a taxa de disparo de cada camada dentro da faixa $[r_{\min}, r_{\max}]$. Sejam $r_\ell$ a média dos pulsos ($0$ ou $1$) da camada $\ell$ sobre todos os neurônios e instantes de tempo, e $\lambda$ o parâmetro que regula a intensidade da penalidade. A penalidade somada à perda é
 		\begin{equation}
 			\label{eq:firingRateReg}
-			\Omega_{\text{disparo}} = \lambda \sum_{\ell\,\in\,\text{camadas}} \Big( \underbrace{\max(0,\; r_{\min} - r_\ell)^2}_{\text{pune taxa baixa}} + \underbrace{\max(0,\; r_\ell - r_{\max})^2}_{\text{pune taxa alta}} \Big),
+			\Omega_{\text{disparo}} = \lambda \sum_{\ell\,\in\,\text{camadas}} \Big( \underbrace{\max(0,\; r_{\min} - r_\ell)^2}_{\text{pune taxa baixa}} + \underbrace{\max(0,\; r_\ell - r_{\max})^2}_{\text{pune taxa alta}} \Big) \qquad.
 		\end{equation}
-		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até a borda.
+		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até o limite mais próximo.
 
-		\par Um exemplo torna isso concreto. Sejam $r_{\min}=0{,}05$, $r_{\max}=0{,}80$ e $\lambda = 0{,}01$. Para uma camada com taxa média $r_\ell = 0{,}02$ (quase morta), apenas o primeiro termo atua:
+		\par Sejam $r_{\min}=0{,}05$, $r_{\max}=0{,}80$ e $\lambda = 0{,}01$. Uma camada com taxa média $r_\ell = 0{,}02$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
 		\begin{equation}
 			\Omega = 0{,}01 \times (0{,}05 - 0{,}02)^2 = 0{,}01 \times 0{,}0009 = 9 \times 10^{-6}.
 		\end{equation}
-		Já uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula. Sejam $s_j$ o pulso ($0$ ou $1$) do $j$-ésimo neurônio-instante da camada, $n$ o número total desses elementos ($n$ neurônios $\times$ passos de tempo) e $\operatorname{clamp}(r_\ell, r_{\min}, r_{\max})$ a função que satura $r_\ell$ nos limites $r_{\min}$ e $r_{\max}$. O gradiente dessa penalidade em relação a cada pulso é
+		Uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula.
+
+		\par Sejam $s_j$ o pulso ($0$ ou $1$) do $j$-ésimo par neurônio-instante da camada, $n$ o número desses pares (o número de neurônios vezes o número de passos de tempo) e $\operatorname{clamp}(r_\ell, r_{\min}, r_{\max})$ a função que limita $r_\ell$ ao intervalo $[r_{\min}, r_{\max}]$. O gradiente da penalidade em relação a cada pulso é
 		\begin{equation}
-			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big),
+			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big) \qquad.
 		\end{equation}
-		\par \textbf{Exemplo numérico.} Continuando o caso $r_\ell=0{,}02$ (quase morta) com $\lambda=0{,}01$, para uma camada de
+		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=0{,}02$ e $\lambda=0{,}01$, sejam
 		\begin{equation*}
-			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{elementos} \qquad,
+			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{pares} \qquad.
 		\end{equation*}
-		$r_\ell$ satura no limite inferior, e o gradiente é
+		Como $r_\ell$ está abaixo do limite inferior, o gradiente é
 		\begin{align*}
 			\operatorname{clamp}(0{,}02,\,0{,}05,\,0{,}80) &= 0{,}05 \qquad,\\
 			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}01}{20}\,(0{,}02-0{,}05) = 0{,}001\times(-0{,}03) = -3\times10^{-5} \qquad.
 		\end{align*}
-		O gradiente negativo empurra $s_j$ para cima durante a atualização (que subtrai o gradiente), ou seja, incentiva mais disparos --- consistente com a camada estar abaixo de $r_{\min}$.
+		A atualização subtrai o gradiente. Com o gradiente negativo, ela favorece mais disparos nessa camada, que está abaixo de $r_{\min}$.
 
-		Esse gradiente é somado ao que já chega a cada camada pulsante durante a retropropagação: se a taxa está baixa, ele empurra os neurônios a disparar mais; se está alta, a disparar menos. Em resumo, esta é uma forma de regularização de esparsidade adaptada ao mundo temporal e binário das RNP, complementar à penalidade de esparsidade da seção anterior.
+		\par Na retropropagação, esse gradiente é somado ao gradiente que já chega a cada camada pulsante. Se a taxa está abaixo da faixa, ele favorece mais disparos; se está acima, menos.
 
 
 	\begin{landscape}

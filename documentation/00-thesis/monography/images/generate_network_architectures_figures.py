@@ -550,7 +550,7 @@ def build_classifiers(C):
     draw_box(ax, 0.020, 0.094, 0.228, 0.050, "Entrada $d$: 96 (voz), 24 ou 48 (EEG)", light(C["grey"], 0.20), "#555555", fontsize=6.25, pad=0.003)
     draw_box(ax, 0.262, 0.094, 0.232, 0.050, "Largura $H \\in \\{64, 128, 256\\}$ neurônios", light(C["blue"], 0.20), C["blue"], fontsize=6.25, pad=0.003)
     draw_box(ax, 0.508, 0.094, 0.238, 0.050, "Blocos $B \\in \\{0, 1, 2\\}$ (fixa: $H=128, B=1$)", light(C["green"], 0.22), C["green"], fontsize=6.2, pad=0.003)
-    draw_box(ax, 0.760, 0.094, 0.220, 0.050, "Saída $N$: 15 (Coretto) ou 45 (BIOMEX)", light(C["purple"], 0.20), C["purple"], fontsize=6.15, pad=0.003)
+    draw_box(ax, 0.760, 0.094, 0.220, 0.050, "Saída $N$: 15 (Pressel Coretto) ou 45 (BIOMEX)", light(C["purple"], 0.20), C["purple"], fontsize=6.15, pad=0.003)
 
     ax.text(
         0.50,

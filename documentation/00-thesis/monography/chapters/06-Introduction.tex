@@ -2,7 +2,7 @@
 	\label{chap:intro}
 	\section{Contexto e problema}
 
-		\par A autenticação biométrica confere a identidade de uma pessoa por uma característica do próprio corpo ou do comportamento, em vez de algo que ela sabe ou possui. A voz é uma dessas características, com a vantagem de ser captada por um microfone comum \cite{hansen2015speaker}. Ela tem, porém, uma fragilidade que as outras biometrias compartilham em graus diferentes: o sistema compara a amostra de teste com a de cadastro e pressupõe que a característica não mudou entre as duas. Quando muda, o sistema falha com quem mais depende dele. Além disso, biometrias que funcionam pior para certos grupos étnicos já foram documentadas, como o reconhecimento facial em pessoas de pele mais escura \cite{grother2019frvt}.
+		\par A autenticação biométrica confere a identidade de uma pessoa por uma característica do próprio corpo ou do comportamento, em vez de algo que ela sabe ou possui. A voz é uma dessas características, com a vantagem de ser captada por um microfone comum \cite{hansen2015speaker}. Ela tem, porém, uma fragilidade que as outras biometrias compartilham em graus diferentes: o sistema compara a amostra de teste com a de cadastro e pressupõe que a característica não mudou entre as duas. Quando muda, o sistema falha com quem mais depende dele. Além disso, diferenças de desempenho entre grupos de pessoas já foram documentadas em biometria: numa avaliação de 189 algoritmos de reconhecimento facial, a taxa de falsos positivos variou por fatores de 10 a mais de 100 entre grupos definidos por raça ou por país de nascimento \cite{grother2019frvt}.
 
 		\par A disfonia é a alteração da qualidade, da altura ou da intensidade da voz, ou do esforço para falar, que prejudica a comunicação ou a qualidade de vida \cite{stachler2018hoarseness}. A voz disfônica pode soar soprosa, rouca ou quase sem som. Se uma pessoa se cadastra com a voz saudável e depois desenvolve disfonia, o sinal que ela produz no teste é acusticamente diferente do cadastrado. A patologia, por si só, não impede a verificação: quando cadastro e teste são da mesma condição, falantes disfônicos são verificados pelo menos tão bem quanto os de controle \cite{tayebiarasteh2023effect}. O problema é o descasamento entre a voz do cadastro e a do teste.
 
@@ -10,24 +10,20 @@
 
 		\par Um sistema que acompanhe o usuário no dia a dia, como o que este problema pede, funcionaria em um dispositivo portátil e precisaria, por isso, de baixo consumo de energia. As redes neurais de pulsos são, inicialmente, candidatas por:
 		\begin{itemize}
-			\item processarem eventos discretos e esparsos e, consequentemente, precisarem de menos energia no cálculo de seus valores.
-			\item ser naturalmente uma rede que processa eventos que dependem do tempo para produzir resultados.
+			\item processarem eventos discretos e esparsos e, consequentemente, precisarem de menos energia no cálculo de seus valores;
+			\item processarem naturalmente eventos que dependem do tempo para produzir resultados.
 		\end{itemize}
 		
  		\par Essas vantagens dependem da esparsidade da atividade: quanto menos pulsos a rede emite, menos operações ela executa \cite{dampfhoffer2023snns}.
 
 	\section{Lacuna e hipótese}
 	
-		\par Nenhum trabalho encontrado avalia a combinação de voz e \ac{EEG} em verificação, nem mede o que acontece com ela quando a voz de teste se degrada. Essa é a lacuna que esta tese ocupa.
+		\par Esta tese fez duas buscas bibliográficas para saber se a combinação de voz e \ac{EEG} já foi estudada. As fontes, os termos e as datas das buscas estão na \autoref{sec:trabalhosMaisRecentes}; a atualização chega até 12/11/2026. Nos trabalhos recuperados por essas buscas, nenhum avalia a combinação de voz e \ac{EEG} em verificação. Uma verificação posterior das referências encontrou, fora do conjunto recuperado por essas buscas, o trabalho de \citeonline{han2020robust}, que verifica locutores fora do treino com voz e \ac{EEG} gravados sob ruído ambiente (\autoref{sec:trabalhosMaisRecentes}). Nenhum dos trabalhos encontrados avalia essa combinação quando a própria voz de teste se altera como na disfonia, nem usa o \ac{EEG} da fala imaginada. Essa é a lacuna que esta tese ocupa.
 
-		\par Para saber se a combinação de voz e \ac{EEG} já foi estudada, esta tese fez duas buscas bibliográficas (\autoref{sec:trabalhosMaisRecentes}). Elas encontraram, apenas, trabalhos que autenticam pessoas por caminhos separados: pela voz, pela voz patológica e pelo \ac{EEG}, este último inclusive durante a fala imaginada. Bases com voz e \ac{EEG} gravados ao mesmo tempo existem, como a base principal desta tese \cite{10.1117/12.2255697} e a KaraOne \cite{7178118}, mas foram gravadas para estudar a fala, e não para reconhecer quem fala. Isso não impede o seu uso em biometria: basta que cada tentativa traga a identidade de quem a produziu, e é assim que esta tese usa a sua base principal. Apenas uma base com os dois sinais foi gravada para biometria e avaliada nela, a BIOMEX-DB \cite{morenorodriguez2021biomex}. O trabalho que a apresenta, porém, resolve uma tarefa diferente da desta tese:
-		
-		\pendenteMarca{[PENDENTE: Não está claro que se os itens abaixo tem \\
-			relação com o estudo da BIOMEX,\\ mas parece,
-			se não for isso é preciso ver o\\ que é isso abaixo]}
-		
+		\par As buscas encontraram trabalhos que autenticam pessoas por caminhos separados: pela voz, pela voz patológica e pelo \ac{EEG}, este último inclusive durante a fala imaginada. Bases com voz e \ac{EEG} gravados ao mesmo tempo existem, como a base principal desta tese \cite{10.1117/12.2255697} e a KaraOne \cite{7178118}, mas foram gravadas para estudar a fala, e não para reconhecer quem fala. Isso não impede o seu uso em biometria: basta que cada tentativa traga a identidade de quem a produziu, e é assim que esta tese usa a sua base principal. Entre as bases e os trabalhos recuperados pelas duas buscas, apenas a BIOMEX-DB \cite{morenorodriguez2021biomex} foi gravada para biometria e avaliada nela. O trabalho que a apresenta avalia uma tarefa diferente da desta tese. As duas tarefas são:
+
 		\begin{itemize}
-			\item \textbf{identificação de conjunto fechado}, a tarefa daquele trabalho: o sistema responde ``qual das pessoas que eu conheço está falando?'', e todas as pessoas testadas já apareceram no treino;
+			\item \textbf{identificação de conjunto fechado}, a tarefa avaliada no trabalho da BIOMEX-DB: o sistema responde ``qual das pessoas que eu conheço está falando?'', e todas as pessoas testadas já apareceram no treino;
 			\item \textbf{verificação}, a tarefa desta tese: o sistema responde ``esta pessoa é quem diz ser?'', e as pessoas testadas nunca apareceram no treino, como acontece quando um novo usuário se cadastra.
 		\end{itemize}
 		
@@ -85,9 +81,9 @@
 
 		\par \textbf{Questão 1 --- Agrupamento das sub-bandas:} a maneira de agrupar as sub-bandas muda quão bem as características separam os locutores (\autoref{fig:questao1})? As sub-bandas produzidas pela transformada \textit{wavelet} (\ac{DTWPT}) podem ser agrupadas de três maneiras, formando as três representações de Categoria~1:
 		\begin{itemize}
-			\item \textit{Linear-band energies}, na escala linear: cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
-			\item \textit{Mel-band energies}, na escala Mel (na voz, 11 grupos, 66 valores);
-			\item \textit{Bark-band energies}, na escala Bark (na voz, 9 grupos, 54 valores).
+			\item \textit{Linear-band energies}, na escala linear, em que cada sub-banda é um grupo (16 grupos, 96 valores por gravação);
+			\item \textit{Mel-band energies}, na escala Mel (11 grupos, 66 valores por gravação);
+			\item \textit{Bark-band energies}, na escala Bark (9 grupos, 54 valores por gravação).
 		\end{itemize}
 		As escalas Mel e Bark referenciam-se na audição humana, que distingue melhor as frequências graves do que as agudas, e por isso agrupam uma quantidade maior de sub-bandas agudas. As três representações são comparadas na Fase~00, pelo $D_{\text{penalizado}}$. A comparação é feita só na voz: as duas escalas foram construídas para a audição, e no \ac{EEG} elas produzem o mesmo agrupamento da escala linear (\autoref{sec:escalaEeg}), de modo que não há o que comparar.
 
@@ -158,7 +154,7 @@
 			\end{equation*}
 			valor bom o bastante para ficar à frente de extratores úteis. Isso aconteceu nesta tese: um \textit{autoencoder} de pulsos cuja camada central parou de variar teria vencido o extrator manual no \ac{EEG}. O $D_{\text{penalizado}}$ soma a $D_{1,0}$ uma penalidade proporcional ao grau de contradição, que é máximo exatamente nesse tipo de extrator: ele passa a valer 2, a mesma pontuação dos piores estados do critério, e vai para o fim da ordenação. Nos resultados, é essa penalidade que decide o extrator vencedor da voz;
 			\item \textbf{Uma medida de confiabilidade da escolha do extrator} (\autoref{sec:estabilidadeOrdenacao}). Para extratores determinísticos, como os manuais e a \acs{PCA}, as três repetições do experimento produzem sempre o mesmo valor de $D_{\text{penalizado}}$, com desvio nulo. Esse desvio zero não informa se o extrator vencedor mudaria caso outro grupo de locutores fosse observado. Para medir essa sensibilidade, cada extrator é reavaliado em 30 subconjuntos de locutores: os 15 subconjuntos que deixam um locutor de fora por vez e os 15 conjuntos de locutores de treino das dobras da Fase~01. Se o vencedor varia entre esses subconjuntos, a escolha depende fortemente de quais locutores estão presentes. Essa análise revelou o viés de escolher o extrator usando também os locutores de teste e motivou o protocolo do item seguinte;
-			\item \textbf{Um protocolo em que nenhuma escolha usa os locutores de teste} (\autoref{sec:fase01}). Em cada dobra da validação cruzada, a escolha do extrator, o treinamento dos \textit{autoencoders}, o ajuste da \acs{PCA} e a seleção dos hiperparâmetros do classificador usam apenas os locutores de treino daquela dobra. A regra de escolha foi fixada antes de executar os testes, as escolhas feitas em cada dobra são registradas nos resultados e a configuração fixa anterior é mantida como referência de comparação;
+			\item \textbf{Um protocolo em que as escolhas de cada dobra não usam os locutores de teste daquela dobra} (\autoref{sec:fase01}). Em cada dobra da validação cruzada, a escolha do extrator, o treinamento dos \textit{autoencoders}, o ajuste da \acs{PCA} e a seleção dos hiperparâmetros do classificador usam apenas os locutores de treino daquela dobra. A regra de escolha foi fixada antes da execução desta rodada por dobra, depois de ajustes anteriores feitos na mesma base; as escolhas feitas em cada dobra são registradas nos resultados, e a configuração fixa anterior é mantida como referência de comparação. Algumas decisões de desenho, anteriores às dobras, foram tomadas com a base inteira, como o nível de decomposição da \ac{DTWPT}; a \autoref{sec:fase01} lista essas decisões;
 			\item \textbf{Controles que isolam o que cada parte do sistema modifica.} Cada controle altera um único componente do sistema e mantém o restante fixo, permitindo atribuir qualquer mudança de resultado a esse componente:
 				\begin{itemize}
 					\item a \textbf{rede gêmea}, que mantém o mesmo grafo da rede neural de pulsos e troca os neurônios de pulsos por neurônios convencionais (ReLU), isolando o efeito dos pulsos;
