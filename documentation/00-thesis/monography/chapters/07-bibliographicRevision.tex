@@ -1479,11 +1479,11 @@
 					\Aboxed{V_{mem}(t) &= V_{mem}(0).e^{-\frac{t}{\tau}}}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, o potencial em $t=1$ é o da solução exata; repetindo a operação implementada no \autoref{lst:membranepotentialdecay}, a discretização de Euler com $dt=1$ dá um valor próximo:
-			\begin{align*}
-				\text{exata:} &\quad V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,\\
-				\text{Euler:} &\quad V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}\big(-V_{mem}(0)\big) = 1 + \frac{1}{5}\times(-1) = 1 - 0{,}2 = 0{,}8 \qquad.
-			\end{align*}
+			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, a \autoref{eq:expmembrane} dá, em $t=1$,
+			\begin{equation*}
+				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad.
+			\end{equation*}
+			O \autoref{lst:membranepotentialdecay} avança o potencial em passos de duração $dt$: a cada passo, multiplica o potencial pelo mesmo fator $e^{-dt/\tau}$, e cada ponto calculado cai sobre a curva exata.
 			
 			\par Então, pode-se dizer que: Na ausência de uma entrada $I_{in}$, o potencial da membrana decai exponencialmente, como ilustrado na  \autoref{fig:membranepotentialdecay} e implementado no \autoref{lst:membranepotentialdecay}.
 			
@@ -1491,7 +1491,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Decaimento do potencial da membrana]{Decaimento do potencial da membrana com $I_{in} = 0$, a partir de $V_{mem}(0) = 1$ e $\tau = 5$. Os pontos seguem a iteração de Euler do \autoref{lst:membranepotentialdecay}, e a linha tracejada é a solução exata.}
+				\caption[Decaimento do potencial da membrana]{Decaimento do potencial da membrana com $I_{in} = 0$, a partir de $V_{mem}(0) = 1$ e $\tau = 5$. A linha tracejada é a solução exata, e os pontos são os passos de duração $dt = 1$ do \autoref{lst:membranepotentialdecay}, que caem sobre ela.}
 				\includegraphics[width=.8\linewidth]{images/membranePotentialDecay}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialdecay}
@@ -1502,61 +1502,100 @@
 			\begin{equation}
 				\label{eq:actionpotincrease0}
 				\begin{aligned}
-					&\tau.\dfrac{dV_{mem}(t)}{dt} = R.I_{in}(t) - V_{mem}(t) = \\
-					&\dfrac{dV_{mem}(t)}{dt} + \frac{V_{mem}(t)}{\tau} = \frac{R.I_{in}(t)}{\tau}
+					\tau.\dfrac{dV_{mem}(t)}{dt} &= R.I_{in}(t) - V_{mem}(t) \implies \\
+					\dfrac{dV_{mem}(t)}{dt} + \frac{V_{mem}(t)}{\tau} &= \frac{R.I_{in}(t)}{\tau}
 				\end{aligned}
 			\end{equation}
 			
-			\par A \autoref{eq:actionpotincrease0} se encaixa na categoria de equação diferencial ordinária (EDO) de primeira ordem, portanto, para resolvê-la se determina o fator de integração $f$ definido na \autoref{eq:actionpotincrease1}:
-			
+			\par A \autoref{eq:actionpotincrease0} é uma equação diferencial ordinária (EDO) linear de primeira ordem, e daqui em diante a corrente $I_{in}$ é constante. Ela não pode ser integrada diretamente, porque a incógnita $V_{mem}(t)$ aparece ao mesmo tempo sozinha e na sua derivada. Toda equação desse tipo pode ser escrita na forma padrão
+			\begin{equation}
+				\label{eq:edoFormaPadrao}
+				\frac{dy}{dx} + P(x) \cdot y = Q(x) \qquad,
+			\end{equation}
+			em que $y$ é a função desconhecida, $x$ é a variável da qual ela depende, e $P(x)$ e $Q(x)$ são funções conhecidas. Colocando a \autoref{eq:actionpotincrease0} sob a \autoref{eq:edoFormaPadrao}, termo a termo, cada símbolo da forma padrão recebe a grandeza do neurônio que ocupa o seu lugar:
 			\begin{equation}
 				\label{eq:actionpotincrease1}
+				\underbrace{\frac{dV_{mem}(t)}{dt}}_{dy/dx} + \underbrace{\frac{1}{\tau}}_{P(x)} \cdot \underbrace{V_{mem}(t)}_{y} = \underbrace{\frac{R \cdot I_{in}}{\tau}}_{Q(x)}
+				\qquad\implies\qquad
 				\begin{aligned}
-					f = e^{\int P(x) dx} \mid \dfrac{dy}{dx}&+P(x).y=Q(x) \therefore\\
-					x &= t \\
-					y &= V_{mem}(t) \\
-					P(x) &= \frac{1}{\tau} \\
-					Q(x) &= \frac{R.I_{in}}{\tau} \implies \\
-					e^{\int \frac{1}{\tau} dx} &= e^{\frac{1}{\tau}.\int dt} = \boxed{e^{\frac{t}{\tau}}}
+					x &\to t \,,\\
+					y &\to V_{mem}(t) \,,\\
+					P(x) &\to \tfrac{1}{\tau} \,,\\
+					Q(x) &\to \tfrac{R \cdot I_{in}}{\tau} \,.
 				\end{aligned}
 			\end{equation}
-			
-			\par Fazendo a substituição do fator na \autoref{eq:actionpotincrease2}:
-			
+			\par O método do fator de integração multiplica a equação por uma função $f$ escolhida para que o lado esquerdo vire a derivada de um único produto, $f \cdot y$, que então pode ser integrada. Para a forma padrão, essa função é
+			\begin{equation}
+				\label{eq:fatorIntegracao}
+				f = e^{\int P(x)\, dx} \qquad.
+			\end{equation}
+			Substituindo um símbolo por vez:
+			\begin{align*}
+				f &= e^{\int P(x)\, dx} && \text{(a \autoref{eq:fatorIntegracao})} \\
+				  &= e^{\int \frac{1}{\tau}\, dt} && \text{($P(x) \to \tfrac{1}{\tau}$ e $dx \to dt$)} \\
+				  &= e^{\frac{1}{\tau} \int dt} && \text{($\tfrac{1}{\tau}$ é constante e sai da integral)} \\
+				  &= e^{\frac{t}{\tau}} && \text{($\textstyle\int dt = t$)} \qquad.
+			\end{align*}
+			A constante da integral $\int dt$ é omitida: ela só multiplicaria $f$ por um número fixo, e qualquer múltiplo de $f$ serve. Com $\tau = 5$, em $t = 1$, o fator vale $f = e^{1/5} \approx 1{,}2214$.
+
+			\par Multiplicando os dois lados da segunda linha da \autoref{eq:actionpotincrease0} pelo fator $f = e^{t/\tau}$:
+			\begin{equation*}
+				e^{\frac{t}{\tau}} \cdot \frac{dV_{mem}(t)}{dt} + e^{\frac{t}{\tau}} \cdot \frac{V_{mem}(t)}{\tau} = e^{\frac{t}{\tau}} \cdot \frac{R \cdot I_{in}}{\tau} \qquad.
+			\end{equation*}
+			O lado esquerdo é a derivada do produto $e^{t/\tau} \cdot V_{mem}(t)$. Pela regra do produto, e como a derivada de $e^{t/\tau}$ é $\tfrac{1}{\tau} e^{t/\tau}$,
+			\begin{equation*}
+				\frac{d}{dt}\Big(e^{\frac{t}{\tau}} \cdot V_{mem}(t)\Big) = e^{\frac{t}{\tau}} \cdot \frac{dV_{mem}(t)}{dt} + \frac{1}{\tau}\, e^{\frac{t}{\tau}} \cdot V_{mem}(t) \qquad,
+			\end{equation*}
+			que é exatamente o lado esquerdo acima. A equação fica com uma única derivada:
 			\begin{equation}
 				\label{eq:actionpotincrease2}
+				\frac{d}{dt}\Big(e^{\frac{t}{\tau}} \cdot V_{mem}(t)\Big) = \frac{R \cdot I_{in}}{\tau} \cdot e^{\frac{t}{\tau}} \qquad.
+			\end{equation}
+			Integrando os dois lados em $t$, a integral desfaz a derivada do lado esquerdo:
+			\begin{align*}
+				e^{\frac{t}{\tau}} \cdot V_{mem}(t) &= \int \frac{R \cdot I_{in}}{\tau} \cdot e^{\frac{t}{\tau}}\, dt && \text{(integrando a \autoref{eq:actionpotincrease2})} \\
+				&= \frac{R \cdot I_{in}}{\tau} \int e^{\frac{t}{\tau}}\, dt && \text{($\tfrac{R \cdot I_{in}}{\tau}$ é constante e sai da integral)} \qquad.
+			\end{align*}
+
+			\par A integral que sobra se resolve pela troca de variável $u = t/\tau$. Derivando $u$ em relação a $t$, $du/dt = 1/\tau$, isto é, $dt = \tau \cdot du$. Substituindo um símbolo por vez:
+			\begin{equation}
+				\label{eq:integralSubstituicao}
 				\begin{aligned}
-					\text{Substituindo em: } &(f.y)' = f.Q(x) \implies \\
-					(e^{\frac{t}{\tau}}.V_{mem}(t))' &= \frac{R.I_{in}(t)}{\tau}.e^{\frac{t}{\tau}} \implies \\
-					\int (e^{\frac{t}{\tau}}.V_{mem}(t))' &= \int \frac{R.I_{in}(t)}{\tau}.e^{\frac{t}{\tau}} dt \implies \\
-					\Aboxed{e^{\frac{t}{\tau}}.V_{mem}(t) &= \frac{R.I_{in}(t)}{\tau}.\int e^{\frac{t}{\tau}} dt}
+					\int e^{\frac{t}{\tau}}\, dt &= \int e^{u} \cdot \tau\, du && \text{($\tfrac{t}{\tau} \to u$ e $dt \to \tau\, du$)} \\
+					&= \tau \int e^{u}\, du && \text{($\tau$ é constante e sai da integral)} \\
+					&= \tau \cdot e^{u} + c_1 && \text{($\textstyle\int e^{u}\, du = e^{u}$, mais uma constante $c_1$)} \\
+					&= \tau \cdot e^{\frac{t}{\tau}} + c_1 && \text{($u \to \tfrac{t}{\tau}$)} \qquad.
 				\end{aligned}
 			\end{equation}
-			
-			\par Que resolvendo pelo método da substituição na \autoref{eq:actionpotincrease3}. É importante manter a constante de integração $c_1$ até o fim: descartá-la precocemente anula o termo exponencial e leva a um resultado que não decai com $t$, contradizendo o comportamento físico esperado.
-			
+			Aqui a constante $c_1$ não pode ser omitida, como foi no fator $f$: é ela que vai permitir impor o potencial inicial. Levando o resultado de volta:
+			\begin{align*}
+				e^{\frac{t}{\tau}} \cdot V_{mem}(t) &= \frac{R \cdot I_{in}}{\tau} \Big(\tau \cdot e^{\frac{t}{\tau}} + c_1\Big) && \text{(a \autoref{eq:integralSubstituicao} no lugar da integral)} \\
+				&= R \cdot I_{in} \cdot e^{\frac{t}{\tau}} + \frac{R \cdot I_{in}}{\tau}\, c_1 && \text{(distribuindo)} \\
+				&= R \cdot I_{in} \cdot e^{\frac{t}{\tau}} + c_2 && \text{($c_2 = \tfrac{R \cdot I_{in}}{\tau}\, c_1$, outra constante)} \\
+				V_{mem}(t) &= R \cdot I_{in} + c_2 \cdot e^{-\frac{t}{\tau}} && \text{(dividindo os dois lados por $e^{\frac{t}{\tau}}$)} \qquad.
+			\end{align*}
+			\par O valor de $c_2$ vem do potencial inicial, $V_{mem}(0) = 0$:
+			\begin{align*}
+				0 &= R \cdot I_{in} + c_2 \cdot e^{0} && \text{($t \to 0$ e $V_{mem}(0) \to 0$)} \\
+				0 &= R \cdot I_{in} + c_2 && \text{($e^{0} = 1$)} \\
+				c_2 &= -R \cdot I_{in} \qquad.
+			\end{align*}
+			Com $c_2 \to -R \cdot I_{in}$ e o fator comum $R \cdot I_{in}$ posto em evidência, a solução é
 			\begin{equation}
 				\label{eq:actionpotincrease3}
-				\begin{aligned}
-					&u=\frac{t}{\tau} \implies \dfrac{du}{dt} = \dfrac{1}{\tau} \implies dt = du.\tau \therefore \\
-					&\int e^u du.\tau = \tau.\int e^u du = \tau . e^u + c_1 = \tau . e^{\frac{t}{\tau}} + c_1 \implies \\
-					&e^{\frac{t}{\tau}}.V_{mem}(t) = \frac{R.I_{in}(t)}{\tau}\left(\tau.e^{\frac{t}{\tau}} + c_1\right) = R.I_{in}(t).e^{\frac{t}{\tau}} + c_2 \implies \\
-					&V_{mem}(t) = R.I_{in}(t) + c_2.e^{-\frac{t}{\tau}} \implies \\
-					& \text{Considerando: } V_{mem}(t=0) = 0 \implies 0 = R.I_{in} + c_2 \implies c_2 = -R.I_{in} \implies \\
-					\Aboxed{&V_{mem}(t) = I_{in}(t).R\left(1-e^{-\frac{t}{\tau}}\right)}
-				\end{aligned}
+				\boxed{V_{mem}(t) = R \cdot I_{in} \left(1 - e^{-\frac{t}{\tau}}\right)} \qquad.
 			\end{equation}
-			
-			
+			Sem a constante $c_1$, $c_2$ seria zero e a solução seria $V_{mem}(t) = R \cdot I_{in}$, constante, que não parte de $V_{mem}(0) = 0$.
+
 			\par \textbf{Exemplo numérico.} Usando os mesmos valores do \autoref{lst:membranepotentialincrease} ($R=5$, $C=1$, logo $\tau=R.C=5$) com $I_{in}=1$ e $V_{mem}(0)=0$, o potencial em $t=1$ pela solução exata é
 			\begin{equation*}
 				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-0{,}818731) = 5 \times 0{,}181269 \approx 0{,}9063 \qquad.
 			\end{equation*}
-			Já a iteração discreta do \autoref{lst:membranepotentialincrease}, com passo $dt=1$, calcula
+			\par A \autoref{eq:actionpotincrease3} parte de $V_{mem}(0) = 0$. Partindo de um potencial qualquer $V_{mem}(0)$, a mesma integração dá $c_2 = V_{mem}(0) - R \cdot I_{in}$ e
 			\begin{equation*}
-				V_{mem}(1) = V_{mem}(0) + \frac{dt}{\tau}\big(-V_{mem}(0) + I_{in}.R\big) = 0 + \frac{1}{5}\times(-0 + 1 \times 5) = \frac{5}{5} = 1{,}0 \qquad:
+				V_{mem}(t) = R \cdot I_{in} + \big(V_{mem}(0) - R \cdot I_{in}\big)\, e^{-t/\tau} \qquad,
 			\end{equation*}
-			um único passo de Euler ($dt=\tau/5$) já se aproxima da assíntota $R.I_{in}=5$, superestimando ligeiramente o valor exato $0{,}9063$ --- a diferença entre as duas soluções é retomada na \autoref{eq:membraneDerivative}.
+			que volta à \autoref{eq:actionpotincrease3} quando $V_{mem}(0) = 0$. O \autoref{lst:membranepotentialincrease} aplica essa expressão a cada passo de duração $dt$, com o potencial do fim do passo anterior no lugar de $V_{mem}(0)$; com a corrente constante durante o passo, cada ponto calculado cai sobre a curva exata.
 
 			\par Note que quando os potenciais de ação aumentam, ainda há um comportamento exponencial, como se pode notar na   \autoref{fig:membranepotentialincrease} e no  \autoref{lst:membranepotentialincrease}.
 			
@@ -1564,7 +1603,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Aumento do potencial da membrana]{Aumento do potencial da membrana com $I_{in} = 1$, a partir de $V_{mem}(0) = 0$ e $\tau = 5$. Os pontos seguem a iteração de Euler do \autoref{lst:membranepotentialincrease}, e a linha tracejada é a solução exata, que se aproxima de $R\,I_{in} = 5$.}
+				\caption[Aumento do potencial da membrana]{Aumento do potencial da membrana com $I_{in} = 1$, a partir de $V_{mem}(0) = 0$ e $\tau = 5$. A linha tracejada é a solução exata, que se aproxima de $R\,I_{in} = 5$, e os pontos são os passos de duração $dt = 1$ do \autoref{lst:membranepotentialincrease}, que caem sobre ela.}
 				\includegraphics[width=.8\linewidth]{images/membranePotentialIncrease}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialincrease}
@@ -1576,7 +1615,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo pelo \autoref{lst:membranepotentialfull}. Foram fornecidos 0,5\,mA de corrente nos instantes 51 a 70. O potencial ultrapassa o limiar $V_{thresh} = 2$ nos instantes 58 e 66 e volta a zero.}
+				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo pelo \autoref{lst:membranepotentialfull}. Foram fornecidos 0,5\,mA de corrente nos instantes 51 a 70. O potencial ultrapassa o limiar $V_{thresh} = 2$ nos instantes 59 e 68 e volta a zero.}
 				\includegraphics[width=.85\linewidth]{images/membranePotentialFull}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialfull}
@@ -1605,7 +1644,7 @@
 			\begin{equation*}
 				V_{\text{mem}}(1) = V_{\text{mem}}(0) + \frac{\Delta t}{\tau}\big(R.I_{\text{in}} - V_{\text{mem}}(0)\big) = 0 + \frac{1}{5}\times(5\times1 - 0) = 1{,}0 \qquad.
 			\end{equation*}
-			Este é exatamente o passo de Euler já calculado ao final da seção anterior --- a \autoref{eq:membraneDerivative} é a regra geral por trás daquela iteração, e do \autoref{lst:membranepotentialfull}.
+			O valor exato em $t = 1$ é $0{,}9063$ (\autoref{eq:actionpotincrease3}): o passo de Euler é uma aproximação, que supõe a derivada constante durante todo o passo. O erro diminui com o passo: com dez passos de $\Delta t = 0{,}1$, o potencial em $t = 1$ é $0{,}9146$, e com cem passos de $\Delta t = 0{,}01$, $0{,}9072$. A \autoref{sec:lifImplementado} mostra por que o código desta tese não usa esse passo.
 
 		\subsubsection{O neurônio LIF usado nesta tese}
 			\label{sec:lifImplementado}
@@ -1636,7 +1675,7 @@
 				\label{eq:lifExactRecurrence}
 				V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + I_{\text{in}}(t) \qquad.
 			\end{equation}
-			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, a solução exata da \autoref{eq:actionpotincrease0} em um passo. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
+			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, a solução exata da \autoref{eq:actionpotincrease3} em um passo. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
 
 			\par \textbf{Disparo.} Depois da soma, o código compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo. Essa é a segunda escolha própria: dos dois tipos de reinício apresentados acima, para zero e por subtração do limiar, esta tese usa o reinício para zero.
 

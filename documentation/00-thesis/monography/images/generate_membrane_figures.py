@@ -6,15 +6,15 @@ Gera as tres figuras do potencial de membrana do LIF (cap. 2):
 ``membranePotentialFull.pdf`` (fig:membranepotentialfull): I_in = 0,5 nos instantes 51 a 70, limiar
 2 e reinicio em zero.
 
-Os pontos seguem o passo de Euler dos codigos C++ impressos ao lado das figuras
+Os pontos seguem o passo exato dos codigos C++ impressos ao lado das figuras
 (lst:membranepotentialdecay, lst:membranepotentialincrease, lst:membranepotentialfull), com R = 5,
-C = 1 e dt = 1:
+C = 1 e dt = 1 e a corrente constante durante o passo:
 
-    V_mem = V_mem + (dt / tau) * (-V_mem + I_in * R),  tau = R * C
+    V_mem = I_in * R + (V_mem - I_in * R) * exp(-dt / tau),  tau = R * C
 
 e, no codigo completo, V_mem = 0 quando V_mem > V_thresh. As duas primeiras figuras trazem tambem a
-solucao exata (eq:finalMem e eq:actionpotincrease3), que o texto compara com Euler em t = 1. Os
-valores citados no texto sao conferidos por assert.
+solucao continua (eq:expmembrane e eq:actionpotincrease0), sobre a qual os passos caem. Os valores
+citados no texto (e o passo de Euler do exemplo de eq:membraneDerivative) sao conferidos por assert.
 
 Uso (de dentro de images/):
     ~/.venv/bin/python generate_membrane_figures.py --out-dir .
@@ -47,14 +47,20 @@ FULL_ON = (51, 70)
 FULL_CURRENT = 0.5
 
 
-def euler_step(v: float, i_in: float) -> float:
-    return v + (DT / TAU) * (-v + i_in * R)
+def exact_step(v: float, i_in: float) -> float:
+    return i_in * R + (v - i_in * R) * math.exp(-DT / TAU)
+
+
+def euler(v: float, i_in: float, dt: float, n: int) -> float:
+    for _ in range(n):
+        v = v + (dt / TAU) * (-v + i_in * R)
+    return v
 
 
 def simulate(v0: float, currents, threshold: float | None = None):
     v, out, spikes = v0, [v0], []
     for t, i_in in enumerate(currents, start=1):
-        v = euler_step(v, i_in)
+        v = exact_step(v, i_in)
         if threshold is not None and v > threshold:
             v = 0.0
             spikes.append(t)
@@ -75,16 +81,14 @@ def style(ax, ylabel: str):
 
 def fig_decay(out_dir: str) -> None:
     steps = 30
-    euler, _ = simulate(1.0, [0.0] * steps)
+    pts, _ = simulate(1.0, [0.0] * steps)
     exact = [math.exp(-t / TAU) for t in range(steps + 1)]
-    assert euler[1] == 0.8 and comma(exact[1], 4) == "0,8187"
+    assert all(abs(p - e) < 1e-12 for p, e in zip(pts, exact)) and comma(exact[1], 4) == "0,8187"
     fig, ax = plt.subplots(figsize=(7.6, 3.3))
     ax.plot(range(steps + 1), exact, "--", color=CB_VERMILLION, lw=1.4,
             label=r"solução exata $V_{mem}(0)\,e^{-t/\tau}$")
-    ax.plot(range(steps + 1), euler, "o-", color=CB_BLUE, ms=3.5, lw=1.0,
-            label="iteração de Euler do código ($dt = 1$)")
-    ax.annotate(f"$t = 1$: Euler {comma(euler[1], 1)}, exata {comma(exact[1], 4)}", (1, euler[1]),
-                (6, 0.82), fontsize=9.5, arrowprops=dict(arrowstyle="-", lw=0.7))
+    ax.plot(range(steps + 1), pts, "o", color=CB_BLUE, ms=3.5,
+            label="passos do código ($dt = 1$)")
     ax.set_xlabel("tempo $t$ (passos)", fontsize=11)
     ax.set_xlim(-0.5, steps + 0.5)
     ax.set_ylim(0, 1.05)
@@ -97,19 +101,20 @@ def fig_decay(out_dir: str) -> None:
 
 def fig_increase(out_dir: str) -> None:
     steps, i_in = 30, 1.0
-    euler, _ = simulate(0.0, [i_in] * steps)
+    pts, _ = simulate(0.0, [i_in] * steps)
     exact = [i_in * R * (1 - math.exp(-t / TAU)) for t in range(steps + 1)]
-    assert euler[1] == 1.0 and comma(exact[1], 4) == "0,9063"
+    assert all(abs(p - e) < 1e-12 for p, e in zip(pts, exact)) and comma(exact[1], 4) == "0,9063"
+    # The Euler example of eq:membraneDerivative and its convergence, quoted in the text.
+    assert euler(0.0, i_in, 1.0, 1) == 1.0
+    assert comma(euler(0.0, i_in, 0.1, 10), 4) == "0,9146" and comma(euler(0.0, i_in, 0.01, 100), 4) == "0,9072"
     fig, ax = plt.subplots(figsize=(7.6, 3.3))
     ax.axhline(i_in * R, color=CB_GREY, lw=0.9, ls=":")
     ax.text(steps + 0.3, i_in * R, r"$R\,I_{in} = 5$", va="center", ha="left", fontsize=9.5,
             color=CB_GREY)
     ax.plot(range(steps + 1), exact, "--", color=CB_VERMILLION, lw=1.4,
             label=r"solução exata $R\,I_{in}\,(1 - e^{-t/\tau})$")
-    ax.plot(range(steps + 1), euler, "o-", color=CB_BLUE, ms=3.5, lw=1.0,
-            label="iteração de Euler do código ($dt = 1$)")
-    ax.annotate(f"$t = 1$: Euler {comma(euler[1], 1)}, exata {comma(exact[1], 4)}", (1, euler[1]),
-                (6, 1.0), fontsize=9.5, arrowprops=dict(arrowstyle="-", lw=0.7))
+    ax.plot(range(steps + 1), pts, "o", color=CB_BLUE, ms=3.5,
+            label="passos do código ($dt = 1$)")
     ax.set_xlabel("tempo $t$ (passos)", fontsize=11)
     ax.set_xlim(-0.5, steps + 0.5)
     ax.set_ylim(0, 5.6)
@@ -129,7 +134,7 @@ def full_run():
 
 def fig_full(out_dir: str) -> None:
     i, v, spikes = full_run()
-    assert spikes == [58, 66], spikes
+    assert spikes == [59, 68], spikes
     t = range(len(v))
     fig, (axv, axi) = plt.subplots(2, 1, sharex=True, figsize=(8.4, 4.4),
                                    gridspec_kw={"height_ratios": [1.6, 1.0]})
