@@ -1893,11 +1893,11 @@ def _ch2_bptt_biophysical_holds() -> bool:
 
 
 def _ch2_lif_full_spikes() -> list[int]:
-    """Spike steps of lst:membranepotentialfull: Euler, R = 5, C = 1, dt = 1, V_thresh = 2, reset to 0."""
+    """Spike steps of lst:membranepotentialfull: R = 5, C = 1, dt = 1, V_thresh = 2, reset to 0."""
     v, spikes = 0.0, []
     for step in range(1, 121):
         current = 0.5 if 51 <= step <= 70 else 0.0
-        v = v + (1.0 / 5.0) * (-v + current * 5.0)
+        v = current * 5.0 + (v - current * 5.0) * math.exp(-1.0 / 5.0)
         if v > 2.0:
             v, spikes = 0.0, spikes + [step]
     return spikes
@@ -2074,21 +2074,19 @@ CLAIMS = [
                    and math.hypot(e2[0] - 1, e2[1]) > math.sqrt(2) and 0.70 < 1
                    and round(math.sqrt(2), 4) == 1.4142)
      ((0.80 - 0.20, 0.80 + 0.20 - 1), (0.20 - 0.70, 0.20 + 0.70 - 1))),
-    ("ch2 (sec:lifImplementado): with tau = 5 and dt = 1, beta = e^-0,2 ~ 0,8187 and the Euler factor 1 - 1/5 = "
-     "0,8; with V_th = 1, V(0) = 0 and I = 0,45 the recurrence V = beta V + I gives 0,45, then 0,8187 x 0,45 "
+    ("ch2 (sec:lifImplementado): with tau = 5 and dt = 1, beta = e^-0,2 ~ 0,8187; "
+     "with V_th = 1, V(0) = 0 and I = 0,45 the recurrence V = beta V + I gives 0,45, then 0,8187 x 0,45 "
      "~ 0,3684, + 0,45 = 0,8184, then 0,8187 x 0,8184 ~ 0,6700, + 0,45 = 1,1200 > 1 (spike, reset to 0), so the "
      "neuron fires every 3 steps",
-     lambda v, t: (lambda b: round(b, 4) == 0.8187 and round(1 - 1 / 5, 10) == 0.8
+     lambda v, t: (lambda b: round(b, 4) == 0.8187
                    and round(0.8187 * 0.45, 4) == 0.3684 and round(0.3684 + 0.45, 4) == 0.8184
                    and round(0.8187 * 0.8184, 4) == 0.6700 and round(0.6700 + 0.45, 4) == 1.1200
                    and 0.45 < 1 and 0.8184 < 1 and 1.1200 > 1
                    and round(b * 0.45 + 0.45, 4) == 0.8184
                    and b * (b * 0.45 + 0.45) + 0.45 > 1)(math.exp(-1 / 5))),
-    ("ch2 (fig:lifLeakSteps, fig:lifStepExample): the Euler steps 0,8^k stay below the exact steps "
-     "e^(-k/5) for k = 1..10; with beta = e^-0,2, I = 0,45 and V_th = 1 the neuron fires at steps 3, 6 and 9 "
+    ("ch2 (fig:lifStepExample): with beta = e^-0,2, I = 0,45 and V_th = 1 the neuron fires at steps 3, 6 and 9 "
      "of the first nine, each spike resetting the potential to 0",
-     lambda v, t: all(0.8 ** k < math.exp(-k / 5) for k in range(1, 11))
-     and (lambda b: (lambda run: run(b) == [3, 6, 9])(
+     lambda v, t: (lambda b: (lambda run: run(b) == [3, 6, 9])(
          lambda bb: (lambda st: [k for k, s in st if s])(
              (lambda acc: acc)(__import__("functools").reduce(
                  lambda state, k: (lambda vv: (0.0 if vv > 1 else vv,
@@ -2131,10 +2129,10 @@ CLAIMS = [
      "R <- 1,5148, beta ~ 0,5168, V(3) ~ 2,5342, L ~ 1,0743 < 1,125; V_th example -1 - 0,48 = -1,48; "
      "R = 1e-6 gives beta = 0",
      lambda v, t: _ch2_bptt_biophysical_holds()),
-    ("ch2 (fig:membranepotentialfull): the Euler LIF of lst:membranepotentialfull (R = 5, C = 1, dt = 1, "
-     "V_thresh = 2, reset to 0) with 0,5 mA at steps 51 to 70 crosses the threshold at steps 58 and 66 "
+    ("ch2 (fig:membranepotentialfull): the LIF of lst:membranepotentialfull (R = 5, C = 1, dt = 1, "
+     "V_thresh = 2, reset to 0) with 0,5 mA at steps 51 to 70 crosses the threshold at steps 59 and 68 "
      "(generate_membrane_figures.py asserts it)",
-     lambda v, t: _ch2_lif_full_spikes() == [58, 66]),
+     lambda v, t: _ch2_lif_full_spikes() == [59, 68]),
     ("ch2 (fig:calculoalpha, fig:betacalculation, fig:paraconsistentplane): amplitudes of C_3 are 16, 14, 6, 7, "
      "mean 43/4 = 10,75, the largest of 9,25 / 6,5 / 10,75; vector 1 of C_1 lies in 1 of 4 ranges of C_2 and 2 of 4 "
      "of C_3, sum 3; R = 35, F = 3 x 2 x 3 x 4 = 72, beta = 35/72 ~ 0,4861; P: G_1 = 0,92 - 0,075 = 0,845, "

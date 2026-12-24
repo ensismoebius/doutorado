@@ -14,7 +14,7 @@ C = 1 e dt = 1 e a corrente constante durante o passo:
 
 e, no codigo completo, V_mem = 0 quando V_mem > V_thresh. As duas primeiras figuras trazem tambem a
 solucao continua (eq:expmembrane e eq:actionpotincrease0), sobre a qual os passos caem. Os valores
-citados no texto (e o passo de Euler do exemplo de eq:membraneDerivative) sao conferidos por assert.
+citados no texto sao conferidos por assert.
 
 Uso (de dentro de images/):
     ~/.venv/bin/python generate_membrane_figures.py --out-dir .
@@ -49,12 +49,6 @@ FULL_CURRENT = 0.5
 
 def exact_step(v: float, i_in: float) -> float:
     return i_in * R + (v - i_in * R) * math.exp(-DT / TAU)
-
-
-def euler(v: float, i_in: float, dt: float, n: int) -> float:
-    for _ in range(n):
-        v = v + (dt / TAU) * (-v + i_in * R)
-    return v
 
 
 def simulate(v0: float, currents, threshold: float | None = None):
@@ -104,9 +98,6 @@ def fig_increase(out_dir: str) -> None:
     pts, _ = simulate(0.0, [i_in] * steps)
     exact = [i_in * R * (1 - math.exp(-t / TAU)) for t in range(steps + 1)]
     assert all(abs(p - e) < 1e-12 for p, e in zip(pts, exact)) and comma(exact[1], 4) == "0,9063"
-    # The Euler example of eq:membraneDerivative and its convergence, quoted in the text.
-    assert euler(0.0, i_in, 1.0, 1) == 1.0
-    assert comma(euler(0.0, i_in, 0.1, 10), 4) == "0,9146" and comma(euler(0.0, i_in, 0.01, 100), 4) == "0,9072"
     fig, ax = plt.subplots(figsize=(7.6, 3.3))
     ax.axhline(i_in * R, color=CB_GREY, lw=0.9, ls=":")
     ax.text(steps + 0.3, i_in * R, r"$R\,I_{in} = 5$", va="center", ha="left", fontsize=9.5,

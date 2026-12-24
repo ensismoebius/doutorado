@@ -1,9 +1,7 @@
 """
-Gera as duas figuras de graficos da subsecao "O neuronio LIF usado nesta tese" (cap. 2,
+Gera a figura do exemplo da subsecao "O neuronio LIF usado nesta tese" (cap. 2,
 sec:lifImplementado), com os valores do texto: tau = 5, dt = 1, V_th = 1, I = 0,45.
 
-- lifLeakSteps.pdf: o vazamento sem entrada, de V(0) = 1. A curva continua e^(-t/tau); os passos
-  exatos beta^k (beta = e^(-1/5) ~ 0,8187) caem sobre ela; os passos de Euler 0,8^k ficam abaixo.
 - lifStepExample.pdf: o exemplo do texto em 9 passos. (a) a corrente 0,45; (b) o potencial depois
   da soma, com o limiar 1; (c) os pulsos, nos passos 3, 6 e 9.
 
@@ -67,30 +65,6 @@ def simulate():
     return np.array(after_sum), np.array(spikes)
 
 
-def figure_leak(out_dir):
-    k = np.arange(0, 11)
-    t = np.linspace(0, 10, 400)
-    fig, ax = plt.subplots(figsize=(5.0, 2.6))
-    ax.plot(t, np.exp(-t / TAU), color=CB_GREY, linewidth=1.2, label=r"curva contínua $e^{-t/\tau}$")
-    ax.plot(k, BETA ** k, "o", color=CB_BLUE, markersize=5,
-            label=rf"passos com $\beta \approx {comma(BETA, 4).replace(',', '{,}')}$ (código)")
-    ax.plot(k, (1 - DT / TAU) ** k, "s", color=CB_VERMILLION, markersize=4, fillstyle="none",
-            label="passos de Euler, fator 0,8")
-    ax.set_xlabel("passo de tempo", fontsize=8)
-    ax.set_ylabel(r"$V_{\mathrm{mem}}$", fontsize=8)
-    ax.set_xticks(k)
-    ax.set_ylim(0, 1.05)
-    ax.yaxis.set_major_formatter(COMMA)
-    ax.tick_params(labelsize=7)
-    ax.legend(fontsize=7, frameon=False, loc="upper right")
-    ax.grid(True, color=(0.9, 0.9, 0.9), linewidth=0.6)
-    no_overlap(fig, [ax])
-    path = os.path.join(out_dir, "lifLeakSteps.pdf")
-    fig.savefig(path, bbox_inches="tight", metadata={"CreationDate": None, "ModDate": None})
-    plt.close(fig)
-    return path
-
-
 def figure_example(out_dir, after_sum, spikes):
     steps = np.arange(1, STEPS + 1)
     fig, axes = plt.subplots(3, 1, figsize=(5.0, 4.2), sharex=True,
@@ -147,7 +121,7 @@ def main():
     if np.nonzero(spikes)[0].tolist() != [2, 5, 8]:
         raise SystemExit(f"spikes expected at steps 3, 6, 9: {np.nonzero(spikes)[0] + 1}")
     os.makedirs(args.out_dir, exist_ok=True)
-    print("wrote", figure_leak(args.out_dir), figure_example(args.out_dir, after_sum, spikes))
+    print("wrote", figure_example(args.out_dir, after_sum, spikes))
 
 
 if __name__ == "__main__":

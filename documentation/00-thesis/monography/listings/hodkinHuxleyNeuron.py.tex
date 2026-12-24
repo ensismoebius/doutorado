@@ -54,7 +54,7 @@ for t in range(int(t_max / dt)):
 	# Total membrane current
 	I_total = 10.0  # Injected current (adjust as needed)
 	
-	# Update variables using Euler method
+	# Update the variables for the next time step
 	dVdt = (I_total - I_Na - I_K - I_leak) / Cm
 	dmdt = alpha_m(V) * (1 - m) - beta_m(V) * m
 	dhdt = alpha_h(V) * (1 - h) - beta_h(V) * h

@@ -1483,7 +1483,7 @@
 			\begin{equation*}
 				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad.
 			\end{equation*}
-			O \autoref{lst:membranepotentialdecay} avança o potencial em passos de duração $dt$: a cada passo, multiplica o potencial pelo mesmo fator $e^{-dt/\tau}$, e cada ponto calculado cai sobre a curva exata.
+			O \autoref{lst:membranepotentialdecay} calcula o potencial passo a passo, em intervalos de duração $dt$: a cada passo, multiplica o potencial pelo mesmo fator $e^{-dt/\tau}$, e cada ponto calculado cai sobre a curva exata.
 			
 			\par Então, pode-se dizer que: Na ausência de uma entrada $I_{in}$, o potencial da membrana decai exponencialmente, como ilustrado na  \autoref{fig:membranepotentialdecay} e implementado no \autoref{lst:membranepotentialdecay}.
 			
@@ -1622,62 +1622,35 @@
 			\end{figure}
 
 			
-		\subsubsection{Outra interpretação do LIF}
-			
-			\par Começando com a \autoref{eq:finalMem} e usando o Método de Euler para resolver o modelo LIF:
-			
-			\begin{equation}
-				\tau.\dfrac{dV_{\text{mem}}(t)}{dt} = R.I_{\text{in}}(t) - V_{\text{mem}}(t)
-			\end{equation}
-			
-			\par Resolvendo a derivada na \autoref{eq:membraneDerivative}, obtemos o potencial da membrana para qualquer tempo $t+\Delta t$ no futuro:
-			
-			\begin{equation}
-				\label{eq:membraneDerivative}
-				\begin{aligned}
-					\tau.\dfrac{V_{\text{mem}}(t+\Delta t) - V_{\text{mem}}(t)}{\Delta t} &= R.I_{\text{in}}(t) - V_{\text{mem}}(t) = \\
-					V_{\text{mem}}(t+\Delta t) - V_{\text{mem}}(t) &= \frac{\Delta t}{\tau} . (R.I_{\text{in}}(t) - V_{\text{mem}}(t)) = \\
-					\Aboxed{V_{\text{mem}}(t+\Delta t) &= V_{\text{mem}}(t) + \frac{\Delta t}{\tau} . (R.I_{\text{in}}(t) - V_{\text{mem}}(t))}
-				\end{aligned}
-			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $R=5$, $\tau=5$, $I_{\text{in}}=1$, $\Delta t=1$ e partindo de $V_{\text{mem}}(0)=0$:
-			\begin{equation*}
-				V_{\text{mem}}(1) = V_{\text{mem}}(0) + \frac{\Delta t}{\tau}\big(R.I_{\text{in}} - V_{\text{mem}}(0)\big) = 0 + \frac{1}{5}\times(5\times1 - 0) = 1{,}0 \qquad.
-			\end{equation*}
-			O valor exato em $t = 1$ é $0{,}9063$ (\autoref{eq:actionpotincrease3}): o passo de Euler é uma aproximação, que supõe a derivada constante durante todo o passo. O erro diminui com o passo: com dez passos de $\Delta t = 0{,}1$, o potencial em $t = 1$ é $0{,}9146$, e com cem passos de $\Delta t = 0{,}01$, $0{,}9072$. A \autoref{sec:lifImplementado} mostra por que o código desta tese não usa esse passo.
-
 		\subsubsection{O neurônio LIF usado nesta tese}
 			\label{sec:lifImplementado}
 
-			\par As redes de pulsos desta tese avançam o neurônio LIF em passos de tempo de duração $\Delta t$. A cada passo, o código faz três operações, nesta ordem: o vazamento, a soma da entrada e o disparo. As três vêm das equações anteriores, com duas escolhas próprias, descritas a seguir.
+			\par As redes de pulsos desta tese calculam o estado do neurônio LIF passo a passo, em intervalos de tempo de duração $\Delta t$. Quem faz esse cálculo é o programa em C++ escrito para esta tese, que treina e testa as redes (\autoref{apend:reprodutibilidade}). A cada passo, o programa faz três operações, nesta ordem: o vazamento, a soma da entrada e o disparo. As três vêm das equações anteriores, com duas escolhas próprias, descritas a seguir.
 
-			\par \textbf{Vazamento.} Sem corrente de entrada, o potencial da membrana decai exponencialmente (\autoref{eq:expmembrane}). Em um passo de duração $\Delta t$, esse decaimento multiplica o potencial por
+			\par \textbf{Vazamento.} Sem corrente de entrada, o potencial da membrana decai exponencialmente (\autoref{eq:expmembrane}). Para saber quanto ele decai em um passo, basta escrever a \autoref{eq:expmembrane} no instante $t + \Delta t$:
+			\begin{align*}
+				V_{\text{mem}}(t+\Delta t) &= V_{\text{mem}}(0) \cdot e^{-\frac{t+\Delta t}{\tau}} && \text{($t \to t + \Delta t$)} \\
+				&= V_{\text{mem}}(0) \cdot e^{-\frac{t}{\tau}} \cdot e^{-\frac{\Delta t}{\tau}} && \text{(separando o expoente)} \\
+				&= V_{\text{mem}}(t) \cdot e^{-\frac{\Delta t}{\tau}} && \text{($V_{\text{mem}}(0) \cdot e^{-\frac{t}{\tau}} \to V_{\text{mem}}(t)$)} \qquad.
+			\end{align*}
+			A cada passo, portanto, o potencial é multiplicado pelo mesmo fator, chamado $\beta$:
 			\begin{equation*}
 				\beta = e^{-\Delta t/\tau} \qquad, \qquad \tau = R \cdot C \qquad.
 			\end{equation*}
-			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. O passo de Euler da \autoref{eq:membraneDerivative} usa, no lugar de $\beta$, o fator $1 - \Delta t/\tau$. Com $\tau = 5$ e $\Delta t = 1$, os dois fatores valem
-			\begin{align*}
-				\beta &= e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,\\
-				1 - \frac{\Delta t}{\tau} &= 1 - \frac{1}{5} = 0{,}8 \qquad.
-			\end{align*}
-			O código usa $\beta$, que é o decaimento exato da \autoref{eq:expmembrane} em um passo. A \autoref{fig:lifLeakSteps} mostra os dois fatores aplicados passo a passo, a partir de $V_{\text{mem}}(0) = 1$.
+			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. Com $\tau = 5$ e $\Delta t = 1$,
+			\begin{equation*}
+				\beta = e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,
+			\end{equation*}
+			o fator que o \autoref{lst:membranepotentialdecay} aplica na \autoref{fig:membranepotentialdecay}.
 
-			\begin{figure}[H]
-				\centering
-				\caption[Vazamento: decaimento exato e passo de Euler]{Vazamento do potencial da membrana sem corrente de entrada, a partir de $V_{\text{mem}}(0) = 1$, com $\tau = 5$ e $\Delta t = 1$. A curva cinza é a solução contínua $e^{-t/\tau}$. Os círculos azuis são os passos do código, que multiplicam o potencial por $\beta = e^{-1/5} \approx 0{,}8187$ e caem sobre a curva. Os quadrados vermelhos são os passos de Euler, que multiplicam o potencial por $0{,}8$ e ficam abaixo da curva.}
-				\includegraphics[width=.8\linewidth]{images/lifLeakSteps}
-				\label{fig:lifLeakSteps}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_implemented\_figures.py}).}
-			\end{figure}
-
-			\par \textbf{Soma da entrada.} A corrente de entrada $I_{in}(t)$ de um neurônio é a saída da camada anterior: a soma das suas entradas, cada uma multiplicada por um peso aprendido no treinamento. O código soma essa corrente ao potencial já vazado:
+			\par \textbf{Soma da entrada.} A corrente de entrada $I_{in}(t)$ de um neurônio é a saída da camada anterior: a soma das suas entradas, cada uma multiplicada por um peso aprendido no treinamento. O programa soma essa corrente ao potencial já vazado:
 			\begin{equation}
 				\label{eq:lifExactRecurrence}
 				V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + I_{\text{in}}(t) \qquad.
 			\end{equation}
-			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, a solução exata da \autoref{eq:actionpotincrease3} em um passo. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
+			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, que é a \autoref{eq:actionpotincrease3} com $t \to \Delta t$. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
 
-			\par \textbf{Disparo.} Depois da soma, o código compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo. Essa é a segunda escolha própria: dos dois tipos de reinício apresentados acima, para zero e por subtração do limiar, esta tese usa o reinício para zero.
+			\par \textbf{Disparo.} Depois da soma, o programa compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo. Essa é a segunda escolha própria: dos dois tipos de reinício apresentados acima, para zero e por subtração do limiar, esta tese usa o reinício para zero.
 
 			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx 0{,}8187$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = 0{,}45$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
 			\begin{align*}
