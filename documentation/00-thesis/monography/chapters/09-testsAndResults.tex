@@ -17,8 +17,8 @@
 	(\autoref{sec:perfoldVsFixed}). Cada uma foi executada três
 	vezes, em um processo de um único \textit{thread}, no \textit{cluster}
 	GridUnesp, com o mesmo código de extração e de classificação nas duas fases. Tanto as tabelas quanto os números
-	citados nas frases são lidos por \textit{scripts} dos arquivos de resultado;
-	nenhum foi digitado.
+	citados nas frases são lidos por \textit{scripts} dos arquivos de resultado
+	(\autoref{apend:reprodutibilidade}); nenhum foi digitado.
 
 	\section{Fase 00 --- Ranking por grau de verdade paraconsistente}
 	\label{chap:testsResults:sec:Fase00}
@@ -26,32 +26,31 @@
 	\par As tabelas desta seção trazem todas as configurações avaliadas na
 	Fase~00, separadas por sinal (voz, \ac{EEG} de fala pronunciada, \ac{EEG} de
 	fala imaginada) e por família de extrator (manual, \textit{autoencoder},
-	\ac{PCA}), ordenadas de forma \textbf{crescente} por $\bar{d}_{\text{pen}}$.
-	As grandezas $d$ e $d_{\text{pen}}$ são \emph{distâncias} ao vértice
+	\ac{PCA}), ordenadas de forma \textbf{crescente} por $\bar{D}_{\text{penalizado}}$.
+	As grandezas $D_{1,0}$ e $D_{\text{penalizado}}$ são \emph{distâncias} ao vértice
 	\textit{Verdade} do plano paraconsistente, de modo que \textbf{quanto menor,
 	melhor}: a posição~\#1 de cada tabela é a melhor configuração daquela
 	família.
 
 	\par As colunas são:
 	\begin{itemize}
-		\item $\bar{d}_{\text{pen}}$: média, sobre as três repetições, do grau de
-		verdade penalizado por contradição, $d_{\text{pen}} = d + \lambda|G_2|$,
+		\item $\bar{D}_{\text{penalizado}}$: média, sobre as três repetições, do grau de
+		verdade penalizado por contradição, $D_{\text{penalizado}} = D_{1,0} + \lambda|G_2|$,
 		com $\lambda = 2-\sqrt{2}$ (\autoref{sec:dPenalizado}). É o critério de
 		ordenação e de escolha do vencedor;
-		\item $\sigma_{\text{rep}}$: desvio padrão de $d_{\text{pen}}$ entre as
+		\item $\sigma_{\text{rep}}$: desvio padrão de $D_{\text{penalizado}}$ entre as
 		três repetições. Só existe para os \textit{autoencoders}, cujo treino
 		depende da semente. Os extratores manuais e a \ac{PCA} são
 		determinísticos: as três repetições dão o mesmo número, e a coluna traz
 		``---'' em vez de um zero que sugeriria uma precisão que não foi medida;
-		\item $\sigma_{\text{loc}}$: desvio padrão de $d_{\text{pen}}$ entre os
+		\item $\sigma_{\text{loc}}$: desvio padrão de $D_{\text{penalizado}}$ entre os
 		15 subconjuntos que deixam um locutor de fora. Mede o quanto a pontuação
 		depende de quais locutores foram observados;
 		\item \textit{dobras}: em quantas das 15 dobras da Fase~01 a configuração
-		teria o menor $d_{\text{pen}}$ do sinal se a seleção olhasse apenas os
+		teria o menor $D_{\text{penalizado}}$ do sinal se a seleção olhasse apenas os
 		locutores de treino daquela dobra, com todos os estímulos (a seleção da
 		Fase~01 usa só os estímulos de treino, \autoref{sec:perfoldEscolhas});
-		\item $\bar{d}$: média do grau de verdade sem penalização, o $D_{1,0}$ da
-		\autoref{sec:analiseParaconsistente};
+		\item $\bar{D}_{1,0}$: média da distância sem penalização (\autoref{sec:analiseParaconsistente});
 		\item $\bar\alpha$ e $\bar\beta$: médias do grau de crença $\alpha$ (a
 		similaridade intraclasse) e do grau de descrença $\beta$ (a sobreposição
 		entre classes), \autoref{sec:analiseParaconsistente}.
@@ -63,7 +62,7 @@
 	o de fala imaginada, venceu a extração manual com a \textit{wavelet} Haar e
 	os seis descritores por banda em escala linear (Categoria~1, sem a etapa
 	cepstral; \autoref{sec:descritores}) --- a configuração
-	``\tn{p00.voice.winner.label}'' das tabelas ---, com $\bar{d}_{\text{pen}}$
+	``\tn{p00.voice.winner.label}'' das tabelas ---, com $\bar{D}_{\text{penalizado}}$
 	de $\tn{p00.voice.winner.dpen}$, $\tn{p00.eegpron.winner.dpen}$ e
 	$\tn{p00.eegimag.winner.dpen}$, respectivamente. A marca aparece, portanto,
 	apenas nas Tabelas~\ref{tab:phase00hc_voice}, \ref{tab:phase00hc_eegpron}
@@ -71,12 +70,12 @@
 	\textit{autoencoder} e de \ac{PCA} é o melhor extrator daquela família, não o
 	vencedor da fase.
 
-	\par \textbf{O critério de ordenação é $\bar{d}_{\text{pen}}$, e não
-	$\bar{d}$, e a diferença decide o vencedor da voz.} Pelo $\bar{d}$ isolado,
+	\par \textbf{O critério de ordenação é $\bar{D}_{\text{penalizado}}$, e não
+	$\bar{D}_{1,0}$, e a diferença decide o vencedor da voz.} Pelo $\bar{D}_{1,0}$ isolado,
 	a melhor configuração da voz seria ``\tn{p00.voice.mind.label}''
-	($\bar{d} = \tn{p00.voice.mind.d}$, contra $\tn{p00.voice.winner.d}$ do
+	($\bar{D}_{1,0} = \tn{p00.voice.mind.d}$, contra $\tn{p00.voice.winner.d}$ do
 	vencedor). O termo $\lambda|G_2|$ a penaliza por contradição e a leva a
-	$\bar{d}_{\text{pen}} = \tn{p00.voice.mind.dpen}$, acima dos
+	$\bar{D}_{\text{penalizado}} = \tn{p00.voice.mind.dpen}$, acima dos
 	$\tn{p00.voice.winner.dpen}$ do vencedor. Por isso as duas colunas são
 	exibidas lado a lado.
 
@@ -84,7 +83,7 @@
 	diferença importa para a leitura de todo o resto.
 	\begin{itemize}
 		\item \textbf{No \ac{EEG}, a escolha é firme.} O vencedor tem o menor
-		$d_{\text{pen}}$ em \tn{p00.eegpron.stab.fold.wins} das
+		$D_{\text{penalizado}}$ em \tn{p00.eegpron.stab.fold.wins} das
 		\tn{p00.eegpron.stab.fold.n} dobras na fala pronunciada e em
 		\tn{p00.eegimag.stab.fold.wins} das \tn{p00.eegimag.stab.fold.n} na
 		imaginada, e em todos os subconjuntos que deixam um locutor de fora. A
@@ -93,13 +92,13 @@
 		\item \textbf{Na voz, a escolha é frágil.} A distância para o segundo
 		colocado é de apenas $\tn{p00.voice.margin}$, menor que o
 		$\sigma_{\text{loc}}$ do próprio vencedor ($\tn{p00.voice.winner.loso}$).
-		O vencedor tem o menor $d_{\text{pen}}$ em \tn{p00.voice.stab.fold.wins}
+		O vencedor tem o menor $D_{\text{penalizado}}$ em \tn{p00.voice.stab.fold.wins}
 		das \tn{p00.voice.stab.fold.n} dobras; nas outras
 		\tn{p00.voice.stab.fold.losses}, uma seleção feita só com os locutores de
 		treino teria escolhido outro extrator, e em uma delas o vencedor cai para
 		a \tn{p00.voice.stab.fold.worst}ª posição. Essa queda parece maior do que
 		é: as 55 melhores configurações da voz cabem em uma faixa de
-		$\tn{p00.voice.spread.top55}$ de $d_{\text{pen}}$, de modo que pequenas
+		$\tn{p00.voice.spread.top55}$ de $D_{\text{penalizado}}$, de modo que pequenas
 		variações trocam muitas posições.
 	\end{itemize}
 	\par O que varia entre as dobras, na voz, é a \textit{wavelet}. Os
@@ -115,7 +114,7 @@
 
 	\par \textbf{Os extratores automatizados ficam atrás do manual nos três
 	sinais.} O melhor \textit{autoencoder} é o \tn{p00.voice.best.ae.label} na
-	voz ($\bar{d}_{\text{pen}} = \tn{p00.voice.best.ae.dpen}$), o
+	voz ($\bar{D}_{\text{penalizado}} = \tn{p00.voice.best.ae.dpen}$), o
 	\tn{p00.eegpron.best.ae.label} no \ac{EEG} de fala pronunciada
 	($\tn{p00.eegpron.best.ae.dpen}$) e o \tn{p00.eegimag.best.ae.label} no de
 	fala imaginada ($\tn{p00.eegimag.best.ae.dpen}$). A melhor \ac{PCA} é a de
@@ -126,14 +125,14 @@
 	entre o manual e o melhor automatizado vai de $\tn{p00.gapratio.min}$ a
 	$\tn{p00.gapratio.max}$ vezes o $\sigma_{\text{loc}}$ do vencedor manual, o
 	maior dos dois, e $\sigma_{\text{loc}}$ mede
-	justamente quanto $d_{\text{pen}}$ muda quando mudam os locutores observados:
+	justamente quanto $D_{\text{penalizado}}$ muda quando mudam os locutores observados:
 	pelo critério paraconsistente, a
 	ordem entre as famílias não depende de quais locutores foram observados.
 
 	\par Dentro dos automatizados, três padrões se repetem nos três sinais.
 	\begin{itemize}
 		\item \textbf{A melhor \ac{PCA} não fica atrás do melhor \textit{autoencoder}.} A
-		melhor \ac{PCA} tem $\bar{d}_{\text{pen}}$ menor que o melhor
+		melhor \ac{PCA} tem $\bar{D}_{\text{penalizado}}$ menor que o melhor
 		\textit{autoencoder} nos três sinais, por margens da ordem do
 		$\sigma_{\text{rep}}$ dos \textit{autoencoders}. Comparando tamanho a
 		tamanho ($k = 8$, $16$ e $32$ contra os latentes \texttt{tiny},
@@ -154,7 +153,7 @@
 
 	\par \textbf{As codificações não seguem a previsão.} O ruído que cada
 	codificação injeta na entrada previa a ordem \texttt{direct}, \texttt{latency}, \texttt{poisson}, da
-	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{d}_{\text{pen}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. Suas variantes menores têm os menores $\bar\alpha$ das tabelas e, no \ac{EEG}, os maiores $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
+	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{D}_{\text{penalizado}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. Suas variantes menores têm os menores $\bar\alpha$ das tabelas e, no \ac{EEG}, os maiores $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
 
 	\par Os $\bar\beta$ dos extratores automatizados continuam altos --- de
 	$\tn{p00.voice.ae.beta.min}$ a $\tn{p00.voice.ae.beta.max}$ nos
@@ -169,9 +168,6 @@
 	testada.
 
 
-	\par Os dados das tabelas são gerados automaticamente a partir dos arquivos
-	de resultado da Fase~00 (\autoref{apend:reprodutibilidade}).
-
 	% Espaço após cada longtable deste capítulo. chapters/data/packages.tex fixa
 	% \LTpost em -30pt; sem esta compensação, uma tabela seguida de outra tabela
 	% (ou de uma legenda) é impressa por cima dela.
@@ -184,14 +180,14 @@
 	% As colunas são lidas PELA POSIÇÃO (\csvcoli ...). Se o script mudar a ordem
 	% ou o número de colunas do CSV, este cabeçalho tem de mudar junto: uma
 	% tabela com colunas trocadas compila sem erro algum.
-	\newcommand{\Phasezerotable}[3]{%
-		{\small\setlength{\tabcolsep}{5pt}
+	\newcommand{\Phasezerotable}[4]{%
+		{\small\setlength{\tabcolsep}{4pt}
 		\tableZebraStripe
 		\begin{longtable}{@{}rlrrrrrrr@{}}
-			\caption{#2} \label{#3} \\
-			\tableHeaderRow \textbf{\#} & \hd{\textbf{Configuração}} & \hd{\textbf{$\bar{d}_{\text{pen}}$}} & \hd{\textbf{$\sigma_{\text{rep}}$}} & \hd{\textbf{$\sigma_{\text{loc}}$}} & \hd{\textbf{dobras}} & \hd{\textbf{$\bar{d}$}} & \hd{\textbf{$\bar{\alpha}$}} & \hd{\textbf{$\bar{\beta}$}} \\
+			\caption[#4]{#2} \label{#3} \\
+			\tableHeaderRow \textbf{\#} & \hd{\textbf{Configuração}} & \hd{\textbf{$\bar{D}_{\text{penalizado}}$}} & \hd{\textbf{$\sigma_{\text{rep}}$}} & \hd{\textbf{$\sigma_{\text{loc}}$}} & \hd{\textbf{dobras}} & \hd{\textbf{$\bar{D}_{1,0}$}} & \hd{\textbf{$\bar{\alpha}$}} & \hd{\textbf{$\bar{\beta}$}} \\
 			\endfirsthead
-			\tableHeaderRow \textbf{\#} & \hd{\textbf{Configuração}} & \hd{\textbf{$\bar{d}_{\text{pen}}$}} & \hd{\textbf{$\sigma_{\text{rep}}$}} & \hd{\textbf{$\sigma_{\text{loc}}$}} & \hd{\textbf{dobras}} & \hd{\textbf{$\bar{d}$}} & \hd{\textbf{$\bar{\alpha}$}} & \hd{\textbf{$\bar{\beta}$}} \\
+			\tableHeaderRow \textbf{\#} & \hd{\textbf{Configuração}} & \hd{\textbf{$\bar{D}_{\text{penalizado}}$}} & \hd{\textbf{$\sigma_{\text{rep}}$}} & \hd{\textbf{$\sigma_{\text{loc}}$}} & \hd{\textbf{dobras}} & \hd{\textbf{$\bar{D}_{1,0}$}} & \hd{\textbf{$\bar{\alpha}$}} & \hd{\textbf{$\bar{\beta}$}} \\
 			\endhead
 			\endfoot
 			\bottomrule
@@ -204,32 +200,41 @@
 	}
 
 	\Phasezerotable{tables/phase00_ae_voice.csv}%
-		{\textit{Autoencoders} (voz) ordenados por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00ae_voice}
+		{\textit{Autoencoders} (voz) ordenados por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00ae_voice}%
+		{\textit{Autoencoders} (voz) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_ae_eegpron.csv}%
-		{\textit{Autoencoders} (EEG de fala pronunciada) ordenados por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00ae_eegpron}
+		{\textit{Autoencoders} (EEG de fala pronunciada) ordenados por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00ae_eegpron}%
+		{\textit{Autoencoders} (EEG de fala pronunciada) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_ae_eegimag.csv}%
-		{\textit{Autoencoders} (EEG de fala imaginada) ordenados por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00ae_eegimag}
+		{\textit{Autoencoders} (EEG de fala imaginada) ordenados por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00ae_eegimag}%
+		{\textit{Autoencoders} (EEG de fala imaginada) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_pca_voice.csv}%
-		{PCA (voz) ordenada por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00pca_voice}
+		{PCA (voz) ordenada por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00pca_voice}%
+		{PCA (voz) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_pca_eegpron.csv}%
-		{PCA (EEG de fala pronunciada) ordenada por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00pca_eegpron}
+		{PCA (EEG de fala pronunciada) ordenada por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00pca_eegpron}%
+		{PCA (EEG de fala pronunciada) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_pca_eegimag.csv}%
-		{PCA (EEG de fala imaginada) ordenada por $\bar{d}_{\text{pen}}$ crescente (menor = melhor)}%
-		{tab:phase00pca_eegimag}
+		{PCA (EEG de fala imaginada) ordenada por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor)}%
+		{tab:phase00pca_eegimag}%
+		{PCA (EEG de fala imaginada) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_hc_voice.csv}%
-		{Características manuais (voz) ordenadas por $\bar{d}_{\text{pen}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
-		{tab:phase00hc_voice}
+		{Características manuais (voz) ordenadas por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
+		{tab:phase00hc_voice}%
+		{Características manuais (voz) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_hc_eegpron.csv}%
-		{Características manuais (EEG de fala pronunciada) ordenadas por $\bar{d}_{\text{pen}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
-		{tab:phase00hc_eegpron}
+		{Características manuais (EEG de fala pronunciada) ordenadas por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
+		{tab:phase00hc_eegpron}%
+		{Características manuais (EEG de fala pronunciada) por $D_{\text{penalizado}}$}
 	\Phasezerotable{tables/phase00_hc_eegimag.csv}%
-		{Características manuais (EEG de fala imaginada) ordenadas por $\bar{d}_{\text{pen}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
-		{tab:phase00hc_eegimag}
+		{Características manuais (EEG de fala imaginada) ordenadas por $\bar{D}_{\text{penalizado}}$ crescente (menor = melhor); $\dagger$ = vencedor do sinal}%
+		{tab:phase00hc_eegimag}%
+		{Características manuais (EEG de fala imaginada) por $D_{\text{penalizado}}$}
 
 	\section{Fase 01 --- Autenticação}
 	\label{chap:testsResults:sec:Fase01}
@@ -240,9 +245,7 @@
 	conjuntos de execuções: a grade principal, os controles, a disfonia simulada
 	e a comparação de extratores. A \autoref{sec:perfoldEscolhas} mostra o que as
 	dobras escolheram, e a \autoref{sec:perfoldVsFixed} compara os resultados com
-	os da configuração fixa que precedeu este protocolo. As tabelas são geradas
-	automaticamente a partir dos resultados (\autoref{apend:reprodutibilidade}).
-	Em todas, o \ac{EER} é a média das três repetições, e $\sigma$ é o desvio
+	os da configuração fixa que precedeu este protocolo. Em todas as tabelas, o \ac{EER} é a média das três repetições, e $\sigma$ é o desvio
 	padrão entre elas. Um \ac{EER} de $0{,}5$ e uma \ac{AUC} de $0{,}5$
 	correspondem a um classificador que decide ao acaso.
 
@@ -468,10 +471,9 @@
 	$\tn{p01.energy.ratio.nj.max}$ vezes a energia da gêmea na estimativa
 	primária, e a razão fica entre $\tn{p01.energy.ratio.all.min}$ e
 	$\tn{p01.energy.ratio.all.max}$ sob todas as hipóteses, inclusive a que
-	conta apenas a aritmética. A rede de pulsos gasta mais também quando as
-	duas redes têm o mesmo tamanho.
+	conta apenas a aritmética.
 
-	\par A razão desse resultado é aritmética, e não um defeito da medição. A
+	\par O motivo desse resultado está nos passos de tempo. A
 	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = 16$
 	passos de tempo, e só economiza onde os neurônios ficam em silêncio. Na
 	configuração fixa, que tem uma arquitetura só e permite a conta exata, a
@@ -698,7 +700,7 @@
 
 	\par \textbf{O critério paraconsistente antecipou dois dos três sinais.} Na
 	Fase~00, o extrator manual ficou à frente do melhor automatizado por uma
-	margem cerca de dez vezes maior que a variação entre subconjuntos de
+	margem de $\tn{p00.gapratio.min}$ a $\tn{p00.gapratio.max}$ vezes a variação entre subconjuntos de
 	locutores, nos três sinais. Pelo \ac{EER}, essa vantagem aparece na voz e no
 	\ac{EEG} de fala pronunciada, e se inverte no de fala imaginada. A
 	separabilidade medida por $D_{\text{penalizado}}$ e o desempenho de
@@ -741,7 +743,8 @@
 	\par \textbf{A pergunta.} O nível de decomposição de cada sinal foi
 	escolhido pelo critério da Fase~00 (\autoref{sec:nivelDtwpt}). No
 	\ac{EEG}, os níveis escolhidos (2 na fala pronunciada, 3 na imaginada)
-	baixaram o $D_{\text{penalizado}}$ em relação ao nível~4 usado antes. Pelo
+	baixaram o $D_{\text{penalizado}}$ em relação ao nível~4, o
+	da voz, que serve aqui de comparação. Pelo
 	critério da Fase~00, isso quer dizer que os vetores de características
 	separam melhor os locutores. Quer dizer também que o classificador erra
 	menos? Não necessariamente, porque as
@@ -778,7 +781,7 @@
 
 	\begin{figure}[H]
 		\centering
-		\caption[Fluxograma do efeito do nível sobre o EER]{Efeito da troca de nível do \ac{EEG} sobre o \ac{EER}: cada célula comparada consigo mesma}
+		\caption[Fluxograma do efeito do nível sobre o EER]{Efeito do nível do \ac{EEG} sobre o \ac{EER}: cada célula comparada consigo mesma}
 		\input{images/nivelEerFlow.tex}
 		\legend{Fonte: Elaborado pelo autor, 2026.}
 		\label{fig:nivelEerFlow}
@@ -786,7 +789,7 @@
 
 	\begin{table}[htb]
 		\centering
-		\caption[EER do EEG antes e depois da troca de nível]{\ac{EER} médio de cada célula de \ac{EEG} no protocolo por dobra, com o nível~4 e com o nível escolhido (2 na fala pronunciada, 3 na imaginada). Diferença $=$ novo $-$ nível~4; negativa é melhora}
+		\caption[EER do EEG no nível 4 e no nível escolhido]{\ac{EER} médio de cada célula de \ac{EEG} no protocolo por dobra, com o nível~4 e com o nível escolhido (2 na fala pronunciada, 3 na imaginada). Diferença $=$ nível escolhido $-$ nível~4; negativa é melhora}
 		\label{tab:nivelEer}
 		\tableZebraStripe
 		\small
@@ -839,8 +842,8 @@
 	a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
 	\autoref{tab:nivelEer}) e nenhuma foi testada, de modo que isso é uma tendência, não um resultado. A
 	tese mantém os níveis medidos, por uma razão de método: a regra de escolha
-	foi fixada antes de qualquer \ac{EER} nos novos níveis ser visto. Trocar de nível agora,
-	porque o \ac{EER} piorou, seria escolher pelo resultado de teste --- e uma
+	foi fixada antes de qualquer \ac{EER} nos níveis escolhidos ser visto. Escolher o nível~4 porque ele
+	deu \ac{EER} menor seria escolher pelo resultado de teste --- e uma
 	escolha assim deixa o \ac{EER} reportado otimista sem que nenhum número
 	denuncie, a falha silenciosa que o protocolo por dobra existe para evitar.
 
@@ -1189,7 +1192,7 @@
 	\par \textbf{A ordem favorece a escala linear por uma diferença pequena, e a pergunta só se aplica à voz.} No \ac{EEG}
 	as escalas Mel e Bark dão os mesmos grupos que a linear (\autoref{sec:escalaEeg}).
 	Restringindo a comparação às representações de Categoria~1 da voz, a melhor
-	configuração de cada escala tem $\bar{d}_{\text{pen}}$ de
+	configuração de cada escala tem $\bar{D}_{\text{penalizado}}$ de
 	$\tn{p00.voice.scale.linear.best}$ (linear),
 	$\tn{p00.voice.scale.mel.best}$ (Mel) e $\tn{p00.voice.scale.bark.best}$
 	(Bark). A ordem favorece o particionamento linear, mas a amplitude entre as
@@ -1203,7 +1206,7 @@
 
 	\par \textbf{Não. Na voz ela piora a representação sem exceção; no \ac{EEG}
 	ela também piora, mas por pouco e não em toda configuração.} Na voz, as \tn{p00.voice.c1.n} configurações
-	de Categoria~1 têm $\bar{d}_{\text{pen}}$ médio de $\tn{p00.voice.c1.mean}$
+	de Categoria~1 têm $\bar{D}_{\text{penalizado}}$ médio de $\tn{p00.voice.c1.mean}$
 	(melhor: $\tn{p00.voice.c1.best}$), contra $\tn{p00.voice.c2.mean}$ (melhor:
 	$\tn{p00.voice.c2.best}$) nas \tn{p00.voice.c2.n} de Categoria~2. A
 	separação é total, e não apenas de médias: a pior configuração não cepstral
@@ -1284,13 +1287,6 @@
 	Ele chegou ao classificador em poucas dobras, e nada se pode afirmar
 	separadamente sobre o seu desempenho de autenticação.
 
-	\par A comparação entre as duas medidas só existe porque a entrada dos
-	extratores automatizados foi corrigida (\autoref{sec:aeEntrada}).
-	Com a entrada anterior, os automatizados ficavam no acaso nas duas medidas,
-	e a conclusão --- errada --- era que a extração manual os superava em
-	ambas.
-
-
 	\subsection*{Questão 4 --- O desempenho é afetado pela dependência de texto?}
 
 	\par \textbf{Pouco, na direção esperada, e sem significância robusta nas
@@ -1322,21 +1318,21 @@
 
 	\subsection*{Uma ressalva sobre os resultados de EEG}
 
-	\par Na base de Pressel Coretto, com o extrator manual e as características
-	padronizadas, o \ac{EEG} supera a voz em todas as células deste capítulo
-	(sem a padronização, a voz fica à frente em todas, Tabela~\ref{tab:phase01auth};
-	com \textit{autoencoder} ou \ac{PCA} e estímulos vistos, a voz fica à frente do
-	\ac{EEG} de fala pronunciada), e a condição do \ac{EEG} --- fala pronunciada ou imaginada --- quase
-	não importa.
-	Antes de ler isso como ``o \ac{EEG} é melhor biometria que a voz'', é preciso
+	\par Na base de Pressel Coretto, o \ac{EEG} supera a voz em todas as células que
+	usam o extrator manual e as características padronizadas. A condição do
+	\ac{EEG}, fala pronunciada ou imaginada, quase não importa. Há duas situações em
+	que a voz fica à frente: sem a padronização, em todas as células
+	(Tabela~\ref{tab:phase01auth}); e com \textit{autoencoder} ou \ac{PCA} e estímulos
+	vistos, contra o \ac{EEG} de fala pronunciada.
+	Antes de ler a vantagem do \ac{EEG} como ``o \ac{EEG} é melhor biometria que a voz'', é preciso
 	considerar uma explicação mais simples, que este experimento não consegue
 	descartar: o classificador pode estar reconhecendo \textbf{a gravação}, e
 	não a pessoa.
 
 	\par Em um registro de \ac{EEG}, a impedância de cada eletrodo, a posição da
 	touca e o ruído do ambiente são fixos durante uma sessão e mudam entre
-	sessões. A base não distingue sessões de gravação por locutor; se todas as
-	tentativas de um locutor vêm de uma única sessão, essas características identificam a sessão
+	sessões. Na base de Pressel Coretto, todas as tentativas de um locutor vêm de uma
+	única sessão \cite{10.1117/12.2255697}. Essas características identificam, portanto, a sessão
 	tão bem quanto identificariam a pessoa, e nenhuma divisão dos dados em
 	treino e teste as separa. Dois resultados deste trabalho são compatíveis com
 	essa leitura: um classificador linear identifica o locutor a partir do
