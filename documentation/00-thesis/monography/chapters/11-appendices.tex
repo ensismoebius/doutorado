@@ -9,9 +9,10 @@
 		que guarda, na mesma revisão deste texto, o código, a configuração de cada
 		execução e os resultados brutos.
 
-		\par Duas verificações acompanham a reprodução: a entrada dos extratores
-		automatizados é comparada com bibliotecas de referência em testes
-		automatizados, e as afirmações do \autoref{chap:testsResults} são conferidas
+		\par Duas verificações acompanham a reprodução. Em testes automatizados, o
+		espectro de potência, que é a entrada dos extratores automatizados, é comparado
+		com a função \texttt{welch} da biblioteca SciPy, e a \ac{PCA} sobre ele, com a
+		decomposição em valores singulares da biblioteca PyTorch. Além disso, as afirmações do \autoref{chap:testsResults} são conferidas
 		contra os resultados a cada geração do texto.
 
 		\par Há dois caminhos de reprodução, que respondem a perguntas diferentes. O
@@ -52,6 +53,7 @@
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_rebuild\_\allowbreak from\_\allowbreak results.sh} & Refaz, a partir dos resultados registrados e na ordem de dependência, todos os arquivos derivados deles (perfis, tabelas, testes, análises, números do texto e o documento) e os compara com o repositório; com \texttt{-{}-check}, uma diferença interrompe a execução. \\
 			\raggedright\texttt{scripts/\allowbreak analysis/\allowbreak thesis\_ae\_\allowbreak input\_\allowbreak reference.py} & Calcula, com SciPy e PyTorch, a \autoref{tab:aeInput}. \\
 			\raggedright\texttt{scripts/\allowbreak analysis/\allowbreak thesis\_eeg\_\allowbreak band\_\allowbreak power.py} & Mede, com SciPy, a distribuição da potência do \ac{EEG} da base (\autoref{tab:potenciaEeg}). \\
+			\raggedright\texttt{scripts/\allowbreak data/\allowbreak coretto\_verify\_\allowbreak paper.py} & Compara as contagens da base de \citeonline{10.1117/12.2255697} com as Tabelas~3 e~4 do artigo (\autoref{sec:conferenciaCoretto}); aceita só a diferença declarada do locutor S01, conferida a cada execução, e grava um selo quando nada mais difere. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak coretto\_verify\_\allowbreak mirror.py} & Compara cada tentativa da base de \citeonline{10.1117/12.2255697} com a cópia independente do Zenodo (\autoref{sec:conferenciaCoretto}) e, se não houver diferença, grava um selo com as contagens. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak biomex\_\allowbreak download.py} & Baixa a BIOMEX-DB do Mendeley Data e confere o SHA-256 de cada arquivo. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak biomex\_\allowbreak inventory.py} & Lista cada gravação de cada pasta da BIOMEX-DB e aponta as que não seguem o protocolo. \\
@@ -215,7 +217,7 @@
 			\raggedright\texttt{\_metrics.csv} & Uma linha por dobra: \ac{EER}, \ac{AUC}, acurácia e as demais métricas, os tempos de treino e de inferência e o caminho do modelo salvo. \\
 			\raggedright\texttt{\_comparison.dat} & A média de cada métrica sobre as dobras e, para a acurácia e a \ac{EER}, também o desvio-padrão e o intervalo de confiança de 95\,\%, em colunas separadas por espaço. \\
 			\raggedright\texttt{\_learning\_\allowbreak curves.dat} & Uma linha por dobra e época: perda de treino e de validação, duração da época, taxa de disparo e operações sinápticas da rede de pulsos. Falta nas execuções que não treinam (a similaridade do cosseno). \\
-			\raggedright\texttt{\_paraconsistent.csv} & Os graus $\alpha$ e $\beta$, as distâncias $G_1$ e $G_2$, $D_{\text{verdade}}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
+			\raggedright\texttt{\_paraconsistent.csv} & Os graus $\alpha$ e $\beta$, as distâncias $G_1$ e $G_2$, $D_{1,0}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
 			\raggedright\texttt{\_paraconsistent\_\allowbreak subsets.csv} & As mesmas grandezas em cada subconjunto de locutores (Fase~00 e varreduras), usadas para medir a estabilidade do vencedor. \\
 			\raggedright\texttt{\_selection\_\allowbreak extractors.csv} & Por dobra, cada extrator candidato, o seu $D_{\text{penalizado}}$ e qual foi escolhido (execuções por dobra). \\
 			\raggedright\texttt{\_selection\_grid.csv} & Por dobra, cada ponto da grade de hiperparâmetros, a \ac{EER} em cada dobra interna, a média e qual ponto foi escolhido (execuções por dobra). \\

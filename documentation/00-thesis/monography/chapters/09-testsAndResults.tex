@@ -50,9 +50,8 @@
 		teria o menor $d_{\text{pen}}$ do sinal se a seleção olhasse apenas os
 		locutores de treino daquela dobra, com todos os estímulos (a seleção da
 		Fase~01 usa só os estímulos de treino, \autoref{sec:perfoldEscolhas});
-		\item $\bar{d}$: média do grau de verdade sem penalização --- a grandeza
-		chamada $D_{\text{verdade}}$ no \autoref{chap:propApproach} e $D_{1,0}$
-		na \autoref{sec:conceitos};
+		\item $\bar{d}$: média do grau de verdade sem penalização, o $D_{1,0}$ da
+		\autoref{sec:analiseParaconsistente};
 		\item $\bar\alpha$ e $\bar\beta$: médias do grau de crença $\alpha$ (a
 		similaridade intraclasse) e do grau de descrença $\beta$ (a sobreposição
 		entre classes), \autoref{sec:analiseParaconsistente}.
@@ -150,10 +149,12 @@
 		pulsos.} As três variantes do \ac{ANN}-AE ocupam as três primeiras
 		posições das tabelas de \textit{autoencoder} nos três sinais.
 		\item \textbf{Entre as codificações do \ac{SNN}-AE, a de latência é a
-		melhor e a direta, a pior}, em média, nos três sinais --- o oposto do
-		que o ruído de cada codificação faria prever
-		(\autoref{sec:codificacoesPrevisao}).
+		melhor e a direta, a pior}, em média, nos três sinais.
 	\end{itemize}
+
+	\par \textbf{As codificações não seguem a previsão.} O ruído que cada
+	codificação injeta na entrada previa a ordem \texttt{direct}, \texttt{latency}, \texttt{poisson}, da
+	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{d}_{\text{pen}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. Suas variantes menores têm os menores $\bar\alpha$ das tabelas e, no \ac{EEG}, os maiores $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
 
 	\par Os $\bar\beta$ dos extratores automatizados continuam altos --- de
 	$\tn{p00.voice.ae.beta.min}$ a $\tn{p00.voice.ae.beta.max}$ nos
@@ -569,6 +570,10 @@
 	(\autoref{sec:disfoniaSimulada}). A unidade é a média de cada locutor
 	(\tn{world.co.speakers} na base de \citeonline{10.1117/12.2255697},
 	\tn{world.bx.speakers} na BIOMEX-DB); valores negativos afastam a voz do seu locutor.
+
+	\par \textbf{Em quais descritores a ressíntese age.} Na base de \citeonline{10.1117/12.2255697}, o teste da
+	margem mostrou que a ressíntese, sozinha, afasta a voz do seu locutor (\autoref{sec:disfoniaSimulada}).
+	Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das 16 sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de 25\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$), mas a do sussurro também ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$): a informação de locutor que a ressíntese perturba está nos mesmos descritores pelos quais o sussurro age, e que os perfis de disfonia editariam.
 
 	\par \textbf{Na base de Pressel Coretto, a rugosidade, o tremor forte e as quebras afônicas mudam a
 	identidade além da ressíntese.} \tn{world.co.sig} dos \tn{world.levels} níveis diferem do
