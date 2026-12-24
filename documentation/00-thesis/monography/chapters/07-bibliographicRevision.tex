@@ -301,7 +301,7 @@
 				\begin{itemize}
 					\item A decomposição e o agrupamento são os mesmos da Categoria~1.
 					\item De cada grupo calculam-se os mesmos cinco descritores da Categoria~1 além da energia: a taxa de cruzamentos por zero, a entropia, a energia de Teager, o \textit{jitter} e o \textit{shimmer}.
-					\item As energias dos $K$ grupos são trocadas, em conjunto, por $K$ coeficientes cepstrais: o logaritmo das energias seguido da Transformada Discreta de Cosseno (DCT). Cada coeficiente é calculado a partir das energias de todos os grupos; não há um coeficiente que pertença a um grupo.
+					\item As energias dos $K$ grupos são trocadas, em conjunto, por $K$ coeficientes cepstrais: o logaritmo das energias seguido da Transformada Discreta de Cosseno (DCT). Cada coeficiente é calculado a partir das energias de todos os grupos.
 					\item As três escalas dão três representações: \ac{LFCC}, \ac{MFCC} e \ac{BFCC}.
 				\end{itemize}
 				\item \textbf{Categoria~3: características aprendidas.}
@@ -311,8 +311,7 @@
 				\end{itemize}
 				\item \textbf{A referência da Categoria~3: a \ac{PCA}.}
 				\begin{itemize}
-					\item É um extrator de características linear clássico, aplicado à mesma entrada dos \textit{autoencoders}.
-					\item Não forma uma quarta categoria: é a referência com que a Categoria~3 é comparada.
+					\item É um extrator de características linear clássico, aplicado à mesma entrada dos \textit{autoencoders}, e serve de comparação para eles.
 				\end{itemize}
 			\end{itemize}
 			\par A \autoref{sec:descritores} apresenta os descritores; as subseções seguintes, cada esquema de particionamento na sua forma clássica e, ao final de cada uma, a forma em que ele é realizado nesta tese. A \autoref{sec:agrupamentoEscala} mostra como as escalas Mel e Bark reúnem as sub-bandas em grupos, e a \autoref{sec:vetorAmostra}, o vetor de características que resulta.
@@ -330,7 +329,6 @@
 						\bottomrule
 					\end{tabular}
 				\end{center}
-				Cada descritor abaixo é definido e, logo em seguida, calculado sobre esse grupo.
 
 				\par \textbf{1. Energia.} Quanto sinal há no grupo: é a $E$ da \autoref{eq:energia}, com os coeficientes do grupo no lugar de $c_i$.
 				\par \textit{Exemplo:}
@@ -371,7 +369,7 @@
 						\bottomrule
 					\end{tabular}
 				\end{center}
-				$H$ é, portanto, baixa quando poucos coeficientes concentram a amplitude e alta quando ela se espalha. Um grupo todo nulo não tem fatias (o denominador é zero), e a entropia não existe para ele.
+				$H$ é, portanto, baixa quando poucos coeficientes concentram a amplitude e alta quando ela se espalha.
 				\par \textit{Exemplo:} a amplitude total, as seis fatias não nulas (\autoref{eq:fatiaEntropia}; $c_0$ e $c_7$ são nulos) e a entropia (\autoref{eq:entropia}) são
 				\begin{align*}
 					\textstyle\sum_{j} |c_j| &= 0 + 0{,}6 + 0{,}2 + 0{,}4 + 0{,}1 + 0{,}3 + 0{,}7 + 0 = 2{,}3 \qquad,\\
@@ -408,7 +406,7 @@
 					\Psi_6 &= c_6^2 - c_5\,c_7 = 0{,}7^2 - (-0{,}3) \times 0 = 0{,}49 \qquad,\\
 					\bar{\Psi} &= \frac{0{,}36 - 0{,}20 + 0{,}14 + 0{,}13 + 0{,}16 + 0{,}49}{6} = \frac{1{,}08}{6} = 0{,}18 \qquad.
 				\end{align*}
-				Um $\Psi_i$ pode ser negativo, como $\Psi_2$: o operador só garante $A^2\sin^2\Omega \geq 0$ numa oscilação pura.
+				O valor de $\Psi_2$ é negativo. Isso pode ocorrer porque o sinal do exemplo não é uma oscilação pura; numa oscilação pura, $\Psi_i = A^2\sin^2\Omega$ nunca é negativo.
 
 				\par \textbf{5 e 6. \textit{Jitter} e \textit{shimmer}.} Quão irregulares são os picos do grupo: o \textit{jitter} mede a irregularidade dos \emph{intervalos} entre picos, e o \textit{shimmer}, a das \emph{alturas} dos picos. São as definições relativas usadas para a voz \cite{WERTZNER2005}, mas aplicadas aos coeficientes do grupo, e não aos ciclos glóticos: não são o \textit{jitter} e o \textit{shimmer} da voz que o Praat mede (\autoref{sec:disfoniaSimulada}). Os dois são calculados em cada grupo, como os outros descritores, para mostrar em que faixa de frequência a oscilação é irregular. Como dependem apenas dos picos dos coeficientes, valem também para o \ac{EEG}, que não tem ciclos glóticos, e para a voz sussurrada, em que esses ciclos faltam. As variáveis são:
 				\begin{itemize}
@@ -424,7 +422,7 @@
 					\text{\textit{jitter}} = \frac{\frac{1}{K-2}\sum_{k=2}^{K-1} |T_k - T_{k-1}|}{\bar{T}} \qquad\qquad
 					\text{\textit{shimmer}} = \frac{\frac{1}{K-1}\sum_{k=2}^{K} |A_k - A_{k-1}|}{\bar{A}} \qquad.
 				\end{equation}
-				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos; com menos, ele não existe. O \textit{shimmer} poderia ser calculado com dois picos, mas nesta tese usa a mesma exigência de três, e os dois descritores não existem para um grupo com menos de três picos.
+				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos. Nesta tese, a mesma exigência vale para o \textit{shimmer}, e os dois descritores não existem para um grupo com menos de três picos.
 				\par \textit{Exemplo:} os picos estão nas posições $n_1 = 1$, $n_2 = 3$ e $n_3 = 6$ ($K = 3$), com alturas $A_1 = 0{,}6$, $A_2 = 0{,}4$ e $A_3 = 0{,}7$. Pela \autoref{eq:jitterShimmer},
 				\begin{align*}
 					T_1 &= n_2 - n_1 = 3 - 1 = 2, \qquad T_2 = n_3 - n_2 = 6 - 3 = 3 \qquad,\\
@@ -701,7 +699,7 @@
 
 			\par A \autoref{tab:intervalosEegVoz} aplica a \autoref{eq:binEscala} às 16 sub-bandas dos dois sinais. Cada número na tabela é o \textbf{intervalo} em que a sub-banda cai. Duas ou mais sub-bandas que caem no mesmo intervalo formam um \textbf{grupo único}: seus coeficientes são reunidos. O número de grupos é o número de intervalos distintos ocupados (última coluna).
 
-			\par Na voz, \textbf{a escala Bark}, os intervalos sobem depressa no início (sub-banda 1 → intervalo 7, sub-banda 2 → intervalo 13) e depois se repetem (sub-bandas 8 e 9 → intervalo 22; sub-bandas 11, 12, 13, 14, 15, 16 → intervalo 24). As sub-bandas que compartilham o mesmo intervalo se agrupam: há somente 9 intervalos distintos, logo 9 grupos. Na escala Mel há 11 grupos. No \ac{EEG}, \textbf{nenhum intervalo se repete}: os intervalos sobem de um ou dois a cada sub-banda do começo ao fim (sub-banda 1 → intervalo 1; sub-banda 2 → intervalo 3; ...; sub-banda 16 → intervalo 24). Como nenhuma sub-banda compartilha intervalo com outra, cada uma forma um grupo sozinha: há 16 grupos, que são as 16 sub-bandas, na mesma ordem que a escala linear.
+			\par Na voz, \textbf{a escala Bark}, os intervalos sobem depressa no início (sub-banda 1 → intervalo 7, sub-banda 2 → intervalo 13) e depois se repetem (sub-bandas 7 e 8 → intervalo 22; sub-bandas 11, 12, 13, 14, 15, 16 → intervalo 24). As sub-bandas que compartilham o mesmo intervalo se agrupam: há somente 9 intervalos distintos, logo 9 grupos. Na escala Mel há 11 grupos. No \ac{EEG}, \textbf{nenhum intervalo se repete}: os intervalos sobem de um ou dois a cada sub-banda do começo ao fim (sub-banda 1 → intervalo 1; sub-banda 2 → intervalo 3; ...; sub-banda 16 → intervalo 24). Como nenhuma sub-banda compartilha intervalo com outra, cada uma forma um grupo sozinha: há 16 grupos, que são as 16 sub-bandas, na mesma ordem que a escala linear.
 
 			\begin{table}[htb]
 				\centering
@@ -977,7 +975,7 @@
 				\par Um extrator que entrega quase o mesmo vetor para toda amostra não é só uma hipótese: uma rede neural mal treinada pode fazer isso, como mostra a \autoref{sec:snnAeFrReg}. Nos capítulos seguintes, os extratores são comparados por $D_{\text{penalizado}}$: quanto menor, melhor.
 
 		\subsection{Fala imaginada}
-			\par A fala imaginada é um fenômeno em que uma pessoa ``ouve'' a si mesma falando internamente, sem produzir som. As regiões cerebrais usadas na fala imaginada são similares às que estão envolvidas na fala verbal, englobando áreas do córtex motor e pré-motor, além de outras áreas associadas à linguagem e à fala. A diferença, retomada no fim da \autoref{subsec:sistema1020}, é de intensidade: sem som a produzir, os córtices motores são mobilizados menos que na fala pronunciada.
+			\par A fala imaginada é um fenômeno em que uma pessoa ``ouve'' a si mesma falando internamente, sem produzir som. As regiões cerebrais usadas na fala imaginada são similares às que estão envolvidas na fala verbal, englobando áreas do córtex motor e pré-motor, além de outras áreas associadas à linguagem e à fala. A diferença é de intensidade: sem som a produzir, os córtices motores são mobilizados menos que na fala pronunciada.
 			
 			\par A ativação cerebral durante processos linguísticos (incluindo a fala imaginada) envolve as seguintes regiões \cite{pinto2012manual}, \cite{Vanderah2020}, \cite{kenhub}:
 			
@@ -1011,7 +1009,7 @@
 				
 				\item \textbf{Beta (12–25Hz)}: Associada ao pensamento, concentração ativa e atenção focada. A amplitude da onda Beta é normalmente inferior a 30 $\mu V$ \cite{JALALYBIDGOLY2020101788,sanei2021eeg}.
 				
-				\item \textbf{Gamma (acima de 25Hz)}: Observada durante o processamento sensorial múltiplo. É a banda de menor amplitude, mas, ao contrário das outras, não tem um valor típico de amplitude nas fontes consultadas: \citeonline{JALALYBIDGOLY2020101788} dizem apenas que ela é a de menor amplitude, e \citeonline{sanei2021eeg}, que a sua amplitude é muito baixa. O motivo é que, no escalpo, a Gamma produzida pelo cérebro se mistura com a atividade elétrica dos músculos da cabeça, que ocupa a mesma faixa de frequências e é muito maior. Só se conhece a ordem de grandeza das duas: a Gamma de origem cerebral pode ficar abaixo de 1 $\mu V$, e a atividade muscular chega a cerca de 100 $\mu V$ nos eletrodos temporais, cem vezes mais \cite{muthukumaraswamy2013high}. Um experimento com os músculos paralisados mostra o tamanho da mistura: \citeonline{whitham2007scalp} registraram o \ac{EEG} de dois sujeitos com e sem bloqueio neuromuscular, e a paralisia reduziu a potência acima de 20 Hz de 10 a 200 vezes, cerca de 100 vezes entre 40 e 100 Hz e cerca de 6 vezes entre 25 e 30 Hz; nessa última faixa, segundo os autores, 84\% da potência vinha dos músculos. Medir a Gamma no escalpo é, portanto, medir sobretudo atividade muscular, e é por isso que não há um valor típico para ela.
+				\item \textbf{Gamma (acima de 25Hz)}: Observada durante o processamento sensorial múltiplo. É a banda de menor amplitude \cite{JALALYBIDGOLY2020101788,sanei2021eeg}. As fontes consultadas não dão um valor típico para ela porque, no escalpo, a Gamma do cérebro, que pode ficar abaixo de 1 $\mu V$, se mistura com a atividade elétrica dos músculos da cabeça, que ocupa a mesma faixa de frequências e chega a cerca de 100 $\mu V$ nos eletrodos temporais \cite{muthukumaraswamy2013high}. Em um experimento com dois sujeitos, a paralisia dos músculos reduziu a potência do \ac{EEG} acima de 20 Hz de 10 a 200 vezes \cite{whitham2007scalp}.
 				
 			\end{itemize}
 			
@@ -1127,7 +1125,7 @@
 			
 			\newpage
 			
-			\par O processamento fonológico se dá na região perissilviana do hemisfério dominante, já o semântico inclui áreas corticais de ambos os hemisférios para dar significado às palavras; a articulação das palavras acontece nas áreas frontais, temporais e parietais. Quando se dá uma lesão em áreas como a de Wernicke, Broca ou em suas vizinhanças, a condição resultante recebe o nome de \textbf{afasia}, que pode ser fluente (fala com ritmo normal, porém incoerente) ou não fluente (fala difícil e esforçada, com a compreensão preservada) \cite{pinto2012manual}. Como as funções fonológica, semântica e articulatória se distribuem por essas várias áreas, a fala, pronunciada ou imaginada, envolve quase todo o telencéfalo; a diferença entre as duas é a mobilização dos córtices motores quando o locutor ou locutora emite algum som.
+			\par O processamento fonológico se dá na região perissilviana do hemisfério dominante, já o semântico inclui áreas corticais de ambos os hemisférios para dar significado às palavras; a articulação das palavras acontece nas áreas frontais, temporais e parietais. Quando se dá uma lesão em áreas como a de Wernicke, Broca ou em suas vizinhanças, a condição resultante recebe o nome de \textbf{afasia}, que pode ser fluente (fala com ritmo normal, porém incoerente) ou não fluente (fala difícil e esforçada, com a compreensão preservada) \cite{pinto2012manual}. Como as funções fonológica, semântica e articulatória se distribuem por essas várias áreas, a fala, pronunciada ou imaginada, envolve quase todo o telencéfalo.
 			
 			\begin{figure}[ht]
 				\centering
@@ -1243,7 +1241,7 @@
 					\mu_j = \frac{1}{M}\sum_{i=1}^{M} x_{i,j}, \qquad
 					\sigma_j^2 = \frac{1}{M}\sum_{i=1}^{M}(x_{i,j}-\mu_j)^2,
 				\end{equation}
-				$\mu_j$ e $\sigma_j$ são calculados uma vez, a partir do treino, e depois reaplicados sem recálculo a qualquer amostra nova --- o porquê está na \autoref{sec:vazamentoNorm}. Na implementação desta tese, uma posição constante no treino ($\sigma_j \leq 10^{-8}$) passa a valer zero, em vez de receber $\varepsilon$. Na literatura de reconhecimento de fala, a mesma conta feita sobre os quadros de cada locução, coeficiente a coeficiente, é a \textbf{normalização de média e variância no domínio cepstral} (\textit{Cepstral Mean and Variance Normalization}, CMVN), usada para tornar sistemas de reconhecimento robustos a variações de canal e ruído \cite{viikki1998cepstral}.
+				$\mu_j$ e $\sigma_j$ são calculados uma vez, a partir do treino, e depois reaplicados sem recálculo a qualquer amostra nova --- o porquê está na \autoref{sec:vazamentoNorm}. Na implementação desta tese, uma posição constante no treino ($\sigma_j \leq 10^{-8}$) passa a valer zero, em vez de receber $\varepsilon$. Na literatura de reconhecimento de fala, a mesma conta feita sobre os quadros de cada locução, coeficiente a coeficiente, é a \textbf{normalização de média e variância no domínio cepstral} (\textit{Cepstral Mean and Variance Normalization}, CMVN), usada para tornar sistemas de reconhecimento robustos a variações de canal e ruído \cite{viikki1998cepstral}. Esta tese não usa a CMVN porque o extrator manual dá um só vetor por amostra, sem dividi-la em quadros.
 
 				\par \textbf{Exemplo.} Seja a característica da posição $j$ observada em $M=4$ amostras de treino, com os valores $\textcolor{cbBlue}{2}$, $\textcolor{cbBlue}{4}$, $\textcolor{cbBlue}{4}$ e $\textcolor{cbBlue}{6}$, e seja $\textcolor{cbVermillion}{5}$ o valor da mesma posição em uma amostra de teste, que não entra no cálculo das constantes. As cores acompanham cada número: os valores de treino estão em azul, a média em verde, o desvio-padrão em rosa e o valor de teste em vermelho. Primeiro, a média e o desvio-padrão, só com o treino:
 				\begin{align*}
@@ -1340,7 +1338,7 @@
 			\end{figure}
 				
 			\subsubsection{Neurônio de Pulso}
-				\par Este trabalho usa o neurônio \ac{LIF}, um modelo simples e amplamente usado em RNPs \cite{dan_goodman_2022_7044500}. A sua eficiência e a sua capacidade de generalização dependem da tarefa, da arquitetura, da codificação e do treinamento.
+				\par Este trabalho usa o neurônio \ac{LIF}, um modelo simples e amplamente usado em RNPs \cite{dan_goodman_2022_7044500}.
 		
 		\subsubsection{Entendendo e modelando o LIF}
 			
@@ -1356,7 +1354,7 @@
 				\legend{Fonte: \cite{10242251}}
 			\end{figure}
 
-			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo e pode reduzir operações e armazenamento quando o \textit{hardware} explora a esparsidade dos pulsos; a economia depende da taxa de disparos e do custo de memória \cite{dampfhoffer2023snns}. Nos experimentos desta tese, a rede de pulsos gastou mais energia estimada que a rede convencional de mesmo grafo (\autoref{chap:testsResults}).
+			\par O LIF usa uma única variável, o potencial da membrana, que acumula a corrente de entrada e vaza com o tempo, e emite o valor $1$ no passo de tempo em que esse potencial atinge o limiar, quando o potencial volta a zero. Nos demais passos, emite $0$. Os pulsos são, assim, representados como \textbf{uns} dispersamente distribuídos em uma sequência de \textbf{zeros}, como ilustrado na \autoref{fig:pulsossparsitystaticsupress} e na \autoref{fig:sparsity}. Essa representação simplifica o modelo e pode reduzir operações e armazenamento quando o \textit{hardware} explora a esparsidade dos pulsos \cite{dampfhoffer2023snns}.
 		
 			\begin{figure}[ht]
 				\centering
@@ -1625,7 +1623,7 @@
 		\subsubsection{O neurônio LIF usado nesta tese}
 			\label{sec:lifImplementado}
 
-			\par As redes de pulsos desta tese calculam o estado do neurônio LIF passo a passo, em intervalos de tempo de duração $\Delta t$. Quem faz esse cálculo é o programa em C++ escrito para esta tese, que treina e testa as redes (\autoref{apend:reprodutibilidade}). A cada passo, o programa faz três operações, nesta ordem: o vazamento, a soma da entrada e o disparo. As três vêm das equações anteriores, com duas escolhas próprias, descritas a seguir.
+			\par As redes de pulsos calculam o estado do neurônio LIF passo a passo, em intervalos de tempo de duração $\Delta t$. Quem faz esse cálculo é o programa escrito para esta tese, que treina e testa as redes (\autoref{apend:reprodutibilidade}). A cada passo, o programa faz três operações, nesta ordem: o vazamento, a soma da entrada e o disparo.
 
 			\par \textbf{Vazamento.} Sem corrente de entrada, o potencial da membrana decai exponencialmente (\autoref{eq:expmembrane}). Para saber quanto ele decai em um passo, basta escrever a \autoref{eq:expmembrane} no instante $t + \Delta t$:
 			\begin{align*}
@@ -1648,9 +1646,9 @@
 				\label{eq:lifExactRecurrence}
 				V_{\text{mem}}(t+\Delta t) = \beta \cdot V_{\text{mem}}(t) + I_{\text{in}}(t) \qquad.
 			\end{equation}
-			Essa é a primeira escolha própria. No circuito RC, uma corrente constante durante o passo somaria $R \cdot I_{in}(t) \cdot (1-\beta)$, que é a \autoref{eq:actionpotincrease3} com $t \to \Delta t$. Na \autoref{eq:lifExactRecurrence}, a corrente entra sem esse fator, e $R$ e $C$ aparecem apenas em $\beta$. O motivo é o treinamento: $R$, $C$ e o limiar $V_{th}$ são aprendidos junto com os pesos. Com o fator $R(1-\beta)$, cada mudança de $\tau$ mudaria também a escala da corrente, que os pesos da camada anterior já ajustam. Sem o fator, mudar $\tau$ muda apenas a rapidez do vazamento. A mesma recorrência é usada pelo neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251}, que serviu de referência para conferir a implementação desta tese.
+			No \autoref{lst:membranepotentialfull}, a corrente entra multiplicada por $R \cdot (1-\beta)$. Aqui esse fator não aparece, porque os pesos, aprendidos no treinamento, já ajustam a escala da corrente. O neurônio \textit{Leaky} da biblioteca \textit{snnTorch} \cite{10242251} soma a corrente do mesmo modo.
 
-			\par \textbf{Disparo.} Depois da soma, o programa compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo. Essa é a segunda escolha própria: dos dois tipos de reinício apresentados acima, para zero e por subtração do limiar, esta tese usa o reinício para zero.
+			\par \textbf{Disparo.} Depois da soma, o programa compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo.
 
 			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx 0{,}8187$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = 0{,}45$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
 			\begin{align*}
@@ -1664,7 +1662,7 @@
 
 			\begin{figure}[H]
 				\centering
-				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF usado nesta tese, com os números do passo 3 do exemplo ($\beta \approx 0{,}8187$, $I_{\text{in}} = 0{,}45$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $1{,}1200 > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
+				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF, com os números do passo 3 do exemplo ($\beta \approx 0{,}8187$, $I_{\text{in}} = 0{,}45$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $1{,}1200 > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
 				\input{images/lifPassoFlow.tex}
 				\label{fig:lifPasso}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -1730,15 +1728,7 @@
 				&= \frac{1}{2}\,(2{,}5 - 4)^2\\
 				&= \frac{1}{2} \times 2{,}25 = 1{,}125 \qquad.
 			\end{align*}
-			Escrito passo a passo, o neurônio vira uma cadeia de três cópias, uma por passo, ligadas pelo fator $\beta$: é a rede \textbf{desenrolada no tempo}, mostrada na \autoref{fig:bptt}.
-
-			\begin{figure}[!htb]
-				\centering
-				\caption[Propagação direta do neurônio desenrolado no tempo]{Propagação direta do neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = 0{,}5$, $w = 2$). Cada caixa é um passo. A seta de cima traz a corrente de entrada $w\,x(t)$ do passo; a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$. O potencial do último passo, $V(3) = 2{,}5$, é comparado com o alvo $y = 4$ na perda.}
-				\input{images/bpttLif.tex}
-				\label{fig:bptt}
-				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_figure.py}).}
-			\end{figure}
+			Escrito passo a passo, o neurônio vira uma cadeia de três cópias, uma por passo, ligadas pelo fator $\beta$: é a rede \textbf{desenrolada no tempo}, mostrada na parte de cima da \autoref{fig:bpttBackward}.
 
 			\par \textbf{2. Retropropagação.} Seja $g(t)$ quanto a perda muda por unidade de mudança do potencial $V(t)$, isto é, a derivada $\partial\mathcal{L}/\partial V(t)$. No último passo, a derivada de $\frac{1}{2}(V(3) - y)^2$ em relação a $V(3)$ é a própria diferença:
 			\begin{equation*}
@@ -1751,12 +1741,6 @@
 				g(2) &= \beta \cdot g(3) = 0{,}5 \times (-1{,}5) = -0{,}75 \qquad,\\
 				g(1) &= \beta \cdot g(2) = 0{,}5 \times (-0{,}75) = -0{,}375 \qquad.
 			\end{align*}
-			Uma conta direta confirma o significado de $g(2)$. Se $V(2)$ subir $0{,}1$, $V(3)$ sobe $0{,}5 \times 0{,}1 = 0{,}05$, e a perda passa a
-			\begin{align*}
-				\mathcal{L} &= \frac{1}{2}\,(2{,}55 - 4)^2 = \frac{1}{2} \times 2{,}1025 = 1{,}05125 \qquad,\\
-				1{,}05125 - 1{,}125 &= -0{,}07375 \qquad,
-			\end{align*}
-			perto da previsão $g(2) \times 0{,}1 = -0{,}075$. A previsão fica mais exata quanto menor a mudança.
 
 			\par Em geral, seja $d(t)$ a derivada da perda em relação a $V(t)$ pelo caminho direto, sem passar pelos passos seguintes. No exemplo, a perda só olha o último passo, e $d(t)$ é zero nos outros. A retropropagação calcula, do último passo ao primeiro, com $g(T+1) = 0$,
 			\begin{equation}
@@ -1774,7 +1758,7 @@
 				\frac{\partial\mathcal{L}}{\partial w} &= (-0{,}375) \times 1 + (-0{,}75) \times 0 + (-1{,}5) \times 1\\
 				&= -0{,}375 + 0 - 1{,}5 = -1{,}875 \qquad.
 			\end{align*}
-			A \autoref{fig:bpttBackward} mostra esse caminho de volta sobre a rede desenrolada. Nesse exemplo pequeno, o mesmo valor sai de uma conta direta. Substituindo os passos um no outro, $V(3) = w\,(\beta^2 \cdot 1 + \beta \cdot 0 + 1) = 1{,}25\,w$, e
+			A parte de baixo da \autoref{fig:bpttBackward} mostra esse caminho de volta. Nesse exemplo pequeno, o mesmo valor sai de uma conta direta. Substituindo os passos um no outro, $V(3) = w\,(\beta^2 \cdot 1 + \beta \cdot 0 + 1) = 1{,}25\,w$, e
 			\begin{align*}
 				\frac{\partial\mathcal{L}}{\partial w} &= 1{,}25 \times \big(1{,}25\,w - y\big)\\
 				&= 1{,}25 \times (2{,}5 - 4) = 1{,}25 \times (-1{,}5) = -1{,}875 \qquad.
@@ -1783,7 +1767,7 @@
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[Retropropagação no neurônio desenrolado no tempo]{Retropropagação no neurônio do exemplo. Em cima, a propagação direta da \autoref{fig:bptt}. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = -1{,}875$.}
+				\caption[Propagação direta e retropropagação no neurônio desenrolado no tempo]{O neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = 0{,}5$, $w = 2$). Em cima, a propagação direta: cada caixa é um passo, a seta de cima traz a corrente de entrada $w\,x(t)$, e a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$; o potencial do último passo, $V(3) = 2{,}5$, é comparado com o alvo $y = 4$ na perda. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = -1{,}875$.}
 				\bpttbacktrue
 				\input{images/bpttLif.tex}
 				\label{fig:bpttBackward}
@@ -1822,7 +1806,7 @@
 				\label{eq:bpttPulsos}
 				g(t) = \frac{\partial\mathcal{L}}{\partial S(t)} \cdot \frac{\partial\tilde{S}}{\partial V}\big(V(t)\big) + \beta \cdot \big(1 - S(t)\big) \cdot g(t+1) \qquad,
 			\end{equation}
-			em que $\partial\mathcal{L}/\partial S(t)$ é a derivada da perda em relação ao pulso do passo $t$, vinda da camada seguinte. Quando $S(t) = 1$, o fator $1 - S(t)$ zera o segundo termo. A camada de pulsos das redes desta tese calcula essa recorrência, e o gradiente dos pesos é a soma da \autoref{eq:bpttPeso}.
+			em que $\partial\mathcal{L}/\partial S(t)$ é a derivada da perda em relação ao pulso do passo $t$, vinda da camada seguinte. Quando $S(t) = 1$, o fator $1 - S(t)$ zera o segundo termo. O gradiente dos pesos é a soma da \autoref{eq:bpttPeso}.
 
 			\par \textbf{Exemplo com pulsos.} Neste exemplo, o neurônio tem limiar $V_{th} = 1$ e, ao disparar, reinicia o potencial em zero. Os valores são: $T = 4$ passos, $\beta = 0{,}5$, $w = 1$, $V(0) = 0$ e as entradas $x(1) = x(2) = 0{,}8$ e $x(3) = x(4) = 0{,}6$. O gradiente substituto é o exponencial da \autoref{sec:gradienteSubstituto}, com $\kappa = 5$. O alvo é a sequência de pulsos $\hat{s} = (0, 1, 0, 1)$, e o neurônio deve disparar nos passos 2 e 4. A perda soma, em cada passo, metade do quadrado da diferença entre o pulso e o alvo. A sua derivada em relação ao pulso é a própria diferença:
 			\begin{equation*}
@@ -1974,7 +1958,7 @@
 				\eta_{\text{biofísico}} = 0{,}1 \times \eta_{\text{global}} = 0{,}1 \times 10^{-3} = 10^{-4} \qquad.
 			\end{equation*}
 
-			\par \textbf{Metodologia de escolha do fator $s$.} A escolha do fator $0{,}1$ é empírica. Para avaliá-la, este trabalho conduz uma ablação controlada sobre a \ac{DSNN} na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de 5 dobras por locutor em 3 repetições, totalizando 15 dobras por modalidade. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes permanecem idênticos, variando apenas o fator $s \in \{0;\ 0{,}01;\ 0{,}1;\ 1{,}0;\ 10{,}0\}$. O teste mede o \ac{EER}, a perda de treino, as faixas finais de $\tau$ e $V_{th}$ e as taxas de disparo das camadas LIF. Os resultados da ablação e a razão para manter $s = 0{,}1$ são apresentados no \autoref{chap:testsResults} (\autoref{sec:resAblacaoLrBiofisico}).
+			\par A escolha do fator $0{,}1$ é empírica. A \autoref{sec:resAblacaoLrBiofisico} compara esse valor com outros quatro e explica por que ele foi mantido.
 
 			\par \textbf{Mecanismo.} No otimizador Adam desta tese, cada parâmetro treinável $\theta_i$ recebe uma taxa efetiva
 			\begin{equation}

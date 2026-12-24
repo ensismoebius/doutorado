@@ -928,7 +928,9 @@
 	\subsection{Fator de escala da taxa de aprendizado biofísica}
 	\label{sec:resAblacaoLrBiofisico}
 
-	\par A \autoref{tab:ablationSnnLrScale} traz os resultados da ablação descrita na \autoref{sec:bpttBiofisicos}, que varia o fator $s$ da taxa de aprendizado de $R$, $C$ e $V_{th}$ e mantém o restante do treino. Cada valor de $s$ é comparado com $s = 0{,}1$, o valor usado nas demais execuções desta tese, pelas 15 diferenças de \ac{EER} entre dobras iguais. O teste é o mesmo das outras comparações (\autoref{lst:significancia}): o $t$ corrigido para validação cruzada repetida, com a correção de Holm sobre as \tn{lrs.tests} comparações da tabela.
+	\par A taxa de aprendizado de $R$, $C$ e $V_{th}$ é a taxa global multiplicada por um fator $s$ (\autoref{sec:bpttBiofisicos}). Esta ablação testa cinco valores, $s \in \{0;\ 0{,}01;\ 0{,}1;\ 1{,}0;\ 10{,}0\}$, na \ac{DSNN} e na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de 5 dobras por locutor em 3 repetições, o que dá 15 dobras por sinal. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes são os mesmos para todos os valores de $s$.
+
+	\par A \autoref{tab:ablationSnnLrScale} traz os resultados. Cada valor de $s$ é comparado com $s = 0{,}1$, o valor usado nas demais execuções desta tese, pelas 15 diferenças de \ac{EER} entre dobras iguais. O teste é o mesmo das outras comparações (\autoref{lst:significancia}): o $t$ corrigido para validação cruzada repetida, com a correção de Holm sobre as \tn{lrs.tests} comparações da tabela.
 
 	\begin{table}[htb]
 		\centering

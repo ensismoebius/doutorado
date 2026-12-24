@@ -168,6 +168,38 @@ Rules
       "drasticamente", "decisiva", "inteiramente", "de fato", "sim," (9-10 per cryptic section,
       0-1 in the author's).
 
+- RULE: EVERY_PASSAGE_EARNS_ITS_PLACE
+  DO: Before writing or keeping a sentence, name the question of the reader that it answers at
+      that point of the text. If there is no such question, leave the sentence out. When a passage
+      is rewritten, apply the test to each piece of the old text too: old content is not a
+      reason to keep it.
+  AVOID: Text written for someone auditing the code: design decisions, alternatives that were
+      not used, how the implementation was checked, why the program differs from a method the
+      reader did not need. That belongs in the wiki or in a code comment.
+      Example (removed 2026-12-24, sec:lifImplementado): the Euler step, a method the thesis does
+      not use, had a subsection, a figure and a comparison; "duas escolhas próprias" justified
+      the program against forms the reader was not asking about.
+  ALLOWED: A difference the reader will see and take for an error (an equation that does not
+      match the algorithm printed two pages before). One or two sentences, where it shows up.
+
+- RULE: NO_EMPTY_ANNOUNCEMENT
+  DO: Say the thing. If items must be listed first, name them ("três operações: o vazamento, a
+      soma da entrada e o disparo").
+  AVOID: Announcing content without giving it: "com duas escolhas próprias, descritas a seguir",
+      "há dois motivos, apresentados adiante". The reader stops to ask which ones.
+
+- RULE: DOUBT_MEANS_CUT_FIRST
+  DO: When the author asks "o que é isso?" or "para que serve?", first check whether the passage
+      can be deleted with no loss, and say so. Explain it better only if the reader needs it.
+  AVOID: Answering a doubt by adding text. On 2026-12-24 the Euler passage and the "duas
+      escolhas" were each expanded once before the author had to ask for their removal.
+
+- RULE: FEW_SELF_MENTIONS
+  DO: Use the real subject: "o programa", "a rede", "o classificador". Mention the thesis only
+      where the author's work must be told apart from the literature.
+  AVOID: Repeating "esta tese", "desta tese", "nesta tese", and naming the programming language in
+      conceptual text (the author removed both by hand, 2026-12-24).
+
 - RULE: NO_RHETORICAL_FILLER
   DO: Start directly with the technical fact, cause, or derivation.
   AVOID: Empty rhetorical throat-clearing sentences that add zero information to the
@@ -223,6 +255,10 @@ Rules
   Evidence: Lei 15.263/2025 and ISO 24495-1 both require testing comprehension with readers.
 
 Checklist before handing over Portuguese prose
+- [ ] For each sentence: which question of the reader does it answer here? None: cut it.
+- [ ] No unused alternatives, design justifications or implementation checks in the text?
+- [ ] No announcement of items without naming them ("duas escolhas, descritas a seguir")?
+- [ ] "esta/desta/nesta tese" only where the author's work must be told apart?
 - [ ] Each sentence brings at most one new concept or number?
 - [ ] No content inside dashes or parentheses; no intensifiers; no metaphors?
 - [ ] No empty rhetorical filler sentences ("não é um detalhe", "não é arbitrária", "vale destacar")?

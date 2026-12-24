@@ -68,6 +68,9 @@ Rules
   DO: When two things are confusable, put them side by side in a table with a column that
       answers what each one *answers* ("how long" vs "how many").
   AVOID: Never explain only the one being asked about; the confusion lives in the pair.
+  SCOPE: Only for two things the reader has already met. In the thesis, never bring in an
+      alternative that is not used just to contrast it (EVERY_PASSAGE_EARNS_ITS_PLACE in
+      `clear-portuguese-writing.md`): it creates the confusion this rule is meant to solve.
 
 - RULE: SAME_INPUT_DIFFERENT_MEANING
   DO: Where a setting changes interpretation rather than value, show the SAME input under
