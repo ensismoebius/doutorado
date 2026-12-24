@@ -14,8 +14,9 @@
 		foram escolhidos dentro de cada dobra da validação cruzada, só com os
 		locutores de treino, por um protocolo fixado antes da execução desta
 		rodada por dobra, depois de ajustes anteriores feitos na mesma base;
-		as \tn{p01.n.total} configurações da configuração fixa que ele substituiu
-		ficaram como comparação.
+		as \tn{p01.n.total} configurações do protocolo de configuração fixa, em
+		que o extrator é escolhido com todos os locutores e o classificador não é
+		ajustado, servem de comparação.
 
 		\par \textbf{A extração manual venceu a ordenação paraconsistente nos três
 		sinais}, com a mesma configuração --- \textit{wavelet} Haar, os seis
@@ -78,31 +79,34 @@
 		testes declaradas antes da execução: a \ac{DSNN} passa a superar o cosseno
 		direto, e os estímulos não vistos passam a piorar a voz e a fusão tardia.
 		Essas famílias corrigem cada célula e cada fonte em separado. Com a
-		correção de Holm estendida a todas as células, a \ac{DSNN} supera o
-		cosseno em \tn{pfbxsens.cosine.significant} das \tn{pfbxsens.cosine.cells}.
+		correção de Holm feita em cada célula, a \ac{DSNN} supera o cosseno em
+		\tn{pfbxsiggroup.ctrl.cosine.significant} das
+		\tn{pfbxsens.cosine.cells} células; com a correção estendida a todas
+		elas, em \tn{pfbxsens.cosine.significant}.
 		O efeito dos estímulos não vistos não resiste à correção entre as fontes
 		nem ao teste pareado por dobra.
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
 		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
-		diferença tem o mesmo sinal e não é significativa.
+		diferença tem o mesmo sinal e não é significativa. A tese adota a leitura
+		do protocolo por dobra (\autoref{sec:resultadosBiomex}).
 
 		\par \textbf{A rede de pulsos não se justificou, nem por desempenho nem
 		por energia.} Sua gêmea não pulsante, com o mesmo grafo e a mesma busca
-		de hiperparâmetros, atinge \ac{EER} que não se distingue do dela, e gasta
-		de $\tn{pf01.energy.ratio.nj.min}$ a $\tn{pf01.energy.ratio.nj.max}$ vezes
-		\emph{menos} energia por amostra na estimativa primária, e menos sob todas
-		as hipóteses de memória. Na contagem que considera apenas a aritmética,
-		a diferença encolhe, mas não se inverte: a rede de pulsos gasta de
-		$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$
-		vezes a energia da gêmea. Com as duas redes no mesmo tamanho, na
+		de hiperparâmetros, atinge \ac{EER} que não se distingue do dela. A rede
+		de pulsos gasta de $\tn{pf01.energy.ratio.nj.min}$ a
+		$\tn{pf01.energy.ratio.nj.max}$ vezes a energia da gêmea por amostra na
+		estimativa primária, e gasta mais que ela sob todas as hipóteses de
+		memória. Na contagem que considera apenas a aritmética, a diferença
+		encolhe, mas não se inverte: a razão fica entre
+		$\tn{pf01.energy.ratio.ops_nj.min}$ e
+		$\tn{pf01.energy.ratio.ops_nj.max}$. Com as duas redes no mesmo tamanho, na
 		configuração fixa, a rede de pulsos também gasta mais, sob todas as
 		hipóteses (\autoref{chap:testsResults}). Um
 		classificador sem rede alguma --- o cosseno direto sobre as
-		características --- fica a poucos pontos percentuais das duas redes,
-		diferença que não é significativa nesta base e passa a ser, na
-		BIOMEX-DB, em \tn{pfbxsiggroup.ctrl.cosine.significant} das \tn{pfbx.cells}
-		células quando cada célula é corrigida separadamente, e em
-		\tn{pfbxsens.cosine.significant} com a correção conjunta entre as células; a rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
+		características --- fica a poucos pontos percentuais das duas redes. A
+		diferença entre a \ac{DSNN} e o cosseno não é significativa na base de
+		Pressel Coretto e só é significativa em parte das células da BIOMEX-DB.
+		A rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.
 
@@ -121,9 +125,8 @@
 		\par \textbf{Ver ou não o estímulo no treino muda pouco}: na base de
 		Pressel Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (estímulos
 		vistos) a $\tn{pf01.text.mean.unseen}$ (estímulos não vistos), sem diferença
-		significativa em nenhuma fonte; na BIOMEX-DB, os estímulos não vistos pioram
-		a voz e a fusão tardia, mas essa piora não resiste à correção entre as fontes
-		nem ao teste pareado por dobra.
+		significativa em nenhuma fonte; na BIOMEX-DB, a piora da voz e da fusão
+		tardia só é significativa quando cada fonte é corrigida em separado.
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
@@ -149,13 +152,13 @@
 
 		\begin{enumerate}
 			\item \textbf{A métrica $D_{\text{penalizado}}$}
-			(\autoref{sec:dPenalizado}). O grau de verdade $D_{1,0}$, usado
+			(\autoref{sec:dPenalizado}). A distância $D_{1,0}$, usada
 			isoladamente, premia extratores degenerados: uma rede que emite o mesmo
-			vetor para toda entrada atinge $\alpha=\beta=1$ e pontua melhor que
-			extratores genuinamente separáveis. A correção proposta soma um termo
+			vetor para toda entrada atinge $\alpha=\beta=1$ e pode pontuar melhor que
+			extratores que separam os locutores. A correção proposta soma um termo
 			$\lambda|G_2|$ proporcional ao grau de contradição, com
 			$\lambda = 2-\sqrt{2}$ escolhido de modo que os três vértices
-			degenerados sejam penalizados igualmente. Nos resultados desta tese, é
+			que não são \textit{Verdade} recebam a mesma avaliação. Nos resultados desta tese, é
 			a penalização que decide o vencedor da voz
 			(\autoref{chap:testsResults:sec:Fase00}).
 
@@ -175,7 +178,7 @@
 			só com os locutores de treino; a regra foi fixada antes da execução
 			desta rodada por dobra, depois de ajustes anteriores feitos na mesma
 			base, as escolhas de cada dobra são relatadas, e a configuração fixa
-			que ele substituiu é mantida como comparação. A replicação na segunda
+			serve de comparação. A replicação na segunda
 			base congela o método, e não as escolhas. Algumas decisões de desenho
 			anteriores às dobras foram tomadas com a base inteira (ver as
 			limitações abaixo).
@@ -197,9 +200,15 @@
 		\par A limitação dominante é o \textbf{tamanho da base}: \tn{base.coretto.subjects} locutores e
 		\tn{aeinput.trials} tentativas com voz. Sob protocolo de verificação, com
 		dobras disjuntas por locutor, cada dobra testa três locutores. A
-		consequência mais direta está nos testes de significância: diferenças de
-		\ac{EER} de até dez pontos percentuais, com tamanho de efeito grande,
-		não atingem significância. Quase todas as conclusões comparativas desta
+		consequência mais direta está nos testes de significância: mesmo
+		diferenças grandes de \ac{EER} não atingem significância. No \ac{EEG} de
+		fala pronunciada com estímulos não vistos, por exemplo, o
+		\textit{autoencoder} tem \ac{EER}
+		$\tn{pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.delta}$ maior que o do
+		extrator manual, com $d$ de Cohen de
+		$\tn{pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.d}$, e a diferença não é
+		significativa ($p_{\text{Holm}} =
+		\tn{pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm}$). Quase todas as conclusões comparativas desta
 		tese são, por isso, da forma ``os dados não permitem distinguir'', e não
 		``não há diferença''. A replicação na BIOMEX-DB, com
 		\tn{base.biomex.kept} locutores, mostra o que isso significa na prática:
@@ -239,7 +248,8 @@
 			representação vencedora, e o seu \ac{EER} é o que mede o sistema
 			montado em cada dobra;
 			\item \textbf{Algumas decisões de desenho viram a base inteira.} O
-			nível de decomposição da \ac{DTWPT}, a descrição da voz pela janela
+			nível de decomposição da \ac{DTWPT} (escolhido com os rótulos dos
+			locutores, \autoref{sec:nivelDtwpt}), a descrição da voz pela janela
 			inteira em vez de quadros, a entrada dos \textit{autoencoders} e da
 			\ac{PCA}, a lista de candidatos, a regra que dá às fontes fundidas o
 			extrator da voz e o extrator da margem WORLD foram definidos com os
@@ -264,12 +274,10 @@
 			para o \ac{EEG}, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$
 			(\autoref{sec:nivelDtwpt}), dão a 1024\,Hz sub-bandas de
 			$\tn{lvl.eegpron.chosen.width}$ e $\tn{lvl.eegimag.chosen.width}$\,Hz.
-			Como a base já distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, toda a
+			Como a base já distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, quase toda a
 			potência cai na primeira sub-banda, que contém juntos os ritmos
-			$\delta$, $\theta$, $\alpha$ e $\beta$, e as demais ficam sem sinal
-			(\autoref{tab:potenciaEeg}). Os níveis foram escolhidos, além
-			disso, com os rótulos da base inteira, e o protocolo por dobra não os
-			escolhe de novo (\autoref{sec:nivelDtwpt}). O \ac{EEG} também não passa por
+			$\delta$, $\theta$, $\alpha$ e $\beta$, e as demais guardam quase só o
+			resíduo do filtro (\autoref{tab:potenciaEeg}). O \ac{EEG} também não passa por
 			referência pela média comum nem por análise de componentes
 			independentes, e as tentativas com piscada não são excluídas
 			(\autoref{sec:trabalhosMaisRecentes});\par}
