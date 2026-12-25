@@ -13,6 +13,7 @@ and in the wiki. Start with the table below.
 
 | Task | Read |
 |---|---|
+| **run anything by hand** (thesis PDF, figures, tables, C++, cluster jobs) from one window | [`software/command_center/`](software/command_center/README.md): `software/command_center/run.sh` |
 | build the framework and run a test | [Getting Started](software/nn/.wiki/Tutorials/Getting-Started.md) → [Build System](software/nn/.wiki/Guides/Build-System.md) |
 | find **where** to change something | [How to Change Anything](software/nn/.wiki/Guides/How-To-Change-Anything.md) — one table, task → files → tests → docs |
 | understand the research | [Research Context](software/nn/.wiki/Research-Context.md) → [Experiment05 (thesis)](software/nn/.wiki/Experiments/Thesis.md) |
@@ -38,6 +39,7 @@ documentation/             the thesis, papers, presentations, reading material  
 notebooks/                 Jupyter prototypes (audio features, neuron maths)    → notebooks/README.md
 software/
   nn/                      the C++20 framework, experiments, scripts, results, wiki  → software/nn/README.md
+  command_center/          the window (and command line) that runs everything else  → its README
   experiment_microscope/   PySide6 GUI that recomputes any pipeline number from the raw signal
   efficient_nn_lab/        interactive demos for the BitNet/SNN lecture
 ```

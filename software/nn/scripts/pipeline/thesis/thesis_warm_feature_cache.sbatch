@@ -19,6 +19,9 @@
 # Usage (from ~/software/nn on GridUnesp, after gridunesp_deploy.sh):
 #   sbatch --array=0-10 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 #   (the array must be 0..N-1 for the N groups it lists; it refuses another N and prints N)
+#   When Slurm is near MaxJobCount an 11-task array needs 11 free places at once; one group at a
+#   time needs one (submit every i in 0..10):
+#     THESIS_WARM_GROUPS=11 sbatch --array=<i>-<i> scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 # Then, when every task COMPLETED, submit the phases. The cache lives in
 # results/thesis/feature_cache/ (not synced by the deploy), keyed by the deploy's revision:
 # a redeploy needs a new warm run.
@@ -75,10 +78,17 @@ PY
   { rm -f "$GROUPS_FILE"; refuse "could not list the groups (above)"; }
 mapfile -t PROFILES < "$GROUPS_FILE"
 rm -f "$GROUPS_FILE"
-(( SLURM_ARRAY_TASK_MIN == 0 && SLURM_ARRAY_TASK_COUNT == ${#PROFILES[@]} &&
-   SLURM_ARRAY_TASK_MAX + 1 == ${#PROFILES[@]} )) ||
-  refuse "the array must be 0..$(( ${#PROFILES[@]} - 1 )) (${#PROFILES[@]} groups), got" \
-         "${SLURM_ARRAY_TASK_MIN}..${SLURM_ARRAY_TASK_MAX}: sbatch --array=0-$(( ${#PROFILES[@]} - 1 )) $0"
+if [[ -n "${THESIS_WARM_GROUPS:-}" ]]; then
+  # One group at a time (see the header): the submitter states N, and it must be the real one.
+  (( THESIS_WARM_GROUPS == ${#PROFILES[@]} && SLURM_ARRAY_TASK_ID < ${#PROFILES[@]} )) ||
+    refuse "THESIS_WARM_GROUPS=${THESIS_WARM_GROUPS}, task ${SLURM_ARRAY_TASK_ID}: there are" \
+           "${#PROFILES[@]} groups"
+else
+  (( SLURM_ARRAY_TASK_MIN == 0 && SLURM_ARRAY_TASK_COUNT == ${#PROFILES[@]} &&
+     SLURM_ARRAY_TASK_MAX + 1 == ${#PROFILES[@]} )) ||
+    refuse "the array must be 0..$(( ${#PROFILES[@]} - 1 )) (${#PROFILES[@]} groups), got" \
+           "${SLURM_ARRAY_TASK_MIN}..${SLURM_ARRAY_TASK_MAX}: sbatch --array=0-$(( ${#PROFILES[@]} - 1 )) $0"
+fi
 
 PROFILE="${PROFILES[$SLURM_ARRAY_TASK_ID]}"
 export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"

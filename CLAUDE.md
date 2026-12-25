@@ -51,6 +51,8 @@ software/nn/         C++20 SNN/ML framework — primary codebase
 AGENTS.md            OpenCode guidance (build commands, conventions)
 notebooks/           Jupyter notebooks (audio features, neuron maths prototypes)
 documentation/       Thesis, papers, presentations, reading library (see documentation/README.md)
+software/command_center/   the author's window/CLI for every command and the GridUnesp jobs (README there).
+                     It finds new scripts by itself: keep a usage line in each script's header.
 software/experiment_microscope/, software/efficient_nn_lab/   inspection GUI; lecture demos
 .claude/
   commands/          slash commands (ML, C++, SNN, research skills)

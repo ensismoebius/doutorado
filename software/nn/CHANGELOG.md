@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-25 — command centre (`software/command_center/`)
+
+- A window and a command line that run the project's commands, show what they make, change a script's
+  parameters for one run, and send and follow GridUnesp jobs. New scripts, documents, experiments and job
+  scripts are found on disk. See its README.
+- `thesis_warm_feature_cache.sbatch`: `THESIS_WARM_GROUPS=<N>` lets the groups be sent one at a time.
+
 ## 2026-12-25 — meeting01: the ann-ae's starting weights come from the run seed (results_format 15)
 
 - `make_ann_twin_cfg` requires the seed. It was never set, so the ann-ae started from
