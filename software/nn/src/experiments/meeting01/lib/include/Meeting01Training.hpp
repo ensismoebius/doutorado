@@ -65,8 +65,11 @@ auto make_snn_cfg(const Meeting01Config& cfg,
 
 // The matched ANN control's builder config (family "ann-ae"): the SNN winner's widths with a
 // leaky ReLU wherever the default SNN stack has a LIF, and no time stage (it reads the window
-// once). Independent of snn_time_pool / snn_decoder_neuron, which shape only the SNN.
-auto make_ann_twin_cfg(const Meeting01Config& cfg, const std::vector<int>& encoder_widths)
+// once). Independent of snn_time_pool / snn_decoder_neuron, which shape only the SNN. `init_seed`
+// is REQUIRED and draws the starting weights: left out until results_format 15, the weights came
+// from std::random_device and no ann-ae result could be reproduced.
+auto make_ann_twin_cfg(
+    const Meeting01Config& cfg, const std::vector<int>& encoder_widths, std::uint32_t init_seed)
     -> nn::models::autoencoder::AutoencoderConfig;
 
 // The per-window cost of a frame-consuming autoencoder (LSTM/GRU/Transformer-AE, ann-ae): its

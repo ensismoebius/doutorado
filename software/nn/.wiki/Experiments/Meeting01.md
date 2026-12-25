@@ -3928,6 +3928,32 @@ It draws each dataset's median width and checks its claims over every width. New
 narrowest winner (w1 = 17) at T = 32 even the Poisson stage is dearer than the analog layer with
 zero input spikes, so its break-even is "none" there, like the recurrent transform's.
 
+## The control's starting weights were not seeded (results_format 15, 2026-12-25)
+
+**The problem.** A run is repeatable only if everything random in it comes from the run seed. The
+window order, the Poisson draws and the SNN-AE's weights did. The ann-ae's weights did not:
+`make_ann_twin_cfg` left `AutoencoderConfig::initializer_seed` unset, and the builders then draw from
+`std::random_device`. The failure was silent: each run trained normally and gave a plausible error,
+only not the same one twice.
+
+**How it was found.** The window-length study re-ran one cell of the grid (FSDD, fold 2, 256
+samples) to check that the same program gives the same numbers:
+
+| Network | Second run against the grid of record |
+|---|---|
+| SNN-AE | identical, all 5 runs and all 10 703 logged epochs |
+| ann-ae | different from epoch 1; test MSE up to ~1 % away (e.g. 0.754469 against 0.751189) |
+
+**What it does and does not affect.** The weights were still random and still independent between
+runs, so format-14 comparisons are not biased; they cannot be reproduced. The SNN-AE, the windows,
+the architectures and the energy are unchanged. The thesis's ANN-AE has its own code path and was
+always seeded.
+
+**The fix.** `make_ann_twin_cfg(cfg, encoder_widths, init_seed)`: the seed has no default, so a caller
+cannot forget it. `AnnTwin.TheSeedFixesTheStartingWeights` checks that one seed gives one network and
+two seeds give two. `kResultsFormat` is 15 and the readers refuse 14, so the two never mix in one
+table. Grid 5322464 is re-run with this format.
+
 ## See Also
 
 - [LSTM and BPTT](../Concepts/LSTM-and-BPTT.md) - Theory

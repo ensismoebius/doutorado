@@ -18,6 +18,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -352,13 +353,33 @@ TEST(SnnCost, RendersTheTimeStageAndDecoderNeuronTheProfileAsks)
     EXPECT_EQ(per_step.decoder_layer_spec, (Spec{"linear:8:leaky", "linear:output:identity"}));
 
     // The ANN control never inherits the SNN's time stage or decoder choice.
-    const auto twin = meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4});
+    const auto twin =
+        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}, 42U);
     EXPECT_EQ(twin.encoder_layer_spec, per_step.encoder_layer_spec);
     EXPECT_EQ(twin.decoder_layer_spec, per_step.decoder_layer_spec);
 
     EXPECT_EQ(meeting01::snn_output_steps(tiny_snn_config("latent", "analog")), 1);
     EXPECT_EQ(meeting01::snn_output_steps(tiny_snn_config("output", "lif")), 1);
     EXPECT_EQ(meeting01::snn_output_steps(tiny_snn_config("none", "lif")), 4);
+}
+
+// The run seed draws the control's starting weights: same seed, same network; another seed,
+// another network. Unseeded (until results_format 15), two builds of the same seed differed.
+TEST(AnnTwin, TheSeedFixesTheStartingWeights)
+{
+    const auto weights = [](std::uint32_t seed)
+    {
+        nn::models::autoencoder::ProtocolAutoencoder model(
+            meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}, seed));
+        std::vector<float> out;
+        for (const nn::Tensor* p : model.params())
+            for (nn::Index i = 0; i < p->rows(); ++i)
+                for (nn::Index j = 0; j < p->cols(); ++j) out.push_back(p->at(i, j));
+        return out;
+    };
+    EXPECT_FALSE(weights(42U).empty());
+    EXPECT_EQ(weights(42U), weights(42U));
+    EXPECT_NE(weights(42U), weights(43U));
 }
 
 TEST(SnnCost, CountsAnAnalogInputForwardByHand)
@@ -649,7 +670,7 @@ TEST(MemoryAwareEnergy, SnnAeWalkMatchesAHandCount)
 TEST(MemoryAwareEnergy, AnnAeWalkMatchesAHandCount)
 {
     nn::models::autoencoder::ProtocolAutoencoder model(
-        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}));
+        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}, 42U));
     const auto e = meeting01::ann_ae_energy(model, 16);
     EXPECT_DOUBLE_EQ(e.fp_macs, static_cast<double>(meeting01::estimate_snn_macs(16, {8, 4}, 1)));
     EXPECT_DOUBLE_EQ(e.fp_macs, 320.0);
@@ -669,7 +690,7 @@ TEST(MemoryAwareEnergy, AnnAeWalkMatchesAHandCount)
 TEST(AnnHiddenShare, CountsEncoderLeakyReluOutputsAtOrBelowTheSilentCut)
 {
     nn::models::autoencoder::ProtocolAutoencoder model(
-        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}));
+        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}, 42U));
     auto* first = dynamic_cast<nn::Linear*>(model.encoder_.layers.at(0).get());
     ASSERT_NE(first, nullptr);
     ASSERT_NE(dynamic_cast<const nn::LeakyReLU*>(model.encoder_.layers.at(1).get()), nullptr);
@@ -689,7 +710,7 @@ TEST(AnnHiddenShare, CountsEncoderLeakyReluOutputsAtOrBelowTheSilentCut)
 TEST(AnnHiddenShare, RefusesACallBeforeForwardAndMoreThanOneWindowPerPass)
 {
     nn::models::autoencoder::ProtocolAutoencoder model(
-        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}));
+        meeting01::make_ann_twin_cfg(tiny_snn_config("latent", "analog"), {8, 4}, 42U));
     EXPECT_THROW((void) meeting01::count_ann_hidden(model), std::logic_error);
     nn::Tensor x(2, 16);
     x.setZero();

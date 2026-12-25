@@ -379,7 +379,7 @@ cd documentation/07-articlesProduced/meeting01
 pdflatex paper.tex && bibtex paper && pdflatex paper.tex && pdflatex paper.tex
 ```
 
-**Paper data contract (results_format 14)**: the paper reads only generated files in its
+**Paper data contract (results_format 15)**: the paper reads only generated files in its
 `data/` (`paper_config.tex` macros, `paper_loso_overview.csv`, `paper_loso_<ds>_pareto.csv`,
 `paper_loso_pareto_series.tex`, `paper_loso_snn_overview.tex`, `paper_loso_energy.tex`,
 `paper_loso_energy_verdict.tex` (`\energyVerdict`, `\energyVsControl`, `\energySplit`), `paper_loso_energy_bars.tex`,
@@ -455,6 +455,10 @@ the run seed alone: within a modality the searches of one seed shared 28-47 of ~
 folds and datasets. `training.epochs` 30 -> 60 in `meeting01-loso.json` (at 30, 60/60 ann-ae EEG final
 fits ran to the cap); the pre-validation profile keeps 30 (declared difference). Grid 5321956 is
 archived in `results/meeting01_grid5321956_format13/` (with the paper data it produced) and superseded.
+
+**Seeded control (results_format 15)**: `make_ann_twin_cfg(cfg, widths, init_seed)` requires the run
+seed. Until then the ann-ae's starting weights came from `std::random_device`: its rows were
+unbiased but did not reproduce (SNN-AE rows did). Grid 5322464 (format 14) is re-run for it.
 
 **Stopping (results_format 7, unchanged in 8)**: patience counts only once the monitor loss is
 `training.early_stop_min_skill` (0.10, REQUIRED) below the mean predictor's

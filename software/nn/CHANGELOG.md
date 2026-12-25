@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-25 — meeting01: the ann-ae's starting weights come from the run seed (results_format 15)
+
+- `make_ann_twin_cfg` requires the seed. It was never set, so the ann-ae started from
+  `std::random_device` and none of its rows reproduced. Found by re-running fold 2 of FSDD (window-study
+  task 24): every SNN-AE row identical, the ann-ae test MSE up to ~1 % away. Test
+  `AnnTwin.TheSeedFixesTheStartingWeights`.
+- `results_format` 15; the readers refuse format 14, whose grid (5322464) is re-run.
+- The thesis's ANN-AE has its own code path and was always seeded.
+
 ## 2026-12-24 — thesis: neuron and embedding ablations prepared (not run yet)
 
 - New required keys: `training.snn_time_steps`, `training.membrane_reset`, `training.surrogate` (DSNN),

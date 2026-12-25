@@ -295,7 +295,8 @@ auto make_snn_cfg(
     return model_cfg;
 }
 
-auto make_ann_twin_cfg(const Meeting01Config& cfg, const std::vector<int>& encoder_widths)
+auto make_ann_twin_cfg(
+    const Meeting01Config& cfg, const std::vector<int>& encoder_widths, std::uint32_t init_seed)
     -> AutoencoderConfig
 {
     if (encoder_widths.empty())
@@ -308,6 +309,8 @@ auto make_ann_twin_cfg(const Meeting01Config& cfg, const std::vector<int>& encod
     model_cfg.encoder_layer_spec = render_encoder_spec(encoder_widths, /*time_mean=*/false);
     model_cfg.decoder_layer_spec =
         render_decoder_spec(encoder_widths, "leaky", /*time_mean=*/false);
+    model_cfg.initializer_seed = init_seed;
+    model_cfg.initializer_sampler_type = "comparative-final|ann-ae";
     return model_cfg;
 }
 

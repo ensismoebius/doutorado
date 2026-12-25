@@ -1110,7 +1110,7 @@ void run_ann_twin(const Meeting01Config& config,
     ann_config.model.lstm_frame_size = config.dataset.window_size;
     ann_config.model.recurrent_time_steps = 1;
 
-    ProtocolAutoencoder model(make_ann_twin_cfg(config, snn_winner.encoder_widths));
+    ProtocolAutoencoder model(make_ann_twin_cfg(config, snn_winner.encoder_widths, run_seed));
     // The ledger walks the network's own layers (one forward pass of a zero window: its cost
     // does not depend on the data); "direct" adds no encoder.
     ModelCost cost = frame_ae_cost(ann_config,

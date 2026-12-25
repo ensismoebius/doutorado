@@ -69,14 +69,16 @@ from collections import defaultdict
 #: Format 13 cuts Siena's windows at 160 Hz instead of 512: see _OLDER_FORMATS[12].
 #: Format 14 gives each (dataset, fold) its own GA gene draws and trains up to 60 epochs:
 #: see _OLDER_FORMATS[13].
-RESULTS_FORMAT = 14
+#: Format 15 seeds the ann-ae's starting weights from the run seed: see _OLDER_FORMATS[14].
+RESULTS_FORMAT = 15
 #: The formats a reader that never reads the ann-ae's hidden_silent_share may accept: 12 and 13
-#: changed nothing else outside Siena, 14 changed only the grid's search and epoch cap, so the format-11 pre-validation (job 5317827) stays readable
+#: changed nothing else outside Siena, 14 changed only the grid's search and epoch cap, and 15
+#: only the ann-ae's starting weights, so the format-11 pre-validation (job 5317827) stays readable
 #: by its report (00_) and by the scripts that take its winners (05_, 07_, 08_). A reader passes it
 #: as `accept`; every other reader, 02_ above all (it prints the control's share), accepts
 #: RESULTS_FORMAT alone. A Siena fold older than SIENA_WINDOWS_FROM is refused even through
 #: `accept` (check_results_format): those windows are the degenerate 512 Hz ones.
-READS_WITHOUT_ANN_SHARE = frozenset({11, 12, 13, 14})
+READS_WITHOUT_ANN_SHARE = frozenset({11, 12, 13, 14, 15})
 #: The first format whose Siena windows a latent of 64 cannot carry whole (_OLDER_FORMATS[12]).
 SIENA_WINDOWS_FROM = 13
 _OLDER_FORMATS = {
@@ -117,6 +119,9 @@ _OLDER_FORMATS = {
     13: "the GA drew its genomes from the run seed alone, so the searches of one seed shared "
         "28-47 of ~46 candidates across the folds and datasets of a modality (grid 5321956), "
         "and the 30-epoch cap stopped every ann-ae final fit on eegmmidb and Siena",
+    14: "the ann-ae's starting weights came from std::random_device, not from the run seed, so "
+        "no ann-ae row reproduces (test MSE moved by up to ~1% when fold 2 of FSDD was re-run, "
+        "while every SNN-AE row was identical)",
 }
 
 PW_HEADER = [

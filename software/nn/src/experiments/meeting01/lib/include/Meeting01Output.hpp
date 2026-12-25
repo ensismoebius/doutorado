@@ -110,7 +110,12 @@ namespace meeting01
 //           profile: at 30 every ann-ae final fit on eegmmidb and Siena (60 of 60) and 45 of 60
 //           SNN-AE ones ran to the cap; in the budget test no training reached 60. Windows and
 //           rows are unchanged. Grid 5321956 ran with format 13 and is superseded.
-inline constexpr int kResultsFormat = 14;
+//   15      2026-12-25. The ann-ae's starting weights come from the run seed (make_ann_twin_cfg);
+//           until then AutoencoderConfig::initializer_seed was left unset and they came from
+//           std::random_device, so no ann-ae row reproduced. Found by re-running fold 2 of FSDD:
+//           every SNN-AE row was identical, the ann-ae test MSE moved by up to ~1%. The SNN-AE,
+//           the windows and the columns are unchanged. Grid 5322464 ran with format 14.
+inline constexpr int kResultsFormat = 15;
 
 // Writes the inputs of the PCA / mean-frame reference baselines
 // (scripts/pipeline/meeting01/03_meeting01_pca_mean_baselines.py) for one fold, per split
