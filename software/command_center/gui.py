@@ -581,23 +581,19 @@ class ValuesDialog(QDialog):
         layout.addWidget(buttons)
 
 
-class CommandPanel(QFrame):
-    """A small box that floats over the window: what the chosen command does, its values, and the button that runs it.
+class FloatingBox(QFrame):
+    """A small box that floats over the window, with a title and a ✕.
 
     It is a child of the window, not a window: a tiling desktop would give a second window a place of its own and
-    push the others. Nothing waits for it. It opens beside the command, stays where it is dragged to (by its
-    top), is resized by its lower right corner, and closes with Esc.
+    push the others. Nothing waits for it. It opens beside what was clicked, stays where it is dragged to (by its
+    top), is resized by its lower right corner, and closes with Esc (the window's shortcut).
     """
 
     WIDTH, TALLEST, CORNER = 400, 560, 18
 
-    run = Signal(str, list)  # the command and engine.py's arguments
-    edited = Signal(str)  # the command whose values were touched, or put back
-
-    def __init__(self, parent):
-        """Start hidden, with nothing chosen."""
+    def __init__(self, parent, close_help):
+        """Start hidden; close_help: the tip of the ✕."""
         super().__init__(parent, objectName="box")
-        self.form, self.kept = None, {}  # kept: {command: values} typed and not yet put back
         self.moved = self.sized = False  # whether the author chose its place, its size
         self.grip = None  # what the mouse holds: ("move" or "size", where it was taken)
         self.setStyleSheet(f"#box {{ background: palette(window); border: 2px solid {BLUE}; border-radius: 6px; }}")
@@ -608,45 +604,35 @@ class CommandPanel(QFrame):
         self.title = QLabel(wordWrap=True, toolTip="Arraste por aqui")
         self.title.setCursor(Qt.CursorShape.SizeAllCursor)
         top.addWidget(self.title, 1)
-        close = QPushButton("✕", flat=True, clicked=self.hide, toolTip="Fechar (Esc). Clicar em um comando abre de novo; o que foi preenchido fica guardado")
+        close = QPushButton("✕", flat=True, clicked=self.hide, toolTip=close_help)
         close.setFixedWidth(28)
         top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
         layout.addLayout(top)
         self.about = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.about)
-        self.place = QVBoxLayout()
-        layout.addLayout(self.place, 1)
-        row = QHBoxLayout()
-        self.original = QPushButton("Valores originais", clicked=self.put_back)
-        self.last = QPushButton("Última que funcionou", clicked=lambda: self.form.use_valid(),
-                                toolTip="Os valores da última execução deste comando que terminou bem")
-        for button in (self.original, self.last):
-            row.addWidget(button)
-        layout.addLayout(row)
-        self.go = QPushButton("▶  Rodar", clicked=self.start)
-        self.go.setMinimumHeight(36)
-        self.go.setStyleSheet(f"QPushButton:enabled {{ background: {GREEN}; color: white; font-weight: bold; border-radius: 4px; }}")
-        layout.addWidget(self.go)
         self.corner = QLabel("◢", self)
         self.corner.setStyleSheet(f"color: {BLUE}")
         self.corner.setCursor(Qt.CursorShape.SizeFDiagCursor)
         self.corner.resize(self.CORNER, self.CORNER)
         self.hide()
 
-    # Its place
+    def head(self, text):
+        """Set the title."""
+        self.title.setText(f"<span style='font-size: 15px'><b>{text}</b></span>")
 
     def show_beside(self, x, y):
         """Open with its left edge at x and its top near y, as tall as its content (up to TALLEST); a place or size the author gave it stays."""
         if not self.sized:
-            wanted = self.layout().totalHeightForWidth(self.WIDTH)
-            if self.form is not None:  # the list of fields scrolls, so its own wish is short: ask for all of it
-                wanted += self.form.form.sizeHint().height() - self.form.scroll.sizeHint().height()
-            self.resize(self.WIDTH, min(wanted, self.TALLEST))
+            self.resize(self.WIDTH, min(self.wanted(), self.TALLEST))
         if not self.moved:
             self.move(x, y)
         self.stay_inside()
         self.show()
         self.raise_()
+
+    def wanted(self):
+        """The height that shows all of it."""
+        return self.layout().totalHeightForWidth(self.WIDTH)
 
     def stay_inside(self):
         """Keep the whole box in the window."""
@@ -686,11 +672,42 @@ class CommandPanel(QFrame):
         """Let go."""
         self.grip = None
 
+
+class CommandPanel(FloatingBox):
+    """The box of a command: what it does, its values, and the button that runs it."""
+
+    run = Signal(str, list)  # the command and engine.py's arguments
+    edited = Signal(str)  # the command whose values were touched, or put back
+
+    def __init__(self, parent):
+        """Start hidden, with nothing chosen."""
+        super().__init__(parent, "Fechar (Esc). Clicar em um comando abre de novo; o que foi preenchido fica guardado")
+        self.form, self.kept = None, {}  # kept: {command: values} typed and not yet put back
+        layout = self.layout()
+        self.place = QVBoxLayout()
+        layout.addLayout(self.place, 1)
+        row = QHBoxLayout()
+        self.original = QPushButton("Valores originais", clicked=self.put_back)
+        self.last = QPushButton("Última que funcionou", clicked=lambda: self.form.use_valid(),
+                                toolTip="Os valores da última execução deste comando que terminou bem")
+        for button in (self.original, self.last):
+            row.addWidget(button)
+        layout.addLayout(row)
+        self.go = QPushButton("▶  Rodar", clicked=self.start)
+        self.go.setMinimumHeight(36)
+        self.go.setStyleSheet(f"QPushButton:enabled {{ background: {GREEN}; color: white; font-weight: bold; border-radius: 4px; }}")
+        layout.addWidget(self.go)
+
+    def wanted(self):
+        """The list of fields scrolls, so its own wish is short: ask for all of it."""
+        more = self.form.form.sizeHint().height() - self.form.scroll.sizeHint().height() if self.form is not None else 0
+        return super().wanted() + more
+
     # Its content
 
     def show_command(self, name, target, about):
         """Show a command, with the values typed for it before, if any."""
-        self.title.setText(f"<span style='font-size: 15px'><b>{target.label}</b></span>")
+        self.head(target.label)
         self.about.setText(about)
         if self.form is None or self.form.name != name or self.form.target != target:
             if self.form is not None:
@@ -767,7 +784,7 @@ class Window(QMainWindow):
         self.panel = CommandPanel(central)
         self.panel.run.connect(self.run_filled)
         self.panel.edited.connect(self.mark_edited)
-        QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self.panel.hide)
+        QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self.close_boxes)
         QShortcut(QKeySequence.StandardKey.Refresh, self, self.scan)
         QShortcut(QKeySequence.StandardKey.Find, self, self.filter.setFocus)
         self.scan()
@@ -1055,6 +1072,11 @@ class Window(QMainWindow):
         """The box stays in the window when the window shrinks."""
         super().resizeEvent(event)
         self.panel.stay_inside()
+
+    def close_boxes(self):
+        """Close what floats over the window."""
+        self.panel.hide()
+        self.grid.explanation.hide()
 
     def mark_edited(self, name):
         """A pencil beside the commands whose values were changed and will run changed."""

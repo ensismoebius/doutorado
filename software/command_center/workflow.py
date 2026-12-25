@@ -25,7 +25,9 @@ import subprocess
 import time
 from dataclasses import dataclass
 
+import campaigns
 import engine
+import explain
 import grid
 from campaigns import TRACKS
 from catalogue import NN
@@ -147,6 +149,14 @@ def _install(campaign, snap):
     busy = busy_here(campaign, snap)
     text = ("Envia o código desta máquina para o grid, compila e faz um teste rápido. Leva de 10 a 30 min. "
             f"O programa fica em ~/{campaign.folder}.")
+    new = copy["state"] == "ready" and campaign.changed > copy["at"] and not tasks_of(campaign, snap) and campaign.key not in snap.committed
+    if new and busy:
+        return Step("install", "Instalar", "waiting", "falta este experimento",
+                    f"O programa que está no grid é de {day(copy['at'])}, antes de este experimento ser criado ou mudado. Instale de novo quando os "
+                    f"{busy} trabalho(s) desta cópia terminarem: agora eles trocariam de programa no meio.")
+    if new:
+        return Step("install", "Instalar", "ready", "falta este experimento",
+                    f"O programa que está no grid é de {day(copy['at'])}, antes de este experimento ser criado ou mudado. {text}", "install", "Instalar de novo…")
     if copy["state"] == "ready":
         help_ = f"{text} Instale de novo só quando mudar o código C++ ou os perfis."
         if busy:
@@ -275,7 +285,8 @@ def _tables(campaign, snap):
     record = snap.fetched.get(campaign.key)
     if not campaign.after:
         return Step("tables", "Tabelas", "absent", "sem comando ainda",
-                    "Ainda não existe um comando que transforme estes resultados em tabelas. Quando houver, declare-o em campaigns.py (AFTER).")
+                    "Ainda não existe um comando que transforme estes resultados em tabelas. Quando houver um script para isso, escreva "
+                    f"no cabeçalho dele: # command-center: after=\"{campaign.key}\". Ele passa a aparecer aqui sozinho.")
     text = ("Refaz as tabelas e os números que o texto lê e compila o PDF, nesta máquina. Cada comando confere os resultados e para se "
             "algo não fechar.")
     last = [snap.history.get(name) for name in campaign.after]
@@ -405,13 +416,15 @@ def show_map(known, snap):
             for key in column:
                 state, words, _ = overall(known[key], snap)
                 print(f"  {SIGNS[state]} {'    ' * depth}{known[key].label}  [{key}]: {words}")
+    for problem in campaigns.forgotten(known):
+        print(f"\nATENÇÃO: {problem}")
     print("\nOs passos de um experimento: run.sh jobs guide <nome entre colchetes>")
 
 
 def show_path(campaign, snap):
-    """Print an experiment's steps and the next one."""
+    """Print what an experiment is, its steps, and the next one."""
     path = steps(campaign, snap)
-    print(campaign.label)
+    print(f"{campaign.label}\n{explain.as_text(explain.experiment(campaign))}\n")
     for number, step in enumerate(path, 1):
         print(f"  {SIGNS[step.state]} {number}. {step.title:12} {WORDS[step.state]:20} {step.fact}")
     now = next_step(path)

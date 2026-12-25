@@ -259,3 +259,28 @@ def test_a_refused_login_leads_to_the_settings_and_is_not_tried_again_by_itself(
     monkeypatch.setattr(grid, "status", working)
     press(panel.update_button)
     assert not panel.shut_out and panel.next.button.text() == "Instalar…"
+
+
+def test_a_click_explains_and_only_a_click(tab, tmp_path, monkeypatch):
+    """The box opens for the clicked experiment or step, over the tasks, and leaves with the choice it was about."""
+    panel, _, press = tab
+    monkeypatch.setitem(grid_panel.explain.EXPERIMENTS, "main", (("Pergunta", "Funciona?"),))
+    install(tmp_path)
+    press(panel.update_button)
+    box = panel.explanation
+    panel.show()
+    assert not box.isVisible()
+
+    panel.map.boxes["main"].click()
+    assert box.isVisible() and "Experimento" in box.title.text() and "Funciona?" in box.about.text() and "3 tarefas" in box.about.text() and panel.key == "main"
+    panel.strip.boxes["send"].click()
+    assert "Enviar" in box.title.text() and "servidor do grid" in box.about.text() and panel.step == "send"
+    assert box.y() >= panel.next.mapTo(panel, panel.next.rect().bottomLeft()).y()  # the button of the step stays in reach
+
+    press(panel.update_button)
+    assert box.isVisible()  # an update does not close it
+    panel.strip.boxes["prepare"].click()
+    panel.next.button.click()  # "Ir para Preparação"
+    assert panel.key == "prep" and not box.isVisible()
+    panel.map.boxes["@work"].click()
+    assert box.isVisible() and "Instalar" in box.title.text()

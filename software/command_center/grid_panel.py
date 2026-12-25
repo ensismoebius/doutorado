@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import campaigns
+import explain
 import flow_view
 import grid
 import gui
@@ -108,6 +109,25 @@ class NextStep(QFrame):
                                   "border-radius: 4px; }" if turn else "")
 
 
+class Explanation(gui.FloatingBox):
+    """What the clicked step or experiment is and does (explain.py)."""
+
+    NARROWEST = 480
+
+    def __init__(self, parent):
+        """Start hidden."""
+        super().__init__(parent, "Fechar (Esc). Clicar em uma etapa ou em um experimento abre de novo")
+        self.layout().addStretch(1)
+
+    def explain(self, title, rows, room):
+        """Put the texts in the box, as wide as it takes for them to fit in this height (or in the tab, if none does)."""
+        self.head(title)
+        self.about.setText(explain.as_table(rows, gui.BLUE))
+        for self.WIDTH in range(self.NARROWEST, max(self.NARROWEST, self.parentWidget().width()) + 1, 40):
+            if self.wanted() <= room:
+                break
+
+
 class GridPanel(QWidget):
     """The grid tab."""
 
@@ -128,10 +148,15 @@ class GridPanel(QWidget):
         self.timer.timeout.connect(self.update_status)
         layout = QVBoxLayout(self)
         layout.addLayout(self.build_top())
+        self.forgotten = QLabel(wordWrap=True, visible=False)  # a phase on disk that the job scripts do not know
+        self.forgotten.setStyleSheet(f"color: {gui.ORANGE}")
+        self.forgotten.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        layout.addWidget(self.forgotten)
         layout.addLayout(self.build_map())
         layout.addWidget(self.build_experiment())
         layout.addWidget(self.build_tasks(), 1)
         layout.addLayout(self.build_actions())
+        self.explanation = Explanation(self)
         self.refresh()
 
     # Layout
@@ -164,7 +189,7 @@ class GridPanel(QWidget):
         self.tracks.currentChanged.connect(self.track_changed)
         column.addWidget(self.tracks)
         self.map = flow_view.FlowMap()
-        self.map.chosen.connect(self.choose)
+        self.map.chosen.connect(self.open_experiment)
         column.addWidget(self.map)
         legend = QHBoxLayout()
         legend.setSpacing(4)
@@ -190,7 +215,7 @@ class GridPanel(QWidget):
         self.title = QLabel(textFormat=Qt.TextFormat.RichText)
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.strip = flow_view.StepStrip()
-        self.strip.chosen.connect(self.choose_step)
+        self.strip.chosen.connect(self.open_step)
         self.next = NextStep()
         self.next.button.clicked.connect(self.act)
         for widget in (self.title, self.strip, self.next):
@@ -341,6 +366,9 @@ class GridPanel(QWidget):
         else:
             text = "Nenhuma tarefa espera envio."
         self.state.setText(f"{text} Consultado às {time.strftime('%H:%M')}.")
+        problems = campaigns.forgotten(self.campaigns)
+        self.forgotten.setText("\n".join(problems))
+        self.forgotten.setVisible(bool(problems))
         self.others.setVisible(bool(self.answer["others"]))
         self.others.setText(f"Outros trabalhos ({len(self.answer['others'])})")
         self.refresh()
@@ -384,15 +412,42 @@ class GridPanel(QWidget):
         else:
             self.key, self.step = key, None
         self.kind = ""
+        self.explanation.hide()  # it was about what was chosen before
         self.bar.press("")
         self.tree.clearSelection()
         self.draw_tracks()
         self.refresh()
 
     def choose_step(self, key):
-        """A step was chosen: explain it."""
+        """A step was chosen: say where it is and what to do."""
         self.step = key
         self.refresh()
+
+    def open_experiment(self, key):
+        """An experiment (or the install) was clicked in the map: choose it, and say what it is."""
+        self.choose(key)
+        if key.startswith("@"):
+            self.show_explanation("Etapa: Instalar o programa", explain.step("install"), self.map.boxes[key])
+        else:
+            self.show_explanation(self.campaigns[key].label, explain.experiment(self.campaigns[key]), self.map.boxes[key])
+
+    def open_step(self, key):
+        """A step was clicked: choose it, and say what it is."""
+        self.choose_step(key)
+        title = next(s.title for s in workflow.steps(self.campaigns[self.key], self.snap) if s.key == key)
+        self.show_explanation(f"Etapa: {title}", explain.step(key), self.strip.boxes[key])
+
+    def show_explanation(self, title, rows, box):
+        """Open the explanation under the next step's button, over the list of tasks, in line with the clicked box."""
+        self.layout().activate()  # the box above has just changed its text, and with it its height
+        top = self.bar.mapTo(self, self.bar.rect().topLeft()).y()
+        self.explanation.explain(title, rows, self.height() - top)
+        self.explanation.show_beside(box.mapTo(self, box.rect().topLeft()).x(), top)
+
+    def resizeEvent(self, event):
+        """The explanation stays in the tab when the window shrinks."""
+        super().resizeEvent(event)
+        self.explanation.stay_inside()
 
     def refresh(self):
         """Draw everything below the top from the facts and the choice."""

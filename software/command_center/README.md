@@ -44,9 +44,17 @@ runs without asking for arguments:
 # command-center: label="Erro por dobra" args="--out-dir ." makes="documentation/x/y.pdf" cost="1 min"
 ```
 
-(also `folder`, relative to the repository, and `confirm`, a warning to accept first; `makes` paths are
+(also `after`, the experiments of the grid whose "Tabelas" step should run it, as `after="pfneuron"`; `folder`, relative to the repository, and `confirm`, a warning to accept first; `makes` paths are
 relative to the repository.) Scripts whose name starts with `_`, tests, and files that are only imported
-are left out.
+are left out. A `*.sbatch` takes `label`, `about` (what it is, in plain words) and `results` (the folder it writes,
+found by itself when the script names only one).
+
+**A new phase of the thesis** needs nothing here. From its profiles come its tasks, its place in the map
+(`selection.enabled`: after the feature cache; only `classifier.enabled`: after phase00), a short trial with one task
+of each kind, and an explanation: what it does, on which data, and which settings change. When the copy installed on
+the grid is older than the phase, "Instalar" asks for a new install first (after the jobs of that copy end). If the job
+scripts do not know the phase yet, the tab says in orange which line of which file is missing. Written by hand, and optional: a
+better name (`PHASE_LABELS` in `campaigns.py`) and the question it answers (`explain.py`).
 
 ## Other values for one run
 
@@ -118,7 +126,11 @@ Instalar ─► Preparar ─► Teste curto ─► Enviar ─► Rodar ─► Tr
  here        cluster     cluster        cluster   cluster   here      here
 ```
 
-The same in a terminal: `run.sh jobs guide` (the map) and `run.sh jobs guide pfneuron` (the steps).
+**What is this?** Clicking a step or an experiment opens a small box that says, in plain words, what it is, what
+it does and what comes out. It floats over the list of tasks, can be dragged and resized, and closes with Esc.
+The texts are in `explain.py`; an experiment without one is explained from its own profiles or its script's header.
+
+The same in a terminal: `run.sh jobs guide` (the map) and `run.sh jobs guide pfneuron` (what it is, and the steps).
 `workflow.py` decides the steps for both; the order between experiments is in `campaigns.py` (`needs`,
 `decided_by`, `after`), and a new phase takes its place by itself.
 

@@ -72,6 +72,7 @@ class Target:
               machine); empty when it is safe to just run
     cost      how long it takes, in words
     manual    left out when a whole group is ticked
+    follows   the experiments of the grid (campaigns.py) whose results it turns into tables
     """
 
     label: str
@@ -85,6 +86,7 @@ class Target:
     manual: bool = False
     asks: tuple = ()
     endless: bool = False  # runs until stopped: it has no box to tick, since nothing after it would run
+    follows: tuple = ()
 
 
 @dataclass(frozen=True)

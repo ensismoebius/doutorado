@@ -18,6 +18,9 @@ A script can also describe itself, on one comment line near its top, and is then
 catalogue entry:
 
     # command-center: label="Erro por dobra" args="--out-dir ." makes="documentation/x/y.pdf" cost="1 min"
+
+after="pfneuron" makes it a command of that experiment's "Tabelas" step in the grid tab. A cluster
+script takes label, about (what it is, for its box) and results (the folder it writes).
 """
 from __future__ import annotations
 
@@ -38,6 +41,7 @@ RISKY = re.compile(r"EXPERIMENT_CONFIRMED|\bsbatch\b|\bssh\b|\brsync\b|\brm -rf\
 # They create a Python environment of their own; "Programas" starts the same windows from ~/.venv.
 ELSEWHERE = {catalogue.MICROSCOPE / "run.sh", catalogue.LAB / "run.sh"}
 PLACEHOLDER = re.compile(r"[<>\[\]{}|…$]|\.\.\.|^[A-Z][A-Z_]*$")
+OWN_LINE = re.compile(r"^\s*(?:#|%)\s*command-center:\s*(.+)$", re.M)  # how a script describes itself
 RUNNER = r"(?:(?:\S*/)?python3?\s+(?:-u\s+)?|bash\s+|\$PY\s+|\"\$PY\"\s+)?"
 
 
@@ -59,7 +63,7 @@ def is_program(path):
         return False
     if path in ELSEWHERE:
         return False
-    return path.suffix == ".sh" or "__main__" in path.read_text(encoding="utf-8", errors="replace") or bool(usages(path))
+    return path.suffix == ".sh" or bool(OWN_LINE.search(head(path))) or "__main__" in path.read_text(encoding="utf-8", errors="replace") or bool(usages(path))
 
 
 def usages(path):
@@ -96,11 +100,11 @@ def certain(arguments):
 
 def described(path):
     """The fields of the script's "command-center:" line, or {}."""
-    match = re.search(r"^\s*(?:#|%)\s*command-center:\s*(.+)$", head(path), re.M)
+    match = OWN_LINE.search(head(path))
     if not match:
         return {}
     fields = dict(item.split("=", 1) for item in shlex.split(match.group(1)))
-    unknown = set(fields) - {"label", "args", "makes", "cost", "confirm", "folder"}
+    unknown = set(fields) - {"label", "args", "makes", "cost", "confirm", "folder", "after", "about", "results"}
     if unknown:
         raise ValueError(f"{path.relative_to(REPO)}: command-center não conhece {', '.join(sorted(unknown))}")
     return fields
@@ -153,7 +157,8 @@ def script_target(path):
     runner = [PY] if path.suffix == ".py" else ["bash"]
     need = packages(path)
     common = {"needs": (need,) if need else (), "help": f"{path.relative_to(REPO)}\n{summary(path)}".strip(), "manual": True,
-              "cost": fields.get("cost", ""), "makes": tuple(fields.get("makes", "").split())}
+              "cost": fields.get("cost", ""), "makes": tuple(fields.get("makes", "").split()),
+              "follows": tuple(fields.get("after", "").split())}
     if "args" in fields:
         folder = REPO / fields["folder"] if "folder" in fields else default_folder(path)
         argv = (*runner, str(path), *(str(Path(a).expanduser()) if a.startswith("~") else a for a in shlex.split(fields["args"])))

@@ -153,3 +153,14 @@ def test_every_map_places_each_experiment_once_and_points_forward(known):
         assert {b for _, b, _ in chart.arrows} == {k for k in place if not k.startswith("@")}  # nothing floats
         drawn += [k for k in place if not k.startswith("@")]
     assert sorted(drawn) == sorted(known)
+
+
+def test_an_installed_copy_older_than_a_new_experiment_does_not_have_it():
+    new = make("new", "a", changed=READY["at"] + 60)
+    states, now = situation(new, facts((new,)))
+    assert (now.key, now.state, now.action, states["send"]) == ("install", "ready", "install", "locked")
+    states, now = situation(new, facts((new, MAIN), {"main": {"a": "RUNNING"}}))
+    assert (now.key, now.state, now.action, states["send"]) == ("install", "waiting", "", "locked")  # not under the jobs of another
+    for has_it in (facts((new,), {"new": {"a": "COMPLETED"}}), facts((new,), committed=("new",)),
+                   facts((new,), install=READY | {"at": READY["at"] + 120})):
+        assert workflow.steps(new, has_it)[0].state == "done"

@@ -3,7 +3,9 @@
 A campaign is one experiment cut into tasks, each a one-CPU Slurm job. The tasks are listed from the
 same files the jobs read (the profiles on disk, the phase list and the repetition rule of the job
 scripts), so nothing here has to be kept in step by hand. A new phase, a new profile or a new *.sbatch
-file shows up by itself.
+file shows up by itself: its place in the map comes from what its profiles declare (place_of), its
+explanation too (explain.py), and its tables from the script that says after="<phase>" (discovery.py).
+What only a person can add is a better name (PHASE_LABELS) and the question it answers (explain.py).
 """
 from __future__ import annotations
 
@@ -12,7 +14,7 @@ import re
 import shlex
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import settings
 from catalogue import NN
@@ -55,9 +57,7 @@ PHASE_LABELS = {
 
 # The maps of the grid tab.
 TRACKS = {"dobra": "Tese: escolha em cada dobra", "fixa": "Tese: configuração fixa", "preliminar": "Estudo preliminar", "outros": "Outros scripts"}
-# The order of the phases (.wiki/Tutorials/Reproducing-the-Thesis.md section 6.3). The per-fold phases read the
-# feature cache ("warm") and refuse to run without it.
-NEEDS = {"phase01": ("phase00",), "biomex": ("phase00",), "world": ("phase00",), "bxworld": ("phase00",)}
+LOCAL = {"pilot", "smoke"}  # phases that were run on this machine and are not sent to the grid
 DECIDED_BY = {"phase00": ("p00lvl", "p00lvle", "p00frm"), **dict.fromkeys(("perfold", "pfbiomex", "pfworld", "pfbxworld"), ("pfneuron",))}
 TEXT = ("thesis:numbers", "thesis:pdf")
 AFTER = {  # after phase00 the profiles of the other fixed phases are written again too, which only rebuild does
@@ -97,6 +97,7 @@ class Campaign:
     decided_by campaigns whose result says whether this one has to run again
     tied       what it leaves on the cluster serves only the copy of the program that made it
     after      the commands (group:target) that turn its results into tables, in order
+    changed    when the files that define it last changed on this machine: an older installed copy does not have them
     """
 
     key: str
@@ -114,6 +115,7 @@ class Campaign:
     decided_by: tuple = ()
     tied: bool = False
     after: tuple = ()
+    changed: float = 0.0
 
     @property
     def folder(self):
@@ -145,36 +147,79 @@ def thesis_phases():
     return found
 
 
-def thesis_units(phase, split):
+def read_profiles(phase):
+    """{name: its content} of a phase's profiles, in order."""
+    return {path.stem: json.loads(path.read_text(encoding="utf-8")) for path in sorted((PROFILES / phase).glob("*.json"))}
+
+
+def thesis_units(profiles, split):
     """The units of a phase, named as the job script names them."""
-    units = []
-    for path in sorted((PROFILES / phase).glob("*.json")):
-        repeats = json.loads(path.read_text(encoding="utf-8"))["experiment"]["repeats"]
-        units += [f"{path.stem}.rep{k}" for k in range(repeats)] if split else [path.stem]
-    return units
+    return [unit for name, p in profiles.items()
+            for unit in ([f"{name}.rep{k}" for k in range(p["experiment"]["repeats"])] if split else [name])]
 
 
-def _per_fold(phase):
-    """Whether a phase chooses inside each fold, and so reads the feature cache."""
-    return phase == "perfold" or phase.startswith("pf")
+def turned_on(profiles, block):
+    """Whether some profile has this block enabled."""
+    return any(p.get(block, {}).get("enabled") for p in profiles.values())
+
+
+def place_of(profiles):
+    """(track, needs): where a phase goes in the maps, from what its profiles declare.
+
+    The order is that of .wiki/Tutorials/Reproducing-the-Thesis.md section 6.3: a phase that chooses inside each fold
+    reads the feature cache ("warm"); one that authenticates without choosing uses the winner of phase00.
+    """
+    if turned_on(profiles, "selection"):
+        return "dobra", ("warm",)
+    return "fixa", ("phase00",) if turned_on(profiles, "classifier") else ()
+
+
+def _short_trial(tasks):
+    """For a phase nobody described: the first task of each kind (the word after the prefix), at most 10, when it has many."""
+    first = {}
+    for task in tasks:
+        first.setdefault("".join(task.name.split("_")[1:2]), task.name)
+    chosen = tuple(first.values())[:10]
+    return chosen if len(tasks) > 2 * len(chosen) else ()
+
+
+def forgotten(known):
+    """What was added and is not complete, in words: a phase the job scripts do not know, a script that follows no experiment."""
+    listed = re.search(r"^for phase in \((.*?)\):", _script(WARM), re.M | re.S)
+    if not listed:
+        sys.exit(f"{WARM} no longer has its \"for phase in (...)\" line; campaigns.py reads it")
+    found, sent, cached = [], thesis_phases(), set(re.findall(r"\w+", listed[1]))
+    for folder in sorted(p for p in PROFILES.iterdir() if p.is_dir() and p.name not in LOCAL):
+        sample = next(folder.glob("*.json"), None)
+        if sample is None:
+            continue
+        if folder.name not in sent:
+            found.append(f"A fase {folder.name} tem configurações, mas ainda não pode ser enviada: acrescente-a às linhas SPLIT_REPEATS de {THESIS}.")
+        elif turned_on({"": json.loads(sample.read_text(encoding="utf-8"))}, "selection") and folder.name not in cached:
+            found.append(f"A fase {folder.name} lê a memória das características, mas {WARM} não a prepara: acrescente-a à lista de fases de lá.")
+    found += [f"{', '.join(names)} diz after=\"{key}\", mas não há experimento com esse nome (os nomes: run.sh jobs list)."
+              for key, names in _followers().items() if key not in known]
+    return found
 
 
 def _thesis_campaign(phase, split):
+    profiles = read_profiles(phase)
+    track, needs = place_of(profiles)
     # BIOMEX-DB with 32 time steps can pass the one-day limit (the header of the job script).
     short, long = day(), days()
     tasks = tuple(Task(unit, (*(long if unit.startswith("pfbxn_t32_") else short), "--array=0-0"),
-                       {"THESIS_PHASE": phase, "THESIS_UNITS": unit}) for unit in thesis_units(phase, split))
-    smoke = tuple(t.name for t in tasks if re.fullmatch(r"pfn_\w+_eegpron_dep\.rep0", t.name))
+                       {"THESIS_PHASE": phase, "THESIS_UNITS": unit}) for unit in thesis_units(profiles, split))
+    smoke = tuple(t.name for t in tasks if re.fullmatch(r"pfn_\w+_eegpron_dep\.rep0", t.name)) if phase in PHASE_LABELS else _short_trial(tasks)
     note = ""
     if phase == "p00neuron":  # its candidates are ranked against each other: one kind of machine for all
         tasks = (Task("todos", (*short, "--array=0-0"), {"THESIS_PHASE": phase, "THESIS_UNITS": None}),)
         note = "Vai num trabalho só, para todas as redes rodarem no mesmo tipo de máquina."
-    elif _per_fold(phase):
+        track = "dobra"  # beside pfneuron, whose question it shares
+    elif "warm" in needs:
         note = "Só funciona depois da memória das características, feita com o mesmo programa instalado."
-    return Campaign(phase, PHASE_LABELS.get(phase, phase), "thesis", THESIS, "thesis-run",
-                    f"results/thesis/{phase}", tasks, smoke, None, note, "dobra" if _per_fold(phase) or phase == "p00neuron" else "fixa",
-                    ("warm",) if _per_fold(phase) else NEEDS.get(phase, ()), DECIDED_BY.get(phase, ()),
-                    after=AFTER.get(phase, ()))
+    return Campaign(phase, PHASE_LABELS.get(phase, f"Fase nova: {phase}"), "thesis", THESIS, "thesis-run",
+                    f"results/thesis/{phase}", tasks, smoke, None, note, track, needs, DECIDED_BY.get(phase, ()),
+                    after=AFTER.get(phase, ()), changed=max((p.stat().st_mtime for p in (PROFILES / phase).glob("*.json")), default=0.0))
 
 
 def warm_groups():
@@ -197,19 +242,54 @@ def _warm_campaign():
                          "Precisa ser refeita depois de cada instalação do programa da tese. Leva cerca de 3 h.")
 
 
+def _shell_list(script, name):
+    """The words of a list a job script declares, as NAME=(a b c)."""
+    match = re.search(rf"\b{name}=\(([^)]*)\)", _script(script))
+    if not match:
+        sys.exit(f"{script} no longer has its {name}=(...) line; campaigns.py reads it")
+    return match[1].split()
+
+
 def _paper_campaigns():
-    folds = [(d, f) for d in ("fsdd", "audiomnist", "eegmmidb", "siena") for f in range(6)]
+    count = re.search(r"^ARRAY_FOLDS=(\d+)", _script(LOSO), re.M)
+    if not count:
+        sys.exit(f"{LOSO} no longer has its ARRAY_FOLDS line; campaigns.py reads it")
+    folds = [(d, f) for d in _shell_list(LOSO, "ARRAY_DATASETS") for f in range(int(count[1]))]
     loso = tuple(Task(f"{d}_dobra{f}", (*day(), "--cpus-per-task=1", f"--array={t}-{t}"), {"RESUME": None})
                  for t, (d, f) in enumerate(folds))
-    cells = [(m, d, f) for m in (128, 512, 1024) for d in ("fsdd", "eegmmidb") for f in (2, 3, 4, 5)] + [(256, "fsdd", 2)]
+    cells = [(m, d, f) for m in map(int, _shell_list(WINDOW, "LENGTHS")) for d in _shell_list(WINDOW, "DATASETS") for f in (2, 3, 4, 5)] + [(256, "fsdd", 2)]
     window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {})
                    for t, (m, d, f) in enumerate(cells))
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
-                     "results/meeting01", loso, retry_env={"RESUME": "1"}, note="24 tarefas de 3 a 6 h.", track="preliminar",
+                     "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",
                      decided_by=("00_meeting01_prevalidate_gridunesp",), after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
-                     "results/meeting01_window", window, note="25 tarefas; as de 1024 amostras são as mais longas.",
+                     "results/meeting01_window", window, note=f"{len(window)} tarefas; as de 1024 amostras são as mais longas.",
                      track="preliminar"))
+
+
+def _only_folder(text):
+    """The results folder a job script names, when it names only one."""
+    folders = set(re.findall(r"\bresults/\w+(?:/\w+)*", text))
+    return folders.pop() if len(folders) == 1 else ""
+
+
+def _followers():
+    """{experiment: the commands of the scripts that say they come after it}."""
+    import discovery  # as below
+    later = {}
+    for group, content in discovery.groups().items():
+        for name, target in content.targets.items():
+            for key in target.follows:
+                later.setdefault(key, []).append(f"{group}:{name}")
+    return later
+
+
+def _with_their_tables(found):
+    """Add to each experiment the commands of its followers."""
+    later = _followers()
+    return [replace(c, after=(*(a for a in c.after if a not in TEXT), *later[c.key], *(TEXT if c.program == "thesis" or c.after else ())))
+            if c.key in later else c for c in found]
 
 
 def _new_campaigns():
@@ -229,13 +309,14 @@ def _new_campaigns():
         if limit:  # its header names a queue of GridUnesp: say the chosen grid's instead
             queue = days if "-" in limit[1] and limit[1] != "1-00:00:00" and int(limit[1].split("-")[0]) else day
             arguments = (*queue(limit[1]), *arguments)
+        own = discovery.described(path)
         about = DESCRIBED.get(path.name, {
-            "label": f"Script {path.name}", "results": "",
+            "label": own.get("label", f"Script {path.name}"), "results": own.get("results", _only_folder(text)),
             "note": "Encontrado no repositório. Será enviado assim: "
                     + " ".join([*(f"{k}={v}" for k, v in environment.items()), "sbatch", *arguments, path.name])})
-        found.append(Campaign(re.sub(r"\W", "_", path.stem), about["label"], "meeting01", script, name.group(1) if name else path.stem,
+        found.append(Campaign(re.sub(r"\W", "_", path.stem), about["label"], "thesis" if "/thesis/" in script else "meeting01", script, name.group(1) if name else path.stem,
                               about["results"], (Task("todos", arguments, environment),), note=about["note"],
-                              track="preliminar" if "meeting01" in script else "outros"))
+                              track="preliminar" if "meeting01" in script else "outros", changed=path.stat().st_mtime))
     return found
 
 
@@ -244,6 +325,7 @@ def load():
     phases = thesis_phases()
     order = [p for p in PHASE_LABELS if p in phases] + sorted(set(phases) - set(PHASE_LABELS))
     found = [_warm_campaign(), *(_thesis_campaign(p, phases[p]) for p in order if (PROFILES / p).is_dir()), *_paper_campaigns(), *_new_campaigns()]
+    found = _with_their_tables(found)
     first = ("warm", "pfneuron", "p00neuron", "loso", "window")
     found.sort(key=lambda c: first.index(c.key) if c.key in first else len(first))
     return {c.key: c for c in found}

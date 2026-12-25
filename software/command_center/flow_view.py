@@ -187,6 +187,9 @@ def arrow(painter, start, end, colour, dashed):
     painter.drawPolygon(QPolygonF([end, QPointF(end.x() - 8, end.y() - 4.5), QPointF(end.x() - 8, end.y() + 4.5)]))
 
 
+CLICK = "Clique para saber o que é e o que faz"
+
+
 class FlowMap(QWidget):
     """The experiments of one track, from left to right in the order they have to be done."""
 
@@ -213,12 +216,12 @@ class FlowMap(QWidget):
             if key.startswith("@"):
                 first = next(c for c in snap.known.values() if c.folder == key[1:])
                 step = workflow.steps(first, snap)[0]
-                box.put(step.state, "Instalar o programa", step.fact, None, step.help)
+                box.put(step.state, "Instalar o programa", step.fact, None, CLICK)
             else:
                 campaign = snap.known[key]
                 state, words, share = workflow.overall(campaign, snap)
                 short = campaign.label.removeprefix(f"{TRACKS[track]}: ")
-                box.put(state, short[0].upper() + short[1:], words, share, f"{campaign.label}\n{campaign.note}".strip())
+                box.put(state, short[0].upper() + short[1:], words, share, f"{campaign.label}\n{CLICK}")
             box.setChecked(key == selected)
         rows = max((len(c) for c in new.columns), default=1)
         self.setFixedHeight(rows * (self.HEIGHT + self.GAP) + self.GAP)
@@ -273,7 +276,7 @@ class StepStrip(QWidget):
                 box.clicked.connect(lambda _=False, k=step.key: self.chosen.emit(k))
                 box.show()
         for number, step in enumerate(path, 1):
-            self.boxes[step.key].put(step.state, f"{number}. {step.title}", step.fact, step.share, step.help)
+            self.boxes[step.key].put(step.state, f"{number}. {step.title}", step.fact, step.share, CLICK)
             self.boxes[step.key].setChecked(step.key == selected)
         self.arrange()
 

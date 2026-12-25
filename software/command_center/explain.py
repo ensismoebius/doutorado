@@ -1,0 +1,299 @@
+"""What each step and each experiment of the grid tab is, in plain Portuguese.
+
+The window opens these texts in a small box when a step or an experiment is clicked, and
+`run.sh jobs guide <experiment>` prints them. They say what a thing is and does, which does not
+change; where it is now, and what to do about it, is said by workflow.py.
+
+Write for someone who knows neither the grid nor the experiment: a question, what is done, what comes
+out. A technical word is explained where it first appears. Sizes are counted from the tasks, never
+typed. An experiment that has no entry in EXPERIMENTS yet is explained from its own files: a phase from
+what its profiles declare, a job script from its header. Only the question it answers is then missing.
+"""
+from __future__ import annotations
+
+import json
+
+import campaigns
+from catalogue import NN
+
+FOLD = ("As pessoas são divididas em 5 grupos. A cada vez, um grupo fica de fora para o teste e os outros 4 servem para o treino. "
+        "Cada uma dessas 5 vezes é uma dobra.")
+WORLD = ("WORLD é o programa que desmonta a voz gravada, altera uma parte dela e monta de novo. Ele imita quatro problemas: voz áspera, "
+         "voz trêmula, saltos de tom e falhas em que a voz some.")
+FIXED = "Todas as dobras usam a mesma configuração, a vencedora da \"Seleção de características\"."
+INSIDE = "Em cada dobra, a forma de extrair as características e a configuração da rede são escolhidas só com as pessoas do treino."
+
+# {step: ((heading, text), ...)}
+STEPS = {
+    "install": (
+        ("O que é", "Colocar no grid o programa que faz os experimentos."),
+        ("O que faz", "Copia o código desta máquina para o grid, compila lá e roda um teste rápido para ver se funciona."),
+        ("Quando fazer", "Na primeira vez, e de novo quando o código C++ ou as configurações dos experimentos mudarem."),
+        ("Quanto demora", "De 10 a 30 minutos. Esta máquina precisa ficar ligada até o fim."),
+    ),
+    "prepare": (
+        ("O que é", "Uma conta feita antes, que este experimento aproveita."),
+        ("O que faz", "Outro experimento calcula e guarda o que este vai ler. Assim, as tarefas não repetem a mesma conta."),
+        ("Se faltar", "As tarefas param logo no começo e avisam o que falta."),
+    ),
+    "trial": (
+        ("O que é", "Um ensaio com poucas tarefas, uma de cada tipo."),
+        ("O que faz", "Roda essas tarefas de verdade, até o fim. Se houver um erro, ele aparece aqui, antes de gastar o grid com todas."),
+        ("O que sai", "Resultados que já valem: na etapa Enviar, essas tarefas não são repetidas."),
+    ),
+    "send": (
+        ("O que é", "Entregar ao grid a lista de tarefas do experimento."),
+        ("O que faz", "Um programa que fica no servidor do grid pede uma vaga para cada tarefa. Quando o grid está cheio, ele espera e tenta de novo."),
+        ("Esta máquina", "Pode ser desligada depois do envio: o programa continua sozinho lá."),
+    ),
+    "run": (
+        ("O que é", "O grid fazendo as contas."),
+        ("O que faz", "Cada tarefa aceita entra na fila e começa quando um processador fica livre. Várias rodam ao mesmo tempo."),
+        ("Esta máquina", "Pode ficar desligada. Os resultados ficam guardados no grid."),
+        ("Se uma falhar", "As outras continuam. Depois, dá para reenviar só a que falhou."),
+    ),
+    "fetch": (
+        ("O que é", "Copiar os resultados do grid para esta máquina."),
+        ("O que faz", "Traz os arquivos das tarefas que terminaram. Nada é apagado no grid."),
+        ("Proteção", "Se a pasta daqui já tiver resultados antigos, a janela pergunta antes e guarda os antigos com outro nome."),
+    ),
+    "tables": (
+        ("O que é", "Transformar os resultados nas tabelas e nos números do texto."),
+        ("O que faz", "Roda os comandos que leem os resultados, fazem os testes estatísticos, escrevem as tabelas e compilam o PDF."),
+        ("Proteção", "Os números do texto vêm daqui, e não da digitação. Se algo não fechar, o comando para e diz o que foi."),
+    ),
+}
+
+# {campaign: ((heading, text), ...)}
+EXPERIMENTS = {
+    "warm": (
+        ("O que é", "Uma preparação, e não um experimento: ela não responde a nenhuma pergunta."),
+        ("O que faz", "Calcula uma vez as características da voz e do EEG, isto é, os números que resumem cada gravação, e guarda no grid."),
+        ("Para que serve", "Todos os outros experimentos deste mapa leem essas características. Sem isso, cada tarefa repetiria horas da mesma conta."),
+        ("Quando refazer", "Depois de cada instalação do programa."),
+    ),
+    "pfneuron": (
+        ("Pergunta", "Existe uma configuração melhor para as redes que reconhecem a pessoa?"),
+        ("O que faz", "Parte da configuração atual e muda uma coisa por vez. Na rede com spikes: como o neurônio volta depois de disparar, a "
+                      "curva usada no treino e o número de passos de tempo. Na rede sem spikes: a função de ativação. Também compara de qual "
+                      "camada da rede sai a resposta."),
+        ("Como escolhe", "Em cada dobra, só com as pessoas do treino. " + FOLD),
+        ("Para que serve", "Se outra configuração for melhor, a autenticação e a disfonia simulada são refeitas com ela."),
+    ),
+    "p00neuron": (
+        ("Pergunta", "As mesmas mudanças no neurônio melhoram o SNN-AE?"),
+        ("O que é o SNN-AE", "Uma rede com spikes que aprende a resumir a gravação em poucos números. Ela extrai características, não reconhece a pessoa."),
+        ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e mede o quanto o resumo separa uma pessoa da outra."),
+        ("Para que serve", "Para descrever o efeito de cada mudança. Este experimento não escolhe a configuração das outras redes."),
+    ),
+    "perfold": (
+        ("Pergunta", "Dá para confirmar quem é a pessoa pela voz, pelo EEG ou pelos dois juntos?"),
+        ("O que faz", "Usa a base de Coretto, com 15 pessoas, e mede o erro sempre com pessoas que a rede não viu no treino. Compara a rede com "
+                      "spikes, a mesma rede sem spikes e uma conta simples, sem rede. Inclui ainda um teste com a voz misturada a um sussurro artificial."),
+        ("Como escolhe", INSIDE + " " + FOLD),
+        ("Para que serve", "É o resultado principal da tese."),
+    ),
+    "pfbiomex": (
+        ("Pergunta", "O resultado principal se repete com outras pessoas?"),
+        ("O que faz", "Aplica o mesmo método, sem mudar nada, à BIOMEX-DB, uma base com 45 pessoas. Nela só há fala em voz alta, sem fala imaginada."),
+        ("Como escolhe", INSIDE),
+        ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
+    ),
+    "pftdbn": (
+        ("Pergunta", "A normalização tdBN ajuda a rede com spikes?"),
+        ("O que é a tdBN", "Um ajuste que mantém os valores que chegam aos neurônios numa faixa em que eles conseguem disparar."),
+        ("O que faz", "Treina a mesma rede com e sem a tdBN, nas duas bases, e compara o erro."),
+        ("Resposta", "Nenhum efeito foi detectado."),
+    ),
+    "pfworld": (
+        ("Pergunta", "O reconhecimento continua funcionando se a voz da pessoa mudar por um problema vocal?"),
+        ("O que faz", "Treina com a voz normal e testa com a voz alterada, em vários graus, na base de Coretto. " + WORLD),
+        ("Comparação", "Cada grau é comparado com a voz que passou pelo programa sem alteração, porque só passar por ele já muda um pouco a voz."),
+        ("Como escolhe", INSIDE),
+    ),
+    "pfbxworld": (
+        ("Pergunta", "O efeito da voz alterada é o mesmo com outras pessoas?"),
+        ("O que faz", "Repete na BIOMEX-DB, com 45 pessoas, o experimento de disfonia simulada da base de Coretto. " + WORLD),
+        ("Como escolhe", INSIDE),
+        ("Para que serve", "Um efeito que aparece nas duas bases é mais confiável do que um que aparece só em uma."),
+    ),
+    "phase00": (
+        ("Pergunta", "Qual forma de resumir a gravação separa melhor uma pessoa da outra?"),
+        ("O que faz", "Compara três tipos de resumo: contas clássicas sobre as frequências, redes que aprendem a resumir (com e sem spikes) e PCA, "
+                      "uma redução matemática. Faz isso para a voz, para o EEG da fala em voz alta e para o EEG da fala imaginada."),
+        ("Como compara", "Pela lógica paraconsistente: uma nota para o quanto as gravações de cada pessoa se parecem entre si e diferem das outras. "
+                         "Nenhuma rede de reconhecimento é treinada."),
+        ("Para que serve", "A forma vencedora vai para os outros experimentos deste mapa."),
+    ),
+    "phase01": (
+        ("Pergunta", "Dá para confirmar quem é a pessoa pela voz, pelo EEG ou pelos dois, com uma configuração só?"),
+        ("O que faz", "Mede o erro na base de Coretto, com 15 pessoas, sempre com pessoas que a rede não viu no treino. " + FIXED),
+        ("Para que serve", "Para comparar com o resultado principal, em que cada dobra escolhe a própria configuração."),
+    ),
+    "biomex": (
+        ("Pergunta", "Com a configuração fixa, o resultado se repete com outras pessoas?"),
+        ("O que faz", "Repete a autenticação na BIOMEX-DB, com 45 pessoas. Nada é escolhido nesta base: a configuração vem da base de Coretto."),
+        ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
+    ),
+    "world": (
+        ("Pergunta", "Com a configuração fixa, o reconhecimento continua funcionando se a voz mudar por um problema vocal?"),
+        ("O que faz", "Treina com a voz normal e testa com a voz alterada, em vários graus, na base de Coretto. " + WORLD),
+        ("Para que serve", "Para comparar com o mesmo experimento feito com escolha em cada dobra."),
+    ),
+    "bxworld": (
+        ("Pergunta", "Com a configuração fixa, o efeito da voz alterada é o mesmo com outras pessoas?"),
+        ("O que faz", "Repete na BIOMEX-DB, com 45 pessoas, o experimento de disfonia simulada da base de Coretto. " + WORLD),
+        ("Para que serve", "Para ver se um efeito encontrado em uma base aparece também na outra."),
+    ),
+    "p00lvl": (
+        ("Pergunta", "Em quantas faixas de frequência vale a pena dividir o sinal?"),
+        ("O que é o nível", "A DTWPT divide o sinal em faixas de frequência. O nível diz quantas vezes ela divide: cada nível a mais dobra o número de faixas."),
+        ("O que faz", "Repete as contas clássicas da \"Seleção de características\" em quatro níveis, para a voz e para o EEG, e compara as notas."),
+        ("Resposta", "O melhor nível da voz não é o do EEG. Para o EEG faltou testar níveis menores, o que virou o experimento \"Nível da DTWPT: EEG\"."),
+    ),
+    "p00lvle": (
+        ("Pergunta", "Para o EEG, um nível ainda menor da DTWPT é melhor?"),
+        ("O que é o nível", "Quantas vezes o sinal é dividido em faixas de frequência: cada nível a mais dobra o número de faixas."),
+        ("O que faz", "Repete o teste só com o EEG, nos três níveis mais baixos."),
+        ("Resposta", "O EEG da fala em voz alta e o da fala imaginada ficaram cada um com o seu nível, usado em toda a tese."),
+    ),
+    "p00frm": (
+        ("Pergunta", "É melhor ler a gravação inteira de uma vez ou em pedaços curtos?"),
+        ("O que são os quadros", "Os pedaços curtos, de alguns centésimos de segundo. É assim que os sistemas de voz costumam trabalhar."),
+        ("O que faz", "Calcula as características da voz de três jeitos: a gravação inteira, em quadros, e em quadros com a variação de um para o outro."),
+        ("Resposta", "A melhor nota foi a da gravação inteira, e por isso a tese lê assim."),
+    ),
+    "loso": (
+        ("Pergunta", "Uma rede com spikes reconstrói um sinal tão bem quanto a mesma rede sem spikes?"),
+        ("O que faz", "Cada rede resume um trecho do sinal em poucos números e tenta reconstruí-lo. O erro é a diferença entre o original e o reconstruído. "
+                      "Usa duas bases de voz e duas de EEG."),
+        ("Como testa", "Sempre com pessoas que ficaram fora do treino, em 6 divisões por base."),
+        ("Resposta", "A rede com spikes errou mais do que a rede sem spikes nas quatro bases."),
+    ),
+    "window": (
+        ("Pergunta", "A conclusão do estudo preliminar depende do tamanho do trecho de sinal?"),
+        ("O que é a janela", "O trecho que a rede lê de cada vez. No estudo preliminar ele tem 256 amostras."),
+        ("O que faz", "Repete a comparação com trechos de 128, 512 e 1024 amostras, em uma base de voz e uma de EEG."),
+        ("Para que serve", "Para justificar com um teste o tamanho usado, ou para mostrar o limite da conclusão."),
+    ),
+    "00_meeting01_prevalidate_gridunesp": (
+        ("Pergunta", "Vale a pena incluir no estudo preliminar as redes que leem o sinal em sequência (LSTM, GRU e Transformer)?"),
+        ("O que faz", "Treina uma versão reduzida de cada uma e mede o erro e o tempo de treino. Roda tudo num trabalho só, na mesma máquina, para "
+                      "os tempos poderem ser comparados."),
+        ("Resposta", "Elas ficaram fora da comparação principal; este teste guarda o motivo, com números."),
+    ),
+}
+
+
+def step(key):
+    """The rows that explain a step."""
+    return STEPS[key]
+
+
+# How the settings of the profiles are called in the texts; one that is not here is shown by its own name.
+SETTINGS = {
+    "training.snn_time_steps": "passos de tempo", "training.membrane_reset": "volta do neurônio depois do disparo",
+    "training.surrogate": "curva usada no treino", "training.activation": "função de ativação", "training.batch_normalization": "normalização",
+    "training.standardize_features": "características padronizadas", "training.nested_cv": "ajuste da rede dentro do treino", "training.epochs": "épocas de treino",
+    "classifier.type": "forma de comparar", "classifier.text_mode": "palavra do teste", "degradation.scope": "gravações alteradas",
+    "degradation.level": "grau da alteração", "degradation.profile": "tipo de alteração", "feature_extraction.strategy": "forma de extrair",
+    "feature_extraction.handcrafted.wavelet": "wavelet", "feature_extraction.handcrafted.scale": "escala de frequência",
+    "feature_extraction.handcrafted.cepstral": "versão cepstral", "feature_extraction.handcrafted.dtwpt_level": "nível da DTWPT",
+    "feature_extraction.handcrafted.transform": "forma de ler a gravação", "feature_extraction.autoencoder.encoding": "codificação em spikes",
+    "feature_extraction.autoencoder.surrogate": "curva usada no treino", "feature_extraction.autoencoder.membrane_reset": "volta do neurônio depois do disparo",
+    "feature_extraction.autoencoder.encoder_layer_spec": "tamanho da rede", "feature_extraction.autoencoder.voltage_threshold": "limiar de disparo",
+    "degradation.break_kind": "tipo de falha", "degradation.breaks_per_second": "falhas por segundo", "degradation.jitter_pct": "variação do tom (%)",
+    "degradation.shimmer_db": "variação do volume (dB)", "degradation.f0_depth_pct": "força do tremor (%)"}
+VALUES = {"true": "com", "false": "sem", "dsnn": "rede com spikes", "ann": "rede sem spikes", "cosine": "conta simples, sem rede", "none": "nenhuma",
+          "dependent": "a mesma do treino", "independent": "diferente da do treino", "threshold-dependent": "tdBN", "zero": "a zero",
+          "subtract": "subtrai o limiar", "handcrafted": "contas clássicas", "autoencoder": "rede que resume", "pca": "PCA",
+          "probes": "só as do teste", "test": "todas as da pessoa testada", "resynthesis_control": "nenhuma, só passou pelo programa",
+          "rough": "áspera", "tremor": "trêmula", "voice_breaks": "com falhas ou saltos", "whisper_mix": "misturada a um sussurro",
+          "aphonic": "a voz some", "pitch_jump": "o tom salta"}
+BASES = {"coretto2017": "base de Coretto", "biomex2021": "BIOMEX-DB"}
+SIGNALS = {"voice": "voz", "eeg": "EEG", "fused": "a fusão dos dois"}
+# What only names a profile, is said in another row, or follows from another setting.
+QUIET = {"experiment.run_tag", "dataset.source", "dataset.root", "dataset.results_dir", "dataset.modality", "dataset.eeg_condition",
+         "dataset.fusion_mode", "selection.rank_modality", "selection.extractor_candidates", "degradation.enabled",
+         "feature_extraction.handcrafted.descriptors", "feature_extraction.autoencoder.decoder_layer_spec"}
+
+
+def _leaves(block, path=""):
+    """(dotted name, value) of every setting of a profile."""
+    for key, value in block.items():
+        if isinstance(value, dict):
+            yield from _leaves(value, f"{path}{key}.")
+        else:
+            yield path + key, value if isinstance(value, str) else json.dumps(value)
+
+
+def _joined(words):
+    """a, b e c."""
+    return " e ".join(filter(None, (", ".join(words[:-1]), words[-1])))
+
+
+def _in_order(values):
+    """Numbers by size, words by the alphabet."""
+    try:
+        return sorted(values, key=float)
+    except ValueError:
+        return sorted(values)
+
+
+def from_profiles(profiles):
+    """The rows for a phase nobody described, from what its profiles declare and from what changes among them."""
+    seen = {}
+    for profile in profiles.values():
+        for key, value in _leaves(profile):
+            seen.setdefault(key, set()).add(value)
+    changes = []
+    for key, values in seen.items():
+        if len(values) > 1 and key not in QUIET:
+            shown = [VALUES.get(v, v) for v in _in_order(values)]
+            few = len(shown) <= 6 and all(len(v) < 40 for v in shown)
+            changes.append(f"{SETTINGS.get(key, key)} ({', '.join(shown) if few else f'{len(shown)} opções'})")
+    chooses, recognizes = (campaigns.turned_on(profiles, block) for block in ("selection", "classifier"))
+    signals = [SIGNALS.get(m, m) for m in sorted(seen["dataset.modality"], key=lambda m: list(SIGNALS).index(m) if m in SIGNALS else 9)]
+    rows = [("O que faz", "Testa se dá para confirmar quem é a pessoa, e mede o erro." if recognizes else
+             "Compara formas de extrair características, pelo quanto separam uma pessoa da outra. Não treina uma rede de reconhecimento."),
+            ("Dados", f"{_joined([BASES.get(b, b) for b in sorted(seen['dataset.source'], reverse=True)])}; {_joined(signals)}.")]
+    if recognizes:
+        rows.append(("Como escolhe", f"{INSIDE} {FOLD}" if chooses else FIXED))
+    if campaigns.turned_on(profiles, "degradation"):
+        rows.append(("Voz alterada", "Parte dos testes usa a voz alterada, para imitar um problema vocal."))
+    rows.append(("O que muda", f"De uma configuração para outra: {'; '.join(changes)}." if changes else "Só os dados: a configuração é uma só."))
+    return tuple(rows)
+
+
+def from_script(campaign):
+    """The rows for a job script nobody described, from its header."""
+    import discovery  # as in campaigns.py
+    path = NN / campaign.script
+    said = discovery.described(path).get("about") or discovery.summary(path)
+    return ((("O que o script diz", said),) if said else ()) + (("Como é enviado", campaign.note),)
+
+
+def experiment(campaign):
+    """The rows that explain an experiment, with its size; one without a text is explained from its own files."""
+    count = len(campaign.tasks)
+    size = ("Tamanho", "1 tarefa." if count == 1 else f"{count} tarefas, cada uma num processador.")
+    if campaign.key not in EXPERIMENTS:
+        phase = campaign.script == campaigns.THESIS
+        rows = from_profiles(campaigns.read_profiles(campaign.key)) if phase else from_script(campaign)
+        return (("O que é", f"Uma novidade no projeto. Este resumo saiu {'das configurações dela' if phase else 'do cabeçalho do script'}."), *rows, size,
+                ("Ainda falta", f"A pergunta que este experimento responde. Ela pode ser escrita em explain.py (EXPERIMENTS, \"{campaign.key}\")."))
+    return (*EXPERIMENTS[campaign.key], size)
+
+
+def as_text(rows):
+    """The rows for a terminal."""
+    return "\n".join(f"  {heading}: {text}" for heading, text in rows)
+
+
+def as_table(rows, colour):
+    """The rows as a small table for the window; colour: of the headings."""
+    def safe(text):
+        return text.replace("&", "&amp;").replace("<", "&lt;")
+    lines = "".join(f"<tr><td style='padding: 0 12px 9px 0; color: {colour}'><b>{safe(heading)}</b></td>"
+                    f"<td style='padding-bottom: 9px'>{safe(text)}</td></tr>" for heading, text in rows)
+    return f"<table cellspacing='0'>{lines}</table>"
