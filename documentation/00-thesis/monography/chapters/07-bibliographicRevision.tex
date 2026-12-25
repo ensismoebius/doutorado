@@ -1992,6 +1992,8 @@
 
 			\par Valores maiores de $\kappa$ produzem uma função mais próxima da derivada da função em degrau, enquanto valores menores resultam em uma aproximação mais suave e numericamente estável. A função é centrada em $V_{th}$ e decai exponencialmente ao se afastar do ponto de disparo, ponderando mais os gradientes próximos ao limiar do neurônio e atenuando contribuições distantes do mesmo.
 
+			\par \textbf{O formato e a altura da função.} O valor máximo da função está no limiar e é igual a $\kappa$. \citeonline{zenke2021remarkable} mediram, em redes de pulsos, o efeito do formato da função e o da sua altura. Para o formato, treinaram a mesma rede com três funções: a derivada da sigmoide rápida, a da sigmoide e uma função linear por partes. A troca de função não reduziu de forma relevante a acurácia máxima. Para a altura, compararam funções com máximo igual a 1 e funções com máximo maior que 1. As de máximo maior que 1 prejudicaram o aprendizado quando o gradiente também passava pelo reinício do neurônio ou por conexões recorrentes entre neurônios. Os experimentos usam $\kappa = 1$, e o valor máximo da função é $1 \times e^{0} = 1$. A exponencial não está entre as três funções que os autores compararam; a comparação das quatro está na \autoref{tab:gradienteFormatos}.
+
 			\subsubsection{Normalização em Lote Dependente do Limiar (TDBN)}
 				\label{sec:tdbn}
 
@@ -2307,7 +2309,7 @@
 				
 				\par Segundo \citeonline{bengio2014representation} uma das formas de regularização é justamente a limitação da dimensão da camada de código, a mesma aplicada aos \textit{autoencoders} sub-completos, como estes já foram explicados apresentar-se-ão a seguir outras formas de regularização.
 				
-				\par Considerando que \textit{autoencoders} devem ser treinados para minimizar uma função de erro $E$ que compara a entrada original $x$ com a reconstrução $r$ então um autoencoder \textbf{regularizado} deve ter adicionado a essa função um termo de regularizador $\phi$ como o mostrado na \autoref{eq:autoreg} que é um termo que pode corresponder a uma regularização L1, L2, $\Omega(h)$ (discutidas na \autoref{Apend:regularization}).
+				\par Considerando que \textit{autoencoders} devem ser treinados para minimizar uma função de erro $E$ que compara a entrada original $x$ com a reconstrução $r$ então um autoencoder \textbf{regularizado} deve ter adicionado a essa função um termo de regularizador $\phi$ como o mostrado na \autoref{eq:autoreg} que é um termo que pode corresponder a uma regularização L1, L2 ou $\Omega(h)$ (o \autoref{chap:regularizacao} explica a L2 e a $\Omega(h)$).
 				
 				\begin{equation}
 					\label{eq:autoreg}

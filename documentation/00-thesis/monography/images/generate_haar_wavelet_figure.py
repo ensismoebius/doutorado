@@ -185,10 +185,10 @@ def _preamble():
 
 def regular_table(rg) -> str:
     n = len(SIGNAL)
-    lines = [TABLE_HEAD + "\\begin{table}[ht]", "\t\\fontsize{9}{\\baselineskip} \\selectfont"]
+    lines = [TABLE_HEAD + "\\begin{table}[h]", "\t\\fontsize{9}{\\baselineskip} \\selectfont"]
     lines += _preamble() + ["\t\\setlength{\\tabcolsep}{3.5pt}", "\t\\begin{center}",
         "\t\t\\caption[Exemplo numérico da transformação \\textit{wavelet}]{Exemplo numérico da "
-        "transformação \\textit{wavelet} aplicada a um vetor. Tabela completa no "
+        "transformação \\textit{wavelet} aplicada a um vetor. Exemplo completo no "
         "\\autoref{sec:aplicaWavelet}.}",
         "\t\t\\begin{tabular}{c|" + "c" * n + "}"]
     lines.append("\t\t\t" + _row("Sinal", [_cell("tcB", str(v), "c", False, bold=True)
@@ -213,7 +213,7 @@ def packet_half(pk, half: int, label: str, which: str) -> str:
         f"frequências]{{Exemplo numérico de \\textit{{wavelet-packet}} Haar aplicada ao vetor da "
         f"Tabela \\ref{{tab:regularWaveletExample}} (porção das {which} frequências: a saída do "
         f"{'passa-baixa' if half == 0 else 'passa-alta'} do nível 1 e tudo o que dela deriva). "
-        f"Tabela completa no \\autoref{{sec:aplicaWavelet}}.}}",
+        f"Exemplo completo no \\autoref{{sec:aplicaWavelet}}.}}",
         "\t\t\\begin{tabular}{c|cccccccc|}"]
     for k, level in enumerate(pk):
         cells, pos = [], 0

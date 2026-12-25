@@ -4,7 +4,8 @@
 
 		\par O texto descreve o procedimento em palavras. Este apêndice dá os nomes
 		concretos --- arquivos de configuração, programas e diretórios --- para quem
-		quiser repetir as execuções. Todos os caminhos são relativos ao diretório
+		quiser repetir as execuções. Cada arquivo de configuração descreve uma
+		configuração do experimento e é chamado, aqui, de \textbf{perfil}. Todos os caminhos são relativos ao diretório
 		\texttt{software/nn/} do repositório \url{https://github.com/ensismoebius/doutorado},
 		que guarda, na mesma revisão deste texto, o código, a configuração de cada
 		execução e os resultados brutos.
@@ -217,7 +218,7 @@
 			\raggedright\texttt{\_metrics.csv} & Uma linha por dobra: \ac{EER}, \ac{AUC}, acurácia e as demais métricas, os tempos de treino e de inferência e o caminho do modelo salvo. \\
 			\raggedright\texttt{\_comparison.dat} & A média de cada métrica sobre as dobras e, para a acurácia e a \ac{EER}, também o desvio-padrão e o intervalo de confiança de 95\,\%, em colunas separadas por espaço. \\
 			\raggedright\texttt{\_learning\_\allowbreak curves.dat} & Uma linha por dobra e época: perda de treino e de validação, duração da época, taxa de disparo e operações sinápticas da rede de pulsos. Falta nas execuções que não treinam (a similaridade do cosseno). \\
-			\raggedright\texttt{\_paraconsistent.csv} & Os graus $\alpha$ e $\beta$, as distâncias $G_1$ e $G_2$, $D_{1,0}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
+			\raggedright\texttt{\_paraconsistent.csv} & Os valores $\alpha$ e $\beta$, os graus de certeza $G_1$ e de contradição $G_2$, e as distâncias $D_{1,0}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
 			\raggedright\texttt{\_paraconsistent\_\allowbreak subsets.csv} & As mesmas grandezas em cada subconjunto de locutores (Fase~00 e varreduras), usadas para medir a estabilidade do vencedor. \\
 			\raggedright\texttt{\_selection\_\allowbreak extractors.csv} & Por dobra, cada extrator candidato, o seu $D_{\text{penalizado}}$ e qual foi escolhido (execuções por dobra). \\
 			\raggedright\texttt{\_selection\_grid.csv} & Por dobra, cada combinação de hiperparâmetros, a \ac{EER} em cada dobra interna, a média e qual combinação foi escolhida (execuções por dobra). \\
@@ -323,7 +324,7 @@
 		comparação do SHA-256 de cada arquivo-fonte e de configuração da compilação enviado ao
 		aglomerado com o do \textit{commit} não encontrou diferença: o código é o do
 		\textit{commit}, e a alteração não registrada estava em outros arquivos. Nos demais
-		diretórios marcados, o código exato não pode ser recuperado do histórico. Duas execuções guardam a revisão de outro modo. A sonda dos
+		diretórios marcados, o código exato não pode ser recuperado do histórico. Dois diretórios guardam a revisão de outro modo. A sonda dos
 		níveis altos registra o \textit{commit} e a marca, sem a impressão digital, nos seus
 		arquivos \texttt{probe\_status/}. O piloto de identidade não tem marcador; a tabela dá o
 		\textit{commit} que registrou os seus resultados.
@@ -727,7 +728,7 @@
 
 		\par O estudo compara três modelos:
 		\begin{itemize}
-			\item o \ac{SNN}-AE, cujo codificador usa neurônios \ac{LIF}. Em cada dobra, o algoritmo genético multiobjetivo NSGA-II \cite{deb2002fast} escolhe a arquitetura, com população de \tn{prelim.main.pop} indivíduos e \tn{prelim.main.gen} gerações, pelo menor erro na validação;
+			\item o \ac{SNN}-AE, cujo codificador usa neurônios \ac{LIF}. Em cada dobra, o algoritmo genético multiobjetivo NSGA-II \cite{deb2002fast} busca a arquitetura, com população de \tn{prelim.main.pop} indivíduos e \tn{prelim.main.gen} gerações, por dois objetivos: o erro na validação e o custo da inferência. Entre as arquiteturas que a busca devolve, fica a de menor erro na validação, e o custo só desempata;
 			\item o \ac{ANN}-AE, que copia as larguras das camadas do \ac{SNN}-AE escolhido e troca cada neurônio \ac{LIF} por uma ReLU com vazamento (\textit{leaky} ReLU). O \ac{ANN}-AE não tem busca própria;
 			\item a \ac{PCA} \cite{jolliffe2006principal} com $k = d$ componentes, ajustada nas janelas de treino e de validação da dobra. São as mesmas janelas em que os \textit{autoencoders} fazem o treino final, e as janelas de teste ficam de fora. A pré-validação da \autoref{apend:estudoPreliminar:sec:seq} usa a mesma \ac{PCA}.
 		\end{itemize}
@@ -829,6 +830,8 @@
 	\chapter{Regularização em redes neurais}
 	\label{chap:regularizacao}
 
+		\par Este apêndice explica três técnicas de regularização. O decaimento de peso é um dos hiperparâmetros da busca feita dentro de cada dobra, com os valores $0$ e $10^{-4}$. A penalidade de esparsidade não é usada nos experimentos e aparece aqui porque a terceira técnica parte dela. A regularização da taxa de disparo é usada só no codificador do \ac{SNN}-AE da Fase~00 (\autoref{sec:snnAeFrReg}).
+
 	\section{Decaimento de Peso (Regularização L2)}
 		\label{Apend:regularization}
 		\par Considere uma rede neural simples com pesos \( W \). Sejam $L_{\text{dados}}$ a perda de dados (por exemplo, o erro quadrático médio em tarefas de regressão), $\lambda$ o parâmetro de regularização e $\|W\|_2^2$ a norma L2 dos pesos. A regularização L2 soma à perda um termo que penaliza o quadrado dos pesos \cite{krogh1991simple}:
@@ -906,9 +909,9 @@
 		\end{equation}
 		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até o limite mais próximo.
 
-		\par Sejam $r_{\min}=0{,}05$, $r_{\max}=0{,}80$ e $\lambda = 0{,}01$. Uma camada com taxa média $r_\ell = 0{,}02$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
+		\par Sejam $r_{\min}=0{,}10$, $r_{\max}=0{,}80$ e $\lambda = 0{,}5$, os valores usados no \ac{SNN}-AE da Fase~00. Uma camada com taxa média $r_\ell = 0{,}02$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
 		\begin{equation}
-			\Omega = 0{,}01 \times (0{,}05 - 0{,}02)^2 = 0{,}01 \times 0{,}0009 = 9 \times 10^{-6}.
+			\Omega = 0{,}5 \times (0{,}10 - 0{,}02)^2 = 0{,}5 \times 0{,}0064 = 0{,}0032 \qquad.
 		\end{equation}
 		Uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula.
 
@@ -916,27 +919,29 @@
 		\begin{equation}
 			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big) \qquad.
 		\end{equation}
-		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=0{,}02$ e $\lambda=0{,}01$, sejam
+		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=0{,}02$ e $\lambda=0{,}5$, sejam
 		\begin{equation*}
 			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{pares} \qquad.
 		\end{equation*}
 		Como $r_\ell$ está abaixo do limite inferior, o gradiente é
 		\begin{align*}
-			\operatorname{clamp}(0{,}02,\,0{,}05,\,0{,}80) &= 0{,}05 \qquad,\\
-			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}01}{20}\,(0{,}02-0{,}05) = 0{,}001\times(-0{,}03) = -3\times10^{-5} \qquad.
+			\operatorname{clamp}(0{,}02,\,0{,}10,\,0{,}80) &= 0{,}10 \qquad,\\
+			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}5}{20}\,(0{,}02-0{,}10) = 0{,}05\times(-0{,}08) = -0{,}004 \qquad.
 		\end{align*}
 		A atualização subtrai o gradiente. Com o gradiente negativo, ela favorece mais disparos nessa camada, que está abaixo de $r_{\min}$.
 
 		\par Na retropropagação, esse gradiente é somado ao gradiente que já chega a cada camada pulsante. Se a taxa está abaixo da faixa, ele favorece mais disparos; se está acima, menos.
 
 
+	\chapter{Aplicação de um filtro \textit{Wavelet}}
+	\label{sec:aplicaWavelet}
+	\par Este apêndice traz completo o exemplo numérico que o \autoref{ch:revisao} divide em três tabelas (Tabelas~\ref{tab:regularWaveletExample}, \ref{tab:packetWaveletExampleLF} e~\ref{tab:packetWaveletExampleHF}). O sinal tem 16 amostras, e a \autoref{fig:haarWaveletExamples} mostra as duas transformadas, uma acima da outra, nos quatro níveis. No nível 1, as duas coincidem. A partir do nível 2, a \textit{wavelet-packet} decompõe também a saída do passa-alta.
+
 	\begin{landscape}
-		\chapter{Aplicação de um filtro \textit{Wavelet}}
-		\label{sec:aplicaWavelet}
 		\begin{figure}[H]
 			\centering
 			\caption[Demonstração numérica das transformadas \textit{wavelet}]{Demonstração numérica das transformadas \textit{wavelet} e \textit{wavelet-packet} de um sinal de 16 amostras em quatro níveis. Por razões didáticas, o par de filtros Haar foi tomado como passa-baixa $\{1/2,\, 1/2\}$ e passa-alta $\{1/2,\, -1/2\}$. (a) A transformada regular decompõe, a cada nível, só a saída do passa-baixa; as demais saídas passam inalteradas ao nível seguinte (em cinza). (b) A \textit{wavelet-packet} decompõe as duas saídas.}
-			\includegraphics[width=0.72\linewidth]{images/haarWaveletExamples.pdf}
+			\includegraphics[width=0.9\linewidth]{images/haarWaveletExamples.pdf}
 			\label{fig:haarWaveletExamples}
 			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_haar\_wavelet\_figure.py}).}
 		\end{figure}
