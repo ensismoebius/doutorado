@@ -111,6 +111,9 @@ DARK_BOXES = """
 QTreeView::indicator, QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #9aa0a8; border-radius: 2px;
                                              background: #1e1f22; }
 QTreeView::indicator:checked, QCheckBox::indicator:checked { background: #56B4E9; border-color: #56B4E9; }
+QTreeView::indicator:indeterminate { border-color: #56B4E9;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #1e1f22, stop:0.34 #1e1f22, stop:0.35 #56B4E9,
+                                stop:0.65 #56B4E9, stop:0.66 #1e1f22, stop:1 #1e1f22); }
 """
 
 
@@ -444,7 +447,8 @@ class ValuesDialog(QDialog):
             field.toggled.connect(self.refresh)
         elif parameter.choices:
             field = QComboBox()
-            field.addItems(["", *parameter.choices] if not parameter.required else list(parameter.choices))
+            given = parameter.required and parameter.value  # else empty: never pick one for the author
+            field.addItems([*([] if given else [""]), *parameter.choices])
             field.setCurrentText(parameter.value or "")
             field.currentTextChanged.connect(self.refresh)
         else:
@@ -579,6 +583,7 @@ class Window(QMainWindow):
         self.commands.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.commands.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.commands.currentItemChanged.connect(self.describe)
+        self.commands.itemChanged.connect(self.box_changed)
         self.commands.itemDoubleClicked.connect(lambda item, _: item.data(0, ROLE) and self.run_one(item.data(0, ROLE)))
         top = QWidget()
         column = QVBoxLayout(top)
@@ -705,6 +710,7 @@ class Window(QMainWindow):
 
     def draw_commands(self):
         """Fill the tree of commands, keeping the ticks, the open groups and the choice."""
+        self.commands.blockSignals(True)
         old = self.chosen()
         ticked, open_groups = set(self.ticked()), {self.commands.topLevelItem(i).text(0) for i in range(self.commands.topLevelItemCount())
                                                    if self.commands.topLevelItem(i).isExpanded()}
@@ -718,14 +724,42 @@ class Window(QMainWindow):
                 leaf = QTreeWidgetItem(branch, [target.label + ("   ● novo" if name in self.new else "")])
                 leaf.setData(0, ROLE, name)
                 leaf.setToolTip(0, target.help or target.label)
-                if not target.asks:
+                if not target.endless:
                     leaf.setCheckState(0, CHECKED if name in ticked else UNCHECKED)
                 if name in self.new:
                     leaf.setForeground(0, QColor(ORANGE))
                     branch.setExpanded(True)
                 if name == old:
                     self.commands.setCurrentItem(leaf)
+            self.draw_group_box(branch)
+        self.commands.blockSignals(False)
         self.apply_filter(self.filter.text())
+
+    @staticmethod
+    def boxes(branch):
+        """The rows of a group that have a box."""
+        rows = (branch.child(i) for i in range(branch.childCount()))
+        return [row for row in rows if row.data(0, Qt.ItemDataRole.CheckStateRole) is not None]
+
+    def draw_group_box(self, branch):
+        """A group's box: ticked when all of its commands are, half ticked when some are."""
+        states = [row.checkState(0) == CHECKED for row in self.boxes(branch)]
+        if states:
+            branch.setCheckState(0, CHECKED if all(states) else Qt.CheckState.PartiallyChecked if any(states) else UNCHECKED)
+
+    def box_changed(self, item, column):
+        """A box was clicked: a group's box sets those of its commands (only the ones in view, when filtered)."""
+        if column != 0:
+            return
+        self.commands.blockSignals(True)
+        if item.parent() is None:
+            for row in self.boxes(item):
+                if not row.isHidden():
+                    row.setCheckState(0, item.checkState(0))
+            self.draw_group_box(item)
+        else:
+            self.draw_group_box(item.parent())
+        self.commands.blockSignals(False)
 
     def leaves(self):
         """Every command's row."""
@@ -735,10 +769,12 @@ class Window(QMainWindow):
 
     def draw_history(self):
         """Write when each command last ran, green or red."""
+        self.commands.blockSignals(True)
         for leaf in self.leaves():
             last = self.history.get(leaf.data(0, ROLE))
             leaf.setText(1, f"{'✓' if last['ok'] else '✗'} {when(last['at'])}" if last else "")
             leaf.setForeground(1, QColor((GREEN if last["ok"] else RED) if last else GREY))
+        self.commands.blockSignals(False)
         self.describe()
 
     @staticmethod
@@ -831,13 +867,19 @@ class Window(QMainWindow):
             self.enqueue(name, dialog.arguments())
 
     def run_ticked(self):
-        """Run every ticked command, one after the other."""
+        """Run every ticked command, one after the other; those that need values show their form first."""
         names = self.ticked()
         if not names:
             QMessageBox.information(self, "Nada marcado", "Marque pelo menos um comando na lista.")
+            return
+        asking = sum(bool(self.target(n).asks) for n in names)
+        if len(names) > 5 and QMessageBox.question(
+                self, "Rodar marcados", f"Rodar {len(names)} comandos, um depois do outro?" + (
+                    f"\n{asking} deles mostram antes um formulário; Cancelar no formulário pula o comando." if asking else "")
+                ) != QMessageBox.StandardButton.Yes:
+            return
         for name in names:
-            if self.agreed(self.target(name)):
-                self.enqueue(name, [])
+            self.run_one(name)
 
     def enqueue(self, name, arguments):
         """Put a command in the queue and show the output."""

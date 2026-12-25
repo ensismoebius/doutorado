@@ -83,6 +83,7 @@ class Target:
     mode: str = "run"
     manual: bool = False
     asks: tuple = ()
+    endless: bool = False  # runs until stopped: it has no box to tick, since nothing after it would run
 
 
 @dataclass(frozen=True)
@@ -204,7 +205,7 @@ THESIS = Group("Texto da tese", {
     "watch": Target("Recompilar a cada alteração", (Step(("latexmk", "-pdf", "-pvc", "-view=none", "-interaction=nonstopmode",
                                                          "monografia.tex"), MONO),),
                     ("latex",), (), "Fica rodando e recompila quando você salva um .tex. Termine com Parar.",
-                    "até você parar", manual=True),
+                    "até você parar", manual=True, endless=True),
     "clean": Target("Limpar arquivos auxiliares", (Step(("latexmk", "-c", "monografia.tex"), MONO),), ("latex",), (),
                     "Apaga .aux, .log etc. O PDF fica.", "segundos", manual=True),
     "rebuild": Target("Refazer tudo a partir dos resultados",
@@ -481,7 +482,7 @@ APPS = Group("Programas", {
                   ("lab",), (), "Demonstrações da palestra.", mode="app", manual=True),
     "dashboard": Target("Painel web do estudo preliminar", (nn(
         PY, f"{M}/dashboard/server.py", "--results-dir", "results/meeting01", "--run-tag", "meeting01_loso"),),
-        ("dashboard",), (), "Fica rodando; o endereço aparece na saída. Termine com Parar.", "até você parar", manual=True),
+        ("dashboard",), (), "Fica rodando; o endereço aparece na saída. Termine com Parar.", "até você parar", manual=True, endless=True),
 })
 
 

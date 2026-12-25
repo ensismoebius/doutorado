@@ -16,7 +16,7 @@ instalar" lists what is missing and the command that installs it.
 
 | Part | What it does |
 |---|---|
-| list on the left | every command by group; type to filter; double click runs it; tick several and "Rodar marcados" runs them in order |
+| list on the left | every command by group; type to filter; double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
 | Parâmetros… | a form with every option, constant and environment variable of the command's scripts, and the exact command that will run |
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
