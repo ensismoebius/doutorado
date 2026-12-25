@@ -81,6 +81,7 @@ Reference page: `software/nn/.wiki/Concepts/Time-Steps.md`.
 
 ## Thesis writing & visual explanation
 
+- **Reviewing a text (chapter, section, abstract, paper) follows `.claude/commands/item-review.md`**: read it all, verify each finding, ask one question per item (current text, new text, why, what is lost; recommended option first), apply only what was approved, then compile, check and report in a table. Commit only when asked.
 - Brazilian Portuguese prose follows `.claude/commands/clear-portuguese-writing.md` and `.claude/commands/didactic-explanation.md` (subject-first direct order, old-before-new, active defining verbs, no speculative detours).
 - Preferred conceptual diagram & explanation style (model: `documentation/00-thesis/monography/images/researchQuestion4.pdf`, approved 2026-12-19): left-to-right numbered causal/experimental flow (`1. setup fixo → elemento compartilhado → 2a/2b ramos contrastados → métrica/diferença final`), filled with concrete real thesis examples inside rounded color-coded Okabe-Ito chips (never abstract placeholders like `E1..E10` or disconnected flat rows), explicitly showing what stays fixed vs. what varies, a 1-line bottom takeaway, and placing each figure directly beside its own question/topic rather than bundling multiple questions into one figure.
 
@@ -101,6 +102,7 @@ Reference page: `software/nn/.wiki/Concepts/Time-Steps.md`.
 | `/state-of-the-art-code-reference-search` | Paper/method lookup |
 | `/wiki` | Generate/update wiki |
 | `/didactic-explanation` | Any explanation, wiki page, or "why" comment |
+| `/item-review` | Review of any text the author owns: one verified question per item, applied after the answer |
 | `/clear-portuguese-writing` | Any Brazilian Portuguese prose for a reader (thesis, papers, review): sentence order, verbs, one term per concept |
 | `/agent-performance-enforcer` | End-of-task gates |
 | `/validation-sequencing-enforcer` | Fastest-first validation |
