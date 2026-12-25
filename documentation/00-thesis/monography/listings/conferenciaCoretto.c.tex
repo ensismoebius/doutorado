@@ -1,8 +1,8 @@
 \begin{lstlisting}[language=C, caption={Conferência da base de \citeonline{10.1117/12.2255697}: contra as contagens do artigo e, tentativa a tentativa, contra a cópia independente do EEG.}, label={lst:conferenciaCoretto}]
 /* Etapa 1: contra o artigo (coretto_verify_paper.py)       */
-/* TABELA: as Tabelas 3 e 4 transcritas, 330 celulas         */
+/* TABELA: as Tabelas 3 e 4 transcritas, 330 contagens       */
 exige(somas_iguais_aos_totais_impressos(TABELA)); /* digitacao */
-for (Celula k : CELULAS(TABELA)) {   /* locutor, modal., estim. */
+for (Contagem k : TABELA) {         /* locutor, modal., estim. */
     if (k == DECLARADA) {            /* so S01, pronunciada, /o/ */
         exige(conta(k) != TABELA[k]);        /* senao: obsoleta */
         exige(conta(k) == 11);               /* a declarada     */
@@ -10,7 +10,7 @@ for (Celula k : CELULAS(TABELA)) {   /* locutor, modal., estim. */
     } else
         exige(conta(k) == TABELA[k]);
 }
-exige(nenhuma_celula_alem_da_tabela());
+exige(nenhuma_contagem_alem_da_tabela());
 grava_selo_artigo(sha256(base));
 
 /* Etapa 2: contra a copia do Zenodo, linha a linha           */

@@ -31,7 +31,7 @@
 		pontuam só os estímulos de treino, seguem o mesmo padrão com menos
 		unanimidade: no \ac{EEG}, o vencedor foi escolhido em
 		\tn{pf01.sel.eeg.mode.folds.max} das \tn{pf01.sel.eeg.folds} dobras de
-		cada célula, e as demais escolheram \tn{pf01.sel.eeg.others}; na voz,
+		cada configuração, e as demais escolheram \tn{pf01.sel.eeg.others}; na voz,
 		as dobras escolheram \tn{pf01.sel.voice.distinct} extratores diferentes,
 		todos sem etapa cepstral.
 
@@ -74,15 +74,17 @@
 		única rodada na BIOMEX-DB, com o método congelado e \tn{base.biomex.kept}
 		locutores (\autoref{sec:resultadosBiomex}), as mesmas configurações dão
 		\ac{EER} médio de $\tn{pfbx.mean.dsnn}$, contra $\tn{pfbx.coretto.mean.dsnn}$
-		nas mesmas células da outra base, com a mesma pior célula. Das conclusões
+		nas mesmas configurações da outra base, com o maior \ac{EER} na mesma
+		configuração. Das conclusões
 		que ela permite testar, cinco se repetem e duas mudam nas famílias de
 		testes declaradas antes da execução: a \ac{DSNN} passa a superar o cosseno
 		direto, e os estímulos não vistos passam a piorar a voz e a fusão tardia.
-		Essas famílias corrigem cada célula e cada fonte em separado. Com a
-		correção de Holm feita em cada célula, a \ac{DSNN} supera o cosseno em
-		\tn{pfbxsiggroup.ctrl.cosine.significant} das
-		\tn{pfbxsens.cosine.cells} células; com a correção estendida a todas
-		elas, em \tn{pfbxsens.cosine.significant}.
+		Essas famílias corrigem em separado cada par de fonte e modo de texto, na
+		primeira comparação, e cada fonte, na segunda. Com a
+		correção de Holm feita em cada par, a \ac{DSNN} supera o cosseno em
+		\tn{pfbxsiggroup.ctrl.cosine.significant} dos
+		\tn{pfbxsens.cosine.cells} pares; com a correção estendida a todos
+		eles, em \tn{pfbxsens.cosine.significant}.
 		O efeito dos estímulos não vistos não resiste à correção entre as fontes
 		nem ao teste pareado por dobra.
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
@@ -105,7 +107,7 @@
 		classificador sem rede alguma --- o cosseno direto sobre as
 		características --- fica a poucos pontos percentuais das duas redes. A
 		diferença entre a \ac{DSNN} e o cosseno não é significativa na base de
-		Pressel Coretto e só é significativa em parte das células da BIOMEX-DB.
+		Pressel Coretto e só é significativa em parte dos pares de fonte e modo de texto da BIOMEX-DB.
 		A rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.

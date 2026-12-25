@@ -1,7 +1,7 @@
-\begin{lstlisting}[language=C, caption={Efeito do nível do EEG sobre o EER: cada célula comparada consigo mesma, no nível 4 e no nível escolhido (\texttt{thesis\_eeg\_level\_effect.py}). Comparação descritiva, sem teste declarado.}, label={lst:nivelEer}]
+\begin{lstlisting}[language=C, caption={Efeito do nível do EEG sobre o EER: cada configuração no nível 4 e no nível escolhido (\texttt{thesis\_eeg\_level\_effect.py}). Comparação descritiva, sem teste declarado.}, label={lst:nivelEer}]
 /* FASES: configuracao fixa, BIOMEX-DB, por dobra, BIOMEX-DB  */
 /*        por dobra                                           */
-/* CELULAS: as de EEG da comparacao de fontes e dos controles */
+/* CONFIGS: as de EEG da comparacao de fontes e dos controles */
 /*          (DSNN, rede gemea, cosseno)                       */
 /* cada fase foi executada nos dois niveis                    */
 
@@ -9,9 +9,9 @@ void efeito_do_nivel(void)
 {
     for (Fase f : FASES) {
         Lista d = vazia();
-        for (Celula c : CELULAS(f)) {
-            /* uma celula presente num nivel e ausente no     */
-            /* outro e recusada                               */
+        for (Config c : CONFIGS(f)) {
+            /* uma configuracao presente num nivel e ausente  */
+            /* no outro e recusada                            */
             exige(existe(f, c, NIVEL_4) && existe(f, c, ESCOLHIDO));
             double nivel4    = eer_medio(f, c, NIVEL_4);
             double escolhido = eer_medio(f, c, ESCOLHIDO);
