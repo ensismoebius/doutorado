@@ -758,8 +758,10 @@ def phase01(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
         slots = dsnn_spike_slots(grid[(s, "dep", "flat", "std")]["profile"]["classifier"]["layer_spec"])
         slots_seen.add(slots)
         n.num(f"p01.energy.{s}.spike.share", 100 * d["spikes"] / slots, 0)
+        u = grid[(s, "indep", "flat", "std")]["energy"]
+        b = sets["ann"][(s, "indep")]["energy"]
         for k, _ in P01.ENERGY_CHECKS:
-            ratios[k].append(d[k] / a[k])
+            ratios[k] += [d[k] / a[k], u[k] / b[k]]  # the ranges cover both text modes
             n.num(f"p01.energy.{s}.ratio.{k}", d[k] / a[k], 2)
     if len(slots_seen) != 1:
         fail(f"the DSNN cells have different spike capacities {sorted(slots_seen)}; "
@@ -1048,8 +1050,9 @@ def perfold(n: Numbers, profiles: pathlib.Path, results: pathlib.Path,
         n.num(f"pf01.energy.{s}.dsnn.nj", d["nj"], 0)
         n.num(f"pf01.energy.{s}.ann.nj", a["nj"], 0)
         n.num(f"pf01.energy.{s}.spikes", d["spikes"], 0)
+        u, b = grid[(s, "indep")]["energy"], sets["ann"][(s, "indep")]["energy"]
         for k, _ in P01.ENERGY_CHECKS:
-            ratios[k].append(d[k] / a[k])
+            ratios[k] += [d[k] / a[k], u[k] / b[k]]  # the ranges cover both text modes
             n.num(f"pf01.energy.{s}.ratio.{k}", d[k] / a[k], 2)
     for k, vals in ratios.items():
         n.num(f"pf01.energy.ratio.{k}.min", min(vals), 2)

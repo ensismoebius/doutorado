@@ -442,24 +442,24 @@
 	\subsection{Energia de inferência}
 
 	\par A Tabela~\ref{tab:perfoldEnergy} traz a energia estimada por amostra de
-	teste para a \ac{DSNN} e para a rede gêmea, a partir da passagem de teste
+	teste para a \ac{DSNN} e para a rede gêmea, em cada fonte e modo de texto, a partir da passagem de teste
 	(\autoref{sec:fase01}), e a razão entre as duas sob a estimativa primária e
 	sob as cinco variações de hipótese. Cada valor é a média sobre as dobras, e
 	em cada dobra as duas redes têm o tamanho que a sua busca escolheu.
 
 	\par \textbf{A rede de pulsos gasta mais energia que a gêmea.} Na estimativa
 	primária, a \ac{DSNN} gasta de $\tn{pf01.energy.ratio.nj.min}$ a
-	$\tn{pf01.energy.ratio.nj.max}$ vezes a energia da \ac{ANN} (na voz,
+	$\tn{pf01.energy.ratio.nj.max}$ vezes a energia da \ac{ANN} (na voz com estímulos vistos,
 	$\tn{pf01.energy.voice.dsnn.nj}$\,nJ contra
 	$\tn{pf01.energy.voice.ann.nj}$\,nJ por amostra), e o mesmo vale sob todas as
 	hipóteses de memória (a razão vai até $\tn{pf01.energy.ratio.all.max}$). A
 	diferença encolhe, mas não inverte, na contagem que ignora a memória:
-	contando apenas a aritmética, as duas redes quase empatam (de
-	$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$
-	vezes), com o menor hiato no \ac{EEG} de fala imaginada
+	contando apenas a aritmética, a razão vai de
+	$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$,
+	com o menor hiato no \ac{EEG} de fala imaginada com estímulos vistos
 	($\tn{pf01.energy.eegimag.ratio.ops_nj}$) --- ainda a favor da gêmea, mas por
 	pouco. Essa proximidade vem do tamanho, e não do neurônio: as buscas das
-	duas redes escolheram, nessa fonte, redes de tamanhos diferentes. A
+	duas redes escolheram, nessa combinação, redes de tamanhos diferentes. A
 	diferença que decide, nos outros casos, vem dos acessos à memória, que o
 	modelo cobra a cada evento de disparo.
 
@@ -488,24 +488,24 @@
 	tecnologia de 45\,nm, e não para um \textit{hardware} neuromórfico
 	específico, que não foi avaliado.
 
-	% Colunas: source,dsnn_spikes,dsnn_nj,dsnn_nj_as_executed,dsnn_nj_sram8k,
+	% Colunas: source,text,dsnn_spikes,dsnn_nj,dsnn_nj_as_executed,dsnn_nj_sram8k,
 	% dsnn_nj_sram32k,dsnn_nj_sram1m,dsnn_ops_nj,ann_nj,(5 colunas ANN),
 	% ratio_nj,ratio_nj_as_executed,ratio_nj_sram8k,ratio_nj_sram32k,
 	% ratio_nj_sram1m,ratio_ops_nj,holds
 	\par\medskip
 	{\scriptsize\setlength{\tabcolsep}{1.5pt}
 	\tableZebraStripe
-	\begin{longtable}{@{}lrrrrrrrrr@{}}
-		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; estímulos vistos; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de 8\,KB, 32\,KB e 1\,MB; apenas aritmética} \label{tab:perfoldEnergy} \\
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
+	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.55cm}lrrrrrrrrr@{}}
+		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de 8\,KB, 32\,KB e 1\,MB; apenas aritmética} \label{tab:perfoldEnergy} \\
+		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
+		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
 		\endhead
 		\endfoot
 		\bottomrule
 		\endlastfoot
 		\csvreader{tables/perfold_energy.csv}{}%
-			{\csvcoli & \dec{\csvcolii} & \dec{\csvcoliii} & \dec{\csvcolix} & \dec{\csvcolxv} & \dec{\csvcolxvi} & \dec{\csvcolxvii} & \dec{\csvcolxviii} & \dec{\csvcolxix} & \dec{\csvcolxx} \\}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolx} & \dec{\csvcolxvi} & \dec{\csvcolxvii} & \dec{\csvcolxviii} & \dec{\csvcolxix} & \dec{\csvcolxx} & \dec{\csvcolxxi} \\}%
 	\end{longtable}%
 	}
 	\vspace{\TableGap}

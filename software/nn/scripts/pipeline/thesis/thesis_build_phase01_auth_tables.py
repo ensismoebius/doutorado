@@ -487,17 +487,20 @@ ENERGY_CHECKS = (("nj", "primária"), ("nj_as_executed", "como executada"),
 
 
 def energy_table(sets: dict, out_dir: pathlib.Path) -> None:
+    """Every (source, text mode) cell: the ranges the text quotes cover all of them."""
     rows = []
     for s in SOURCE_ORDER:
-        d = dsnn_cell(sets, s, "dep", "energy (DSNN)")["energy"]
-        a = require(sets["ann"], (s, "dep"), "energy (ANN)")["energy"]
-        ratios = [d[k] / a[k] for k, _ in ENERGY_CHECKS]
-        holds = all(r < 1 for r in ratios) or all(r > 1 for r in ratios)
-        rows.append([SOURCE_LABELS[s], f"{d['spikes']:.1f}"] +
-                    [f"{d[k]:.2f}" for k, _ in ENERGY_CHECKS] +
-                    [f"{a[k]:.2f}" for k, _ in ENERGY_CHECKS] +
-                    [f"{r:.2f}" for r in ratios] + ["sim" if holds else "não"])
-    header = ["source", "dsnn_spikes"] + [f"dsnn_{k}" for k, _ in ENERGY_CHECKS] + \
+        for t in ("dep", "indep"):
+            d = dsnn_cell(sets, s, t, "energy (DSNN)")["energy"]
+            a = require(sets["ann"], (s, t), "energy (ANN)")["energy"]
+            ratios = [d[k] / a[k] for k, _ in ENERGY_CHECKS]
+            holds = all(r < 1 for r in ratios) or all(r > 1 for r in ratios)
+            rows.append([SOURCE_LABELS[s], TEXT_LABELS[t].removeprefix("estímulos "),
+                         f"{d['spikes']:.1f}"] +
+                        [f"{d[k]:.2f}" for k, _ in ENERGY_CHECKS] +
+                        [f"{a[k]:.2f}" for k, _ in ENERGY_CHECKS] +
+                        [f"{r:.2f}" for r in ratios] + ["sim" if holds else "não"])
+    header = ["source", "text", "dsnn_spikes"] + [f"dsnn_{k}" for k, _ in ENERGY_CHECKS] + \
              [f"ann_{k}" for k, _ in ENERGY_CHECKS] + [f"ratio_{k}" for k, _ in ENERGY_CHECKS] + \
              ["holds"]
     write(table_path(sets, out_dir, "energy"), header, rows)
