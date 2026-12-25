@@ -16,11 +16,13 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Backend.hpp"
 #include "FoldResult.hpp"
 #include "Meeting01Energy.hpp"
+#include "ThesisSurrogate.hpp"
 #include "initializers/kaiming_snn.hpp"
 #include "layers/dense/Linear.hpp"
 #include "layers/spiking/LifBPTT.hpp"
@@ -30,9 +32,37 @@
 namespace thesis
 {
 
-// Number of LIF simulation steps the static feature vector is unrolled over.
-// (Tracked as audit item M-4: use a genuine temporal SNN, not a 1-step net.)
-constexpr int kSnnTimeSteps = 16;
+// The DSNN's LIF neurons, as the profile declares them (training.snn_time_steps,
+// training.membrane_reset, training.surrogate). No member has a default: the only
+// constructor asks for the three.
+struct DsnnNeuron
+{
+    DsnnNeuron(int steps, std::string reset, std::string surrogate_name)
+        : time_steps(steps), membrane_reset(std::move(reset)), surrogate(std::move(surrogate_name))
+    {
+    }
+
+    int time_steps;             ///< steps the static feature vector is presented for
+    std::string membrane_reset; ///< "zero" (V <- 0) | "subtract" (V <- V - V_th)
+    std::string surrogate;      ///< a name make_surrogate() knows (ThesisSurrogate.hpp)
+};
+
+inline auto make_dsnn_lif(const DsnnNeuron& n) -> std::shared_ptr<LifBPTTImpl<nn::Backend>>
+{
+    if (n.time_steps < 1) throw std::invalid_argument("ThesisDsnnClassifier: time_steps < 1");
+    if (n.membrane_reset != "zero" && n.membrane_reset != "subtract")
+        throw std::invalid_argument(
+            "ThesisDsnnClassifier: unknown membrane_reset \"" + n.membrane_reset + "\"");
+    return std::make_shared<LifBPTTImpl<nn::Backend>>(n.time_steps,
+        /*delta_t=*/1.0F,
+        /*resistance=*/1.0F,
+        /*capacitance=*/1.0F,
+        /*voltage_threshold=*/1.0F,
+        /*reset_zero=*/n.membrane_reset == "zero",
+        /*reset_potential=*/0.0F,
+        /*readout_mode=*/false,
+        make_surrogate(n.surrogate));
+}
 
 // Firing threshold of the LIF layers (LifBPTT default). tdBN rescales the
 // pre-spike current to N(0,(α·V_th)²), so it must use the same V_th.
@@ -41,7 +71,7 @@ constexpr float kSnnVth = 1.0f;
 // Temporal Deep Residual Spiking Neural Network for Thesis.
 //
 // Unlike a single-step thresholding net, this unrolls genuine LIF dynamics over
-// kSnnTimeSteps. The static feature vector is rate-encoded by constant-current
+// the neuron's time_steps. The static feature vector is rate-encoded by constant-current
 // injection: each of the T steps receives the same input row (time-major layout
 // (T*B, F) expected by LifBPTT). Spikes integrate over time through LifBPTT
 // neurons; the readout is the mean over T of the final linear layer's output (analog
@@ -85,9 +115,11 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         int depth,
         std::uint32_t seed,
         std::optional<FiringRateBand> rate_reg,
-        std::optional<float> tdbn_alpha)
-        : fc_in_(std::make_shared<LinearImpl<nn::Backend>>(input_dim, hidden_dim)),
-          lif_in_(std::make_shared<LifBPTTImpl<nn::Backend>>(kSnnTimeSteps)),
+        std::optional<float> tdbn_alpha,
+        const DsnnNeuron& neuron)
+        : time_steps_(neuron.time_steps),
+          fc_in_(std::make_shared<LinearImpl<nn::Backend>>(input_dim, hidden_dim)),
+          lif_in_(make_dsnn_lif(neuron)),
           fc_out_(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, output_dim)),
           hidden_dim_(hidden_dim),
           out_dim_(output_dim),
@@ -104,7 +136,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         for (int i = 0; i < n_blocks; ++i)
         {
             hidden_fc_.push_back(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, hidden_dim));
-            hidden_lif_.push_back(std::make_shared<LifBPTTImpl<nn::Backend>>(kSnnTimeSteps));
+            hidden_lif_.push_back(make_dsnn_lif(neuron));
         }
 
         spikes_hidden_.resize(static_cast<size_t>(n_blocks));
@@ -115,12 +147,12 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         if (use_tdbn_)
         {
             tdbn_in_ = std::make_shared<ThresholdDependentBatchNormImpl<nn::Backend>>(
-                static_cast<size_t>(hidden_dim), kSnnVth, kSnnTimeSteps, *tdbn_alpha);
+                static_cast<size_t>(hidden_dim), kSnnVth, time_steps_, *tdbn_alpha);
             tdbn_hidden_.reserve(static_cast<size_t>(n_blocks));
             for (int i = 0; i < n_blocks; ++i)
                 tdbn_hidden_.push_back(
                     std::make_shared<ThresholdDependentBatchNormImpl<nn::Backend>>(
-                        static_cast<size_t>(hidden_dim), kSnnVth, kSnnTimeSteps, *tdbn_alpha));
+                        static_cast<size_t>(hidden_dim), kSnnVth, time_steps_, *tdbn_alpha));
         }
 
         kaimingSNNInitializer(fc_in_, seed + 1U, "e05_dsnn");
@@ -138,7 +170,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
 
         const int B = static_cast<int>(input.rows());
         const int D = static_cast<int>(input.cols());
-        const int T = kSnnTimeSteps;
+        const int T = time_steps_;
 
         // Rate-encode: tile the static input across T time steps (time-major).
         Tensor x_t(static_cast<nn::Index>(T * B), static_cast<nn::Index>(D));
@@ -181,6 +213,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
             h = b.add(skip); // residual connection
         }
         events_.out_in = static_cast<double>(h.sum());
+        if (!requires_grad) last_hidden_ = mean_over_steps(h, B);
         Tensor logits_t = fc_out_->forward(h, requires_grad); // (T*B, C)
 
         const int C = static_cast<int>(logits_t.cols());
@@ -203,7 +236,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
     {
         const int B = static_cast<int>(grad_output.rows());
         const int C = static_cast<int>(grad_output.cols());
-        const int T = kSnnTimeSteps;
+        const int T = time_steps_;
 
         // Distribute the mean-over-time readout gradient back to each time step.
         Tensor grad_t(static_cast<nn::Index>(T * B), static_cast<nn::Index>(C));
@@ -364,7 +397,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
     [[nodiscard]] auto sops() const -> long long
     {
         if (spikes_in_.size() == 0) return 0;
-        const long long batch = static_cast<long long>(spikes_in_.rows()) / kSnnTimeSteps;
+        const long long batch = static_cast<long long>(spikes_in_.rows()) / time_steps_;
         if (batch <= 0) return 0;
         // lif_in drives hidden_fc_[0] (fan-out = hidden) or fc_out_ (fan-out = output).
         double total = static_cast<double>(spikes_in_.sum()) *
@@ -403,7 +436,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         using meeting01::add_lif;
         using meeting01::add_spiking_fc;
         const double B = events_.batch;
-        const double T = kSnnTimeSteps;
+        const double T = time_steps_;
         const double D = static_cast<double>(fc_in_->in_features);
         const double H = hidden_dim_, C = out_dim_;
         const double rows = T * B;
@@ -437,6 +470,16 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         return e.scaled(1.0 / B);
     }
 
+    /// The last hidden layer of the last evaluation forward, (B, hidden): what fc_out reads,
+    /// averaged over the T steps like the logits are.
+    [[nodiscard]] auto last_hidden() const -> const Tensor&
+    {
+        if (!last_hidden_)
+            throw std::logic_error(
+                "ThesisDsnnClassifier: last_hidden() needs an evaluation forward");
+        return *last_hidden_;
+    }
+
     /// Per LIF layer (input LIF first) in the last forward, which must be an evaluation pass:
     /// the share of (neuron, step, sample) slots holding a spike, and the share of neurons that
     /// never spiked in the whole pass.
@@ -448,7 +491,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
                 "ThesisDsnnClassifier: layer_spike_stats() needs an evaluation forward "
                 "(requires_grad = false) first");
         const double slots =
-            static_cast<double>(kSnnTimeSteps) * events_.batch * static_cast<double>(hidden_dim_);
+            static_cast<double>(time_steps_) * events_.batch * static_cast<double>(hidden_dim_);
         std::vector<LayerSpikeStats> out;
         out.push_back({events_.lif_in_spikes / slots, events_.silent_share[0]});
         for (std::size_t i = 0; i < events_.block_spikes.size(); ++i)
@@ -477,6 +520,21 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         std::vector<double> silent_share; // evaluation passes only: per LIF layer, in order
     };
     Events events_;
+
+    // (T*B, H) time-major -> (B, H), the mean over the T steps.
+    [[nodiscard]] auto mean_over_steps(const Tensor& h, int batch) const -> Tensor
+    {
+        Tensor out(static_cast<nn::Index>(batch), h.cols());
+        for (int b = 0; b < batch; ++b)
+            for (nn::Index c = 0; c < h.cols(); ++c)
+            {
+                float sum = 0.0F;
+                for (int t = 0; t < time_steps_; ++t)
+                    sum += h.at((static_cast<nn::Index>(t) * batch) + b, c);
+                out.at(static_cast<nn::Index>(b), c) = sum / static_cast<float>(time_steps_);
+            }
+        return out;
+    }
 
     // Share of the columns (neurons) of a (T*B, H) spike train with no spike in any row.
     [[nodiscard]] static auto silent_share_of(const Tensor& spikes) -> double
@@ -508,6 +566,8 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         if (d_reg != 0.0f) g.add_scalar_inplace(d_reg);
     }
 
+    int time_steps_; // T of every LIF layer; declared first, the initializers read it
+    std::optional<Tensor> last_hidden_; // evaluation passes only
     std::shared_ptr<LinearImpl<nn::Backend>> fc_in_;
     std::shared_ptr<LifBPTTImpl<nn::Backend>> lif_in_;
     std::vector<std::shared_ptr<LinearImpl<nn::Backend>>> hidden_fc_;

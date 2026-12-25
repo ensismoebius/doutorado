@@ -229,7 +229,16 @@ TEST(PgaGenome, SnnMappingCouplesTemporalToEncoding)
     EXPECT_EQ((*ae.decoder_layer_spec)[2], "linear:10:leaky");
     EXPECT_EQ((*ae.decoder_layer_spec)[3], "linear:output:identity");
     EXPECT_EQ(ae.encoding, "latency");
+    EXPECT_EQ(ae.membrane_reset, "zero");
+    EXPECT_EQ(ae.surrogate, "exponential");
     EXPECT_FLOAT_EQ(ae.firing_rate_reg_lambda, 0.5f);
+
+    g.encoding = "direct"; // one step: nothing follows a reset, so neither key is read
+    pga::apply_phase00_temporal_coupling(g);
+    ae = pga::to_ae_config(g, base_ae("snn-ae", "mse"));
+    EXPECT_FALSE(ae.membrane_reset.declared());
+    EXPECT_FALSE(ae.time_steps.declared());
+    EXPECT_EQ(ae.surrogate, "exponential"); // one step still trains through its spike
 }
 
 TEST(PgaGenome, AnnMappingCarriesNoTemporalKeys)
@@ -242,6 +251,8 @@ TEST(PgaGenome, AnnMappingCarriesNoTemporalKeys)
     // mapping declares none (it used to write direct/1/1.0 that nothing read).
     EXPECT_FALSE(ae.encoding.declared());
     EXPECT_FALSE(ae.time_steps.declared());
+    EXPECT_FALSE(ae.membrane_reset.declared());
+    EXPECT_FALSE(ae.surrogate.declared());
     EXPECT_FALSE(ae.voltage_threshold.declared());
 }
 
@@ -314,6 +325,8 @@ TEST(PgaGenome, ToAeConfigPreservesLossForAnnToo)
     // genome declares none (a declared key the model never reads is refused).
     EXPECT_FALSE(ae.encoding.declared());
     EXPECT_FALSE(ae.time_steps.declared());
+    EXPECT_FALSE(ae.membrane_reset.declared());
+    EXPECT_FALSE(ae.surrogate.declared());
     EXPECT_FALSE(ae.voltage_threshold.declared());
 }
 

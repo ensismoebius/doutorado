@@ -117,6 +117,14 @@ ThesisConfig per_fold_cfg(const std::string& type)
         c.selection.residual_blocks = std::vector<int>{0};
         c.selection.learning_rates = std::vector<float>{1e-3f};
         c.selection.weight_decays = std::vector<float>{0.0f};
+        c.selection.score_hidden_layer = false;
+        if (type == "ann") c.training.activation = "relu";
+        if (type == "dsnn")
+        {
+            c.training.firing_rate_reg_lambda = 0.0f;
+            c.training.batch_normalization = "none";
+            test::set_dsnn_neuron(c);
+        }
     }
     c.validate();
     return c;
@@ -219,6 +227,60 @@ TEST(PerFoldGrid, OrderConfigAndTieBreaks)
     EXPECT_EQ(grid_winner(g), 2u); // tie on EER -> fewer parameters
     g[2].param_count = 90;
     EXPECT_EQ(grid_winner(g), 1u); // full tie -> grid order
+}
+
+TEST(PerFoldGrid, HiddenLayerWinnerSkipsPointsItCannotScore)
+{
+    std::vector<GridPoint> g(3);
+    for (auto& p : g) p.param_count = 10;
+    EXPECT_THROW((void) hidden_grid_winner(g), std::runtime_error); // nothing eligible
+    g[1].mean_inner_eer_hidden = 0.3;
+    g[2].mean_inner_eer_hidden = 0.2;
+    EXPECT_EQ(hidden_grid_winner(g), 2u);
+    g[1].mean_inner_eer_hidden = 0.2;
+    EXPECT_EQ(hidden_grid_winner(g), 1u); // full tie -> grid order
+    g[2].param_count = 5;
+    EXPECT_EQ(hidden_grid_winner(g), 2u); // tie on EER -> fewer parameters
+}
+
+// Scoring the hidden layer adds results and moves none of the output layer's.
+TEST(PerFoldRun, HiddenLayerScoringLeavesTheOutputLayerAlone)
+{
+    const auto view = make_view();
+    const statistics::GenuineImpostorEERScorer scorer(1);
+    for (const std::string type : {"ann", "dsnn"})
+    {
+        ThesisConfig cfg = per_fold_cfg(type);
+        CandidateFeatureCache c0;
+        const auto off = run_per_fold(view, cfg, scorer, nullptr, c0);
+        cfg.selection.score_hidden_layer = true;
+        CandidateFeatureCache c1;
+        const auto on = run_per_fold(view, cfg, scorer, nullptr, c1);
+        ASSERT_EQ(off.outer_folds.size(), on.outer_folds.size());
+        for (std::size_t f = 0; f < off.outer_folds.size(); ++f)
+        {
+            const auto& a = off.outer_folds[f];
+            const auto& b = on.outer_folds[f];
+            EXPECT_EQ(a.eer, b.eer) << type;
+            EXPECT_FALSE(a.hidden.has_value());
+            const HiddenLayerScore h = b.hidden.value_or(HiddenLayerScore{});
+            EXPECT_TRUE(b.hidden.has_value()) << type;
+            EXPECT_EQ(h.eer.has_value(), h.zero_embeddings == 0) << type;
+            const FoldSelection sa = a.selection.value_or(FoldSelection{});
+            const FoldSelection sb = b.selection.value_or(FoldSelection{});
+            EXPECT_EQ(sa.grid_index, sb.grid_index);
+            EXPECT_FALSE(sa.hidden_grid_index.has_value());
+            ASSERT_TRUE(sb.hidden_grid_index.has_value());
+            ASSERT_EQ(sa.grid.size(), sb.grid.size());
+            for (std::size_t g = 0; g < sa.grid.size(); ++g)
+            {
+                EXPECT_EQ(sa.grid[g].inner_eer, sb.grid[g].inner_eer);
+                EXPECT_TRUE(sa.grid[g].inner_eer_hidden.empty());
+                EXPECT_EQ(sb.grid[g].inner_eer_hidden.size(), 2u);
+            }
+        }
+    }
+    std::filesystem::remove_all(results_dir());
 }
 
 TEST(PerFoldExtractor, RankingReadsOnlyTheGivenRowsAndTiesGoFirst)

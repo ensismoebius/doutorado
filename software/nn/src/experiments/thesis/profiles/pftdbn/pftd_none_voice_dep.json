@@ -2801,6 +2801,7 @@
               "linear:output:identity"
             ],
             "encoding": "direct",
+            "surrogate": "exponential",
             "voltage_threshold": 1.0,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2830,6 +2831,7 @@
               "linear:output:identity"
             ],
             "encoding": "direct",
+            "surrogate": "exponential",
             "voltage_threshold": 1.0,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2859,6 +2861,7 @@
               "linear:output:identity"
             ],
             "encoding": "direct",
+            "surrogate": "exponential",
             "voltage_threshold": 1.0,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2889,6 +2892,8 @@
             ],
             "encoding": "latency",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2919,6 +2924,8 @@
             ],
             "encoding": "latency",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2949,6 +2956,8 @@
             ],
             "encoding": "latency",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -2979,6 +2988,8 @@
             ],
             "encoding": "poisson",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -3009,6 +3020,8 @@
             ],
             "encoding": "poisson",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -3039,6 +3052,8 @@
             ],
             "encoding": "poisson",
             "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,
@@ -3097,7 +3112,8 @@
     "weight_decays": [
       0.0,
       0.0001
-    ]
+    ],
+    "score_hidden_layer": false
   },
   "degradation": {
     "enabled": false
@@ -3110,6 +3126,9 @@
     "optimizer_type": "adam",
     "gradient_clip_norm": 0.0,
     "firing_rate_reg_lambda": 0.0,
-    "batch_normalization": "none"
+    "batch_normalization": "none",
+    "snn_time_steps": 16,
+    "membrane_reset": "zero",
+    "surrogate": "exponential"
   }
 }

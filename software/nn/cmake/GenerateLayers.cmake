@@ -23,6 +23,10 @@ set(_exclude_patterns
     ".*/spiking/BoxcarSurrogate\\.hpp$"
     ".*/spiking/ExponentialSurrogate\\.hpp$"
     ".*/spiking/ArcTanSurrogate\\.hpp$"
+    ".*/spiking/ElementwiseSurrogate\\.hpp$"
+    ".*/spiking/FastSigmoidSurrogate\\.hpp$"
+    ".*/spiking/PiecewiseLinearSurrogate\\.hpp$"
+    ".*/spiking/SigmoidSurrogate\\.hpp$"
     ".*/spiking/SurrogateGradient\\.hpp$"  # umbrella include
     ".*/layers/Layers\\.hpp$"        # the generated file itself — avoid self-include
     ".*/activations/FastActivations\\.hpp$"  # inline functions only, no FooImpl<Backend> class

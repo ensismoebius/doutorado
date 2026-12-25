@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "ThesisFeatureExtraction.hpp"
+#include "ThesisSurrogate.hpp"
 #include "core/training/Trainer.hpp"
 #include "core/training/TrainerConfig.hpp"
 #include "layers/losses/MAELoss.hpp"        // MAE reconstruction loss (Trainer.hpp only pulls MSE)
@@ -544,6 +545,10 @@ auto build_ae_config(const ThesisConfig::AutoencoderConfig& spec,
     // The non-spiking model has no firing rate: AutoencoderConfig's own fields stay unread.
     if (spiking)
     {
+        // Declared only with a temporal code: "direct" runs one step, and nothing follows the
+        // reset of a one-step membrane.
+        if (spec.membrane_reset.declared()) ae_cfg.reset_zero = spec.membrane_reset == "zero";
+        ae_cfg.surrogate_gradient = make_surrogate(spec.surrogate);
         ae_cfg.firing_rate_reg_lambda = spec.firing_rate_reg_lambda;
         if (spec.firing_rate_reg_lambda > 0.0f)
         {

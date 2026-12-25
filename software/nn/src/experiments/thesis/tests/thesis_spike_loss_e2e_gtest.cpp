@@ -49,6 +49,8 @@ ThesisConfig::FeatureExtraction snn_fe(const char* encoding, const char* loss, i
     fe.autoencoder.encoding = encoding;
     fe.autoencoder.ae_loss_type = loss;
     fe.autoencoder.time_steps = T;
+    fe.autoencoder.membrane_reset = "zero";
+    fe.autoencoder.surrogate = "exponential";
     fe.autoencoder.voltage_threshold = 0.2f;
     fe.autoencoder.firing_rate_reg_lambda = 0.5f;
     fe.autoencoder.firing_rate_min = 0.1f;

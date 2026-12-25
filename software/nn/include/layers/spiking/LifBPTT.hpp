@@ -422,8 +422,10 @@ struct LifBPTTImpl : public Module<Backend>
         }
         else
         {
-            // Soft reset: v_post = v_pre - s*Vth
-            dvpost_dvpre = 1.0f - surr * threshold_val;
+            // Soft reset: v_post = v_pre - s*Vth. The two choices above, for the same reasons: s is
+            // a constant on the membrane path (snnTorch detaches its reset too), so the two reset
+            // modes differ in the reset and not in how its gradient is approximated.
+            dvpost_dvpre = 1.0F;
             // d(v_pre - s*Vth)/dVth = -s - Vth*ds/dVth
             dvpost_dVth = -spike + threshold_val * surr;
         }

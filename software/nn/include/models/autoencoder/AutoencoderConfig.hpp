@@ -81,6 +81,10 @@ struct AutoencoderConfig
                                     ///< the input current is small (e.g. normalized spike frames)
                                     ///< so encoder neurons actually fire.
 
+    /// What a spiking stage's membrane keeps after a spike: true = nothing (V <- 0), false =
+    /// the excess over the threshold (V <- V - V_th). The readout stages never reset.
+    bool reset_zero = true;
+
     /// Firing-rate regularization weight for the SNN encoder. 0 = disabled.
     /// Pushes each encoder Lif layer's mean firing rate into
     /// [firing_rate_min, firing_rate_max], preventing dead (rate->0, latent

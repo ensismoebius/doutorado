@@ -44,7 +44,8 @@ nlohmann::json snn_ae_eeg()
                 "encoder_layer_spec": ["linear:64:leaky", "linear:16:identity"],
                 "decoder_layer_spec": ["linear:64:leaky", "linear:output:identity"],
                 "ae_loss_type": "spikecount",
-                "encoding": "poisson", "time_steps": 16, "voltage_threshold": 0.2,
+                "encoding": "poisson", "time_steps": 16, "membrane_reset": "zero",
+                "surrogate": "exponential", "voltage_threshold": 0.2,
                 "firing_rate_reg_lambda": 0.5, "firing_rate_min": 0.1, "firing_rate_max": 0.8
             }
         },
@@ -146,6 +147,9 @@ TEST(ThesisStrictConfig, KeysFollowTheModelAndEncoding)
     ae["ae_loss_type"] = "mse";
     expect_refused(j, "feature_extraction.autoencoder.time_steps", "never reads");
     ae.erase("time_steps");
+    // One step: nothing follows a reset, so its key is refused too.
+    expect_refused(j, "feature_extraction.autoencoder.membrane_reset", "never reads");
+    ae.erase("membrane_reset");
     EXPECT_EQ(refusal(j), "");
 
     // regularizer off: no band.
@@ -158,6 +162,33 @@ TEST(ThesisStrictConfig, KeysFollowTheModelAndEncoding)
     // ANN-AE: analog by construction, none of the SNN keys.
     ae["model"] = "ann-ae";
     expect_refused(j, "feature_extraction.autoencoder.encoding", "never reads");
+}
+
+TEST(ThesisStrictConfig, MembraneResetIsDeclaredAndChecked)
+{
+    auto j = snn_ae_eeg();
+    auto& ae = j["feature_extraction"]["autoencoder"];
+    ae["membrane_reset"] = "subtract";
+    EXPECT_EQ(refusal(j), "");
+    ae["membrane_reset"] = "soft";
+    expect_refused(j, "feature_extraction.autoencoder.membrane_reset", "must be zero or subtract");
+    ae.erase("membrane_reset");
+    expect_refused(j, "feature_extraction.autoencoder.membrane_reset", "does not declare");
+}
+
+TEST(ThesisStrictConfig, SnnAeSurrogateIsDeclaredAndChecked)
+{
+    auto j = snn_ae_eeg();
+    auto& ae = j["feature_extraction"]["autoencoder"];
+    for (const char* name : {"exponential", "fast_sigmoid", "sigmoid", "piecewise_linear"})
+    {
+        ae["surrogate"] = name;
+        EXPECT_EQ(refusal(j), "") << name;
+    }
+    ae["surrogate"] = "boxcar";
+    expect_refused(j, "feature_extraction.autoencoder.surrogate", "unknown surrogate");
+    ae.erase("surrogate");
+    expect_refused(j, "feature_extraction.autoencoder.surrogate", "does not declare");
 }
 
 TEST(ThesisStrictConfig, SgdNeedsMomentum)

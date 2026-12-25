@@ -62,8 +62,8 @@ inline void set_autoencoder(ThesisConfig& c,
     ae.ae_loss_type = ae_loss_type;
 }
 
-/// The snn-ae keys. time_steps is declared only for a temporal code; the band only when
-/// lambda > 0.
+/// The snn-ae keys. time_steps and the reset (to zero) are declared only for a temporal code; the
+/// band only when lambda > 0.
 inline void set_snn(ThesisConfig& c,
     const std::string& encoding,
     int time_steps,
@@ -74,7 +74,12 @@ inline void set_snn(ThesisConfig& c,
 {
     auto& ae = c.feature_extraction.autoencoder;
     ae.encoding = encoding;
-    if (encoding != "direct") ae.time_steps = time_steps;
+    if (encoding != "direct")
+    {
+        ae.time_steps = time_steps;
+        ae.membrane_reset = "zero";
+    }
+    ae.surrogate = "exponential";
     ae.voltage_threshold = voltage_threshold;
     ae.firing_rate_reg_lambda = firing_rate_reg_lambda;
     if (firing_rate_reg_lambda > 0.0f)
@@ -97,6 +102,14 @@ inline void set_handcrafted(ThesisConfig& c)
     hc.cepstral = false;
 }
 
+/// The DSNN's LIF neurons, as every profile of record declares them.
+inline void set_dsnn_neuron(ThesisConfig& c)
+{
+    c.training.snn_time_steps = 16;
+    c.training.membrane_reset = "zero";
+    c.training.surrogate = "exponential";
+}
+
 /// Phase-01-shaped classifier (flat CV), with every classifier training key.
 inline void set_classifier(ThesisConfig& c, const std::string& type)
 {
@@ -112,10 +125,12 @@ inline void set_classifier(ThesisConfig& c, const std::string& type)
     c.classifier.layer_spec =
         std::vector<std::string>{"linear:16:relu", "residual:2", "linear:N_speakers:identity"};
     c.training.weight_decay = 0.0f;
+    if (type == "ann") c.training.activation = "relu";
     if (type == "dsnn")
     {
         c.training.firing_rate_reg_lambda = 0.0f;
         c.training.batch_normalization = "none";
+        set_dsnn_neuron(c);
     }
 }
 

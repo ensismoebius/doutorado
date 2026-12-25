@@ -7,10 +7,16 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
+#include "../lib/src/ThesisAnnClassifier.hpp"
 #include "../lib/src/ThesisDsnnClassifier.hpp"
 #include "utility/ModelEvalScope.hpp"
 
@@ -22,6 +28,11 @@ namespace
 constexpr int kIn = 6;
 constexpr int kHidden = 8;
 constexpr int kOut = 3;
+// The LIF neurons of the profiles of record.
+auto record_neuron() -> DsnnNeuron
+{
+    return {16, "zero", "exponential"};
+}
 
 auto make_batch(nn::Index rows, float scale) -> nn::Tensor
 {
@@ -53,7 +64,8 @@ auto running_mean(const ThesisDsnnClassifier& m) -> nn::Tensor
 
 auto warmed_tdbn_dsnn() -> ThesisDsnnClassifier
 {
-    ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/2, 42u, std::nullopt, 1.0f);
+    ThesisDsnnClassifier m(
+        kIn, kHidden, kOut, /*depth=*/2, 42u, std::nullopt, 1.0f, record_neuron());
     const nn::Tensor train = make_batch(16, 1.5f);
     for (int k = 0; k < 20; ++k) (void) m.forward(train, true); // accumulate running stats
     return m;
@@ -115,7 +127,8 @@ TEST(DsnnEvalMode, TheScopeRestoresTrainingMode)
 
 TEST(DsnnLayerStats, OneEntryPerLifLayerAfterAnEvaluationPass)
 {
-    ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt);
+    ThesisDsnnClassifier m(
+        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron());
     (void) m.forward(make_batch(5, 2.0f), false);
     const auto stats = m.layer_spike_stats();
     ASSERT_EQ(stats.size(), 3u); // input LIF + 2 residual blocks
@@ -131,7 +144,8 @@ TEST(DsnnLayerStats, OneEntryPerLifLayerAfterAnEvaluationPass)
 TEST(DsnnLayerStats, ZeroInputLeavesEveryNeuronSilent)
 {
     // Kaiming init sets the biases to 0, so a zero input gives a zero current and no spike.
-    ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt);
+    ThesisDsnnClassifier m(
+        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron());
     (void) m.forward(make_batch(4, 0.0f), false);
     for (const auto& s : m.layer_spike_stats())
     {
@@ -142,7 +156,131 @@ TEST(DsnnLayerStats, ZeroInputLeavesEveryNeuronSilent)
 
 TEST(DsnnLayerStats, RefusedAfterATrainingPass)
 {
-    ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt);
+    ThesisDsnnClassifier m(
+        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron());
     (void) m.forward(make_batch(4, 2.0f), true);
     EXPECT_THROW((void) m.layer_spike_stats(), std::logic_error);
+}
+
+// Constant current 0.8 into one LIF (R = C = V_th = 1, beta = exp(-1) = 0.3679), membrane before
+// the reset and what is left after a spike:
+//   zero:     0.8, 1.0943 spike -> 0, 0.8, 1.0943 spike -> 0, ...    steps 2, 4, 6
+//   subtract: 0.8, 1.0943 spike -> 0.0943, 0.8347, 1.1071 spike -> 0.1071, 0.8394, 1.1088 spike
+// The spikes agree there and the membranes do not; the excess is what the reset throws away.
+TEST(DsnnNeuronOptions, SubtractKeepsTheExcessThatZeroDiscards)
+{
+    const auto membrane_after = [](const std::string& reset, int steps)
+    {
+        const auto lif = make_dsnn_lif(DsnnNeuron{steps, reset, "exponential"});
+        nn::Tensor x(steps, 1);
+        for (nn::Index t = 0; t < steps; ++t) x.at(t, 0) = 0.8F;
+        (void) lif->forward(x, false);
+        return lif->v_mem.at(0, 0);
+    };
+    EXPECT_FLOAT_EQ(membrane_after("zero", 2), 0.0F);
+    EXPECT_NEAR(membrane_after("subtract", 2), 0.0943F, 1e-4F);
+    EXPECT_FLOAT_EQ(membrane_after("zero", 4), 0.0F);
+    EXPECT_NEAR(membrane_after("subtract", 4), 0.1071F, 1e-4F);
+}
+
+TEST(DsnnNeuronOptions, EachOptionReachesTheNetwork)
+{
+    const nn::Tensor x = make_batch(5, 2.0f);
+    const auto trained_grad = [&](const DsnnNeuron& n)
+    {
+        ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n);
+        const nn::Tensor y = m.forward(x, true);
+        nn::Tensor g(y.rows(), y.cols());
+        for (nn::Index i = 0; i < g.rows(); ++i)
+            for (nn::Index j = 0; j < g.cols(); ++j) g.at(i, j) = 1.0F;
+        return m.backward(g);
+    };
+    const auto logits = [&](const DsnnNeuron& n)
+    {
+        ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n);
+        return m.forward(x, false);
+    };
+    const auto max_diff = [](const nn::Tensor& a, const nn::Tensor& b)
+    {
+        float d = 0.0F;
+        for (nn::Index i = 0; i < a.rows(); ++i)
+            for (nn::Index j = 0; j < a.cols(); ++j)
+                d = std::max(d, std::fabs(a.at(i, j) - b.at(i, j)));
+        return d;
+    };
+    const nn::Tensor base = logits(record_neuron());
+    EXPECT_EQ(max_diff(base, logits(record_neuron())), 0.0F);
+    EXPECT_GT(max_diff(base, logits({16, "subtract", "exponential"})), 1e-4F);
+    EXPECT_GT(max_diff(base, logits({8, "zero", "exponential"})), 1e-4F);
+    EXPECT_GT(max_diff(base, logits({32, "zero", "exponential"})), 1e-4F);
+    // The surrogate exists only in the backward pass: same outputs, other gradients.
+    for (const char* shape : {"fast_sigmoid", "sigmoid", "piecewise_linear"})
+    {
+        const DsnnNeuron other{16, "zero", shape};
+        EXPECT_EQ(max_diff(base, logits(other)), 0.0F) << shape;
+        EXPECT_GT(max_diff(trained_grad(record_neuron()), trained_grad(other)), 1e-6F) << shape;
+    }
+}
+
+// The comparison of shapes is fair only if the shape is all that changes: every surrogate has
+// height 1 at the threshold and area 2 (trapezoid over +-400; the fast sigmoid's tail beyond is
+// 0.005).
+TEST(DsnnNeuronOptions, SurrogatesShareHeightAndArea)
+{
+    constexpr float kVth = 1.0F;
+    const std::vector<std::pair<const char*, float>> at_half{// h(V_th + 0.5), SymPy
+        {"exponential", 0.606531F},
+        {"fast_sigmoid", 0.444444F},
+        {"sigmoid", 0.786448F},
+        {"piecewise_linear", 0.75F}};
+    for (const auto& [name, half] : at_half)
+    {
+        const auto s = make_surrogate(name);
+        EXPECT_FLOAT_EQ(s->calculate_scalar(kVth, kVth), 1.0F) << name;
+        EXPECT_NEAR(s->calculate_scalar(kVth + 0.5F, kVth), half, 1e-5F) << name;
+        EXPECT_NEAR(s->calculate_scalar(kVth - 0.5F, kVth), half, 1e-5F) << name;
+        constexpr int kSteps = 80000;
+        constexpr float kDx = 0.01F;
+        double area = 0.0;
+        for (int i = -kSteps / 2; i <= kSteps / 2; ++i)
+            area += static_cast<double>(
+                        s->calculate_scalar(kVth + (static_cast<float>(i) * kDx), kVth)) *
+                    static_cast<double>(kDx);
+        EXPECT_NEAR(area, 2.0, 0.006) << name;
+    }
+}
+
+TEST(DsnnNeuronOptions, UnknownValuesAreRefused)
+{
+    EXPECT_THROW((void) make_dsnn_lif({16, "soft", "exponential"}), std::invalid_argument);
+    EXPECT_THROW((void) make_dsnn_lif({16, "zero", "boxcar"}), std::invalid_argument);
+    EXPECT_THROW((void) make_dsnn_lif({0, "zero", "exponential"}), std::invalid_argument);
+}
+
+// The hidden embedding is what fc_out reads: logits = last_hidden * W + b, for both networks.
+template <typename ModelT>
+void expect_hidden_feeds_the_output(ModelT& m)
+{
+    EXPECT_THROW((void) m.last_hidden(), std::logic_error); // no forward yet
+    const nn::Tensor y = m.forward(make_batch(5, 2.0f), false);
+    const nn::Tensor& h = m.last_hidden();
+    ASSERT_EQ(h.rows(), 5);
+    ASSERT_EQ(h.cols(), kHidden);
+    LinearImpl<nn::Backend> out(kHidden, kOut);
+    std::map<std::string, nn::Tensor> weights;
+    for (const auto& [key, value] : m.state_dict())
+        if (key.rfind("fc_out.", 0) == 0) weights[key.substr(7)] = value;
+    out.load_state_dict(weights);
+    const nn::Tensor again = out.forward(h, false);
+    for (nn::Index i = 0; i < y.rows(); ++i)
+        for (nn::Index j = 0; j < y.cols(); ++j) EXPECT_NEAR(again.at(i, j), y.at(i, j), 1e-4F);
+}
+
+TEST(LastHiddenLayer, IsWhatTheOutputLayerReads)
+{
+    ThesisDsnnClassifier dsnn(
+        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron());
+    expect_hidden_feeds_the_output(dsnn);
+    ThesisAnnClassifier ann(kIn, kHidden, kOut, /*depth=*/3, 7u, "relu");
+    expect_hidden_feeds_the_output(ann);
 }

@@ -69,9 +69,16 @@ struct EvalMetrics
     double specificity = 0.0;
     double eer = 0.0;
     double auc = 0.0;
-    std::optional<InferenceEnergy> energy; // set by evaluate() for a network
-    std::vector<LayerSpikeStats> layers;   // set by evaluate() for the DSNN
+    std::optional<InferenceEnergy> energy;  // set by evaluate() for a network
+    std::vector<LayerSpikeStats> layers;    // set by evaluate() for the DSNN
+    std::optional<HiddenLayerScore> hidden; // set by evaluate() when asked
 };
+
+/// Does this run also verify with the last hidden layer? Only a per-fold network declares it.
+inline auto scores_hidden_layer(const ThesisConfig& cfg) -> bool
+{
+    return cfg.selection.score_hidden_layer.declared() && cfg.selection.score_hidden_layer;
+}
 
 inline auto to_inference_energy(const meeting01::EnergyLedger& primary,
     const meeting01::EnergyLedger& as_executed,
@@ -120,6 +127,36 @@ EvalMetrics score_embeddings(const std::vector<std::vector<float>>& embeddings,
     const statistics::IEERScorer& eer_scorer,
     const std::string& where);
 
+/// The rows of an (N, F) tensor as embeddings.
+inline auto embedding_rows(const nn::Tensor& t) -> std::vector<std::vector<float>>
+{
+    std::vector<std::vector<float>> out(t.rows(), std::vector<float>(t.cols()));
+    for (nn::Index i = 0; i < t.rows(); ++i)
+        for (nn::Index j = 0; j < t.cols(); ++j) out[i][j] = t.at(i, j);
+    return out;
+}
+
+/// Verification with the last hidden layer; see HiddenLayerScore for an all-zero vector.
+inline auto score_hidden_layer(const nn::Tensor& hidden,
+    const std::vector<int>& labels,
+    int n_classes,
+    const statistics::IEERScorer& eer_scorer,
+    const std::string& where) -> HiddenLayerScore
+{
+    const auto rows = embedding_rows(hidden);
+    HiddenLayerScore out;
+    out.zero_embeddings = static_cast<std::size_t>(std::count_if(rows.begin(),
+        rows.end(),
+        [](const std::vector<float>& r)
+        { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
+    if (out.zero_embeddings > 0) return out;
+    const EvalMetrics m =
+        score_embeddings(rows, labels, n_classes, eer_scorer, where + ", hidden layer");
+    out.eer = m.eer;
+    out.auc = m.auc;
+    return out;
+}
+
 // Single batched forward on (N, D); computes all metrics.
 template <typename ModelType>
 EvalMetrics evaluate(ModelType& model,
@@ -127,7 +164,8 @@ EvalMetrics evaluate(ModelType& model,
     const std::vector<int>& labels,
     int n_classes,
     const statistics::IEERScorer& eer_scorer,
-    const std::string& where)
+    const std::string& where,
+    bool score_hidden)
 {
     if (inputs.empty())
         throw std::logic_error("ThesisClassifiers: " + where + " has no evaluation rows");
@@ -159,6 +197,8 @@ EvalMetrics evaluate(ModelType& model,
     EvalMetrics m = score_embeddings(embeddings, labels, n_classes, eer_scorer, where);
     m.energy = energy;
     m.layers = measure_layers(model);
+    if (score_hidden)
+        m.hidden = score_hidden_layer(model.last_hidden(), labels, n_classes, eer_scorer, where);
     return m;
 }
 
@@ -421,9 +461,13 @@ auto with_classifier(const FoldContext& ctx, Fn&& fn)
 {
     if (ctx.cfg.classifier.type == "ann")
     {
-        // The DSNN's graph with ReLU for LIF and the DSNN's initial weights.
-        ThesisAnnClassifier model(
-            ctx.feat_dim, ctx.hidden_dim, ctx.n_speakers, ctx.depth, ctx.cfg.experiment.seed);
+        // The DSNN's graph with an activation for each LIF and the DSNN's initial weights.
+        ThesisAnnClassifier model(ctx.feat_dim,
+            ctx.hidden_dim,
+            ctx.n_speakers,
+            ctx.depth,
+            ctx.cfg.experiment.seed,
+            ctx.cfg.training.activation);
         return fn(model);
     }
     // The profile declares the band only when lambda > 0 and alpha only with tdBN on
@@ -441,7 +485,8 @@ auto with_classifier(const FoldContext& ctx, Fn&& fn)
         ctx.depth,
         ctx.cfg.experiment.seed,
         rate_reg,
-        tdbn_alpha);
+        tdbn_alpha,
+        DsnnNeuron{t.snn_time_steps, t.membrane_reset, t.surrogate});
     return fn(model);
 }
 
@@ -502,6 +547,7 @@ void set_fold_metrics(FoldResult& fr, const EvalMetrics& em)
     fr.auc = em.auc;
     fr.energy = em.energy;
     fr.test_layers = em.layers;
+    fr.hidden = em.hidden;
 }
 
 // Persist a trained model to <results_dir>/models/<run_tag>/<feature>/fold_<i>.bin
@@ -704,7 +750,8 @@ std::vector<InnerCandidate> train_inner_candidates(const FoldContext& ctx,
                         ctx.n_speakers,
                         ctx.scorer,
                         "outer fold " + std::to_string(outer_idx) + ", inner validation fold " +
-                            std::to_string(ii));
+                            std::to_string(ii),
+                        /*score_hidden=*/false);
                     auto& cand = candidates[static_cast<size_t>(ii)];
                     cand.score = selection_score(m);
                     cand.state = model.state_dict();
@@ -823,7 +870,8 @@ void run_one_outer_fold(const FoldContext& ctx,
                 test_labels,
                 ctx.n_speakers,
                 ctx.scorer,
-                "nested outer test fold " + std::to_string(outer_idx));
+                "nested outer test fold " + std::to_string(outer_idx),
+                /*score_hidden=*/false);
             save_fold_model(model.state_dict(), ctx, fr);
             return m;
         });
@@ -922,7 +970,8 @@ FoldResult run_flat_fold(const FoldContext& ctx,
                 test_labels,
                 ctx.n_speakers,
                 ctx.scorer,
-                "flat test fold " + std::to_string(outer_idx));
+                "flat test fold " + std::to_string(outer_idx),
+                scores_hidden_layer(ctx.cfg));
             fr.infer_ms = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - infer_t0)
                               .count();

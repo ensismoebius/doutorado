@@ -308,3 +308,121 @@ No equivalence margin was declared, so this is not a proof of equal performance.
 BIOMEX-DB unit 9.9 h (max 10.7 h); 132 units ≈ 726 CPU-hours, plus the feature-cache warm step
 of the new deploy. `THESIS_PHASE=pftdbn sbatch --array=0-131` (one unit per task, ~11 h wall).
 
+
+## 8. Neuron and embedding ablations (plan of 2026-12-24, written before any run)
+
+**Why.** Four choices of the networks were fixed without a measurement: the membrane reset (to zero),
+the surrogate gradient (exponential, slope 1), the number of steps of the DSNN (T = 16) and the vector
+compared in verification (the output layer; Variani et al. 2014 use the last hidden layer). For the
+surrogate the literature is not enough: Zenke & Vogels 2021 found three shapes equivalent, and the
+exponential is not one of them, so it is measured here against those three. These runs
+come after the choices. They can say whether a choice hurt the network, not why it was made.
+
+**One campaign.** One deploy (a folder of its own on the cluster), one phase `pfneuron/`, one submission.
+Cells: the 22 per-fold cells without degradation (Coretto 7 sources x dep/indep, BIOMEX-DB 4 x 2),
+3 repetitions, the search inside each fold as in § 2. Each arm changes one thing from `base`:
+
+| arm | change | units | CPU-hours |
+|---|---|---|---|
+| `base` | none (zero reset, exponential, T = 16) | 66 | 353 (measured, § 7 none arm) |
+| `subtract` | reset by subtraction: V <- V - V_th | 66 | ~353 |
+| `fastsigmoid`, `sigmoid`, `linear` | surrogate: fast sigmoid, sigmoid, piecewise linear | 3 x 66 | ~3 x 353 |
+| `t8`, `t32` | T = 8, T = 32 | 66 + 66 | ~180 + ~700 (scaled by T, not measured) |
+| `ann` | the non-spiking twin (ReLU), its initial configuration | 66 | 57 (measured) |
+| `annleaky`, `anntanh` | the twin with leaky ReLU (slope 0.01), with tanh | 66 + 66 | ~57 each |
+
+*Embedding.* Every trained network is scored twice, on the output layer and on the last hidden layer
+(the input of the output layer; in the DSNN, its mean over the T steps). The inner search picks one
+grid point per layer, each by its own inner EER, and each is refitted and tested. The search already
+trains all 36 points, so the second layer costs one refit per fold, not a second campaign (P1's
+version B was priced at 1 706 h, over a scope that included the dysphonia cells).
+
+*A sample with an all-zero hidden vector* (no neuron of the DSNN's last layer fires for it, and its
+shortcut is zero too) has no cosine. Nothing is substituted for it. A grid point with such a sample in
+any inner validation fold cannot be chosen for the hidden layer; if no point is left, the unit stops with
+an error. If it happens on the test speakers, the fold's hidden EER is recorded as null with the count
+(`hidden_layer.zero_embeddings`), the cell's comparison uses the remaining (repetition, fold) pairs, and
+the report prints how many were left out. The output layer's results do not depend on any of this.
+
+*One change per arm, in the gradient too.* Until 2026-12-24 `LifBPTT` detached the spike from the reset's
+gradient in the zero reset (factor 1 - S) and not in the subtractive one (1 - V_th * surrogate), so
+switching the reset would also have switched the gradient approximation. Both detach it now (factor 1 for
+the subtractive reset, as in snnTorch). No recorded run had used the subtractive reset.
+
+*Same height, same area.* The four surrogates h(x), x = V - V_th, are compared with height 1 at the
+threshold and area 2, so an arm changes the shape and nothing else (`ThesisSurrogate.hpp`; heights and
+areas verified with SymPy, pinned by `DsnnNeuronOptions.SurrogatesShareHeightAndArea`):
+
+| name | h(x) | slope k | area | h at 0.5 | h at 1 | h at 3 |
+|---|---|---|---|---|---|---|
+| `exponential` | exp(-k abs(x)) | 1 | 2/k = 2 | 0.6065 | 0.3679 | 0.0498 |
+| `fast_sigmoid` | 1 / (k abs(x) + 1)^2 | 1 | 2/k = 2 | 0.4444 | 0.2500 | 0.0625 |
+| `sigmoid` | 4 s(1 - s), s = 1/(1 + exp(-k x)) | 2 | 4/k = 2 | 0.7864 | 0.4200 | 0.0099 |
+| `piecewise_linear` | max(0, 1 - k abs(x)) | 0.5 | 1/k = 2 | 0.7500 | 0.5000 | 0 |
+
+One slope per shape: the verdict is about the shapes at this width. Zenke & Vogels searched the slope of
+each shape, and a shape that loses here could do better at another slope.
+
+*SNN-AE.* The reset and surrogate questions are repeated on the Phase 00 extractor (phase `p00neuron/`,
+126 profiles): its 27 configurations in the arms `base`, `fastsigmoid`, `sigmoid` and `linear`, and the 18
+with T > 1 (poisson, latency) in `subtract`; the 9 `direct` ones run one step, so no step follows the
+reset. 3 repetitions, one machine type (poisson differs in the 3rd decimal between machines). About 10
+CPU-hours (scaled from the 36 profiles priced at 3, not measured).
+Outcome: D_penalized; descriptive, no test.
+
+**How the configuration is chosen (author's decision, 2026-12-24, before any run).** The aim is the best
+configuration, and the experiments that depend on it are run again if it changes. Choosing it by the test EER
+would make the final evaluation optimistic (the reason ch. 4 gives for keeping s = 0.1), so each (repetition,
+outer fold) picks, for each network, the arm and layer with the lowest inner EER: the inner search of that
+fold, training speakers only. A tie keeps the initial configuration. The DSNN picks among 7 arms x 2 layers = 14, the
+ANN among 3 activations x 2 layers = 6 (added 2026-12-25 by the author, so the twin is tuned too). No extra run is needed: every run records its inner EERs.
+
+**Test.** Primary: per cell, EER(chosen) - EER(initial) on the test speakers, Nadeau-Bengio corrected t on the 15
+(repetition, fold) pairs, Holm over the 22 cells, one family per network. Descriptive: each arm against the
+base (Holm inside each question: reset 22 comparisons, surrogate 66, T 44, embedding 44), and how often each arm
+is chosen. "No effect detected" does not prove equality.
+
+**Limits to state.** Arms change one item; combinations of changes are not run. The DSNN has 14 options and
+the twin 6, so a DSNN-over-ANN advantage may partly come from the larger choice: the report also compares
+the two initial configurations, each choosing only its layer (2 options each, no extra run). The twin keeps the
+same initial weights with every activation (He, made for ReLU), which may disfavour tanh. The SNN-AE half is measured
+on the whole base: it describes, it does not choose.
+
+**What peer-reviewed work already says** (full texts read 2026-12-24, before any result; none of it is
+on record as the reason for the original choices, so the thesis may say "agrees with", not "was chosen
+because of"):
+
+| choice | evidence in the full text | limits | expectation |
+|---|---|---|---|
+| exponential surrogate, peak 1 | Zenke & Vogels 2021 (Neural Comput. 33:899): three shapes (fast sigmoid, sigmoid, piecewise linear) reach the same best accuracy; a scale above 1 hurts when gradients flow through the reset or recurrent weights; "should be appropriately normalized" | the exponential is not among the three (they list the one of Shrestha & Orchard 2018 as in use); each shape had its slope and learning rate searched | no difference between the four shapes |
+| T = 16 | Deng et al. 2022 (ICLR), Table 1, CIFAR-100, direct training: 69.41 / 70.86 / 71.12 % at T = 2 / 4 / 6 (their own loss: 72.37 / 74.11 / 74.65) | still images. Table 3's larger T are fine-tuned from T = 2, not a comparison of T. Zenke & Vogels use 80 steps on spoken digits, but there the steps carry the signal's time axis; ours repeat a fixed vector | small gains at most above 16 |
+| reset to zero | used by Zenke & Vogels 2021 and by Deng et al. 2022 (V_th = 1). Direct comparisons favour subtraction: Li et al. 2023 (Front. Neurosci. 17:1233037, Table 5) 4 of 4, by 0.20 to 1.29 points; Kim et al. 2023 (Front. Neurosci. 17:1230002, Table 4) 9 of 9, by 0.08 to 1.38, called "similar" by the authors | motion sensors and images; no significance test; Kim et al. compare it on their shared-neuron networks only | subtraction equal or better |
+| output layer as embedding | Variani et al. 2014 (ICASSP, sec. 3.1) take the last hidden layer and report "better generalization to unseen speakers" from it than from the softmax output. Snyder et al. 2018 (ICASSP) take the second-to-last hidden layer, before its nonlinearity, with LDA and PLDA instead of the cosine | Variani et al. print no EER for the output layer | hidden layer better |
+
+The window of the preliminary study (256 samples; Appendix B, not this campaign): 32 ms of voice at 8 kHz
+agrees with Paliwal, Lyons & Wojcicki 2010 (ICSPCS): best intelligibility at 15-35 ms, best speech
+recognition at 15-60 ms, on magnitude spectra. For the EEG (1.6 s at 160 Hz) nothing supports it:
+Miladinovic et al. 2024 (Sensors 24:6125) recommend 1-2 s for the response delay of a real-time
+interface, and their accuracy keeps rising up to 4 s, the longest window tested.
+
+**Checks before the numbers are read.** The base arm must equal § 7's none arm wherever the scoring is the
+output layer; one unit of each arm runs first as a smoke test; every unit carries one revision.
+
+**Papers and citations.** The PDFs are in `documentation/03-articlesToRead/forTesis/networkParameters/`,
+named by their key in `bibliography.bib` (the repository is public, so the folder's `.gitignore` keeps
+out the four that may not be redistributed: fetch those from the DOI/URL of the entry). Where each one
+is cited in the thesis:
+
+| Key | Passage | State |
+|---|---|---|
+| `zenke2021remarkable` | ch. 2, surrogate gradient (shape and height) | written 2026-12-24; the comparison of the four shapes with arms `fastsigmoid`, `sigmoid`, `linear` |
+| `paliwal2010preference` | appendix, sequence autoencoders: voice window, as agreement (its criterion is intelligibility, not reconstruction) | with the window results |
+| `miladinovic2024optimizing` | same passage: EEG window; it does not support a short window | with the window results |
+| `deng2022temporal` | ch. 3, T = 16 | with arms `t8`, `t32` |
+| `li2023efficient`, `kim2023sharing` | ch. 3, membrane reset: soft reset ahead in both, no significance test | with arm `subtract` of `pfneuron` and `p00neuron` |
+| `variani2014deep`, `snyder2018xvectors` | ch. 3, verification protocol: hidden layer as the embedding | with the `score_hidden_layer` results |
+
+The design (both tables, the four shapes, the reading rule) is in ch. 3, `sec:ablacaoRedes`, with one
+`\pendenteMarca` for the results. Still to write when they arrive: the results in ch. 4, the pseudocode and
+flowchart of the test, a row for `pfneuron/` and `p00neuron/` in `tab:variacoesPerfis` and in
+`tab:diretoriosExecucao`.

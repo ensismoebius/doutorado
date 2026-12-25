@@ -113,6 +113,10 @@ auto GaConfig::embedding() -> thesis::ThesisConfig::Embedding
             "sets it from each genome (drawn from ga.bounds.encoding_choices)"},
         Key{"feature_extraction.autoencoder.time_steps",
             "sets it from each genome (evolved, or coupled to the encoding)"},
+        Key{"feature_extraction.autoencoder.membrane_reset",
+            "sets it to \"zero\" for every genome with a temporal encoding (not a gene)"},
+        Key{"feature_extraction.autoencoder.surrogate",
+            "sets it to \"exponential\" for every snn-ae genome (not a gene)"},
         Key{"feature_extraction.autoencoder.voltage_threshold",
             "sets it from each genome (evolved, or coupled to the encoding)"},
     };

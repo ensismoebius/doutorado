@@ -503,6 +503,19 @@ retry loop — use `monitor.py`'s own `--interval` (inside `remote_monitor.sh`'s
 session) or a real-delay `watch -n 60 ...` around `pull_progress.sh` rather than
 hammering the login node.
 
+**A second tree beside a running job (2026-12-24).** A deploy refuses to rebuild a folder that has a
+job running from it, because that job loads its shared libraries from the build tree. To deploy other
+code meanwhile, give it a folder of its own and leave the shared conda environment alone:
+
+```bash
+SKIP_ENV_SETUP=1 GRIDUNESP_REMOTE_DIR=software/nn_neuron GRIDUNESP_TARGETS=thesis \
+  ./scripts/pipeline/meeting01/gridunesp_deploy.sh
+```
+
+Without `SKIP_ENV_SETUP=1` the setup runs `conda install`, which can replace OpenBLAS: the running
+job's later tasks would then compute with another library than its first ones, and nothing would say so.
+The databases folder is also shared; the deploy refuses to change a base while a thesis job runs.
+
 ### job-nanny: what it really does, and how this job uses it (2026-10-13)
 
 **What went wrong first.** Job 5245836 waited five days in `long`, started on node036 and died

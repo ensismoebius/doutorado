@@ -288,7 +288,10 @@ int main(int argc, char** argv)
                     2,
                     j.seed,
                     /*rate_reg=*/std::nullopt,
-                    /*tdbn_alpha=*/std::nullopt);
+                    /*tdbn_alpha=*/std::nullopt,
+                    thesis::DsnnNeuron{cfg.training.snn_time_steps,
+                        cfg.training.membrane_reset,
+                        cfg.training.surrogate});
                 const LifSnapshot before = capture_lif(model);
 
                 nn::training::TrainerConfig tc;

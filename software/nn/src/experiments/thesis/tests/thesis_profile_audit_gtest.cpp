@@ -386,7 +386,10 @@ nlohmann::json base_config()
                 {"standardize_features", true},
                 {"weight_decay", 0.0},
                 {"firing_rate_reg_lambda", 0.0},
-                {"batch_normalization", "none"}}},
+                {"batch_normalization", "none"},
+                {"snn_time_steps", 16},
+                {"membrane_reset", "zero"},
+                {"surrogate", "exponential"}}},
     };
 }
 } // namespace
@@ -486,7 +489,8 @@ nlohmann::json per_fold_config()
         {"hidden_widths", {64, 128, 256}},
         {"residual_blocks", {0, 1, 2}},
         {"learning_rates", {0.001, 0.0003}},
-        {"weight_decays", {0.0, 0.0001}}};
+        {"weight_decays", {0.0, 0.0001}},
+        {"score_hidden_layer", false}};
     return j;
 }
 } // namespace
@@ -600,6 +604,48 @@ TEST(ThesisSelectionConfig, GridChecks)
     }
 }
 
+TEST(ThesisConfigGate, TheDsnnNeuronIsDeclaredAndChecked)
+{
+    for (const auto& [key, bad] : std::vector<std::pair<const char*, nlohmann::json>>{
+             {"snn_time_steps", 0}, {"membrane_reset", "soft"}, {"surrogate", "boxcar"}})
+    {
+        auto j = base_config();
+        j["training"][key] = bad;
+        EXPECT_THROW(ThesisConfig::from_json(j).validate(), std::invalid_argument) << key;
+        j["training"].erase(key);
+        EXPECT_THROW(ThesisConfig::from_json(j), std::invalid_argument) << key << " missing";
+        j = base_config();
+        j["classifier"]["type"] = "ann"; // no spiking neuron: each key is refused
+        j["training"]["activation"] = "relu";
+        for (const char* k : {"firing_rate_reg_lambda", "batch_normalization"})
+            j["training"].erase(k);
+        EXPECT_THROW(ThesisConfig::from_json(j), std::invalid_argument) << key << " on an ann";
+    }
+}
+
+TEST(ThesisConfigGate, TheTwinsActivationIsDeclaredAndChecked)
+{
+    auto j = base_config();
+    j["training"]["activation"] = "relu";
+    EXPECT_THROW(ThesisConfig::from_json(j), std::invalid_argument) << "a dsnn has no activation";
+    j["classifier"]["type"] = "ann";
+    for (const char* k : {"firing_rate_reg_lambda",
+             "batch_normalization",
+             "snn_time_steps",
+             "membrane_reset",
+             "surrogate"})
+        j["training"].erase(k);
+    for (const char* name : {"relu", "leaky_relu", "tanh"})
+    {
+        j["training"]["activation"] = name;
+        EXPECT_NO_THROW(ThesisConfig::from_json(j).validate()) << name;
+    }
+    j["training"]["activation"] = "gelu";
+    EXPECT_THROW(ThesisConfig::from_json(j).validate(), std::invalid_argument);
+    j["training"].erase("activation");
+    EXPECT_THROW(ThesisConfig::from_json(j), std::invalid_argument);
+}
+
 TEST(ThesisSelectionConfig, CosineHasNoGrid)
 {
     auto j = per_fold_config();
@@ -609,11 +655,18 @@ TEST(ThesisSelectionConfig, CosineHasNoGrid)
              "gradient_clip_norm",
              "samples_per_batch",
              "firing_rate_reg_lambda",
-             "batch_normalization"})
+             "batch_normalization",
+             "snn_time_steps",
+             "membrane_reset",
+             "surrogate"})
         j["training"].erase(key);
     EXPECT_THROW(ThesisConfig::from_json(j), std::invalid_argument) << "grid keys are refused";
-    for (const char* key :
-        {"inner_k", "hidden_widths", "residual_blocks", "learning_rates", "weight_decays"})
+    for (const char* key : {"inner_k",
+             "hidden_widths",
+             "residual_blocks",
+             "learning_rates",
+             "weight_decays",
+             "score_hidden_layer"})
         j["selection"].erase(key);
     EXPECT_NO_THROW(ThesisConfig::from_json(j).validate());
 }

@@ -274,7 +274,12 @@ thesis::ThesisConfig::AutoencoderConfig to_ae_config(
     if (ae.model == "snn-ae")
     {
         ae.encoding = g.encoding;
-        if (g.encoding != "direct") ae.time_steps = g.time_steps;
+        if (g.encoding != "direct")
+        {
+            ae.time_steps = g.time_steps;
+            ae.membrane_reset = "zero";
+        }
+        ae.surrogate = "exponential";
         ae.voltage_threshold = g.voltage_threshold;
         // firing_rate_* deliberately NOT overridden — the profile owns them.
     }

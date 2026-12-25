@@ -9,8 +9,8 @@
 //                   ThesisDsnnClassifier                    ThesisAnnClassifier
 //   input           (B, D), tiled over T = 16 steps         (B, D), once
 //   fc_in           Linear D->H                             Linear D->H      (same init)
-//   nonlinearity    LIF (spikes)                            ReLU
-//   block i         Linear H->H -> LIF, + skip              Linear H->H -> ReLU, + skip
+//   nonlinearity    LIF (spikes)                            training.activation (ReLU of record)
+//   block i         Linear H->H -> LIF, + skip              Linear H->H -> activation, + skip
 //   (depth - 1 of them)
 //   fc_out          Linear H->C, mean over the T steps      Linear H->C      (same init)
 //
@@ -21,6 +21,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -28,8 +29,8 @@
 
 #include "Backend.hpp"
 #include "Meeting01Energy.hpp"
+#include "ThesisActivation.hpp"
 #include "initializers/kaiming_snn.hpp"
-#include "layers/activations/ReLU.hpp"
 #include "layers/dense/Linear.hpp"
 #include "tensor/Tensor.hpp"
 
@@ -41,21 +42,27 @@ class ThesisAnnClassifier : public Module<nn::Backend>
    public:
     using Tensor = nn::Tensor;
 
-    ThesisAnnClassifier(
-        int input_dim, int hidden_dim, int output_dim, int depth, std::uint32_t seed)
+    ThesisAnnClassifier(int input_dim,
+        int hidden_dim,
+        int output_dim,
+        int depth,
+        std::uint32_t seed,
+        const std::string& activation)
         : fc_in_(std::make_shared<LinearImpl<nn::Backend>>(input_dim, hidden_dim)),
-          act_in_(std::make_shared<ReLUImpl<nn::Backend>>()),
+          act_in_(make_activation(activation)),
           fc_out_(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, output_dim)),
           in_dim_(input_dim),
           hidden_dim_(hidden_dim),
-          out_dim_(output_dim)
+          out_dim_(output_dim),
+          nonlinearity_(activation == "relu" ? meeting01::Nonlinearity::Comparison
+                                             : meeting01::Nonlinearity::ComparisonAndMultiply)
     {
         if (depth < 1) throw std::invalid_argument("ThesisAnnClassifier: depth must be >= 1");
         const int n_blocks = depth - 1; // as ThesisDsnnClassifier
         for (int i = 0; i < n_blocks; ++i)
         {
             hidden_fc_.push_back(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, hidden_dim));
-            hidden_act_.push_back(std::make_shared<ReLUImpl<nn::Backend>>());
+            hidden_act_.push_back(make_activation(activation));
         }
         kaimingSNNInitializer(fc_in_, seed + 1U, "e05_dsnn");
         kaimingSNNInitializer(fc_out_, seed + 2U, "e05_dsnn");
@@ -75,6 +82,7 @@ class ThesisAnnClassifier : public Module<nn::Backend>
                 hidden_act_[i]->forward(hidden_fc_[i]->forward(h, requires_grad), requires_grad);
             h = b.add(skip);
         }
+        if (!requires_grad) last_hidden_ = h;
         return fc_out_->forward(h, requires_grad);
     }
 
@@ -142,6 +150,15 @@ class ThesisAnnClassifier : public Module<nn::Backend>
         fc_out_->train(on);
     }
 
+    /// The last hidden layer of the last evaluation forward, (B, hidden): what fc_out reads.
+    [[nodiscard]] auto last_hidden() const -> const Tensor&
+    {
+        if (!last_hidden_)
+            throw std::logic_error(
+                "ThesisAnnClassifier: last_hidden() needs an evaluation forward");
+        return *last_hidden_;
+    }
+
     /// The inference energy of ONE sample (Meeting01Energy's ledger: Lemaire et al. 2022 at
     /// Horowitz 2014 prices). A dense network's cost does not depend on the data, but the
     /// ledger is read after a forward like the DSNN's, so both are measured the same way.
@@ -151,15 +168,14 @@ class ThesisAnnClassifier : public Module<nn::Backend>
             throw std::logic_error("ThesisAnnClassifier: inference_ledger() before any forward");
         using meeting01::add_dense_fc;
         using meeting01::add_nonlinearity;
-        using meeting01::Nonlinearity;
         const double D = in_dim_, H = hidden_dim_, C = out_dim_;
         meeting01::EnergyLedger e;
         add_dense_fc(e, 1.0, D, H, true);
-        add_nonlinearity(e, H, Nonlinearity::Comparison);
+        add_nonlinearity(e, H, nonlinearity_);
         for (size_t i = 0; i < hidden_fc_.size(); ++i)
         {
             add_dense_fc(e, 1.0, H, H, true);
-            add_nonlinearity(e, H, Nonlinearity::Comparison);
+            add_nonlinearity(e, H, nonlinearity_);
             e.fp_adds += H; // the skip add: two operands read, one sum written
             e.access(e.rd_in, 2.0 * H, H);
             e.access(e.wr_out, H, H);
@@ -169,15 +185,17 @@ class ThesisAnnClassifier : public Module<nn::Backend>
     }
 
    private:
+    std::optional<Tensor> last_hidden_; // evaluation passes only
     std::shared_ptr<LinearImpl<nn::Backend>> fc_in_;
-    std::shared_ptr<ReLUImpl<nn::Backend>> act_in_;
+    std::shared_ptr<Module<nn::Backend>> act_in_;
     std::vector<std::shared_ptr<LinearImpl<nn::Backend>>> hidden_fc_;
-    std::vector<std::shared_ptr<ReLUImpl<nn::Backend>>> hidden_act_;
+    std::vector<std::shared_ptr<Module<nn::Backend>>> hidden_act_;
     std::shared_ptr<LinearImpl<nn::Backend>> fc_out_;
     std::vector<Tensor*> param_ptrs_;
     int in_dim_ = 0;
     int hidden_dim_ = 0;
     int out_dim_ = 0;
+    meeting01::Nonlinearity nonlinearity_; ///< what one activation costs in the energy ledger
     double last_batch_ = 0.0;
 };
 

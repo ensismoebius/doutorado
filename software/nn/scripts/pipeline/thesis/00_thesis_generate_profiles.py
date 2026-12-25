@@ -90,6 +90,17 @@ per-layer spike statistics the 2026-11-19 runs did not record):
               pfbxtd_<arm>_<src>_<text>   BIOMEX-DB, its 4 sources x dep/indep
   arm none | tdbn (threshold-dependent, tdbn_alpha TDBN_ALPHA)
 
+Neuron and embedding ablations (decided 2026-12-24, Thesis-Per-Fold-Protocol.md section 8): the
+membrane reset, the surrogate gradient, T and the verification layer had been fixed without a
+measurement. Every per-fold network cell without degradation, on both bases, one change per arm;
+every arm is scored on the output layer AND the last hidden layer (selection.score_hidden_layer):
+  pfneuron/   pfn_<arm>_<src>_<text>      Coretto, the 7 sources x dep/indep
+              pfbxn_<arm>_<src>_<text>    BIOMEX-DB, its 4 sources x dep/indep
+  arm base | subtract | fastsigmoid | sigmoid | linear | t8 | t32 (NEURON_ARMS, the DSNN)
+      | ann | annleaky | anntanh (TWIN_ARMS, the non-spiking twin: ReLU, leaky ReLU, tanh)
+  p00neuron/  p00n_<arm>_ae_snn_<encoding>_<size>_<signal>: the reset and the surrogate again, on every
+              Phase 00 SNN-AE (AE_NEURON_ARMS); no subtract arm for "direct", which runs one step
+
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
         --winners results/thesis/phase00/winners.json --fused voice \
@@ -124,6 +135,11 @@ ENCODINGS = ["direct", "latency", "poisson"]
 PCA_K = [8, 16, 32]
 AE_TRAINING = {"epochs": 100, "learning_rate": 0.001, "samples_per_batch": 32,
                "optimizer_type": "adam", "gradient_clip_norm": 0.0}
+
+# The LIF neurons of every network of record; the SNN-AE takes its reset and surrogate from here too.
+# NEURON_ARMS changes one of these at a time.
+TWIN_ACTIVATION = "relu"  # of every "ann" classifier of record; TWIN_ARMS changes it
+DSNN_NEURON = {"snn_time_steps": 16, "membrane_reset": "zero", "surrogate": "exponential"}
 
 SIGNALS = {  # name -> dataset keys
     "voice": {"modality": "voice"},
@@ -182,6 +198,8 @@ def autoencoder(model, size, encoding=None):
         ae["encoding"] = encoding
         if encoding != "direct":
             ae["time_steps"] = 16
+            ae["membrane_reset"] = DSNN_NEURON["membrane_reset"]
+        ae["surrogate"] = DSNN_NEURON["surrogate"]
         ae["voltage_threshold"] = 1.0 if encoding == "direct" else 0.2
         ae.update({"firing_rate_reg_lambda": 0.5, "firing_rate_min": 0.1,
                    "firing_rate_max": 0.8})
@@ -305,6 +323,31 @@ def phase00_frames():
                 "classifier": {"enabled": False}}
 
 
+# The SNN-AE half of the reset ablation (module docstring, Neuron and embedding ablations).
+AE_NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
+                  "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
+                  "linear": {"surrogate": "piecewise_linear"}}
+
+
+def phase00_neuron():
+    for arm, change in AE_NEURON_ARMS.items():
+        for signal in SIGNALS:
+            for ext_name, fe in phase00_extractors(signal):
+                ae = fe.get("autoencoder", {})
+                if ae.get("model") != "snn-ae" or not set(change) <= set(ae):
+                    continue  # not a spiking autoencoder, or one step: no reset to change
+                ae.update(change)
+                name = f"p00n_{arm}_{ext_name}_{signal}"
+                yield f"p00neuron/{name}.json", {
+                    "experiment": experiment(name), "dataset": dataset(signal, "p00neuron"),
+                    "feature_extraction": fe,
+                    "paraconsistent": {"enabled": True, "speaker_subsets": True,
+                                       "fold_k": FOLD_K, "fold_seed": SEED,
+                                       "fold_repeats": REPEATS},
+                    "classifier": {"enabled": False},
+                    "training": dict(AE_TRAINING)}
+
+
 # ── Phase 01 ─────────────────────────────────────────────────────────────────────
 def classifier(kind, text, selects=False):
     c = {"type": kind}
@@ -329,7 +372,9 @@ def training(kind, nested, std, epochs=50, selects=False):
     if nested:
         t["early_stop_patience"] = 10
     if kind == "dsnn":
-        t.update({"firing_rate_reg_lambda": 0.0, "batch_normalization": "none"})
+        t.update({"firing_rate_reg_lambda": 0.0, "batch_normalization": "none", **DSNN_NEURON})
+    if kind == "ann":
+        t["activation"] = TWIN_ACTIVATION
     return t
 
 
@@ -525,7 +570,13 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron")
+# pfneuron: what each DSNN arm changes in DSNN_NEURON.
+NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
+               "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
+               "linear": {"surrogate": "piecewise_linear"},
+               "t8": {"snn_time_steps": 8}, "t32": {"snn_time_steps": 32}}
+TWIN_ARMS = {"ann": {}, "annleaky": {"activation": "leaky_relu"}, "anntanh": {"activation": "tanh"}}
 # alpha = 1: Zheng et al. (AAAI 2021) use 1 for layers in series; their 1/sqrt(2) is for a tdBN
 # whose output is summed with a shortcut BEFORE the activation, and the DSNN adds its skip after
 # the LIF (spikes + spikes), so no tdBN output is summed with another pre-activation.
@@ -556,7 +607,8 @@ def extractor_candidates(signal, family=None):
 
 
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
-                     base="coretto2017", phase="perfold", tdbn=False):
+                     base="coretto2017", phase="perfold", tdbn=False,
+                     neuron=None, score_hidden=False):
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
     own; the selection block lists what each outer fold chooses among."""
     signal = ranked_signal(source)
@@ -564,6 +616,7 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
            "extractor_candidates": extractor_candidates(signal, family)}
     if kind != "cosine":
         sel.update(copy.deepcopy(SELECTION_GRID))
+        sel["score_hidden_layer"] = score_hidden
     prof = {"experiment": experiment(name), "dataset": dataset(source, phase, base),
             "paraconsistent": {"enabled": False},
             "classifier": classifier(kind, text, selects=True),
@@ -576,6 +629,10 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
             raise SystemExit(f"[generate] {name}: tdBN exists only in the DSNN")
         prof["training"].update({"batch_normalization": "threshold-dependent",
                                  "tdbn_alpha": TDBN_ALPHA})
+    if neuron:
+        if not set(neuron) <= {"dsnn": set(DSNN_NEURON), "ann": {"activation"}}[kind]:
+            raise SystemExit(f"[generate] {name}: {neuron} does not apply to a {kind}")
+        prof["training"].update(neuron)
     return f"{phase}/{name}.json", prof
 
 
@@ -622,6 +679,15 @@ def per_fold(requests):
                 for text in ("dep", "indep"):
                     yield per_fold_profile(f"{prefix}_{arm}_{src}_{text}", src, "dsnn", text,
                                            base=base, phase="pftdbn", tdbn=arm == "tdbn")
+    for prefix, base, sources in (("pfn", "coretto2017", tuple(SOURCES)),
+                                  ("pfbxn", "biomex2021", BIOMEX_SOURCES)):
+        for arm, change in {**NEURON_ARMS, **TWIN_ARMS}.items():
+            for src in sources:
+                for text in ("dep", "indep"):
+                    yield per_fold_profile(f"{prefix}_{arm}_{src}_{text}", src,
+                                           "ann" if arm in TWIN_ARMS else "dsnn", text, base=base,
+                                           phase="pfneuron", neuron=change,
+                                           score_hidden=True)
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):
@@ -683,6 +749,7 @@ def main(argv=None):
 
     # Build everything before touching the tree: a refusal leaves the profiles as they were.
     rows = list(phase00()) + list(phase00_levels()) + list(phase00_frames())
+    rows += list(phase00_neuron())
     header = ["# Written by scripts/pipeline/thesis/00_thesis_generate_profiles.py; do not edit."]
     if args.winners:
         winners = load_winners(args.winners)
@@ -702,7 +769,8 @@ def main(argv=None):
             raise SystemExit(f"[generate] {rel} would be written twice")
         seen.add(rel)
 
-    for sub in ("phase00", "p00lvl", "p00lvle", "p00frm", "phase01", "biomex", "pilot", *WORLD_GRIDS, *PER_FOLD_DIRS):
+    for sub in ("phase00", "p00lvl", "p00lvle", "p00frm", "p00neuron", "phase01", "biomex", "pilot",
+                *WORLD_GRIDS, *PER_FOLD_DIRS):
         shutil.rmtree(os.path.join(PROFILES, sub), ignore_errors=True)
     for sub in sorted({rel.split("/")[0] for rel, _ in rows}):
         os.makedirs(os.path.join(PROFILES, sub))
@@ -719,12 +787,14 @@ def main(argv=None):
     n00 = sum(r.startswith("phase00/") for r in written)
     nlv = sum(r.split("/")[0] in ("p00lvl", "p00lvle") for r in written)
     nfr = sum(r.startswith("p00frm/") for r in written)
+    nne = sum(r.startswith("p00neuron/") for r in written)
     n01 = sum(r.startswith("phase01/") for r in written)
     nbx = sum(r.startswith("biomex/") for r in written)
     npi = sum(r.startswith("pilot/") for r in written)
     nw = {g: sum(r.startswith(f"{g}/") for r in written) for g in WORLD_GRIDS}
     npf = sum(r.split("/")[0] in PER_FOLD_DIRS for r in written)
-    print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {nfr} frame-test + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
+    print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {nfr} frame-test + {nne} SNN-AE neuron + "
+          f"{n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
           f"{nw['world']} WORLD + {nw['bxworld']} BIOMEX-DB WORLD + {npf} per-fold profiles "
           f"-> {PROFILES}")
 

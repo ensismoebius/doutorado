@@ -358,6 +358,7 @@ class GeneratedTree(unittest.TestCase):
 
     def test_every_tracked_profile_is_what_the_generator_writes(self):
         rows = list(GEN.phase00()) + list(GEN.phase00_levels()) + list(GEN.phase00_frames())
+        rows += list(GEN.phase00_neuron())
         if not self.phase00_only():
             _, _, fused = GEN.manifest_winners()
             winners = GEN.load_winners(TRACKED_WINNERS)
@@ -393,7 +394,8 @@ class PerFoldProfiles(unittest.TestCase):
         self.assertEqual(by_dir, {"perfold": 7 * 2 * 3 + 5 * 8 + 3 * 3 * 2,
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
                                   "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
-                                  "pftdbn": 2 * 7 * 2 + 2 * 4 * 2})
+                                  "pftdbn": 2 * 7 * 2 + 2 * 4 * 2,
+                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2})
 
     def test_tdbn_ablation_arms_differ_only_in_the_normalization(self):
         """pftdbn: the none arm is the per-fold DSNN cell itself, the tdbn arm adds tdBN; nothing
@@ -421,6 +423,58 @@ class PerFoldProfiles(unittest.TestCase):
                 self.assertEqual(strip(prof), strip(self.profiles[f"{orig}_{cell}"]), cell)
                 n += 1
         self.assertEqual(n, 7 * 2 + 4 * 2)
+
+    def test_neuron_ablation_arms_change_one_key_each(self):
+        """pfneuron: base is the per-fold DSNN cell with the hidden layer scored; every other DSNN
+        arm changes exactly its own key, and the ann arm is the per-fold ANN cell."""
+        def comparable(prof):
+            prof = json.loads(json.dumps(prof))
+            prof["experiment"].pop("run_tag")
+            prof["dataset"].pop("results_dir")
+            return prof
+        changes = {"subtract": ("membrane_reset", "subtract"),
+                   "fastsigmoid": ("surrogate", "fast_sigmoid"),
+                   "sigmoid": ("surrogate", "sigmoid"),
+                   "linear": ("surrogate", "piecewise_linear"),
+                   "t8": ("snn_time_steps", 8), "t32": ("snn_time_steps", 32)}
+        self.assertEqual(set(changes) | {"base"}, set(GEN.NEURON_ARMS))
+        twins = {"annleaky": ("activation", "leaky_relu"), "anntanh": ("activation", "tanh")}
+        self.assertEqual(set(twins) | {"ann"}, set(GEN.TWIN_ARMS))
+        n = 0
+        for prefix, orig in (("pfn", "pf01"), ("pfbxn", "pfbx01")):
+            for name in [m for m in self.profiles if m.startswith(prefix + "_base_")]:
+                cell = name[len(prefix + "_base_"):]
+                for arm, kind in (("base", "dsnn"), ("ann", "ann")):
+                    want = comparable(self.profiles[f"{orig}_{kind}_{cell}"])
+                    self.assertIs(want["selection"]["score_hidden_layer"], False)
+                    want["selection"]["score_hidden_layer"] = True
+                    self.assertEqual(comparable(self.profiles[f"{prefix}_{arm}_{cell}"]), want)
+                for arm, (key, value) in {**changes, **twins}.items():
+                    want = comparable(self.profiles[f"{prefix}_ann_{cell}" if arm in twins else name])
+                    self.assertNotEqual(want["training"][key], value)
+                    want["training"][key] = value
+                    self.assertEqual(comparable(self.profiles[f"{prefix}_{arm}_{cell}"]), want)
+                n += 1
+        self.assertEqual(n, 7 * 2 + 4 * 2)
+
+    def test_snn_ae_neuron_ablation_changes_one_key_of_each_phase00_cell(self):
+        rows = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00_neuron()}
+        changes = {"base": {}, "subtract": {"membrane_reset": "subtract"},
+                   "fastsigmoid": {"surrogate": "fast_sigmoid"},
+                   "sigmoid": {"surrogate": "sigmoid"},
+                   "linear": {"surrogate": "piecewise_linear"}}
+        cells = 3 * 3 * len(SIGNALS)  # encoding x size x signal; "direct" has no reset arm
+        per_arm = {arm: sum(n.startswith(f"p00n_{arm}_") for n in rows) for arm in changes}
+        self.assertEqual(per_arm, {arm: cells - (cells // 3 if arm == "subtract" else 0)
+                                   for arm in changes})
+        base = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00()}
+        for name, prof in rows.items():
+            arm, cell = name[len("p00n_"):].split("_", 1)
+            want = json.loads(json.dumps(base["p00_" + cell]))
+            want["experiment"]["run_tag"] = prof["experiment"]["run_tag"]
+            want["dataset"]["results_dir"] = "results/thesis/p00neuron"
+            want["feature_extraction"]["autoencoder"].update(changes[arm])
+            self.assertEqual(prof, want, name)
 
     def test_candidates_are_the_phase00_set_in_its_order(self):
         for sig in SIGNALS:

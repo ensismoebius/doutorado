@@ -118,6 +118,7 @@ Usage:
         --eeg-level-effect results/thesis/eeg_level_effect.csv \\
         --snn-lr-ablation results/thesis/ablation_snn_lr_scale/results.csv \\
         --tdbn-report results/thesis/pftdbn_report \\
+        --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \\
         --out ../../documentation/00-thesis/monography/tables/thesis_numbers.tex [--list]
 """
 
@@ -161,26 +162,21 @@ def next_pow2(n: int) -> int:
     return 1 << (int(n) - 1).bit_length()
 
 
-DSNN_HEADER = HERE.parents[2] / "src" / "experiments" / "thesis" / "lib" / "src" / "ThesisDsnnClassifier.hpp"
-
-
-def dsnn_spike_slots(spec: list[str]) -> int:
+def dsnn_spike_slots(profile: dict) -> int:
     """Spike slots of one DSNN test sample: every LIF neuron at every time step.
 
     The DSNN fires in its input stage (Linear(d->W) + LIF) and in each residual block
     (Linear(W->W) + LIF); 'residual:D' declares depth D = the input stage + D-1 blocks, and
-    the readout (fc_out) has no LIF. So the slots are D x W x T. T is kSnnTimeSteps, read from
-    the C++ so the denominator the thesis prints cannot drift from the network that ran.
+    the readout (fc_out) has no LIF. So the slots are D x W x T. T is the profile's
+    training.snn_time_steps (a constant of the C++ with the same value, 16, until 2026-12-24).
     """
+    spec = profile["classifier"]["layer_spec"]
     first = re.fullmatch(r"linear:(\d+):\w+", spec[0]) if len(spec) == 3 else None
     depth = re.fullmatch(r"residual:(\d+)", spec[1]) if first else None
     if not (first and depth and spec[2].startswith("linear:N_speakers:")):
         fail(f"DSNN layer_spec {spec} is not [linear:W:act, residual:D, linear:N_speakers:act]; "
              "teach dsnn_spike_slots the new shape before quoting a firing share")
-    steps = re.findall(r"constexpr int kSnnTimeSteps = (\d+);", DSNN_HEADER.read_text(encoding="utf-8"))
-    if len(steps) != 1:
-        fail(f"kSnnTimeSteps is not defined exactly once in {DSNN_HEADER}")
-    return int(depth.group(1)) * int(first.group(1)) * int(steps[0])
+    return int(depth.group(1)) * int(first.group(1)) * profile["training"]["snn_time_steps"]
 
 
 class Numbers:
@@ -218,6 +214,7 @@ class Numbers:
 
 
 RANK = load("01_thesis_phase00_rank")
+NEURON_TABLES = load("13_thesis_neuron_ablation_tables")
 # The Coretto rates the DTWPT works at (ThesisDatasetView; BIOMEX-DB is written at the same):
 # a level-L sub-band is f_Nyq / 2^L wide.
 NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
@@ -755,7 +752,7 @@ def phase01(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
         n.num(f"p01.energy.{s}.dsnn.nj", d["nj"], 0)
         n.num(f"p01.energy.{s}.ann.nj", a["nj"], 0)
         n.num(f"p01.energy.{s}.spikes", d["spikes"], 0)
-        slots = dsnn_spike_slots(grid[(s, "dep", "flat", "std")]["profile"]["classifier"]["layer_spec"])
+        slots = dsnn_spike_slots(grid[(s, "dep", "flat", "std")]["profile"])
         slots_seen.add(slots)
         n.num(f"p01.energy.{s}.spike.share", 100 * d["spikes"] / slots, 0)
         u = grid[(s, "indep", "flat", "std")]["energy"]
@@ -1837,10 +1834,56 @@ def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
     n.num("tdbn.silent.max", 100 * max(float(r["max_silent_share"]) for r in layers), 1)
 
 
+def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: str) -> None:
+    """abl.*: the design of the neuron and embedding ablations (ch3 sec:ablacaoRedes), from the
+    profiles and the C++ slopes: cells per arm, repetitions, SNN-AE configurations, and the value of
+    each surrogate shape at some distances (13_thesis_neuron_ablation_tables.py, same as the table)."""
+    def arm_cells(phase: str) -> dict[str, dict[str, dict]]:
+        out: dict[str, dict[str, dict]] = {}
+        for path in sorted((profiles_root / phase).glob("*.json")):
+            prefix, arm, cell = path.stem.split("_", 2)
+            out.setdefault(arm, {})[f"{prefix}_{cell}"] = json.loads(path.read_text())
+        return out
+    nets = arm_cells("pfneuron")
+    if any(set(c) != set(nets["base"]) for c in nets.values()):
+        fail("pfneuron: the arms do not cover the same cells")
+    reps = {p["experiment"]["repeats"] for c in nets.values() for p in c.values()}
+    if len(reps) != 1:
+        fail(f"pfneuron: repetitions {sorted(reps)}")
+    n.count("abl.cells", len(nets["base"]))
+    n.count("abl.reps", reps.pop())
+    layers = 2  # every network is scored on the output layer and on the last hidden layer
+    if any(p["selection"]["score_hidden_layer"] is not True for c in nets.values() for p in c.values()):
+        fail("pfneuron: a profile does not score the hidden layer")
+    n.count("abl.dsnn.configs", layers * sum(not a.startswith("ann") for a in nets))
+    n.count("abl.ann.configs", layers * sum(a.startswith("ann") for a in nets))
+    aes = arm_cells("p00neuron")
+    temporal = {c for c, p in aes["base"].items()
+                if p["feature_extraction"]["autoencoder"]["encoding"] != "direct"}
+    if set(aes["subtract"]) != temporal or any(
+            set(c) != set(aes["base"]) for a, c in aes.items() if a != "subtract"):
+        fail("p00neuron: the reset arm must cover the temporal codes, the others every SNN-AE")
+    n.count("abl.ae.cells", len(aes["base"]))
+    n.count("abl.ae.temporal", len(temporal))
+    near, _, far = NEURON_TABLES.DISTANCES
+    n.num("abl.dist.near", float(near), 1)
+    n.count("abl.dist.far", int(far))
+    peak, factor = NEURON_TABLES.sigmoid_scale()
+    n.put("abl.sigmoid.peak", str(peak))
+    n.count("abl.sigmoid.factor", int(factor))
+    for name, fact in NEURON_TABLES.shape_facts(surrogates).items():
+        key = f"abl.shape.{name.replace('_', '')}"
+        n.count(f"{key}.height", int(fact["height"]))
+        n.count(f"{key}.area", int(fact["area"]))
+        for d, value in fact["at"].items():
+            n.num(f"{key}.h{float(d):g}".replace("0.5", "05"), float(value), 2)
+
+
 # What the prose of chapters 4 (abstract), 8, 9 and 10 states in words. Each entry: the
 # sentence (as the thesis says it), and a condition on the keys; v(key) is the value as a
 # number, t(key) as text. Keep the two in step: change a sentence, change its claim.
 S3 = ("voice", "eegpron", "eegimag")
+ABL_SHAPES = ("exponential", "fastsigmoid", "sigmoid", "piecewiselinear")
 # The Coretto cells whose EEG and voice features come from the handcrafted extractor and are
 # standardized ({} is the signal): the fixed configuration's grid (both CV schemes), its ANN and
 # cosine controls, the per-fold grid and controls, and both handcrafted comparison arms.
@@ -1958,6 +2001,16 @@ def _ch2_tdbn_holds() -> bool:
 
 
 CLAIMS = [
+    ("ch3 (sec:ablacaoRedes): the four surrogate shapes have height 1 and area 2; at 0,5 from the "
+     "threshold the fast sigmoid is the lowest and the sigmoid the highest; at 3 the fast sigmoid is "
+     "the highest and the piecewise linear is zero",
+     lambda v, t: all(v(f"abl.shape.{s}.height") == 1 and v(f"abl.shape.{s}.area") == 2
+                      for s in ABL_SHAPES)
+     and min(ABL_SHAPES, key=lambda s: v(f"abl.shape.{s}.h05")) == "fastsigmoid"
+     and max(ABL_SHAPES, key=lambda s: v(f"abl.shape.{s}.h05")) == "sigmoid"
+     and max(ABL_SHAPES, key=lambda s: v(f"abl.shape.{s}.h3")) == "fastsigmoid"
+     and v("abl.shape.piecewiselinear.h3") == 0
+     and v("abl.dist.near") == 0.5 and v("abl.dist.far") == 3),
     ("ch3 + appendix apend:estudoPreliminar: none of the three sequence autoencoders (LSTM, GRU, "
      "Transformer) reconstructed better than PCA on either development fold",
      lambda v, t: all(v(f"prelim.pre.{d}.{s}.mse") > v(f"prelim.pre.{d}.pca")
@@ -2594,7 +2647,7 @@ def main() -> int:
                 "--ae-input-reference", "--base-facts", "--dysphonia-calibration",
                 "--identity-pilot", "--identity-margin", "--world-analysis", "--profiles-manifest",
                 "--eeg-band-power", "--level-profiles", "--level-results",
-                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report",
+                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report", "--surrogates",
                 "--prelim-summary", "--prelim-profile", "--prelim-significance",
                 "--prelim-overview", "--prelim-config", "--out"):
         ap.add_argument(arg, required=True)
@@ -2631,6 +2684,7 @@ def main() -> int:
     results_layout(n, pathlib.Path(args.level_results).resolve())
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
+    neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
            pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
            pathlib.Path(args.prelim_config))

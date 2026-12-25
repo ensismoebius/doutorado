@@ -130,7 +130,7 @@ inline void append_snn_activation(
             cfg.resistance,
             cfg.capacitance,
             cfg.voltage_threshold,
-            /*reset_zero=*/true,
+            cfg.reset_zero,
             /*reset_potential=*/0.0F,
             /*readout_mode=*/false,
             resolved_surrogate(cfg)));

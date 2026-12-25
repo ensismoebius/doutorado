@@ -106,6 +106,12 @@ auto energy_json(const InferenceEnergy& e) -> nlohmann::json
         {"spikes", e.spikes}};
 }
 
+// null = not scorable (HiddenLayerScore), never a number.
+auto optional_json(const std::optional<double>& v) -> nlohmann::json
+{
+    return v ? nlohmann::json(*v) : nlohmann::json(nullptr);
+}
+
 // What the per-fold protocol chose in one fold, with everything it chose among. The cosine
 // control tunes nothing: its entry has no grid keys at all (not an empty grid).
 auto selection_json(const FoldSelection& s) -> nlohmann::json
@@ -121,6 +127,7 @@ auto selection_json(const FoldSelection& s) -> nlohmann::json
     if (s.grid.empty()) return j;
     nlohmann::json grid = nlohmann::json::array();
     for (const auto& p : s.grid)
+    {
         grid.push_back({{"hidden_width", p.hidden_width},
             {"residual_blocks", p.residual_blocks},
             {"learning_rate", p.learning_rate},
@@ -128,8 +135,15 @@ auto selection_json(const FoldSelection& s) -> nlohmann::json
             {"param_count", p.param_count},
             {"inner_eer", p.inner_eer},
             {"mean_inner_eer", p.mean_inner_eer}});
+        if (p.inner_eer_hidden.empty()) continue;
+        nlohmann::json hidden = nlohmann::json::array();
+        for (const auto& e : p.inner_eer_hidden) hidden.push_back(optional_json(e));
+        grid.back()["inner_eer_hidden"] = hidden;
+        grid.back()["mean_inner_eer_hidden"] = optional_json(p.mean_inner_eer_hidden);
+    }
     j["grid"] = grid;
     j["grid_index"] = s.grid_index;
+    if (s.hidden_grid_index) j["hidden_grid_index"] = *s.hidden_grid_index;
     return j;
 }
 
@@ -160,6 +174,10 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
         fj["test_layer_spike_rate"] = rates;
         fj["test_layer_silent_share"] = silent;
     }
+    if (fold.hidden)
+        fj["hidden_layer"] = {{"eer", optional_json(fold.hidden->eer)},
+            {"auc", optional_json(fold.hidden->auc)},
+            {"zero_embeddings", fold.hidden->zero_embeddings}};
     if (fold.selection) fj["selection"] = selection_json(*fold.selection);
     return fj;
 }

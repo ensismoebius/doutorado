@@ -20,6 +20,10 @@
 #   GRIDUNESP_HOST        default access.grid.unesp.br
 #   GRIDUNESP_REMOTE_DIR  default software/nn (relative to the remote $HOME)
 #   SKIP_DATASETS=1       skip ensure_datasets.sh (only after a deploy that completed it)
+#   SKIP_ENV_SETUP=1      use the conda environment as it is (refused when it does not exist).
+#                         The setup runs `conda install`, which may replace OpenBLAS under the
+#                         jobs of another tree: they share this one environment, and their later
+#                         tasks would compute with another library than their first ones.
 #   GRIDUNESP_BUILD_CPUS  default 26, not the node's full 28 -- ~2 cores/node are
 #                         OS-reserved per the v3 manual (2026-09-23 check), so
 #                         requesting 28 risks the build's srun allocation hanging in
@@ -145,8 +149,11 @@ sshpass -e ssh -o ControlMaster=auto -o ControlPath="$CTRL_PATH" -o ControlPersi
 # prefix of their name (the sbatch's --job-name; keep it in any override). thesis jobs
 # (thesis-run-*) load the same libraries the same way, one process per profile, and also read
 # <databases>/database.sqlite, which this deploy may replace: they block a deploy too.
+# Only jobs submitted from REMOTE_DIR count here: another tree has its own build. The bases are
+# shared by every tree, so before they are sent a second check refuses to change one under a
+# thesis-run job of any tree.
 if ! RUNNING_JOBS="$(ssh -o ControlPath="$CTRL_PATH" "${GRIDUNESP_USER}@${HOST}" \
-      "set -o pipefail; squeue -u \"\$USER\" -h -t RUNNING,COMPLETING -o '%i %j %M' | awk '\$2 ~ /^(meeting01-loso|thesis-run)/'")"
+      "set -o pipefail; squeue -u \"\$USER\" -h -t RUNNING,COMPLETING -o '%i %j %M %Z' | awk -v tree=\"\$(readlink -m '${REMOTE_DIR}')\" '\$2 ~ /^(meeting01-loso|thesis-run|thesis-warm)/ && \$4 == tree'")"
 then
   echo "gridunesp_deploy.sh: could not list your jobs on ${HOST} (squeue failed); not deploying" \
        "without knowing whether a run would be disturbed." >&2
@@ -207,6 +214,19 @@ if has_target thesis; then
   fi
   echo "[gridunesp-deploy] thesis dataset -> ~/${DATABASES_REL}/ on the cluster: ${thesis_files[*]}"
   ssh -o ControlPath="$CTRL_PATH" "${GRIDUNESP_USER}@${HOST}" "mkdir -p \"\$HOME/${DATABASES_REL}\""
+  # The bases are shared with every other tree on the cluster (see the running-jobs check above).
+  WOULD_CHANGE="$(rsync -a -n --itemize-changes -e "ssh -o ControlPath=${CTRL_PATH}" \
+    "${thesis_files[@]}" "${GRIDUNESP_USER}@${HOST}:${DATABASES_REL}/" | grep '^<f' || true)"
+  if [[ -n "$WOULD_CHANGE" ]]; then
+    READERS="$(ssh -o ControlPath="$CTRL_PATH" "${GRIDUNESP_USER}@${HOST}" \
+      "set -o pipefail; squeue -u \"\$USER\" -h -t RUNNING,COMPLETING -o '%i %j %M %Z' | awk '\$2 ~ /^thesis-/'")"
+    if [[ -n "$READERS" ]]; then
+      echo "gridunesp_deploy.sh: REFUSED -- this deploy would change a base that these jobs read:" >&2
+      echo "$WOULD_CHANGE" | sed 's/^/    /' >&2
+      echo "$READERS" | sed 's/^/    /' >&2
+      exit 1
+    fi
+  fi
   # --partial-dir: a dropped connection (2026-11-16: broken pipe at 52 % of ~7.5 GB) keeps the
   # partial file in .rsync-partial/ and the next deploy resumes it; it is never left under the
   # base's own name, where a job would open a truncated base (plain --partial would do that).
@@ -215,19 +235,26 @@ if has_target thesis; then
 fi
 
 echo "[gridunesp-deploy] remote environment + datasets + configure + build (reusing the same connection)"
-ssh -o ControlPath="$CTRL_PATH" "${GRIDUNESP_USER}@${HOST}" bash -s -- "$REMOTE_DIR" "$BUILD_CPUS" "${SKIP_DATASETS:-0}" "${TARGET_CSV}" <<'REMOTE'
+ssh -o ControlPath="$CTRL_PATH" "${GRIDUNESP_USER}@${HOST}" bash -s -- "$REMOTE_DIR" "$BUILD_CPUS" "${SKIP_DATASETS:-0}" "${TARGET_CSV}" "${SKIP_ENV_SETUP:-0}" <<'REMOTE'
 set -euo pipefail
 cd "$1"
 BUILD_CPUS="$2"
 SKIP_DATASETS="$3"
 IFS=, read -r -a TARGET_LIST <<< "$4"
-[[ $# -eq 4 && ${#TARGET_LIST[@]} -gt 0 ]] ||
-  { echo "[gridunesp-deploy:remote] ERROR: expected 4 arguments, the last a comma-separated target list; got $# ($*)" >&2; exit 1; }
+SKIP_ENV_SETUP="$5"
+[[ $# -eq 5 && ${#TARGET_LIST[@]} -gt 0 ]] ||
+  { echo "[gridunesp-deploy:remote] ERROR: expected 5 arguments, the fourth a comma-separated target list; got $# ($*)" >&2; exit 1; }
 has_target() { [[ " ${TARGET_LIST[*]} " == *" $1 "* ]]; }
 
 echo "[gridunesp-deploy:remote] toolchain env (module load + conda create/update)"
 module load miniconda/24.4.0-libmamba
-./scripts/pipeline/meeting01/gridunesp_setup_env.sh
+if [[ "$SKIP_ENV_SETUP" == "1" ]]; then
+  conda env list | grep -qE '^[[:space:]]*meeting01-build[[:space:]]' ||
+    { echo "[gridunesp-deploy:remote] ERROR: SKIP_ENV_SETUP=1, but the conda environment meeting01-build does not exist: deploy without it" >&2; exit 1; }
+  echo "[gridunesp-deploy:remote] environment: used as it is (SKIP_ENV_SETUP=1)"
+else
+  ./scripts/pipeline/meeting01/gridunesp_setup_env.sh
+fi
 # `module load` only puts the conda binary on PATH -- it does not run `conda init`,
 # so the `conda activate` shell function does not exist yet in this non-interactive
 # `ssh ... bash -s` session (only an interactive login shell that has run `conda

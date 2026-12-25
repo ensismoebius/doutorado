@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-24 — thesis: neuron and embedding ablations prepared (not run yet)
+
+- New required keys: `training.snn_time_steps`, `training.membrane_reset`, `training.surrogate` (DSNN),
+  `feature_extraction.autoencoder.membrane_reset` (SNN-AE, temporal codes),
+  `feature_extraction.autoencoder.surrogate` (SNN-AE) and `selection.score_hidden_layer` (per-fold
+  networks). Every profile declares the values the C++ had fixed (16, zero, exponential, zero,
+  exponential, false); regenerated tree.
+- `FastSigmoidSurrogate`, `SigmoidSurrogate`, `PiecewiseLinearSurrogate` (peak 1): the shapes the exponential
+  is compared with, at equal height and area (`ThesisSurrogate.hpp`).
+- `training.activation` (required for the `ann` classifier: `relu`, the value of record, `leaky_relu`,
+  `tanh`; `ThesisActivation.hpp`).
+- Phases `pfneuron/` (220 profiles) and `p00neuron/` (126): Thesis-Per-Fold-Protocol.md section 8.
+- `LifBPTT`: the subtractive reset detaches the spike in the membrane gradient, as the zero reset does.
+  No recorded run used it.
+- `gridunesp_deploy.sh`: `SKIP_ENV_SETUP=1`; the running-jobs check looks at the target folder only, and a
+  base is not changed under a running thesis job.
+
 ## 2026-12-21 — thesis: tdBN ablation and learning-rate-scale ablation reported from the data
 
 - `results/thesis/pftdbn/` replaced by the re-run with the unbiased running variance (132 units, one

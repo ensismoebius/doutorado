@@ -170,6 +170,7 @@ void score_grid(const ThesisDatasetView& view,
         configs.push_back(grid_config(cfg, p));
         p.param_count = classifier_param_count(view, features.vectors, configs.back(), scorer);
         p.inner_eer.assign(n_inner, std::numeric_limits<double>::quiet_NaN());
+        if (cfg.selection.score_hidden_layer) p.inner_eer_hidden.assign(n_inner, std::nullopt);
     }
 
     const auto n_jobs = static_cast<long>(grid.size() * n_inner);
@@ -195,6 +196,7 @@ void score_grid(const ThesisDatasetView& view,
                 inner[j].validation,
                 split);
             grid[g].inner_eer[j] = fr.eer;
+            if (fr.hidden) grid[g].inner_eer_hidden[j] = fr.hidden->eer;
         }
         catch (...)
         {
@@ -232,6 +234,15 @@ void score_grid(const ThesisDatasetView& view,
             sum += e;
         }
         p.mean_inner_eer = sum / static_cast<double>(n_inner);
+        if (p.inner_eer_hidden.empty()) continue;
+        double hidden_sum = 0.0;
+        bool scorable = true;
+        for (const auto& e : p.inner_eer_hidden)
+        {
+            scorable = scorable && e.has_value();
+            hidden_sum += e.value_or(0.0); // read only when every fold has a value
+        }
+        if (scorable) p.mean_inner_eer_hidden = hidden_sum / static_cast<double>(n_inner);
     }
 }
 
@@ -387,6 +398,29 @@ auto grid_winner(const std::vector<GridPoint>& grid) -> std::size_t
     return best;
 }
 
+auto hidden_grid_winner(const std::vector<GridPoint>& grid) -> std::size_t
+{
+    std::optional<std::size_t> best;
+    double best_eer = 0.0; // read only once best is set
+    for (std::size_t g = 0; g < grid.size(); ++g)
+    {
+        const auto& eer = grid[g].mean_inner_eer_hidden;
+        if (!eer) continue;
+        if (!best || *eer < best_eer ||
+            (*eer == best_eer && grid[g].param_count < grid[*best].param_count))
+        {
+            best = g;
+            best_eer = *eer;
+        }
+    }
+    if (!best)
+        throw std::runtime_error(
+            "ThesisPerFold: every grid point left some validation sample with an all-zero last "
+            "hidden layer, so none can be chosen for it. Look at the spike rates of this cell, or "
+            "run it with selection.score_hidden_layer false.");
+    return *best;
+}
+
 auto warm_feature_cache(
     const ThesisDatasetView& view, const ThesisConfig& cfg, CandidateFeatureCache& cache)
     -> std::size_t
@@ -512,6 +546,26 @@ auto run_per_fold(const ThesisDatasetView& view,
             rows.train,
             rows.test,
             split);
+        // 6. The same two steps for the hidden layer, on its own winner. The refit above serves
+        // both when the winners coincide.
+        if (network && cfg.selection.score_hidden_layer)
+        {
+            sel.hidden_grid_index = hidden_grid_winner(sel.grid);
+            if (*sel.hidden_grid_index != sel.grid_index)
+            {
+                SplitRun again = split;
+                again.save_model = false; // models/ keeps the output-layer network
+                fr.hidden = run_split(view,
+                    features.vectors,
+                    result.feature_set_label,
+                    grid_config(cfg, sel.grid[*sel.hidden_grid_index]),
+                    scorer,
+                    rows.train,
+                    rows.test,
+                    again)
+                                .hidden;
+            }
+        }
         // train_ms stays the refit's (comparable with the fixed-configuration run); the
         // choosing — extraction, ranking, search, refit and test — is timed as a whole.
         sel.fold_ms =

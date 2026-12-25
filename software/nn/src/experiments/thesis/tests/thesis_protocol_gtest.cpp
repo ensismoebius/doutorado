@@ -657,8 +657,9 @@ ThesisConfig network_cfg(const std::string& type)
 // The twin differs from the DSNN in spiking only: same graph, same initial weights.
 TEST(AnnTwin, StartsFromTheDsnnWeights)
 {
-    ThesisDsnnClassifier dsnn(6, 8, 3, 2, 42u, std::nullopt, std::nullopt);
-    ThesisAnnClassifier ann(6, 8, 3, 2, 42u);
+    ThesisDsnnClassifier dsnn(
+        6, 8, 3, 2, 42u, std::nullopt, std::nullopt, DsnnNeuron{16, "zero", "exponential"});
+    ThesisAnnClassifier ann(6, 8, 3, 2, 42u, "relu");
     const auto a = dsnn.state_dict();
     const auto b = ann.state_dict();
     std::size_t compared = 0;
@@ -678,11 +679,42 @@ TEST(AnnTwin, StartsFromTheDsnnWeights)
 // A dense net's arithmetic is its weight count: 6x8 + 8x8 + 8x3 = 136 MACs per sample.
 TEST(InferenceEnergy, AnnCountsEveryWeightOnce)
 {
-    ThesisAnnClassifier ann(6, 8, 3, 2, 42u);
+    ThesisAnnClassifier ann(6, 8, 3, 2, 42u, "relu");
     (void) ann.forward(nn::Tensor::zeros(5, 6), false);
     const auto e = ann.inference_ledger();
     EXPECT_DOUBLE_EQ(e.fp_macs, 136.0);
     EXPECT_GT(e.total_nj(), 0.0);
+}
+
+// Only the activation changes between the twin's options: same initial weights, other outputs, and
+// one multiplication more per hidden value for the ones that need it.
+TEST(AnnActivation, EachNameBuildsItsOwnNetwork)
+{
+    nn::Tensor x(4, 6);
+    for (nn::Index i = 0; i < 4; ++i)
+        for (nn::Index j = 0; j < 6; ++j)
+            x.at(i, j) = (static_cast<float>((i + j) % 3) - 1.0f) * 2.0f;
+    ThesisAnnClassifier relu(6, 8, 3, 2, 42u, "relu");
+    const nn::Tensor y = relu.forward(x, false);
+    const auto cost = relu.inference_ledger();
+    const auto weights = relu.state_dict();
+    for (const char* name : {"leaky_relu", "tanh"})
+    {
+        ThesisAnnClassifier other(6, 8, 3, 2, 42u, name);
+        const nn::Tensor z = other.forward(x, false);
+        float diff = 0.0f;
+        for (nn::Index i = 0; i < y.rows(); ++i)
+            for (nn::Index j = 0; j < y.cols(); ++j)
+                diff = std::max(diff, std::fabs(y.at(i, j) - z.at(i, j)));
+        EXPECT_GT(diff, 1e-5f) << name;
+        // 2 layers of 8 hidden values
+        EXPECT_DOUBLE_EQ(other.inference_ledger().fp_muls - cost.fp_muls, 16.0) << name;
+        for (const auto& [key, w] : other.state_dict())
+            for (nn::Index i = 0; i < w.rows(); ++i)
+                for (nn::Index j = 0; j < w.cols(); ++j)
+                    EXPECT_EQ(w.at(i, j), weights.at(key).at(i, j)) << name << " " << key;
+    }
+    EXPECT_THROW(ThesisAnnClassifier(6, 8, 3, 2, 42u, "gelu"), std::invalid_argument);
 }
 
 // The DSNN's MACs are spike-independent: the first layer once (6x8), the leak of 2 LIF layers
@@ -690,7 +722,8 @@ TEST(InferenceEnergy, AnnCountsEveryWeightOnce)
 // first layer costs 16x: 307 - 48 + 16 x 48 = 1027. Spikes add accumulates, not MACs.
 TEST(InferenceEnergy, DsnnFirstLayerOnceOrAtEveryStep)
 {
-    ThesisDsnnClassifier dsnn(6, 8, 3, 2, 42u, std::nullopt, std::nullopt);
+    ThesisDsnnClassifier dsnn(
+        6, 8, 3, 2, 42u, std::nullopt, std::nullopt, DsnnNeuron{16, "zero", "exponential"});
     nn::Tensor x = nn::Tensor::zeros(4, 6);
     for (nn::Index i = 0; i < 4; ++i)
         for (nn::Index j = 0; j < 6; ++j) x.at(i, j) = 3.0f * static_cast<float>((i + j) % 3);
@@ -706,11 +739,14 @@ TEST(InferenceEnergy, DsnnFirstLayerOnceOrAtEveryStep)
         for (nn::Index j = 0; j < 6; ++j) x.at(i, j) *= 4.0f;
     (void) dsnn.forward(x, false);
     EXPECT_GE(dsnn.spikes_per_sample(), 0.0);
-    EXPECT_THROW((void) ThesisDsnnClassifier(6, 8, 3, 2, 1u, std::nullopt, std::nullopt)
-                     .inference_ledger(true),
+    EXPECT_THROW(
+        (void) ThesisDsnnClassifier(
+            6, 8, 3, 2, 1u, std::nullopt, std::nullopt, DsnnNeuron{16, "zero", "exponential"})
+            .inference_ledger(true),
         std::logic_error); // no forward yet
     // tdBN adds one MAC per (neuron, step) before each of the 2 LIF layers: 307 + 2 x 16 x 8.
-    ThesisDsnnClassifier bn(6, 8, 3, 2, 42u, std::nullopt, 1.0f);
+    ThesisDsnnClassifier bn(
+        6, 8, 3, 2, 42u, std::nullopt, 1.0f, DsnnNeuron{16, "zero", "exponential"});
     (void) bn.forward(x, false);
     EXPECT_DOUBLE_EQ(bn.inference_ledger(true).fp_macs, 307.0 + 256.0);
 }

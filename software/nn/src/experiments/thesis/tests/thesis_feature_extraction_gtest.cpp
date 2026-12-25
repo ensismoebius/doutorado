@@ -688,7 +688,12 @@ ThesisConfig::FeatureExtraction make_ae_fe(
     if (model == "snn-ae")
     {
         fe.autoencoder.encoding = encoding;
-        if (encoding != "direct") fe.autoencoder.time_steps = time_steps;
+        if (encoding != "direct")
+        {
+            fe.autoencoder.time_steps = time_steps;
+            fe.autoencoder.membrane_reset = "zero";
+        }
+        fe.autoencoder.surrogate = "exponential";
         fe.autoencoder.voltage_threshold = 0.2f;
         fe.autoencoder.firing_rate_reg_lambda = 0.0f;
     }
@@ -895,6 +900,26 @@ TEST(ThesisSnnAe, EncodingChangesTheFeature)
             max_delta =
                 std::max(max_delta, std::abs(poisson[0].vectors[s][d] - direct[0].vectors[s][d]));
     EXPECT_GT(max_delta, 1e-6) << "poisson and direct encodings yield identical features";
+}
+
+// The surrogate acts only in the backward pass, so a declared shape that never reached the LIF
+// layers would leave the trained weights, and with them the features, exactly as they were.
+TEST(ThesisSnnAe, SurrogateChangesTheTrainedFeature)
+{
+    auto view = make_multi_view(4);
+    auto tr = make_ae_training();
+    for (const char* encoding : {"poisson", "latency", "direct"})
+    {
+        auto fe = make_ae_fe("snn-ae", encoding, 8);
+        const auto base = run_ae(view, fe, tr, 7u);
+        for (const char* shape : {"fast_sigmoid", "sigmoid", "piecewise_linear"})
+        {
+            fe.autoencoder.surrogate = shape;
+            const auto other = run_ae(view, fe, tr, 7u);
+            ASSERT_EQ(base[0].vectors.size(), other[0].vectors.size());
+            EXPECT_NE(base[0].vectors, other[0].vectors) << encoding << " " << shape;
+        }
+    }
 }
 
 // ─── autoencoder reconstruction loss selection (mse | mae) ───────────────────

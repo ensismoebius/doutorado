@@ -118,6 +118,13 @@ public:
 };
 ```
 
+### Fast sigmoid, sigmoid and piecewise linear
+
+`FastSigmoidSurrogate`, `SigmoidSurrogate` and `PiecewiseLinearSurrogate` (one header each, formula in
+the header) are the three shapes of Zenke & Vogels 2021, all with height 1 at the threshold. The
+constructor asks for the slope; there is no default. The thesis compares them with the exponential at equal
+height and area: [Thesis-Per-Fold-Protocol](../Experiments/Thesis-Per-Fold-Protocol.md) section 8.
+
 ### ArcTan Surrogate
 
 ```cpp

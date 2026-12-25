@@ -181,6 +181,14 @@ struct ThesisConfig
         /// snn-ae only: encoder LIF firing threshold.
         Required<float> voltage_threshold{"feature_extraction.autoencoder.voltage_threshold"};
 
+        /// snn-ae with a temporal code only (one step has no step after its reset): what the
+        /// membrane keeps after a spike. "zero": V <- 0; "subtract": V <- V - V_th.
+        Required<std::string> membrane_reset{"feature_extraction.autoencoder.membrane_reset"};
+
+        /// snn-ae only: the surrogate gradient of its LIF layers (same names as
+        /// training.surrogate).
+        Required<std::string> surrogate{"feature_extraction.autoencoder.surrogate"};
+
         /// Reconstruction loss that TRAINS the autoencoder:
         ///   "mse" | "mae"   continuous reconstruction (lstm-ae: mse only — its path is MSE)
         ///   "spikecount"    rate-coded SNN (elementwise MSE + firing-rate band)
@@ -294,6 +302,17 @@ struct ThesisConfig
         Required<std::string> batch_normalization{"training.batch_normalization"};
         /// tdBN only: alpha (target std = alpha * V_th).
         Required<float> tdbn_alpha{"training.tdbn_alpha"};
+
+        /// dsnn classifier only: its LIF neurons. T, the steps the feature vector is presented
+        /// for; the reset ("zero": V <- 0, "subtract": V <- V - V_th); the surrogate gradient
+        /// ("exponential" | "fast_sigmoid" | "sigmoid" | "piecewise_linear", ThesisSurrogate.hpp).
+        Required<int> snn_time_steps{"training.snn_time_steps"};
+        Required<std::string> membrane_reset{"training.membrane_reset"};
+        Required<std::string> surrogate{"training.surrogate"};
+
+        /// ann classifier only: what replaces each LIF ("relu" | "leaky_relu" | "tanh",
+        /// ThesisActivation.hpp).
+        Required<std::string> activation{"training.activation"};
     };
 
     /// One extractor the per-fold protocol may choose: a Phase 00 profile's extraction keys and,
@@ -330,6 +349,10 @@ struct ThesisConfig
         Required<std::vector<int>> residual_blocks{"selection.residual_blocks"}; ///< after input
         Required<std::vector<float>> learning_rates{"selection.learning_rates"};
         Required<std::vector<float>> weight_decays{"selection.weight_decays"};
+        /// enabled with a dsnn/ann classifier only: true = verify with the last hidden layer
+        /// too, beside the output layer: its own inner EER, grid winner, refit and test EER
+        /// (Thesis-Per-Fold-Protocol.md § 8). The output-layer results do not change.
+        Required<bool> score_hidden_layer{"selection.score_hidden_layer"};
     };
 
     /// A program that embeds this config in its own profile and owns part of it — the

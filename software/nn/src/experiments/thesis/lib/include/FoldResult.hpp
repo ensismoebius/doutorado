@@ -42,6 +42,16 @@ struct LayerSpikeStats
     double silent_share = 0.0;
 };
 
+// Verification with the last hidden layer as the embedding, on the pass that scored the output
+// layer. A sample whose hidden vector is all zero (a DSNN layer it makes no neuron fire in) has no
+// cosine: the set is then not scored, eer and auc stay empty, and the count says why.
+struct HiddenLayerScore
+{
+    std::optional<double> eer;
+    std::optional<double> auc;
+    std::size_t zero_embeddings = 0;
+};
+
 // One extractor candidate of the per-fold protocol (Thesis-Per-Fold-Protocol.md §6), ranked by
 // D_pen on the fold's training rows only.
 struct ExtractorRank
@@ -60,6 +70,11 @@ struct GridPoint
     std::size_t param_count = 0;
     std::vector<double> inner_eer; // one per inner fold, in fold order
     double mean_inner_eer = 0.0;
+    // selection.score_hidden_layer only: the same inner models verified with their last hidden
+    // layer; an unscorable inner fold (HiddenLayerScore) is empty and rules the point out of the
+    // hidden-layer choice.
+    std::vector<std::optional<double>> inner_eer_hidden;
+    std::optional<double> mean_inner_eer_hidden;
 };
 
 // What the per-fold protocol chose inside one outer fold, with everything it chose among, so the
@@ -71,6 +86,8 @@ struct FoldSelection
     std::vector<GridPoint> grid;           // empty for the cosine control (nothing to tune)
     std::size_t grid_index = 0;            // the winner (lowest mean inner EER); grid only
     std::size_t param_count = 0;           // the refitted winner's; 0 for the cosine control
+    // selection.score_hidden_layer only: the point with the lowest mean hidden-layer inner EER.
+    std::optional<std::size_t> hidden_grid_index;
     double fold_ms = 0.0; // wall-clock of the whole fold: extraction, ranking, search, refit, test
 };
 
@@ -99,6 +116,9 @@ struct FoldResult
     std::optional<InferenceEnergy> energy;
     // DSNN: one entry per LIF layer on the test pass, the input LIF first; empty otherwise.
     std::vector<LayerSpikeStats> test_layers;
+    // Hidden-layer verification of this fold's test rows. In a per-fold run it is the score of
+    // the network refitted at selection->hidden_grid_index, which may not be the model above.
+    std::optional<HiddenLayerScore> hidden;
     // The per-fold protocol's choices for this fold; nullopt in a fixed-configuration run.
     std::optional<FoldSelection> selection;
 };

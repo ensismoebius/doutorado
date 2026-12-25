@@ -169,8 +169,10 @@ ThesisConfig make_dsnn_cfg()
 {
     ThesisConfig cfg = make_fast_cfg();
     cfg.classifier.type = "dsnn";
+    cfg.training.activation = Required<std::string>{"training.activation"}; // the ann's key
     cfg.training.firing_rate_reg_lambda = 0.0f;
     cfg.training.batch_normalization = "none";
+    test::set_dsnn_neuron(cfg);
     return cfg;
 }
 

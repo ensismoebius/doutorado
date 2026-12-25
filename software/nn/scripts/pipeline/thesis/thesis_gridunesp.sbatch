@@ -19,6 +19,12 @@
 #   THESIS_PHASE=perfold   (100 profiles x 3 repetitions)   THESIS_PHASE=pfbiomex (48 x 3)
 #   THESIS_PHASE=pfworld   (150 whole profiles)             THESIS_PHASE=pfbxworld (90 x 3)
 #   THESIS_PHASE=pftdbn    (44 profiles x 3: the tdBN ablation, 00_thesis_generate_profiles.py)
+#   THESIS_PHASE=pfneuron  (220 profiles x 3 = 660 units: the neuron and embedding ablations,
+#   Thesis-Per-Fold-Protocol.md section 8). The BIOMEX-DB units with T = 32 (pfbxn_t32_*) go with
+#   --partition=medium --time=3-00:00:00: at T = 16 one took up to 10.8 h, and the cost grows with T.
+#   THESIS_PHASE=p00neuron (126 profiles: the SNN-AE half of those ablations) --array=0-13
+#   When the system is near Slurm's MaxJobCount a large array is refused whole: submit small groups
+#   with THESIS_UNITS instead (below); the markers are the same.
 #   arrays: perfold --array=0-99, pfbiomex 0-47, pftdbn 0-131, pfworld 0-149, pfbxworld 0-269 (one unit per
 #   task: a pfbxworld unit redoes its profile's WORLD resynthesis, mean 11.3 h / max 13.9 h on
 #   job 5345820 (2026-11-26), so three in a row would pass the one-day limit)
@@ -174,9 +180,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfworld|pfbxworld) ;;
-  *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, phase01, biomex, world, bxworld, perfold, pfbiomex," \
-            "pftdbn, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfworld|pfbxworld) ;;
+  *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, p00neuron, phase01, biomex, world, bxworld, perfold, pfbiomex," \
+            "pftdbn, pfneuron, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
   refuse "submit as an array (sbatch --array=0-<N-1> ...); see the header of this file"
@@ -206,7 +212,7 @@ REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfworld|pfbxworld)
     export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"
     export THESIS_FEATURE_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_FEATURE_CACHE_MODE=read
@@ -221,8 +227,8 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pftdbn|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,

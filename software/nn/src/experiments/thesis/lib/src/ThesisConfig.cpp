@@ -11,6 +11,8 @@
 #include <vector>
 
 #include "StrictJson.hpp"
+#include "ThesisActivation.hpp"
+#include "ThesisSurrogate.hpp"
 #include "VoiceDysphonia.hpp"
 
 namespace thesis
@@ -90,6 +92,10 @@ auto is_dsnn(K k) -> bool
 {
     return trains_classifier(k) && k.classifier.type == "dsnn";
 }
+auto is_ann(K k) -> bool
+{
+    return trains_classifier(k) && k.classifier.type == "ann";
+}
 /// A run that degrades the voice of its test speakers (voice or fused data, classifier on).
 auto degraded(K k) -> bool
 {
@@ -166,6 +172,10 @@ void for_each_field(Cfg& c, Row&& row)
     row(ae.time_steps,
         "the autoencoder is \"snn-ae\" with a temporal encoding (poisson, latency)",
         [](K k) { return is_snn_ae(k) && k.feature_extraction.autoencoder.encoding != "direct"; });
+    row(ae.membrane_reset,
+        "the autoencoder is \"snn-ae\" with a temporal encoding (poisson, latency)",
+        [](K k) { return is_snn_ae(k) && k.feature_extraction.autoencoder.encoding != "direct"; });
+    row(ae.surrogate, kSnn, is_snn_ae);
     row(ae.voltage_threshold, kSnn, is_snn_ae);
     row(ae.firing_rate_reg_lambda, kSnn, is_snn_ae);
     constexpr const char* kAeBand = "the autoencoder is \"snn-ae\" with firing_rate_reg_lambda > 0";
@@ -209,6 +219,7 @@ void for_each_field(Cfg& c, Row&& row)
     row(sel.residual_blocks, kSelNet, selects_network);
     row(sel.learning_rates, kSelNet, selects_network);
     row(sel.weight_decays, kSelNet, selects_network);
+    row(sel.score_hidden_layer, kSelNet, selects_network);
 
     auto& dg = c.degradation;
     row(dg.enabled,
@@ -276,6 +287,10 @@ void for_each_field(Cfg& c, Row&& row)
         "the classifier is \"dsnn\" with training.batch_normalization "
         "\"threshold-dependent\"",
         [](K k) { return is_dsnn(k) && k.training.batch_normalization == "threshold-dependent"; });
+    row(t.snn_time_steps, kDsnn, is_dsnn);
+    row(t.membrane_reset, kDsnn, is_dsnn);
+    row(t.surrogate, kDsnn, is_dsnn);
+    row(t.activation, "the classifier is enabled with classifier.type \"ann\"", is_ann);
 }
 
 auto find_key(const std::vector<ThesisConfig::Embedding::Key>& keys, std::string_view path)
@@ -655,6 +670,27 @@ void validate_encoding_and_loss(const ThesisConfig::AutoencoderConfig& ae)
             encoding);
 }
 
+void require_membrane_reset(const std::string& path, const std::string& value)
+{
+    if (value != "zero" && value != "subtract")
+        throw std::invalid_argument(
+            "ThesisConfig: " + path + " must be zero or subtract (got \"" + value + "\")");
+}
+
+// `value` is a name the factory `make` knows; its own message lists the names it accepts.
+template <typename Make>
+void require_buildable(const std::string& path, const std::string& value, Make make)
+{
+    try
+    {
+        (void) make(value);
+    }
+    catch (const std::invalid_argument& e)
+    {
+        throw std::invalid_argument("ThesisConfig: " + path + ": " + e.what());
+    }
+}
+
 void validate_autoencoder(const ThesisConfig::AutoencoderConfig& ae)
 {
     if (ae.model != "snn-ae" && ae.model != "ann-ae" && ae.model != "lstm-ae")
@@ -683,6 +719,10 @@ void validate_autoencoder(const ThesisConfig::AutoencoderConfig& ae)
         ae.time_steps < 2)
         throw std::invalid_argument(
             "ThesisConfig: autoencoder.encoding=latency needs time_steps >= 2");
+    if (ae.membrane_reset.declared())
+        require_membrane_reset("feature_extraction.autoencoder.membrane_reset", ae.membrane_reset);
+    if (ae.surrogate.declared())
+        require_buildable("feature_extraction.autoencoder.surrogate", ae.surrogate, make_surrogate);
     if (ae.voltage_threshold.declared() && ae.voltage_threshold <= 0.0f)
         throw std::invalid_argument("ThesisConfig: autoencoder.voltage_threshold must be > 0");
     if (ae.firing_rate_reg_lambda.declared() && ae.firing_rate_reg_lambda < 0.0f)
@@ -852,6 +892,14 @@ void validate_training(const ThesisConfig::Training& training)
             "ThesisConfig: training.batch_normalization must be none or threshold-dependent");
     if (training.tdbn_alpha.declared() && training.tdbn_alpha <= 0.0f)
         throw std::invalid_argument("ThesisConfig: training.tdbn_alpha must be > 0");
+    if (training.snn_time_steps.declared() && training.snn_time_steps < 1)
+        throw std::invalid_argument("ThesisConfig: training.snn_time_steps must be >= 1");
+    if (training.membrane_reset.declared())
+        require_membrane_reset("training.membrane_reset", training.membrane_reset);
+    if (training.activation.declared())
+        require_buildable("training.activation", training.activation, make_activation);
+    if (training.surrogate.declared())
+        require_buildable("training.surrogate", training.surrogate, make_surrogate);
 }
 
 } // namespace

@@ -433,9 +433,9 @@ TEST(LifBPTTLayerTest, SoftResetThresholdGradientMatchesAnalytic)
     //   t=0: v_pre[0]=2.0, spike=1, v_post[0]=2.0-0.5=1.5
     //   t=1: v_pre[1]=1.5*beta+1.0, spike=1, v_post[1]=v_pre[1]-0.5
     //
-    // Backward (surr=1, spike=1, dvpost_dvpre=1-1*0.5=0.5, dvpost_dVth=-1+0.5*1=-0.5):
+    // Backward (surr=1, spike=1, dvpost_dvpre=1: reset detached, dvpost_dVth=-1+0.5*1=-0.5):
     //   t=1: grad_v_pre[1]=1.0, dL_dVth += -1.0
-    //   t=0: grad_v_pre[0]=1.0+0.5*beta, dL_dVth += -1.0 + beta*(-0.5)
+    //   t=0: grad_v_pre[0]=1.0+beta, dL_dVth += -1.0 + beta*(-0.5)
     //   total dL_dVth = -2.0 - 0.5*beta
     //
     // R/C gradients use v_post_history[0]=1.5:
@@ -468,7 +468,7 @@ TEST(LifBPTTLayerTest, SoftResetThresholdGradientMatchesAnalytic)
     EXPECT_NEAR(leaky_bptt.voltage_threshold.grad().at(0, 0), expected_dL_dVth, 1e-5F);
 
     // Input gradient through soft-reset recurrence
-    EXPECT_NEAR(grad_input.at(0, 0), 1.0F + 0.5F * beta, 1e-6F);
+    EXPECT_NEAR(grad_input.at(0, 0), 1.0F + beta, 1e-6F);
     EXPECT_NEAR(grad_input.at(1, 0), 1.0F, 1e-6F);
 
     // R and C gradients via v_post_history[0]=1.5 (post-soft-reset state)
@@ -507,6 +507,30 @@ TEST(SurrogateGradientTest, ThrowsOnInvalidHyperparameters)
     EXPECT_THROW((void) BoxcarSurrogate(-0.5F), std::invalid_argument);
     EXPECT_THROW((void) ArcTanSurrogate(0.0F), std::invalid_argument);
     EXPECT_THROW((void) ArcTanSurrogate(-2.0F), std::invalid_argument);
+    EXPECT_THROW((void) FastSigmoidSurrogate(0.0F), std::invalid_argument);
+    EXPECT_THROW((void) SigmoidSurrogate(0.0F), std::invalid_argument);
+    EXPECT_THROW((void) PiecewiseLinearSurrogate(-1.0F), std::invalid_argument);
+}
+
+// At |V - V_th| = 0.5 with slope 2: 1/(1+1)^2 = 0.25; 4*s*(1-s) with s = 1/(1+e^-1) = 0.786448;
+// the triangle ends exactly there, and is zero beyond.
+TEST(SurrogateGradientTest, PeakNormalisedShapes)
+{
+    const FastSigmoidSurrogate fast(2.0F);
+    const SigmoidSurrogate sigmoid(2.0F);
+    const PiecewiseLinearSurrogate triangle(2.0F);
+    nn::Tensor v(1, 3);
+    v.at(0, 0) = 1.0F; // the threshold
+    v.at(0, 1) = 1.5F;
+    v.at(0, 2) = 0.25F; // 0.75 below: outside the triangle
+    const auto f = fast.calculate(v, 1.0F);
+    const auto s = sigmoid.calculate(v, 1.0F);
+    const auto t = triangle.calculate(v, 1.0F);
+    for (const auto* h : {&f, &s, &t}) EXPECT_FLOAT_EQ(h->at(0, 0), 1.0F);
+    EXPECT_FLOAT_EQ(f.at(0, 1), 0.25F);
+    EXPECT_NEAR(s.at(0, 1), 0.786448F, 1e-5F);
+    EXPECT_FLOAT_EQ(t.at(0, 1), 0.0F);
+    EXPECT_FLOAT_EQ(t.at(0, 2), 0.0F);
 }
 
 // BoxcarSurrogate.width() accessor (BoxcarSurrogate.hpp line 42)

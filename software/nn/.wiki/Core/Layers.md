@@ -236,7 +236,7 @@ Full detail: [SNN and Surrogate Gradients](../Concepts/SNN-and-Surrogate-Gradien
 
 **Temporal classifier example (Experiment05).** `ThesisDsnnClassifier` stacks
 `Linear → LifBPTT → … → Linear` and feeds a single static feature vector
-repeatedly over `kSnnTimeSteps` (default 16) time steps — turning a
+repeatedly over `training.snn_time_steps` (16 in the profiles of record) time steps — turning a
 non-temporal input into a spike train by constant-current encoding — then reads
 out the average spike rate over time as the class score. This is a genuine use
 of the *temporal* dynamics of spiking neurons, not just a one-shot classifier

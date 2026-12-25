@@ -141,8 +141,8 @@ mapping, config validation).
 6. **Expecting a key to have a default.** Since 2026-11-11 no GA or thesis key has one. A GA
    profile declares its own `run_tag`, `results_dir`, `ga` (with `bounds`), `constraints` and
    `checkpoint`, plus the embedded thesis config minus what the genome sets
-   (`encoder_layer_spec`, `decoder_layer_spec`, `encoding`, `time_steps`, `voltage_threshold`)
-   and minus what the GA never reads (`experiment.run_tag`, `experiment.repeats`,
+   (`encoder_layer_spec`, `decoder_layer_spec`, `encoding`, `time_steps`, `voltage_threshold`;
+   `membrane_reset` and `surrogate`, which the program fixes to `zero` and `exponential`) and minus what the GA never reads (`experiment.run_tag`, `experiment.repeats`,
    `experiment.seed_deterministic`, `dataset.results_dir`). A missing key, an unread one and an
    unknown one are all refused at parse time (`GaConfig::from_json`, `GaConfig::embedding()`);
    the old silent fallbacks (`run_tag` taken from `experiment.run_tag`, `hidden_choices` /

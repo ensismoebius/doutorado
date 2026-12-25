@@ -958,7 +958,7 @@ The thesis classifier is the **DSNN**. Two controls run on the same features and
 initial weights, and **`cosine`**, no network. The type `rnn` (`SimpleResNet`, a different and
 larger graph) was removed on 2026-11-12.
 
-**DSNN**: temporal deep **residual** spiking classifier (audit M-4). Each hidden block (`Linear → (tdBN) → LIF`, all `hidden_dim` wide) is wrapped in an identity skip connection `h_out = block(h) + h`; `residual:D` in the layer spec sets the number of such blocks. Skips are parameter-free (no added serialization state) and sit only around the equal-width hidden blocks — the input stage (`input_dim → hidden_dim`) and output stage carry none. This matches the deep-residual-SNN design that tdBN was introduced to train (Zheng et al., AAAI 2021). The static feature vector is **rate-encoded by constant-current injection over `kSnnTimeSteps` (default 16) time steps**; `LifBPTT` neurons integrate the resulting current over time (time-major `(T*B, F)` layout) through a `Linear → LIF → (Linear → LIF)* → Linear` stack. The readout is the **mean over the T steps of the final `Linear`'s output** (analog logits: that layer has no LIF after it, so it emits no spikes; it reads the last block's spikes plus the residual sums); the thesis text (chapters/08-proposedApproach.tex) states the same; gradients flow via full backpropagation-through-time with surrogate spike derivatives. This is a genuine temporal SNN, not a single-step thresholding net. See [SNN and Surrogate Gradients](../Concepts/SNN-and-Surrogate-Gradients.md) and [Layers](../Core/Layers.md).
+**DSNN**: temporal deep **residual** spiking classifier (audit M-4). Each hidden block (`Linear → (tdBN) → LIF`, all `hidden_dim` wide) is wrapped in an identity skip connection `h_out = block(h) + h`; `residual:D` in the layer spec sets the number of such blocks. Skips are parameter-free (no added serialization state) and sit only around the equal-width hidden blocks — the input stage (`input_dim → hidden_dim`) and output stage carry none. This matches the deep-residual-SNN design that tdBN was introduced to train (Zheng et al., AAAI 2021). The static feature vector is **rate-encoded by constant-current injection over `training.snn_time_steps` (16 in the profiles of record) time steps**; `LifBPTT` neurons integrate the resulting current over time (time-major `(T*B, F)` layout) through a `Linear → LIF → (Linear → LIF)* → Linear` stack. The readout is the **mean over the T steps of the final `Linear`'s output** (analog logits: that layer has no LIF after it, so it emits no spikes; it reads the last block's spikes plus the residual sums); the thesis text (chapters/08-proposedApproach.tex) states the same; gradients flow via full backpropagation-through-time with surrogate spike derivatives. This is a genuine temporal SNN, not a single-step thresholding net. See [SNN and Surrogate Gradients](../Concepts/SNN-and-Surrogate-Gradients.md) and [Layers](../Core/Layers.md).
 
 ### Regularization & Normalization
 
@@ -1092,7 +1092,8 @@ the declaration check and the summary's `config` block):
 | `…autoencoder` | `model`, `encoder_layer_spec`, `ae_loss_type` | strategy autoencoder |
 | | `decoder_layer_spec` | model `snn-ae` or `ann-ae` (not `lstm-ae`) |
 | | `encoding`, `voltage_threshold`, `firing_rate_reg_lambda` | model `snn-ae` |
-| | `time_steps` | `snn-ae` with encoding ≠ `direct` |
+| | `surrogate` (as `training.surrogate`) | `snn-ae` |
+| | `time_steps`, `membrane_reset` (`zero` \| `subtract`) | `snn-ae` with encoding ≠ `direct` |
 | | `firing_rate_min`, `firing_rate_max` | `snn-ae` with `firing_rate_reg_lambda > 0` |
 | `…pca` | `n_components` (1–256, and ≤ samples − 1 at fit) | strategy pca |
 | `paraconsistent` | `enabled` | always |
@@ -1102,9 +1103,15 @@ the declaration check and the summary's `config` block):
 | | `optimizer_momentum` | optimizer `sgd` |
 | | `k_folds`, `nested_cv`, `standardize_features`, `weight_decay` | classifier enabled |
 | | `early_stop_patience` | classifier enabled and `nested_cv` |
-| | `firing_rate_reg_lambda`, `batch_normalization` | classifier `dsnn` |
+| | `firing_rate_reg_lambda`, `batch_normalization`, `snn_time_steps`, `membrane_reset`, `surrogate` (`exponential` \| `fast_sigmoid` \| `sigmoid` \| `piecewise_linear`) | classifier `dsnn` |
+| | `activation` (`relu` \| `leaky_relu` \| `tanh`) | classifier `ann` |
 | | `firing_rate_min`, `firing_rate_max` | `dsnn` with `firing_rate_reg_lambda > 0` |
 | | `tdbn_alpha` | `batch_normalization = "threshold-dependent"` |
+
+The per-fold protocol (`selection.enabled`) reads its own keys, `score_hidden_layer` among them
+([Thesis-Per-Fold-Protocol](Thesis-Per-Fold-Protocol.md)). `snn_time_steps`, `membrane_reset` and
+`surrogate` were constants of the C++ until 2026-12-24 (16, `zero`, `exponential`): results older
+than that do not list them in their recorded `config` and ran with those values.
 
 So a handcrafted Phase 00 run has **no `training` block at all** (nothing trains), and a PCA
 run has none either. Three real profiles, one per strategy:
@@ -1126,7 +1133,7 @@ run has none either. Three real profiles, one per strategy:
   "feature_extraction": {"strategy": "autoencoder", "autoencoder": {
       "model": "snn-ae", "encoder_layer_spec": ["linear:32:leaky", "linear:16:identity"],
       "decoder_layer_spec": ["linear:32:leaky", "linear:output:identity"],
-      "encoding": "latency", "time_steps": 16, "voltage_threshold": 0.2,
+      "encoding": "latency", "time_steps": 16, "membrane_reset": "zero", "voltage_threshold": 0.2,
       "firing_rate_reg_lambda": 0.5, "firing_rate_min": 0.1, "firing_rate_max": 0.8,
       "ae_loss_type": "mse"}},
   "training": {"epochs": 100, "learning_rate": 0.001, "samples_per_batch": 32,
@@ -1151,8 +1158,8 @@ so the value that ran is the value written in the profile. Contract tests:
 `thesis_strict_config_gtest.cpp`; every shipped profile: `thesis_profile_audit_gtest`.
 
 **paraconsistentGA** embeds this config (`GaConfig::embedding()`): the genome sets
-`encoder_layer_spec`, `decoder_layer_spec`, `encoding`, `time_steps`, `voltage_threshold`, so
-GA profiles must *not* declare them; the GA validates (instead of forcing) `strategy =
+`encoder_layer_spec`, `decoder_layer_spec`, `encoding`, `time_steps`, `voltage_threshold`, and
+the program sets `membrane_reset` to `zero`, so GA profiles must *not* declare them; the GA validates (instead of forcing) `strategy =
 autoencoder`, `classifier.enabled = false`, `paraconsistent.enabled = true`, and probes each
 encoding choice it may produce against the same rules.
 

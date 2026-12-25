@@ -80,6 +80,7 @@ struct AutoencoderConfig
     float resistance = 1.0f;
     float capacitance = 1.0f;
     float voltage_threshold = 1.0f;
+    bool reset_zero = true;    // spiking stages: V <- 0 after a spike; false: V <- V - V_th
     float firing_rate_reg_lambda = 0.0f;
 };
 }

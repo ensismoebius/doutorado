@@ -29,6 +29,7 @@ T=scripts/pipeline/thesis
   --level-profiles $PROF --level-results $RES \
   --eeg-level-effect $RES/eeg_level_effect.csv \
   --snn-lr-ablation $RES/ablation_snn_lr_scale/results.csv --tdbn-report $RES/pftdbn_report \
+  --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \
   --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \
   --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \
   --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \

@@ -126,6 +126,10 @@ $T/12_thesis_tdbn_ablation.sh $PROF/pftdbn $RES/pftdbn
   --perfold-results $RES/perfold --pfbiomex-results $RES/pfbiomex \
   --out-dir $RES/pftdbn_report --tables-dir $TABLES
 
+step "neuron and embedding ablations: the two design tables of ch. 3 (profiles + C++ slopes)"
+"$PY" $T/13_thesis_neuron_ablation_tables.py --profiles-root $PROF \
+  --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp --tables-dir $TABLES
+
 step "WORLD: identity pilot, identity margin, grid (both protocols), floor test"
 "$PY" $T/06_thesis_identity_pilot.py --results $RES/pilot --out $RES/pilot/pilot_verdict.json
 "$PY" $T/07_thesis_identity_margin.py \
@@ -165,6 +169,7 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --level-profiles $PROF --level-results $RES \
   --eeg-level-effect $RES/eeg_level_effect.csv \
   --snn-lr-ablation $RES/ablation_snn_lr_scale/results.csv --tdbn-report $RES/pftdbn_report \
+  --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \
   --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \
   --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \
   --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \

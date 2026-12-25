@@ -87,6 +87,10 @@ auto grid_config(const ThesisConfig& cfg, const GridPoint& point) -> ThesisConfi
 /// The lowest mean inner EER; ties -> fewer trainable parameters, then grid order.
 auto grid_winner(const std::vector<GridPoint>& grid) -> std::size_t;
 
+/// The same choice on mean_inner_eer_hidden (selection.score_hidden_layer). A point with an
+/// unscorable inner fold (HiddenLayerScore) is not eligible; no eligible point throws.
+auto hidden_grid_winner(const std::vector<GridPoint>& grid) -> std::size_t;
+
 /// Handcrafted candidates' features depend on no other sample and on no seed: extracted once
 /// per process and shared by every fold and repetition. Keyed by (candidate, modality).
 /// With `disk` set, the ranked signal's candidates of the clean view also go through the

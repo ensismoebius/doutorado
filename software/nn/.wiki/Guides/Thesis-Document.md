@@ -51,7 +51,7 @@ All paths below are relative to the repository root unless stated.
 | `chapters/09-testsAndResults.tex` | Phase 00, Phase 01, the BIOMEX-DB replication, the WORLD dysphonia grid, the research questions answered |
 | `chapters/10-conclusions.tex` | synthesis, contributions, limitations, future work |
 | `chapters/11-appendices.tex` | defects found and fixed, reproducibility, Bayesian inference, how to build a neural network, parallelism |
-| `tables/` | generated CSVs and `thesis_numbers.tex` (below); three hand-made `.tex` tables (`regularWaveletExample`, `packetWaveletExample`, `someWaveletsProperties`) |
+| `tables/` | generated CSVs and `thesis_numbers.tex` (below); generated `.tex` tables: `regularWaveletExample`, `packetWaveletExample` (`images/generate_haar_wavelet_figure.py`), `ablacaoRedesBracos`, `gradienteFormatos` (`13_thesis_neuron_ablation_tables.py`); one hand-made, `someWaveletsProperties` |
 | `images/` | figures; TikZ sources (`*.tex`), and the three figure scripts (below) |
 | `listings/` | code listings quoted in the text |
 | `bibliography.bib` | the bibliography (BibTeX, `abntex2` style) |
