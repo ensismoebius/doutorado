@@ -15,7 +15,9 @@ All notable changes to this project will be documented in this file.
   `std::random_device` and none of its rows reproduced. Found by re-running fold 2 of FSDD (window-study
   task 24): every SNN-AE row identical, the ann-ae test MSE up to ~1 % away. Test
   `AnnTwin.TheSeedFixesTheStartingWeights`.
-- `results_format` 15; the readers refuse format 14, whose grid (5322464) is re-run.
+- `results_format` 15; the readers refuse format 14, whose grid (5322464) was re-run (jobs
+  5415096-5415119): SNN-AE rows identical, every group-level difference within 0.002, no verdict changed. The
+  format-14 results are in `results/meeting01_grid5322464_format14/`.
 - The thesis's ANN-AE has its own code path and was always seeded.
 
 ## 2026-12-24 — thesis: neuron and embedding ablations prepared (not run yet)

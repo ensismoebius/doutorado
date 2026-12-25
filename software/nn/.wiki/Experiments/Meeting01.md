@@ -14,8 +14,8 @@ chosen by a small GA inside the training groups only.
 
 | Item | Where |
 |---|---|
-| the profile of record | `src/experiments/meeting01/profiles/meeting01-loso.json` (results_format 14) |
-| the run of record | GridUnesp array 5322464, synced to `results/meeting01/` — [§ The grid of record](#the-grid-of-record-array-5322464-results_format-14-2026-11-11) |
+| the profile of record | `src/experiments/meeting01/profiles/meeting01-loso.json` (results_format 15) |
+| the run of record | GridUnesp jobs 5415096-5415119, synced to `results/meeting01/` — [§ The grid of record](#the-grid-of-record-jobs-5415096-5415119-results_format-15-2026-12-25) |
 | results → paper data | `scripts/pipeline/meeting01/03_` → `02_` → `04_` (then `05_`–`10_` for the studies), writing `documentation/07-articlesProduced/meeting01/data/` — [`scripts/README.md`](../../scripts/README.md#pipelinemeeting01--the-conference-paper-and-the-cluster) |
 | running it (weeks) | [GridUnesp Deployment](../Guides/GridUnesp-Deployment.md) |
 | the code | `src/experiments/meeting01/` ([README](../../src/experiments/meeting01/README.md)) |
@@ -3882,10 +3882,14 @@ Poisson coding was selected almost everywhere. The archive keeps every fold file
 `paper_data/`, the tables `02_`/`04_` made from it, so the two runs can be compared once the
 format-14 grid is in.
 
-## The grid of record: array 5322464 (results_format 14, 2026-11-11)
+## Grid 5322464 (results_format 14, 2026-11-11), superseded on 2026-12-25
+
+Superseded by [the format-15 run](#the-grid-of-record-jobs-5415096-5415119-results_format-15-2026-12-25): its
+ann-ae rows do not reproduce. Archived in `results/meeting01_grid5322464_format14/`, with the paper
+data it produced in `paper_data/`.
 
 24/24 tasks `COMPLETED 0:0`, all at revision `5c1eacc4/3c7cd364f8df`, 3h08 to 5h43 each,
-reconciled, nothing left in `/store`. Synced to `results/meeting01/`, then `03_` -> `02_` ->
+reconciled, nothing left in `/store`. Synced to `results/meeting01/` (moved since), then `03_` -> `02_` ->
 `04_`.
 
 ### Did the two fixes take?
@@ -3952,7 +3956,32 @@ always seeded.
 **The fix.** `make_ann_twin_cfg(cfg, encoder_widths, init_seed)`: the seed has no default, so a caller
 cannot forget it. `AnnTwin.TheSeedFixesTheStartingWeights` checks that one seed gives one network and
 two seeds give two. `kResultsFormat` is 15 and the readers refuse 14, so the two never mix in one
-table. Grid 5322464 is re-run with this format.
+table.
+
+## The grid of record: jobs 5415096-5415119 (results_format 15, 2026-12-25)
+
+24/24 tasks `COMPLETED 0:0`, all at revision `7ba82ea6+dirty/c227e8e38e5b`, 2h25 to 4h26 each, one job
+per (dataset, fold), sent with the command centre (`run.sh jobs submit loso`). Then `03_` -> `02_` ->
+`04_` -> `09_` -> `10_`.
+
+### Did the fix take?
+
+| Check | Result |
+|---|---|
+| SNN-AE rows against format 14 (120) | identical in every column except the two timings |
+| ann-ae rows against format 14 (120) | errors and silent share differ, as expected; energy and sizes identical |
+| FSDD fold 2 run twice with format 15 (grid task and window-study task 24, two jobs) | 10 of 10 rows and 10 822 of 10 822 logged epochs identical, **ann-ae included** |
+
+### What it found (headline folds)
+
+| | FSDD | AudioMNIST | EEGMMIDB | Siena |
+|---|---|---|---|---|
+| SNN-AE − control, test MSE (group level, Holm) | +0.050 | +0.038 | +0.109 | +0.102 |
+| its 95% interval | [0.015, 0.085] | [0.034, 0.042] | [0.104, 0.115] | [0.096, 0.108] |
+| control − PCA | +0.055 | +0.045 | +0.112 | +0.104 |
+
+Every difference moved by less than 0.002 from format 14 (most on Siena, 0.0017) and no verdict changed: PCA errs least, the
+SNN-AE errs more than its control on the four datasets. The energy ratios are the ones of format 14.
 
 ## See Also
 

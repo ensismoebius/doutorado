@@ -458,7 +458,8 @@ archived in `results/meeting01_grid5321956_format13/` (with the paper data it pr
 
 **Seeded control (results_format 15)**: `make_ann_twin_cfg(cfg, widths, init_seed)` requires the run
 seed. Until then the ann-ae's starting weights came from `std::random_device`: its rows were
-unbiased but did not reproduce (SNN-AE rows did). Grid 5322464 (format 14) is re-run for it.
+unbiased but did not reproduce (SNN-AE rows did). Grid 5322464 (format 14) is archived in
+`results/meeting01_grid5322464_format14/`; the grid of record is jobs 5415096-5415119 (2026-12-25).
 
 **Stopping (results_format 7, unchanged in 8)**: patience counts only once the monitor loss is
 `training.early_stop_min_skill` (0.10, REQUIRED) below the mean predictor's
