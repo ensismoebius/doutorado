@@ -6,9 +6,9 @@
 \node[fproc, text width=8.4cm, below=of rank] (build)
     {\fttl{2. fonte} voz $\mid$ EEG $\mid$ fundida-precoce $\mid$ fundida-tardia};
 \node[fproc, text width=8.4cm, below=of build] (search)
-    {\fttl{3. busca interna} 36 pontos $\times$ 4 dobras internas por locutor\\ $\to$ ponto de menor EER médio de validação};
+    {\fttl{3. busca interna} 36 combinações $\times$ 4 dobras internas por locutor\\ $\to$ combinação de menor EER médio de validação};
 \node[fproc, text width=8.4cm, below=of search] (dsnn)
-    {\fttl{4. retreino} o ponto sobre os 12 locutores: DSNN residual (LIF + BPTT), o vetor constante nos $T = 16$ passos};
+    {\fttl{4. retreino} a combinação escolhida, sobre os 12 locutores: DSNN residual (LIF + BPTT), o vetor constante nos $T = 16$ passos};
 \node[fstart, below=of dsnn] (metrics) {saída: uma única avaliação nos 3 locutores de teste: EER e AUC};
 
 \draw[farr] (win) -- (rank);

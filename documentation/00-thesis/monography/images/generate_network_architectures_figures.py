@@ -456,7 +456,7 @@ def build_classifiers(C):
 
     ax.text(
         0.50, 0.586,
-        "*TDBN (borda tracejada laranja): desligada na grade principal; ligada apenas na ablação pftdbn.",
+        "*TDBN (borda tracejada laranja): desligada em todas as execuções, exceto na ablação pftdbn.",
         ha="center", va="center", fontsize=6.25, color="#8a5a00",
     )
 
@@ -555,7 +555,7 @@ def build_classifiers(C):
     ax.text(
         0.50,
         0.056,
-        "*TDBN (normalização dependente do limiar, fator de escala $\\alpha = 1$): desligada na grade principal; ligada apenas na ablação pftdbn.",
+        "*TDBN (normalização dependente do limiar, fator de escala $\\alpha = 1$): desligada em todas as execuções, exceto na ablação pftdbn.",
         ha="center",
         va="center",
         fontsize=6.35,

@@ -242,7 +242,7 @@
 	\par A Fase~01 mede \ac{EER} e \ac{AUC} por dobra de validação cruzada, com
 	o extrator e os hiperparâmetros do classificador escolhidos dentro de cada
 	dobra, só com os seus locutores de treino (\autoref{sec:fase01}), em quatro
-	conjuntos de execuções: a grade principal, os controles, a disfonia simulada
+	conjuntos de execuções: a comparação de fontes, os controles, a disfonia simulada
 	e a comparação de extratores. A \autoref{sec:perfoldEscolhas} mostra o que as
 	dobras escolheram, e a \autoref{sec:perfoldVsFixed} compara os resultados com
 	os da configuração fixa que precedeu este protocolo. Em todas as tabelas, o \ac{EER} é a média das três repetições, e $\sigma$ é o desvio
@@ -261,16 +261,16 @@
 	deve ser lido, neste capítulo, como ``os dados não permitem afirmar'', e não
 	como ``não há diferença''.
 
-	\subsection{Grade principal}
+	\subsection{Comparação de fontes}
 
-	\par A Tabela~\ref{tab:perfoldAuth} traz as \tn{pf01.n.grid} configurações da
-	grade --- fonte $\times$ modo de texto ---, ordenadas por \ac{EER} crescente.
+	\par A Tabela~\ref{tab:perfoldAuth} traz as \tn{pf01.n.grid} configurações,
+	uma para cada fonte e modo de texto, ordenadas por \ac{EER} crescente.
 	A melhor é ``\tn{pf01.best.label}'', com $\text{EER} = \tn{pf01.best.eer}$ e
 	$\text{AUC} = \tn{pf01.best.auc}$: longe do acaso, e ainda longe de uma
 	autenticação utilizável na prática. Três padrões emergem da tabela.
 
 	\par \textbf{(i) O \ac{EEG} e as fusões ficam à frente da voz.} As duas
-	configurações de voz são as duas últimas da grade (a primeira delas na
+	configurações de voz são as duas últimas da tabela (a primeira delas na
 	\tn{pf01.voice.first_rank}ª posição, com
 	$\text{EER} = \tn{pf01.grid.voice.dep.eer}$). O tamanho de efeito varia
 	entre as comparações (o $d$ de Cohen das \tn{pfsiggroup.vsvoice.n}
@@ -328,19 +328,19 @@
 	}
 
 	\Phaseonetable{tables/perfold_auth.csv}%
-		{Grade principal da Fase 01 (autenticação com a DSNN; extrator e hiperparâmetros escolhidos em cada dobra), ordenada por EER médio crescente}%
+		{Comparação de fontes na Fase 01 (autenticação com a DSNN; extrator e hiperparâmetros escolhidos em cada dobra), ordenada por EER médio crescente}%
 		{tab:perfoldAuth}
 
 	\subsection{O que as dobras escolheram}
 	\label{sec:perfoldEscolhas}
 
-	\par A Tabela~\ref{tab:perfoldSelection} mostra, para cada célula da grade, dos
-	controles e da comparação de extratores, o extrator e o ponto da busca que as 15 dobras escolheram: o
-	mais escolhido, em quantas dobras, e quantos diferentes apareceram.
+	\par A Tabela~\ref{tab:perfoldSelection} mostra, para cada célula da comparação de fontes, dos
+	controles e da comparação de extratores, o extrator e os hiperparâmetros que as 15 dobras escolheram: a
+	escolha mais frequente, em quantas dobras, e quantas diferentes apareceram.
 
 	\par \textbf{No \ac{EEG}, o vencedor da Fase~00 domina toda célula, mas sem
 	unanimidade; na voz, a escolha varia mais.} Nas duas condições do
-	\ac{EEG}, cada célula da grade e dos controles escolheu entre
+	\ac{EEG}, cada célula da comparação de fontes e dos controles escolheu entre
 	\tn{pf01.sel.eeg.extractors.max} extratores diferentes nas suas
 	\tn{pf01.sel.eeg.folds} dobras; o \tn{pf01.sel.eeg.mode.label}, o mesmo
 	vencedor da Fase~00 na base inteira, é o mais escolhido, em
@@ -366,21 +366,21 @@
 
 	\par \textbf{Os hiperparâmetros variam de dobra para dobra.} Cada célula
 	de rede escolheu de \tn{pf01.sel.grid.points.min} a
-	\tn{pf01.sel.grid.points.max} pontos diferentes da grade nas suas 15 dobras,
-	e nenhum ponto é escolhido pela maioria das dobras de célula alguma. Uma
+	\tn{pf01.sel.grid.points.max} combinações diferentes nas suas 15 dobras,
+	e nenhuma combinação é escolhida pela maioria das dobras de célula alguma. Uma
 	leitura possível, não testada, é que a superfície da busca é quase plana:
-	vários pontos dão \ac{EER} de validação próximos, e a escolha entre eles
-	depende mais de quais locutores caíram na validação interna do que do ponto.
+	várias combinações dão \ac{EER} de validação próximos, e a escolha entre elas
+	depende mais de quais locutores caíram na validação interna do que da combinação.
 
 	% Colunas: classifier,source,text,folds,extractor,n_extractors,grid_point,n_grid_points
 	\par\medskip
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.22\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
-		\caption[O que as dobras escolheram]{Extrator e ponto da busca escolhidos pelas 15 dobras de cada célula: o mais escolhido (em quantas dobras) e o número de escolhas diferentes. Um ponto é largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica $n$ pontos escolhidos o mesmo número de vezes; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
-		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Ponto da busca}} & \hd{\textbf{Dif.}} \\
+		\caption[O que as dobras escolheram]{Extrator e hiperparâmetros escolhidos pelas 15 dobras de cada célula: a escolha mais frequente (em quantas dobras) e o número de escolhas diferentes. Os hiperparâmetros aparecem como largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica um empate entre $n$ combinações; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
+		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Ponto da busca}} & \hd{\textbf{Dif.}} \\
+		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -406,7 +406,7 @@
 	\tn{pfsiggroup.ctrl.ann.n} comparações é significativa ($p \ge
 	\tn{pfsiggroup.ctrl.ann.p.min}$ mesmo sem correção). Em média, as duas
 	empatam ($\tn{pf01.ctrl.mean.dsnn}$ e $\tn{pf01.ctrl.mean.ann}$): trocar o
-	neurônio de pulso por uma ReLU, cada rede no seu melhor ponto da grade, não
+	neurônio de pulso por uma ReLU, cada rede na sua melhor combinação de hiperparâmetros, não
 	muda o desempenho de autenticação de forma detectável.
 
 	\par \textbf{A rede acrescenta pouco ao extrator.} O cosseno direto tem
@@ -695,7 +695,7 @@
 		$\tn{pf01.cmp.eegimag.indep.pca.eer}$ contra
 		$\tn{pf01.cmp.eegimag.indep.hc.eer}$ com não vistos). O \ac{EER} da
 		\ac{PCA} com estímulos não vistos é o menor de todo o experimento, abaixo
-		do da melhor configuração da grade principal ($\tn{pf01.best.eer}$).
+		do da melhor configuração da comparação de fontes ($\tn{pf01.best.eer}$).
 	\end{itemize}
 
 	\par \textbf{O critério paraconsistente antecipou dois dos três sinais.} Na
@@ -709,7 +709,7 @@
 	classes, uma a uma; a segunda, o que um classificador consegue combinar a
 	partir de todas elas. Um extrator pode ter características que
 	individualmente se sobrepõem muito e que, em conjunto, separam os locutores.
-	A diferença tem um custo concreto na grade principal: ali, cada dobra escolhe
+	A diferença tem um custo concreto na comparação de fontes: ali, cada dobra escolhe
 	o extrator entre as três famílias por $D_{\text{penalizado}}$, e no \ac{EEG}
 	de fala imaginada escolheu sempre o manual
 	(\autoref{sec:perfoldEscolhas}), embora a \ac{PCA} dê \ac{EER} menor nessa
@@ -771,7 +771,7 @@
 	comparar cada célula consigo mesma: o \ac{EER} no nível escolhido menos o
 	\ac{EER} no nível~4. Uma diferença negativa é melhora. A
 	\autoref{tab:nivelEer} faz isso para o protocolo por dobra, o resultado
-	principal, nas células de \ac{EEG} da grade principal e dos controles. A
+	principal, nas células de \ac{EEG} da comparação de fontes e dos controles. A
 	comparação é descritiva: nenhum teste foi declarado para ela.
 
 	\par O \autoref{lst:nivelEer} descreve a comparação, e a
@@ -878,9 +878,9 @@
 	protocolo por dobra. As conclusões das seções anteriores valem para os dois
 	protocolos; o que muda são os números de cada célula.
 
-	\par \textbf{Dois eixos que só a configuração fixa tem.} A grade da
-	configuração fixa cruzou fonte e modo de texto com o esquema de validação e a
-	padronização (Tabela~\ref{tab:phase01auth}). Os dois eixos ficam aqui como
+	\par \textbf{Dois fatores que só a configuração fixa tem.} Na
+	configuração fixa, a comparação de fontes também varia o esquema de validação e a
+	padronização (Tabela~\ref{tab:phase01auth}). Os dois fatores ficam aqui como
 	ablações.
 
 	\par \emph{A padronização é necessária.} As características padronizadas
@@ -911,7 +911,7 @@
 	50 épocas sem parada antecipada. Os dados não separam os dois efeitos.
 
 	\Phaseonetable{tables/phase01_auth.csv}%
-		{Grade principal da configuração fixa (vencedor da Fase 00 escolhido na base inteira, classificador sem ajuste), com os eixos de validação e padronização, ordenada por EER médio crescente}%
+		{Comparação de fontes na configuração fixa (vencedor da Fase 00 escolhido na base inteira, classificador sem ajuste), com os fatores de validação e padronização, ordenada por EER médio crescente}%
 		{tab:phase01auth}
 
 	% Colunas: classifier,source,text,perfold_eer,fixed_eer,difference
@@ -973,7 +973,7 @@
 	\subsection{Normalização em lote dependente do limiar}
 	\label{sec:resAblacaoTdbn}
 
-	\par A \ac{DSNN} das demais execuções não normaliza a corrente que chega aos neurônios \ac{LIF}. Esta ablação verifica se a falta da \ac{TDBN} (\autoref{sec:tdbn}) prejudicou a autenticação. Ela repete, com a \ac{TDBN} desligada e ligada ($\alpha = 1$), as \tn{tdbn.cells} combinações de base, fonte e modo de texto da \ac{DSNN} sem degradação da voz. Os dois braços usam as mesmas dobras, os mesmos candidatos a extrator e a mesma grade de hiperparâmetros, e cada um faz a sua própria busca dentro de cada dobra. A regra de leitura foi escrita antes da execução: a falta da \ac{TDBN} prejudicou a rede se, em alguma combinação, a \ac{EER} com ela for menor e $p_{\text{Holm}} < 0{,}05$.
+	\par A \ac{DSNN} das demais execuções não normaliza a corrente que chega aos neurônios \ac{LIF}. Esta ablação verifica se a falta da \ac{TDBN} (\autoref{sec:tdbn}) prejudicou a autenticação. Ela repete, com a \ac{TDBN} desligada e ligada ($\alpha = 1$), as \tn{tdbn.cells} combinações de base, fonte e modo de texto da \ac{DSNN} sem degradação da voz. Os dois braços usam as mesmas dobras, os mesmos candidatos a extrator e as mesmas combinações de hiperparâmetros, e cada um faz a sua própria busca dentro de cada dobra. A regra de leitura foi escrita antes da execução: a falta da \ac{TDBN} prejudicou a rede se, em alguma combinação, a \ac{EER} com ela for menor e $p_{\text{Holm}} < 0{,}05$.
 
 	% Colunas: base,source,text,eer_none,eer_tdbn,delta,p_value,p_holm
 	\par\medskip
@@ -1004,7 +1004,7 @@
 
 	\par Esta seção responde a uma única pergunta: o que a Fase~01 concluiu na
 	base de \citeonline{10.1117/12.2255697} vale numa segunda base? O desenho está
-	na \autoref{sec:biomex}: o método foi congelado --- candidatos, grade de
+	na \autoref{sec:biomex}: o método foi congelado --- candidatos, combinações de
 	hiperparâmetros, busca interna, regra de escolha e configurações ---, e as
 	\tn{pfbx.n.total} configurações foram executadas numa única rodada na
 	BIOMEX-DB, com \tn{base.biomex.kept} locutores e as três repetições de
@@ -1147,10 +1147,10 @@
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.24\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
-		\caption[O que as dobras escolheram na BIOMEX-DB]{Extrator e ponto da busca escolhidos pelas 15 dobras de cada célula na BIOMEX-DB (mesma leitura da Tabela~\ref{tab:perfoldSelection})} \label{tab:pfbiomexSelection} \\
-		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Ponto da busca}} & \hd{\textbf{Dif.}} \\
+		\caption[O que as dobras escolheram na BIOMEX-DB]{Extrator e hiperparâmetros escolhidos pelas 15 dobras de cada célula na BIOMEX-DB (mesma leitura da Tabela~\ref{tab:perfoldSelection})} \label{tab:pfbiomexSelection} \\
+		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Ponto da busca}} & \hd{\textbf{Dif.}} \\
+		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endhead
 		\endfoot
 		\bottomrule
