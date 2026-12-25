@@ -280,10 +280,17 @@ done
 
 and, on the cluster, the 150 `world` and 90 `bxworld` profiles (§ 6.7).
 
-### 6.7 On the cluster (GridUnesp, Slurm)
+### 6.7 On a cluster (Slurm)
+
+**Your cluster is not GridUnesp.** Any Slurm cluster works: describe it in one small file (address,
+queues, compiler), and the install and the job scripts read it. How, step by step, and a one-machine
+Slurm in a container to try it first: `scripts/pipeline/cluster/README.md`. The easiest way is the
+[command centre](../../../command_center/README.md) (Configurações → Grid → Outro grid…), which then shows the
+experiments in their order and sends, follows and fetches them. The commands below are the same work by hand; on
+another cluster add your own `--partition=…` to each `sbatch` and use your address.
 
 One phase = one array of `scripts/pipeline/thesis/thesis_gridunesp.sbatch`; each task asks for
-1 CPU, 16 GB and 1 day on the `short` partition (the warm array: 1 CPU, 8 GB, 8 h).
+1 CPU, 16 GB and 1 day, on GridUnesp's `short` partition (the warm array: 1 CPU, 8 GB, 8 h).
 `scripts/pipeline/meeting01/gridunesp_deploy.sh` copies the tree, builds on a compute node and
 sends the bases ([GridUnesp Deployment](../Guides/GridUnesp-Deployment.md)).
 

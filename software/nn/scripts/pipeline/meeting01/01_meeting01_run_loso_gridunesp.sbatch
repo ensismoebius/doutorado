@@ -79,13 +79,12 @@ trap stop_run USR1 TERM
 # (/opt/gridunesp/dist/gridunesp/bin/job-nanny -> goo-job-nanny-v2), which only a LOGIN shell
 # loads automatically (GridUnesp docs v3, "Melhorando o Script de Submissão"). Without this line
 # the first submission (job 5245836) waited five days in the queue and then died in one second:
-# "job-nanny: command not found".
-module load gridunesp
-module load miniconda/24.4.0-libmamba
-# `module load` only puts conda on PATH -- `conda activate` needs the shell hook that `conda init`
-# normally installs into an interactive login shell's rc file, which a batch job never sources.
-eval "$(conda shell.bash hook)"
-conda activate meeting01-build
+# "job-nanny: command not found". That line is CLUSTER_JOB_SETUP of scripts/pipeline/cluster/gridunesp.env;
+# another cluster has another description, and one without job-nanny uses _own_nanny.sh, which keeps the
+# contract described below.
+source scripts/pipeline/cluster/_cluster.sh
+cluster_load CLUSTER.env
+cluster_job_environment
 
 # The docs' OpenMP example does this; it also stops OpenMP from defaulting to every CPU of the
 # node should the allocation not be enforced as an affinity mask.
@@ -234,7 +233,7 @@ if [[ "$STOPPED" == "1" ]]; then
   echo "[gridunesp] $(date '+%F %T') stop signal during setup -- not starting the run" >&2
   exit 143
 fi
-job-nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" \
+cluster_nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" \
   "$STAGE/scripts/pipeline/meeting01/01_meeting01_run_loso.sh" &
 NANNY_PID=$!
 RC=0

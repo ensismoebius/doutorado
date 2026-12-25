@@ -9,6 +9,7 @@
 
     run.sh --params figures:sparsity_figure                 what can be changed, and the current values
     run.sh figures:sparsity_figure --with T=40 --trial      other values, for this run only
+    run.sh figures:sparsity_figure --last-valid             the values of the last run that ended well (valid.py)
 
 --with takes an option (--with level=5), a constant of the script (--with SEED=7) or an environment
 variable of a shell script. --trial puts what the command wrote in out/trials/ and gives the thesis's own
@@ -34,6 +35,8 @@ import time
 import catalogue
 import discovery
 import parameters
+import settings
+import valid
 from catalogue import NEEDS, OUT, REPO, Need, written
 
 HISTORY = OUT / "history.json"
@@ -99,8 +102,8 @@ def missing_needs(target):
 
 def touched(target, since):
     """The files a run wrote: the declared ones, or, for a script found on disk, whatever changed meanwhile."""
-    if target.makes:
-        return written(target)
+    if target.makes or any(target is known for group in catalogue.GROUPS.values() for known in group.targets.values()):
+        return written(target)  # the catalogue says what its commands write: an install, for one, writes nothing here
     names = subprocess.run(["git", "ls-files", "-mo", "--exclude-standard", "-z"], cwd=REPO, capture_output=True, text=True,
                            check=True).stdout.split("\0")
     near = [p for step in target.steps for p in step.cwd.iterdir()]  # pictures are ignored by git
@@ -189,6 +192,11 @@ def show_parameters(name):
             extra = [f"opções: {', '.join(p.choices)}"] if p.choices else []
             extra += [f"padrão: {p.default}"] if p.default and p.default != p.value else []
             print(f"   {p.name:28} {now:32} {'; '.join([p.help, *extra]).strip('; ')}")
+    entry = valid.load().get(name)
+    if entry and entry["from"] == "run":
+        print(f"última configuração que funcionou: {time.strftime('%d/%m/%Y %H:%M', time.localtime(entry['at']))}")
+        for changed, then, now in valid.differences(target, entry):
+            print(f"   {changed:28} era {then or '(não usado)'}; " + ("não existe mais" if now is None else f"agora {now or '(não usado)'}"))
 
 
 def in_terminal(argv):
@@ -291,6 +299,11 @@ def run_target(name, given, confirmed, mode=None, changes=None, trial=False):
     if code:
         print(f"FALHOU {name} (código {code}) em {seconds:.0f} s", flush=True)
         return False
+    if mode == "run":
+        try:
+            valid.record(name, target, values, changes or {}, trial)
+        except (SyntaxError, ValueError) as error:  # it did run: only its values cannot be told
+            print(f"não guardei os valores desta execução: {error}", flush=True)
     print(f"ok {name} em {seconds:.0f} s" if mode == "run" else f"ok {name}: aberto", flush=True)
     for path in files[:20]:
         print(f"   {path.relative_to(REPO)}")
@@ -330,8 +343,10 @@ def main():
     parser.add_argument("--with", dest="new", action="append", default=[], metavar="nome=valor", help="outro valor para um parâmetro")
     parser.add_argument("--change", default="{}", metavar="JSON", help="o mesmo, por passo (usado pela janela)")
     parser.add_argument("--trial", action="store_true", help="grava numa pasta à parte, sem tocar nos arquivos da tese")
+    parser.add_argument("--last-valid", action="store_true", help="usa os valores da última vez que o comando funcionou")
     parser.add_argument("--params", action="store_true", help="mostra os parâmetros dos comandos em vez de rodá-los")
     arguments = parser.parse_args()
+    settings.apply()
     if not (arguments.targets or arguments.list or arguments.check):
         parser.error("diga o que rodar, ou use --list")
     if arguments.list:
@@ -347,13 +362,22 @@ def main():
         for name in names:
             show_parameters(name)
         return
-    if (arguments.new or arguments.change != "{}") and len(names) != 1:
-        sys.exit("--with e --change valem para um comando de cada vez")
+    if (arguments.new or arguments.change != "{}") and (len(names) != 1 or arguments.last_valid):
+        sys.exit("--with e --change valem para um comando de cada vez, e não junto com --last-valid")
     for name in names:
         changes = json.loads(arguments.change)
         if arguments.new:
             changes = locate(find(name), given, arguments.new)
-        if not run_target(name, given, arguments.confirm, "terminal" if arguments.terminal else None, changes, arguments.trial):
+        values, trial = given, arguments.trial
+        if arguments.last_valid:
+            entry = valid.load().get(name)
+            if entry is None:
+                sys.exit(f"{name} ainda não tem uma execução que funcionou guardada")
+            try:
+                changes, values, trial = valid.changes_to(find(name), entry), {**entry["answers"], **given}, trial or entry["trial"]
+            except ValueError as error:
+                sys.exit(f"{name}: {error}")
+        if not run_target(name, values, arguments.confirm, "terminal" if arguments.terminal else None, changes, trial):
             sys.exit(1)
 
 

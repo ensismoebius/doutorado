@@ -21,12 +21,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=../meeting01/_gridunesp_env.sh
 source "${HERE}/../meeting01/_gridunesp_env.sh"
 
-HOST="${GRIDUNESP_HOST:-access.grid.unesp.br}"
 REMOTE_DIR="${GRIDUNESP_REMOTE_DIR:-software/nn}"
 
 args=""
 for a in "$@"; do args+=" $(printf '%q' "$a")"; done
 
 # The cluster's own python3 (3.6.8, stdlib only) runs it: no module, no conda activation.
-exec sshpass -e ssh "${GRIDUNESP_USER}@${HOST}" \
+exec "${GRID_SSH[@]}" "${GRIDUNESP_USER}@${HOST}" \
   "cd ${REMOTE_DIR} && python3 -u -${args}" < "${HERE}/thesis_grid_status.py"

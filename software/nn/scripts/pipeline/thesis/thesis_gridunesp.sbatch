@@ -169,10 +169,10 @@ trap stop_run USR1 TERM
 
 refuse() { echo "REFUSED: $*" >&2; exit 1; }
 
-module load gridunesp
-module load miniconda/24.4.0-libmamba
-eval "$(conda shell.bash hook)"
-conda activate meeting01-build
+# Which cluster this is, its toolchain, and who copies the files (cluster_nanny): scripts/pipeline/cluster/.
+source scripts/pipeline/cluster/_cluster.sh
+cluster_load CLUSTER.env
+cluster_job_environment
 
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
@@ -387,7 +387,7 @@ if [[ "$STOPPED" == "1" ]]; then
   echo "[thesis-grid] $(date '+%F %T') stop signal during setup -- not starting the run" >&2
   exit 143
 fi
-job-nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" "$STAGE/run.sh" &
+cluster_nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" "$STAGE/run.sh" &
 NANNY_PID=$!
 RC=0
 while :; do

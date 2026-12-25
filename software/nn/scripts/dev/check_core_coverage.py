@@ -7,6 +7,10 @@ any file is below thresholds.
 
 Default policy: enforce 100% function/method coverage for core files.
 Line coverage is optional and only enforced when ``--line-threshold`` is > 0.
+
+Usage (from software/nn; build-coverage is the tree of .wiki/Guides/Test-Quality-and-Determinism.md,
+configured with -DNN_ENABLE_COVERAGE=ON; its target coverage-core-100 runs this):
+    python3 scripts/dev/check_core_coverage.py --build-dir build-coverage --line-threshold 100 --function-threshold 100
 """
 
 from __future__ import annotations

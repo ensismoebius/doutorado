@@ -27,7 +27,6 @@ set -euo pipefail
 # shellcheck source=./_gridunesp_env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_gridunesp_env.sh"
 
-HOST="${GRIDUNESP_HOST:-access.grid.unesp.br}"
 REMOTE_DIR="${GRIDUNESP_REMOTE_DIR:-software/nn}"
 
 DO_ETA=1
@@ -41,7 +40,7 @@ for arg in "$@"; do
   esac
 done
 
-sshpass -e ssh -o ConnectTimeout=15 "${GRIDUNESP_USER}@${HOST}" \
+"${GRID_SSH[@]}" -o ConnectTimeout=15 "${GRIDUNESP_USER}@${HOST}" \
   bash -s -- "$GRIDUNESP_USER" "$REMOTE_DIR" "$DO_ETA" <<'REMOTE'
 set -euo pipefail
 REMOTE_USER="$1"

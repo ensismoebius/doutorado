@@ -1,141 +1,315 @@
-"""The window's grid tab: send campaigns of jobs to GridUnesp and follow them (grid.py does the work)."""
+"""The window's grid tab: what to run on GridUnesp, in which order, where it is, and what to do next.
+
+From top to bottom:
+
+    how full the grid is, and whether the program that sends the tasks is running there
+    the map: the experiments of one track, from left to right in the order they have to be done
+    the chosen experiment: its steps, and a box with the next one and the button that does it
+    its tasks: how many are in each state, the list, and the output of one of them
+
+workflow.py decides the steps and the texts, flow_view.py draws them, grid.py talks to the cluster.
+"""
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import time
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QFontDatabase
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QPushButton, QSplitter, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+    QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import campaigns
+import flow_view
 import grid
 import gui
+import settings
+import workflow
 
 ROLE = Qt.ItemDataRole.UserRole
-EVERY = 120  # seconds between automatic updates; the shared connection stays open in between
-COLOURS = {"COMPLETED": gui.GREEN, "RUNNING": gui.BLUE, "COMPLETING": gui.BLUE, "PENDING": gui.ORANGE, "WAITING": gui.GREY,
-           "UNKNOWN": gui.GREY}
+LIMIT = re.compile(r"(\d+-)?\d{1,2}:\d\d:\d\d")
+REASONS = {"Priority": "atrás de outros trabalhos na fila", "Resources": "é das próximas: espera um processador livre", "None": "",
+           "JobHeldUser": "retida por você", "BeginTime": "tem hora marcada para começar"}
+URGENT = ("failed", "ready", "running", "waiting")
+
+
+def limit_in_words(limit):
+    """A partition's limit, "7-00:00:00", as "até 7 dias"."""
+    days = int(limit.partition("-")[0]) if "-" in limit else 0
+    return f"até {days} dia{'s' if days > 1 else ''}" if days else f"até {limit}"
 
 
 class SendDialog(QDialog):
-    """What will be sent, with a chance to change the partition and the time limit."""
+    """What will be sent, with a chance to change the queue and the time limit."""
 
-    def __init__(self, parent, campaign, count, what):
-        """Say what will happen and offer the two values."""
+    def __init__(self, parent, campaign, count, what, partitions):
+        """Say what will happen and offer the two values; partitions: {name: limit}, from the cluster."""
         super().__init__(parent)
         self.setWindowTitle(campaign.label)
         layout = QFormLayout(self)
-        layout.addRow(QLabel(f"{what}: {count} trabalho(s), de ~/{campaign.folder} no grid.\n{campaign.note}\n\n"
-                             "O envio continua sozinho no grid enquanto não houver vaga, mesmo com esta janela fechada.", wordWrap=True))
+        layout.addRow(QLabel(f"<b>{what}: {count} tarefa(s)</b><br>{campaign.note}<br><br>Quem envia é um programa que roda no servidor do "
+                             "grid: ele tenta até haver vaga, mesmo com esta máquina desligada.", wordWrap=True))
         self.partition = QComboBox()
-        self.partition.addItems(["como definido", "short", "medium", "long"])
-        self.time = QLineEdit(placeholderText="como definido (dias-horas:min:seg)")
-        layout.addRow("Partição", self.partition)
+        self.partition.addItem("a que o experimento já define", "")
+        for name, limit in partitions.items():
+            if name != "gpu":  # the programs do not use one
+                self.partition.addItem(f"{name} ({limit_in_words(limit)})", name)
+        self.time = QLineEdit(placeholderText="o que o experimento já define; exemplo: 2-00:00:00 são 2 dias")
+        self.time.textChanged.connect(self.check)
+        layout.addRow("Fila", self.partition)
         layout.addRow("Tempo limite", self.time)
         buttons = QDialogButtonBox()
-        buttons.addButton("Enviar", QDialogButtonBox.ButtonRole.AcceptRole)
-        buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
+        self.go = buttons.addButton("Enviar", QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.addButton("Voltar", QDialogButtonBox.ButtonRole.RejectRole)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addRow(buttons)
 
+    def check(self, text):
+        """Only a time the grid understands can be sent."""
+        self.go.setEnabled(not text.strip() or bool(LIMIT.fullmatch(text.strip())))
+
     def extra(self):
         """The sbatch arguments chosen here."""
-        chosen = self.partition.currentText()
-        return ([] if chosen == "como definido" else [f"--partition={chosen}"]) + (
-            [f"--time={self.time.text().strip()}"] if self.time.text().strip() else [])
+        chosen, limit = self.partition.currentData(), self.time.text().strip()
+        return ([f"--partition={chosen}"] if chosen else []) + ([f"--time={limit}"] if limit else [])
+
+
+class NextStep(QFrame):
+    """The box that says what the chosen step is and what to do, with the one button that does it."""
+
+    def __init__(self):
+        """Start empty."""
+        super().__init__()
+        self.setFrameShape(QFrame.Shape.StyledPanel)
+        row = QHBoxLayout(self)
+        self.sign = flow_view.Sign("locked", 30)
+        self.text = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.text.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.button = QPushButton()
+        self.button.setMinimumHeight(36)
+        row.addWidget(self.sign)
+        row.addWidget(self.text, 1)
+        row.addWidget(self.button)
+
+    def show_step(self, step, title, warning, free):
+        """title: what the box is headed with; warning: what another experiment has to say; free: whether the button may be pressed."""
+        self.sign.show_state(step.state)
+        text = f"<b>{title}</b><br>{step.help.replace('<', '&lt;')}"
+        self.text.setText(text + (f"<br><span style='color:{gui.ORANGE}'>{warning}</span>" if warning else ""))
+        self.button.setVisible(bool(step.action))
+        self.button.setText(step.button)
+        self.button.setEnabled(free)
+        turn = step.state in ("ready", "failed")
+        self.button.setStyleSheet(f"QPushButton:enabled {{ background: {gui.GREEN}; color: white; font-weight: bold; padding: 4px 14px; "
+                                  "border-radius: 4px; }" if turn else "")
 
 
 class GridPanel(QWidget):
-    """The campaigns and their tasks, the buttons that act on them, and a task's output."""
+    """The grid tab."""
+
+    wanted = Signal(list)  # commands (group:target) for the main window to run
+    access = Signal()  # the login has to be looked at in the settings
 
     def __init__(self):
         """Build the tab; nothing connects until it is shown."""
         super().__init__()
-        self.campaigns, self.answer, self.before = {}, None, {}
+        self.campaigns, self.answer, self.snap, self.before = {}, None, None, {}
+        self.key, self.step, self.kind = None, None, ""  # the chosen experiment, step (None: the next one) and kind of task
+        self.fetching, self.shut_out = None, False  # shut_out: the login was missing or refused
+        self.cluster = None  # the grid of the settings
         self.worker, self.after = gui.Worker(), None
         self.worker.done.connect(self.finished)
         self.worker.line.connect(self.say)
-        self.timer = QTimer(self, interval=EVERY * 1000)
+        self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_status)
         layout = QVBoxLayout(self)
+        layout.addLayout(self.build_top())
+        layout.addLayout(self.build_map())
+        layout.addWidget(self.build_experiment())
+        layout.addWidget(self.build_tasks(), 1)
+        layout.addLayout(self.build_actions())
+        self.refresh()
+
+    # Layout
+
+    def build_top(self):
+        """How full the grid is, and the update."""
         top = QHBoxLayout()
-        self.state = QLabel("Clique em Atualizar para consultar o grid.", wordWrap=True)
-        self.automatic = QCheckBox(f"atualizar a cada {EVERY // 60} min", checked=True)
+        self.room = QProgressBar(maximum=1, value=0, format="grid: ainda não consultado")
+        self.room.setFixedWidth(260)
+        self.room.setToolTip("Quantos trabalhos, de todos os usuários, o grid tem agora, e o máximo que ele aceita.\n"
+                             "Cheio, ele recusa trabalhos novos; o programa de envio, que roda no servidor do grid, tenta até os seus entrarem.")
+        self.state = QLabel("Abra esta aba para consultar o grid.", wordWrap=True)
+        self.state.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.others = QPushButton(flat=True, visible=False, clicked=self.show_others,
+                                  toolTip="Trabalhos seus que não foram enviados por esta janela")
+        self.automatic = QCheckBox(checked=True)
+        self.settings_changed()
         self.automatic.toggled.connect(lambda on: self.timer.start() if on and self.answer else self.timer.stop())
-        top.addWidget(self.state, 1)
-        top.addWidget(self.automatic)
         self.update_button = QPushButton("Atualizar", clicked=self.update_status)
-        top.addWidget(self.update_button)
-        layout.addLayout(top)
-        self.tree = QTreeWidget(columnCount=5, uniformRowHeights=True, selectionMode=QTreeWidget.SelectionMode.ExtendedSelection)
-        self.tree.setHeaderLabels(["Experimento e tarefas", "Situação", "Trabalho", "Tempo", "Observação"])
-        self.tree.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
-        self.tree.setColumnWidth(0, 430)
-        self.tree.setColumnWidth(1, 260)
+        top.addWidget(self.room)
+        top.addWidget(self.state, 1)
+        for widget in (self.others, self.automatic, self.update_button):
+            top.addWidget(widget)
+        return top
+
+    def build_map(self):
+        """The tracks, the map of one, and what the signs mean."""
+        column = QVBoxLayout()
+        self.tracks = QTabBar(expanding=False, drawBase=False)
+        self.tracks.currentChanged.connect(self.track_changed)
+        column.addWidget(self.tracks)
+        self.map = flow_view.FlowMap()
+        self.map.chosen.connect(self.choose)
+        column.addWidget(self.map)
+        legend = QHBoxLayout()
+        legend.setSpacing(4)
+        for state in ("ready", "running", "waiting", "failed", "locked", "done", "before"):
+            legend.addWidget(flow_view.Sign(state, 14))
+            legend.addWidget(QLabel(workflow.WORDS[state]))
+            legend.addSpacing(8)
+        legend.addWidget(QLabel("━▶ precisa vir antes"))
+        legend.addSpacing(8)
+        legend.addWidget(QLabel("╌▶ o resultado decide se o próximo é refeito"))
+        legend.addStretch(1)
+        for i in range(legend.count()):
+            if isinstance(legend.itemAt(i).widget(), QLabel):
+                legend.itemAt(i).widget().setStyleSheet(f"color: {gui.GREY}; font-size: 11px")
+        column.addLayout(legend)
+        return column
+
+    def build_experiment(self):
+        """The chosen experiment: its name, its steps, and the next one."""
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 4, 0, 0)
+        self.title = QLabel(textFormat=Qt.TextFormat.RichText)
+        self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.strip = flow_view.StepStrip()
+        self.strip.chosen.connect(self.choose_step)
+        self.next = NextStep()
+        self.next.button.clicked.connect(self.act)
+        for widget in (self.title, self.strip, self.next):
+            column.addWidget(widget)
+        return box
+
+    def build_tasks(self):
+        """The bar, the list of tasks, and the output of one."""
+        self.bar = flow_view.TaskBar()
+        self.bar.filtered.connect(self.filter_tasks)
+        self.tree = QTreeWidget(columnCount=5, uniformRowHeights=True, rootIsDecorated=False,
+                                selectionMode=QTreeWidget.SelectionMode.ExtendedSelection)
+        self.tree.setHeaderLabels(["Tarefa", "Situação", "Tempo", "Trabalho", "Observação"])
+        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        for column, width in enumerate((270, 120, 80, 80)):
+            self.tree.setColumnWidth(column, width)
         self.tree.itemSelectionChanged.connect(self.selection_changed)
         self.tree.itemDoubleClicked.connect(lambda *_: self.show_output())
-        self.output = QPlainTextEdit(readOnly=True)
+        self.output = QPlainTextEdit(readOnly=True, placeholderText="Dois cliques em uma tarefa mostram aqui o que ela escreveu.")
         self.output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
-        split = QSplitter(Qt.Orientation.Vertical, childrenCollapsible=False)
+        split = QSplitter(Qt.Orientation.Horizontal, childrenCollapsible=False)
         split.addWidget(self.tree)
         split.addWidget(self.output)
-        split.setSizes([520, 220])
-        layout.addWidget(split, 1)
+        split.setSizes([600, 400])
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(self.bar)
+        column.addWidget(split, 1)
+        return box
+
+    def build_actions(self):
+        """What can be done besides the next step: with the selected tasks, and with the whole experiment."""
         self.buttons = {
-            "smoke": QPushButton("Enviar teste curto", clicked=lambda: self.send("smoke")),
-            "all": QPushButton("Enviar tudo", clicked=lambda: self.send("all")),
-            "some": QPushButton("Enviar selecionadas", clicked=lambda: self.send("some")),
-            "pause": QPushButton("Pausar o envio", clicked=self.pause),
-            "retry": QPushButton("Reenviar as que falharam", clicked=self.retry),
-            "cancel": QPushButton("Cancelar", clicked=self.cancel),
-            "output": QPushButton("Ver a saída", clicked=self.show_output),
-            "fetch": QPushButton("Trazer os resultados", clicked=self.fetch),
-            "reset": QPushButton("Começar de novo", clicked=self.reset),
+            "output": QPushButton("Ver a saída", clicked=self.show_output, toolTip="O que a tarefa selecionada escreveu até agora"),
+            "some": QPushButton("Enviar selecionadas…", clicked=lambda: self.send("some"), toolTip="Envia só as tarefas selecionadas na lista"),
+            "retry": QPushButton("Reenviar falhas…", clicked=self.retry,
+                                 toolTip="Envia outra vez as tarefas que falharam (só as selecionadas, se houver seleção)"),
+            "pause": QPushButton("Pausar o envio", clicked=self.pause,
+                                 toolTip="Para de oferecer ao grid as tarefas que esperam vaga. As que já entraram continuam."),
+            "first": QPushButton("Enviar este primeiro…", clicked=self.first,
+                                 toolTip="Quando vários experimentos esperam vaga, o programa de envio oferece um de cada vez ao grid.\n"
+                                         "Este botão põe o experimento escolhido em 1º lugar. Mostra a ordem nova antes de mudar."),
+            "cancel": QPushButton("Cancelar…", clicked=self.cancel,
+                                  toolTip="Cancela as tarefas selecionadas ou, sem seleção, todas as que ainda não terminaram"),
+            "reset": QPushButton("Começar de novo…", clicked=self.reset,
+                                 toolTip="Esquece os envios deste experimento, para enviar tudo outra vez. Não apaga resultados."),
         }
-        rows = [QHBoxLayout(), QHBoxLayout()]
-        for number, button in enumerate(self.buttons.values()):
-            rows[number // 5].addWidget(button)
-        for row in rows:
-            row.addStretch(1)
-            layout.addLayout(row)
-        self.selection_changed()
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Tarefas:"))
+        for key, button in self.buttons.items():
+            if key == "pause":
+                row.addSpacing(16)
+                row.addWidget(QLabel("Experimento inteiro:"))
+            row.addWidget(button)
+        row.addStretch(1)
+        return row
 
     # Talking to the cluster
+
+    def settings_changed(self):
+        """Take the interval of the settings, and try again when the login was the problem."""
+        minutes = int(settings.load()["update_minutes"])
+        self.timer.setInterval(minutes * 60_000)
+        self.automatic.setText(f"atualizar a cada {minutes} min")
+        chosen = settings.load()["cluster"]
+        changed, self.cluster = self.cluster not in (None, chosen), chosen
+        if changed:  # what the screen shows is another grid's
+            self.answer, self.snap, self.before = None, None, {}
+            self.timer.stop()
+            self.room.setFormat("grid: ainda não consultado")
+            self.room.setValue(0)
+            self.state.setText("Abra esta aba para consultar o grid.")
+            self.others.hide()
+            self.refresh()
+        if self.shut_out or changed and self.isVisible():
+            self.update_status()
 
     def shown(self):
         """The tab was opened: connect the first time."""
         if self.answer is None and not self.worker.busy:
             self.update_status()
 
-    def ask(self, message, work, after=None):
-        """Run a request outside the window's thread, one at a time."""
+    def ask(self, message, work=lambda: None, after=None):
+        """Run a request outside the window's thread, one at a time, and then read where everything is."""
         def both():
-            result = work()
-            return result, grid.call("status")
+            asked = settings.load()["cluster"]
+            result, known = work(), campaigns.load()
+            return result, workflow.snapshot(known, grid.status(known)), asked
         if self.worker.start(both):
             self.after = after
             self.state.setText(message)
-            self.selection_changed()
+            self.refresh()
 
     def update_status(self):
         """Ask the cluster where everything is."""
-        def work():
-            self.campaigns = campaigns.load()
-        self.ask("Consultando o grid…", work)
+        self.ask("Consultando o grid…")
 
     def finished(self, result, error):
         """Show the answer, or the problem."""
+        fetching, self.fetching = self.fetching, None
+        self.shut_out = isinstance(error, grid.LoginError)
         if error is not None:
-            self.state.setText(f"<span style='color:{gui.RED}'>{type(error).__name__}: {error}</span>")
-            self.selection_changed()
+            since = f" A tela mostra o que havia às {time.strftime('%H:%M', time.localtime(self.answer['now']))}." if self.answer else ""
+            self.state.setText(f"<span style='color:{gui.RED}'>{str(error).replace('<', '&lt;') or type(error).__name__}.{since}</span>")
+            self.refresh()
+            if self.shut_out:
+                self.timer.stop()  # a refused password must not be tried again by itself
+                self.next.setVisible(True)
+                self.next.show_step(workflow.Step("access", "Acesso", "failed", "", str(error), "access", "Abrir as Configurações…"),
+                                    "O que fazer agora: o acesso ao grid", "", True)
+            if isinstance(error, grid.MixedResults) and fetching:
+                self.offer_to_set_aside(error, fetching)
             return
-        value, self.answer = result
-        self.draw()
+        value, snap, asked = result
+        if asked != self.cluster:  # the grid was changed in the settings while the other one answered
+            self.update_status()
+            return
+        self.show_snapshot(snap)
         if self.after:
             self.after(value)
         if self.automatic.isChecked():
@@ -147,47 +321,144 @@ class GridPanel(QWidget):
 
     # Showing the state
 
-    def draw(self):
-        """Fill the tree, keeping what was open and selected."""
-        chosen = {item.data(0, ROLE) for item in self.tree.selectedItems()}
-        opened = {self.tree.topLevelItem(i).data(0, ROLE) for i in range(self.tree.topLevelItemCount())
-                  if self.tree.topLevelItem(i).isExpanded()}
+    def show_snapshot(self, snap):
+        """Show new facts, keeping what was chosen."""
+        self.snap, self.answer, self.campaigns = snap, snap.answer, snap.known
+        for key, campaign in self.campaigns.items():
+            self.announce(key, campaign, workflow.tasks_of(campaign, snap))
+        if self.key not in self.campaigns:
+            self.key, self.step = self.most_urgent(self.campaigns), None
+        self.draw_tracks()
+        waiting = sum(workflow.count(c["tasks"], "WAITING") for c in self.answer["campaigns"].values() if not c["paused"])
+        used, limit = self.answer["in_system"], self.answer["limit"]
+        self.room.setMaximum(limit)
+        self.room.setValue(min(used, limit))
+        self.room.setFormat(f"grid: {used} de {limit} trabalhos")
+        if waiting and not self.answer["loop"]:
+            text = f"<span style='color:{gui.RED}'><b>O programa de envio parou</b> no grid, com {waiting} tarefa(s) esperando. Veja a etapa Enviar.</span>"
+        elif waiting:
+            text = f"Programa de envio ligado no grid: {waiting} tarefa(s) esperam vaga."
+        else:
+            text = "Nenhuma tarefa espera envio."
+        self.state.setText(f"{text} Consultado às {time.strftime('%H:%M')}.")
+        self.others.setVisible(bool(self.answer["others"]))
+        self.others.setText(f"Outros trabalhos ({len(self.answer['others'])})")
+        self.refresh()
+
+    def most_urgent(self, keys):
+        """The experiment that most needs the author, or the first."""
+        states = {k: workflow.overall(self.campaigns[k], self.snap)[0] for k in keys}
+        return next((k for wanted in URGENT for k, s in states.items() if s == wanted), next(iter(keys)))
+
+    def draw_tracks(self):
+        """One tab for each map, with a dot in the colour of what most needs attention there."""
+        present = workflow.tracks(self.campaigns)
+        self.tracks.blockSignals(True)
+        if [self.tracks.tabData(i) for i in range(self.tracks.count())] != list(present):
+            while self.tracks.count():
+                self.tracks.removeTab(0)
+            for track, label in present.items():
+                self.tracks.setTabData(self.tracks.addTab(label), track)
+        for i, track in enumerate(present):
+            states = {workflow.overall(c, self.snap)[0] for c in self.campaigns.values() if c.track == track}
+            state = next((s for s in URGENT if s in states), "done")
+            self.tracks.setTabIcon(i, flow_view.dot(flow_view.COLOURS[state]))
+            self.tracks.setTabToolTip(i, f"{present[track]}: {workflow.WORDS[state]}")
+            if track == self.campaigns[self.key].track:
+                self.tracks.setCurrentIndex(i)
+        self.tracks.blockSignals(False)
+
+    def track_changed(self, index):
+        """Another map: choose in it what most needs the author."""
+        track = self.tracks.tabData(index)
+        if self.snap and track:
+            self.choose(self.most_urgent({k: c for k, c in self.campaigns.items() if c.track == track}))
+
+    def choose(self, key):
+        """An experiment (or "@folder", its install) was chosen in the map."""
+        if key.startswith("@"):
+            here = self.campaigns[self.key]
+            if here.folder != key[1:]:
+                self.key = next(k for k, c in self.campaigns.items() if c.folder == key[1:] and c.track == here.track)
+            self.step = "install"
+        else:
+            self.key, self.step = key, None
+        self.kind = ""
+        self.bar.press("")
+        self.tree.clearSelection()
+        self.draw_tracks()
+        self.refresh()
+
+    def choose_step(self, key):
+        """A step was chosen: explain it."""
+        self.step = key
+        self.refresh()
+
+    def refresh(self):
+        """Draw everything below the top from the facts and the choice."""
+        free = not self.worker.busy
+        self.update_button.setEnabled(free)
+        if not self.snap:
+            self.title.setText("<b>O caminho dos experimentos aparece aqui depois da primeira consulta.</b>")
+            self.next.setVisible(False)
+            self.selection_changed()
+            return
+        campaign = self.campaigns[self.key]
+        path = workflow.steps(campaign, self.snap)
+        now = workflow.next_step(path)
+        step = next((s for s in path if s.key == self.step), now)
+        self.map.draw(campaign.track, self.snap, self.key)
+        self.title.setText(f"<span style='font-size: 15px'><b>{campaign.label}</b></span>  "
+                           f"<span style='color:{gui.GREY}'>{len(campaign.tasks)} tarefa(s), nome curto: {campaign.key}</span>")
+        self.strip.draw(path, step.key)
+        self.next.setVisible(True)
+        number = path.index(step) + 1
+        heading = "Etapa"
+        if step is now:
+            heading = {"ready": "O que fazer agora", "failed": "O que fazer agora", "running": "O que está acontecendo",
+                       "waiting": "O que está acontecendo"}.get(step.state, "Nada a fazer agora")
+        self.next.show_step(step, f"{heading}: {number}. {step.title} ({workflow.WORDS[step.state]})", workflow.advice(campaign, self.snap), free)
+        self.draw_tasks(campaign)
+        self.selection_changed()
+
+    def draw_tasks(self, campaign):
+        """List the chosen experiment's tasks, keeping the selection and the place."""
+        tasks = workflow.tasks_of(campaign, self.snap)
+        names = [t.name for t in campaign.tasks] + sorted(set(tasks) - {t.name for t in campaign.tasks})
+        self.bar.draw([tasks[n]["state"] if n in tasks else None for n in names])
+        chosen, place = set(self.selected()), self.tree.verticalScrollBar().value()
         self.tree.blockSignals(True)
         self.tree.clear()
-        for key, campaign in self.campaigns.items():
-            sent = self.answer["campaigns"].get(key, {"tasks": {}, "paused": False, "error": ""})
-            total, tasks = len(campaign.tasks), sent["tasks"]
-            here = bool(campaign.results) and any((grid.NN / campaign.results).glob("*"))
-            text = f"{grid.tally(tasks)} (de {total})" if tasks else f"já há resultados aqui ({total})" if here else f"não enviado ({total})"
-            branch = QTreeWidgetItem(self.tree, [campaign.label, text, "", "", sent["error"] or ("envio pausado" if sent["paused"] else campaign.note)])
-            branch.setData(0, ROLE, (key, None))
-            branch.setToolTip(4, branch.text(4))
-            branch.setForeground(4, QColor(gui.RED if sent["error"] else gui.GREY))
-            names = [t.name for t in campaign.tasks] + sorted(set(tasks) - {t.name for t in campaign.tasks})
-            for name in names:
-                task = tasks.get(name)
-                state = task["state"] if task else ""
-                begins = task.get("begins", "") if task and state == "PENDING" else ""
-                note = " ".join(filter(None, [task.get("reason", "") if task and state == "PENDING" else "",
-                                              f"previsão {begins}" if begins not in ("", "N/A") else ""]))
-                leaf = QTreeWidgetItem(branch, [name, grid.STATES.get(state, state.lower()) if task else "não enviada",
-                                                task.get("job", "") if task else "", task.get("elapsed", "") if task else "", note])
-                leaf.setData(0, ROLE, (key, name))
-                leaf.setForeground(1, QColor(COLOURS.get(state, gui.RED if task else gui.GREY)))
-                leaf.setSelected((key, name) in chosen)
-            branch.setExpanded((key, None) in opened)
-            branch.setSelected((key, None) in chosen)
-            self.announce(key, campaign, tasks)
-        if self.answer["others"]:
-            branch = QTreeWidgetItem(self.tree, ["Outros trabalhos seus no grid", str(len(self.answer["others"]))])
-            for job in self.answer["others"]:
-                QTreeWidgetItem(branch, [job["name"], grid.STATES.get(job["state"], job["state"].lower()), job["job"], job["elapsed"],
-                                         job["reason"]])
+        for name in names:
+            task = tasks.get(name, {})
+            state = task.get("state")
+            pending, begins = state == "PENDING", task.get("begins", "")
+            reason = task.get("reason", "") if pending else ""
+            note = "; ".join(filter(None, [REASONS.get(reason, reason), f"previsão {begins.replace('T', ' ')}" if pending and begins not in ("", "N/A") else ""]))
+            row = QTreeWidgetItem(self.tree, [name, grid.STATES.get(state, state.lower()) if state else "não enviada",
+                                              task.get("elapsed", ""), task.get("job", ""), note])
+            row.setData(0, ROLE, name)
+            kind = flow_view.kind_of(state)
+            row.setIcon(1, self.icons()[kind])
+            row.setHidden(bool(self.kind) and kind != self.kind)
+            row.setSelected(name in chosen)
         self.tree.blockSignals(False)
-        loop = "o envio automático está trabalhando" if self.answer["loop"] else "nada esperando envio"
-        self.state.setText(f"Consultado às {time.strftime('%H:%M')}. O grid tem {self.answer['in_system']} de {self.answer['limit']} "
-                           f"trabalhos; {loop}.")
-        self.selection_changed()
+        self.tree.verticalScrollBar().setValue(place)
+
+    def icons(self):
+        """The dots of the kinds of task."""
+        if not hasattr(self, "_icons"):
+            self._icons = {name: flow_view.dot(colour) for name, _, colour in flow_view.KINDS}
+        return self._icons
+
+    def filter_tasks(self, kind):
+        """Show only one kind of task ("" for all)."""
+        self.kind = kind
+        self.tree.clearSelection()
+        for i in range(self.tree.topLevelItemCount()):
+            row = self.tree.topLevelItem(i)
+            state = self.sent().get(row.data(0, ROLE), {}).get("state")
+            row.setHidden(bool(kind) and flow_view.kind_of(state) != kind)
 
     def announce(self, key, campaign, tasks):
         """Tell the desktop when a campaign ends, or when a task of it newly fails."""
@@ -198,69 +469,109 @@ class GridPanel(QWidget):
         if old is None or not shutil.which("notify-send"):
             return
         if done and not old[0]:
-            subprocess.Popen(["notify-send", "Grid UNESP", f"Terminou: {campaign.label} ({grid.tally(tasks)})"])
+            subprocess.Popen(["notify-send", settings.cluster()["CLUSTER_NAME"], f"Terminou: {campaign.label} ({grid.tally(tasks)})"])
         elif failed - old[1]:
-            subprocess.Popen(["notify-send", "Grid UNESP", f"{len(failed - old[1])} tarefa(s) falharam: {campaign.label}"])
+            subprocess.Popen(["notify-send", settings.cluster()["CLUSTER_NAME"], f"{len(failed - old[1])} tarefa(s) falharam: {campaign.label}"])
 
-    def chosen(self):
-        """(the campaign of the selection, the names of its selected tasks); (None, []) without one campaign."""
-        picked = [item.data(0, ROLE) for item in self.tree.selectedItems() if item.data(0, ROLE)]
-        keys = {key for key, _ in picked}
-        if len(keys) != 1:
-            return None, []
-        return self.campaigns[keys.pop()], [name for _, name in picked if name]
+    # What is chosen
 
-    def sent(self, campaign):
-        """What the cluster knows of a campaign's tasks."""
-        return self.answer["campaigns"].get(campaign.key, {}).get("tasks", {}) if self.answer else {}
+    def selected(self):
+        """The names of the selected tasks."""
+        return [item.data(0, ROLE) for item in self.tree.selectedItems()]
+
+    def sent(self):
+        """What the cluster knows of the chosen experiment's tasks."""
+        return workflow.tasks_of(self.campaigns[self.key], self.snap) if self.snap else {}
+
+    def failed(self):
+        """The tasks to send again: the failed ones, of the selected when there is a selection."""
+        names = self.selected()
+        return [n for n, t in self.sent().items() if t["state"] in grid.FAILED and (not names or n in names)]
+
+    def alive(self):
+        """The tasks that can be cancelled, of the selected when there is a selection."""
+        names = self.selected()
+        return [n for n, t in self.sent().items() if t["state"] not in (*grid.FAILED, "COMPLETED") and (not names or n in names)]
 
     def selection_changed(self):
-        """Enable the buttons that make sense for the selection."""
-        campaign, names = self.chosen()
-        free = not self.worker.busy and campaign is not None
-        tasks = self.sent(campaign) if campaign else {}
-        scope = {n: t for n, t in tasks.items() if not names or n in names}
-        waiting = any(t["state"] == "WAITING" for t in tasks.values())
-        paused = bool(campaign and self.answer and self.answer["campaigns"].get(campaign.key, {}).get("paused"))
-        enabled = {
-            "smoke": free and bool(campaign.smoke) and not set(campaign.smoke) <= set(tasks),
-            "all": free and len(tasks) < len(campaign.tasks),
-            "some": free and bool(set(names) - set(tasks)),
-            "pause": free and waiting,
-            "retry": free and any(t["state"] in grid.FAILED for t in scope.values()),
-            "cancel": free and any(t["state"] not in (*grid.FAILED, "COMPLETED") for t in scope.values()),
-            "output": free and len(names) == 1 and "job" in tasks.get(names[0], {}),
-            "fetch": free and bool(campaign.results) and any(t["state"] == "COMPLETED" for t in tasks.values()),
-            "reset": free and bool(tasks),
-        }
+        """Enable what makes sense now."""
+        enabled = dict.fromkeys(self.buttons, False)
+        if self.snap and not self.worker.busy:
+            campaign, tasks, names = self.campaigns[self.key], self.sent(), self.selected()
+            facts = self.answer["campaigns"].get(self.key, {"paused": False})
+            path = {s.key: s for s in workflow.steps(campaign, self.snap)}
+            prepared = all(path[k].state == "done" for k in ("install", "prepare") if k in path)
+            waiting = workflow.count(tasks, "WAITING")
+            enabled = {
+                "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and bool(set(names) - set(tasks)),
+                "retry": bool(self.failed()), "pause": bool(waiting),
+                "first": bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
+                "reset": bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
+            self.buttons["pause"].setText("Continuar o envio" if facts["paused"] else "Pausar o envio")
         for key, button in self.buttons.items():
             button.setEnabled(bool(enabled[key]))
-        self.buttons["pause"].setText("Continuar o envio" if paused else "Pausar o envio")
-        self.update_button.setEnabled(not self.worker.busy)
 
     # Acting
 
+    def act(self):
+        """Do what the box of the chosen step offers."""
+        if self.shut_out:
+            self.access.emit()
+            return
+        path = workflow.steps(self.campaigns[self.key], self.snap)
+        step = next((s for s in path if s.key == self.step), workflow.next_step(path))
+        action, _, value = step.action.partition(":")
+        if action == "go":
+            self.choose(value)
+        elif action in ("send_trial", "send_all"):
+            self.send(action.removeprefix("send_"))
+        elif action in ("install", "tables"):
+            campaign = self.campaigns[self.key]
+            self.wanted.emit([campaign.install] if action == "install" else list(campaign.after))
+        else:
+            self.tree.clearSelection()
+            {"retry": self.retry, "resume": self.resume, "first": self.first, "reset": self.reset, "fetch": self.fetch}[action]()
+
     def send(self, what):
-        """Send the short trial, everything, or the selected tasks."""
-        campaign, names = self.chosen()
-        wanted = {"smoke": list(campaign.smoke), "all": [t.name for t in campaign.tasks], "some": names}[what]
-        new = [n for n in wanted if n not in self.sent(campaign)]
-        dialog = SendDialog(self, campaign, len(new), {"smoke": "Teste curto", "all": "Tudo o que falta", "some": "Tarefas escolhidas"}[what])
+        """Send the short trial, everything that is left, or the selected tasks."""
+        campaign, sent = self.campaigns[self.key], self.sent()
+        wanted = {"trial": list(campaign.smoke), "all": [t.name for t in campaign.tasks], "some": self.selected()}[what]
+        new = [n for n in wanted if n not in sent]
+        dialog = SendDialog(self, campaign, len(new), {"trial": "Teste curto", "all": "Tudo o que falta", "some": "Tarefas escolhidas"}[what],
+                            self.answer["partitions"])
         if dialog.exec() == QDialog.DialogCode.Accepted:
             extra = dialog.extra()
+            self.step = None
             self.ask("Enviando…", lambda: grid.submit(campaign, new, extra))
 
     def pause(self):
         """Pause or continue offering what is not in the queue yet."""
-        campaign, _ = self.chosen()
-        do = "resume" if self.answer["campaigns"][campaign.key]["paused"] else "pause"
-        self.ask("Pausando…" if do == "pause" else "Continuando…", lambda: grid.call(do, campaign=campaign.key))
+        if self.answer["campaigns"][self.key]["paused"]:
+            self.resume()
+        else:
+            key = self.key
+            self.ask("Pausando…", lambda: grid.call("pause", campaign=key))
+
+    def resume(self):
+        """Offer the waiting tasks (again)."""
+        key, self.step = self.key, None
+        self.ask("Continuando o envio…", lambda: grid.call("resume", campaign=key))
+
+    def first(self):
+        """Offer this experiment's tasks before the others', after showing the order now and then."""
+        key, now = self.key, workflow.order(self.snap)
+        then = sorted(now, key=lambda line: line[0] != key)  # stable: the others keep their order
+
+        def listed(lines):
+            return "".join(f"<li>{'<b>' if k == key else ''}{label}{'</b>' if k == key else ''}: {n} tarefa(s) esperando</li>" for k, label, n in lines)
+        if self.sure(f"<b>Ordem de envio agora</b><ol>{listed(now)}</ol><b>Ordem depois</b><ol>{listed(then)}</ol>"
+                     "Nada é cancelado: o que já entrou no grid continua, e os outros só esperam um pouco mais.<br><br>Mudar a ordem?"):
+            self.ask("Mudando a ordem…", lambda: grid.call("first", campaign=key))
 
     def retry(self):
         """Send the failed tasks again, maybe with more time."""
-        campaign, names = self.chosen()
-        failed = [n for n, t in self.sent(campaign).items() if t["state"] in grid.FAILED and (not names or n in names)]
-        dialog = SendDialog(self, campaign, len(failed), "Tarefas que falharam")
+        campaign, failed = self.campaigns[self.key], self.failed()
+        dialog = SendDialog(self, campaign, len(failed), "Tarefas que falharam", self.answer["partitions"])
         if dialog.exec() == QDialog.DialogCode.Accepted:
             extra = dialog.extra()
             self.ask("Reenviando…", lambda: grid.retry(campaign, failed, extra))
@@ -270,30 +581,47 @@ class GridPanel(QWidget):
         return QMessageBox.question(self, "Confirmar", text) == QMessageBox.StandardButton.Yes
 
     def cancel(self):
-        """Cancel the selected tasks, or the whole campaign."""
-        campaign, names = self.chosen()
-        alive = [n for n, t in self.sent(campaign).items() if t["state"] not in (*grid.FAILED, "COMPLETED") and (not names or n in names)]
-        if self.sure(f"Cancelar {len(alive)} tarefa(s) de \"{campaign.label}\"?"):
-            self.ask("Cancelando…", lambda: grid.call("cancel", campaign=campaign.key, names=alive))
+        """Cancel the selected tasks, or the whole experiment."""
+        key, alive = self.key, self.alive()
+        running = sum(self.sent()[n]["state"] == "RUNNING" for n in alive)
+        if self.sure(f"Cancelar {len(alive)} tarefa(s) de \"{self.campaigns[key].label}\"?"
+                     + (f"\n\n{running} estão rodando agora, e o trabalho delas até aqui pode se perder." if running else "")):
+            self.ask("Cancelando…", lambda: grid.call("cancel", campaign=key, names=alive))
 
     def show_output(self):
         """Show the end of the selected task's output."""
-        campaign, names = self.chosen()
-        if campaign and len(names) == 1 and "job" in self.sent(campaign).get(names[0], {}):
+        key, names = self.key, self.selected()
+        if len(names) == 1 and "job" in self.sent().get(names[0], {}):
             def after(value):
                 self.output.setPlainText(value["text"])
                 self.output.verticalScrollBar().setValue(self.output.verticalScrollBar().maximum())
-            self.ask("Lendo a saída…", lambda: grid.call("log", campaign=campaign.key, task=names[0]), after)
+            self.ask("Lendo a saída…", lambda: grid.call("log", campaign=key, task=names[0]), after)
+
+    def show_others(self):
+        """List the author's jobs that were not sent from here."""
+        self.output.setPlainText("\n".join(f"{j['job']:16} {j['name']:28} {grid.STATES.get(j['state'], j['state']):16} {j['elapsed']}"
+                                           for j in self.answer["others"]))
 
     def fetch(self):
-        """Bring the campaign's results to this machine."""
-        campaign, _ = self.chosen()
+        """Bring the results to this machine."""
+        campaign = self.fetching = self.campaigns[self.key]
+        self.step = None
         self.output.clear()
         self.ask("Trazendo os resultados…", lambda: grid.fetch(campaign, self.worker.line.emit))
 
+    def offer_to_set_aside(self, error, campaign):
+        """The folder here has older results, in git: keep them under another name and bring the new ones."""
+        if self.sure(f"A pasta {error.folder.name} já guarda resultados anteriores desta máquina, registrados no git.\n\n"
+                     "Guardar os anteriores com outro nome (a data de hoje) e trazer os novos? Nada é apagado."):
+            def work():
+                self.worker.line.emit(f"resultados anteriores guardados em {grid.set_aside(error.folder).name}")
+                grid.fetch(campaign, self.worker.line.emit)
+            self.ask("Trazendo os resultados…", work)
+
     def reset(self):
-        """Forget the campaign so that it can be sent again."""
-        campaign, _ = self.chosen()
-        if self.sure(f"Esquecer os envios de \"{campaign.label}\", para enviar tudo outra vez?\n\n"
+        """Forget the experiment's jobs so that it can be sent again."""
+        key = self.key
+        if self.sure(f"Esquecer os envios de \"{self.campaigns[key].label}\", para enviar tudo outra vez?\n\n"
                      "Os resultados no grid não são apagados; o próprio script recusa se ainda estiverem na pasta."):
-            self.ask("Reiniciando…", lambda: grid.call("reset", campaign=campaign.key))
+            self.step = None
+            self.ask("Reiniciando…", lambda: grid.call("reset", campaign=key))

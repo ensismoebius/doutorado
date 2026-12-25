@@ -8,7 +8,8 @@ reference (why it exists, every argument, every refusal); this page says which o
 scripts/
   pipeline/          ordered chains that turn runs into paper/thesis material
     thesis/            the thesis (Phase 00 → Phase 01 → BIOMEX-DB → WORLD dysphonia → tables → text numbers)
-    meeting01/         the conference paper (nested LOSO) + the GridUnesp cluster tooling
+    meeting01/         the conference paper (nested LOSO) + the install and access of the cluster
+    cluster/           what differs from one Slurm cluster to another, and a local one to try (its README)
     paraconsistentGA/  the NSGA-II autoencoder search
   analysis/          one-off studies whose CSV a pipeline or the thesis reads
   data/              obtaining, converting and verifying the bases
@@ -61,6 +62,15 @@ and [Thesis Document › Results to text](../.wiki/Guides/Thesis-Document.md#res
 
 The profile runners themselves are in `testing/` (`run_thesis_profiles.sh`, `run_thesis_smoke.sh`).
 
+## pipeline/cluster/ — any Slurm cluster
+
+| Script | What it does |
+|---|---|
+| `<name>.env` | the description of a cluster: address, queues, compiler, copier (`gridunesp.env`, `local.env`) |
+| `cluster_file.py <file>` | reads and checks a description (the Python half) |
+| `_cluster.sh`, `_own_nanny.sh` | the shell half every job sources; the file copier for clusters without job-nanny (`--self-test`) |
+| `local_slurm.sh start\|stop\|remove` | a one-machine Slurm in a docker container (`local/`) |
+
 ## pipeline/meeting01/ — the conference paper and the cluster
 
 The paper's experiment is the nested leave-one-group-out grid of `profiles/meeting01-loso.json`
@@ -91,10 +101,10 @@ The paper's experiment is the nested leave-one-group-out grid of `profiles/meeti
 | `meeting01_results.py` | which files of `results/meeting01/` belong to one run, and whether they can be used (shared by 02/03/04) |
 | `source_revision.py`, `_provenance.sh` | which code produced a run (the cluster tree has no git metadata) |
 | `ensure_datasets.sh`, `check_dataset_progress.sh` | fetch the four datasets (FSDD, AudioMNIST, EEGMMIDB, Siena) into the layout the profile expects; check a running fetch |
-| `gridunesp_deploy.sh` | push this checkout to GridUnesp, bootstrap the toolchain, fetch datasets, build (`meeting01`, `thesis`), send the thesis bases |
+| `gridunesp_deploy.sh` | push this checkout to the cluster `CLUSTER_FILE` describes (default: GridUnesp), bootstrap the toolchain, fetch datasets, build (`meeting01`, `thesis`), send the thesis bases |
 | `gridunesp_setup_env.sh` | one-time conda toolchain on the cluster |
 | `run_gridunesp_docker_sim.sh` | rehearse the cluster toolchain in a local AlmaLinux container (`Dockerfile.gridunesp-sim`) |
-| `_gridunesp_env.sh`, `gridunesp_config.py` | SSH credentials and connection settings (read from `.env`, never printed) — sourced/imported, not run |
+| `_gridunesp_env.sh`, `gridunesp_config.py` | SSH credentials and connection settings (read from `.env`, or from the file named in `GRIDUNESP_ENV_FILE`; never printed) — sourced/imported, not run |
 | `_job_nanny_reconcile.sh` | after a job, make `~/software/nn/results` hold what the run left, not also what it deleted |
 | `monitor.py`, `remote_monitor.sh`, `pull_progress.sh` | live progress of a grid run: locally, on the login node, or on a synced copy |
 | `gridunesp_tui.py`, `gridunesp_status_remote.py` | a terminal dashboard of every cluster script (queue, builds, progress, actions) and its remote half |

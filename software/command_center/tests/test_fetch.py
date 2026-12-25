@@ -1,0 +1,67 @@
+"""Bringing results home, with a real rsync and an ssh that only runs the command on this machine."""
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import grid
+
+pytestmark = pytest.mark.skipif(not (shutil.which("rsync") and shutil.which("git")), reason="needs rsync and git")
+
+
+@pytest.fixture
+def place(tmp_path, monkeypatch):
+    """(the campaign, its folder on the "cluster", its folder here, inside a git repository)."""
+    far, near = tmp_path / "far/copy/results/x", tmp_path / "repo/nn/results/x"
+    far.mkdir(parents=True)
+    near.mkdir(parents=True)
+    (far / "a.csv").write_text("1\n2\n")
+    ssh = tmp_path / "ssh"
+    ssh.write_text(f'#!/bin/bash\nwhile [[ "$1" != rsync ]]; do shift; done  # -l user host\ncd "{tmp_path}/far" && eval "$*"\n')
+    ssh.chmod(0o755)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path / "repo", check=True)
+    monkeypatch.setattr(grid, "connection", lambda: ([str(ssh)], "someone@cluster", None))
+    monkeypatch.setattr(grid, "call", lambda _: {"campaigns": {"x": {"tasks": {"t": {"job": "7", "state": "COMPLETED"}, "u": {"job": "8", "state": "RUNNING"}}}}})
+    monkeypatch.setattr(grid, "NN", tmp_path / "repo/nn")
+    monkeypatch.setattr(grid, "REPO", tmp_path / "repo")
+    monkeypatch.setattr(grid, "FETCHED", tmp_path / "fetched.json")
+    monkeypatch.setattr(grid.settings, "load", lambda *_: {"cluster": "gridunesp"})
+    return SimpleNamespace(key="x", label="X", folder="copy", results="results/x", script="s"), far, near
+
+
+def commit(folder):
+    """Commit everything in a folder."""
+    subprocess.run(["git", "add", "-A", "."], cwd=folder, check=True)
+    subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "x"], cwd=folder, check=True)
+
+
+def test_new_results_come_home_and_are_written_down(place):
+    campaign, _, near = place
+    grid.fetch(campaign, lambda _: None)
+    assert (near / "a.csv").read_text() == "1\n2\n" and grid.fetched()["x"]["jobs"] == ["7"]
+
+
+def test_results_that_are_already_here_are_only_written_down(place):
+    campaign, far, near = place
+    shutil.copy2(far / "a.csv", near)
+    (near / "table_made_from_it.csv").write_text("t")
+    commit(near)
+    said = []
+    grid.fetch(campaign, said.append)
+    assert "tudo já estava" in said[0] and grid.fetched()["x"]["jobs"] == ["7"]
+
+
+@pytest.mark.parametrize("change", ["other", "added"])
+def test_new_results_are_not_mixed_with_committed_ones(place, change):
+    campaign, far, near = place
+    shutil.copy2(far / "a.csv", near)
+    (near / "table_made_from_it.csv").write_text("t")
+    commit(near)
+    (far / ("a.csv" if change == "other" else "b.csv")).write_text("another run\n")
+    with pytest.raises(grid.MixedResults):
+        grid.fetch(campaign, lambda _: None)
+    assert not grid.FETCHED.exists() and (near / "a.csv").read_text() == "1\n2\n" and not (near / "b.csv").exists()

@@ -33,17 +33,17 @@ PREFIX="meeting01_window${M}_${DS}_fold${F}"
 if compgen -G "$OUT/${PREFIX}_*" >/dev/null; then
   echo "REFUSED: $OUT already holds files of $PREFIX; move them aside first" >&2; exit 1
 fi
-module load gridunesp
-module load miniconda/24.4.0-libmamba
-eval "$(conda shell.bash hook)"
-conda activate meeting01-build
+# Which cluster this is, its toolchain, and who copies the files (cluster_nanny): scripts/pipeline/cluster/.
+source scripts/pipeline/cluster/_cluster.sh
+cluster_load CLUSTER.env
+cluster_job_environment
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 # shellcheck source=./_provenance.sh
 source "$ROOT/scripts/pipeline/meeting01/_provenance.sh"
 provenance_check_binary_is_current "$ROOT" max-performance
 MEETING01_GIT_COMMIT="$(provenance_label "$ROOT/out/build/max-performance/SOURCE_REVISION.built")"
 export MEETING01_GIT_COMMIT
-WORK="$(mktemp -d "/tmp/window-${SLURM_JOB_ID}-XXXXXX")"
+WORK="$(mktemp -d "${CLUSTER_SCRATCH%/}/window-${SLURM_JOB_ID}-XXXXXX")"
 mkdir -p "$WORK/results/meeting01_window" "$OUT"
 copy_back() { rsync -a "$WORK/results/meeting01_window/" "$OUT/"; }
 ( while sleep 1800; do copy_back; done ) & COPIER=$!

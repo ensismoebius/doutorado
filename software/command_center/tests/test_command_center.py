@@ -1,9 +1,11 @@
 """The command centre against the repository it describes, and its parts that can be tested without a cluster."""
 import json
+import os
 import re
 import shlex
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +18,7 @@ import engine
 import grid_remote
 import latex_report
 import parameters
+from fake_slurm import FakeSlurm
 
 GROUPS = discovery.groups()
 TARGETS = {f"{g}:{t}": target for g, group in GROUPS.items() for t, target in group.targets.items()}
@@ -57,6 +60,16 @@ def test_tables_run_what_the_rebuild_script_runs():
     for name, target in catalogue.TABLES_GROUP.targets.items():
         for step in target.steps:
             assert step.argv in commands, f"tables:{name}"
+
+
+def test_paper_data_runs_what_the_run_script_runs():
+    """documents:paper_data repeats the end of the run script; without their arguments 03_, 02_ and 04_ stop or write elsewhere."""
+    text = (catalogue.NN / catalogue.M / "01_meeting01_run_loso.sh").read_text(encoding="utf-8").replace("\\\n", " ")
+    names = {"PY": catalogue.PY, "PAPER_DATA": str(catalogue.PAPER / "data"), "PROFILE": "src/experiments/meeting01/profiles/meeting01-loso.json"}
+    text = re.sub(r"\$\{?([A-Z_]+)\}?", lambda m: names.get(m.group(1), m.group(0)), text)
+    commands = [shlex.split(line) for line in text.splitlines() if line.startswith(f'"{catalogue.PY}" scripts/')]
+    ours = [[a if a != catalogue.DATA else names["PAPER_DATA"] for a in s.argv] for s in catalogue.DOCUMENTS.targets["paper_data"].steps]
+    assert len(commands) == 3 and ours[:3] == commands
 
 
 def script(folder, name, text):
@@ -169,48 +182,6 @@ def test_campaigns_cover_every_phase_and_every_job_script():
     assert all("--partition=medium" in t.args for t in known["pfneuron"].tasks if "_t32_" in t.name and t.name.startswith("pfbxn"))
 
 
-class FakeSlurm:
-    """Stands for sbatch, squeue, sacct and scancel; `full` says how many offers are refused first."""
-
-    def __init__(self, full=0, refuse=""):
-        self.full, self.refuse, self.jobs, self.offers = full, refuse, {}, 0
-
-    def __call__(self, command, env=None, cwd=None, timeout=120):
-        if command[0] == "sbatch":
-            self.offers += 1
-            if self.offers <= self.full:
-                return 1, "", "sbatch: error: Slurm temporarily unable to accept job, sleeping and retrying"
-            if self.refuse:
-                return 1, "", self.refuse
-            job = str(100 + len(self.jobs))
-            self.jobs[job] = dict(state="RUNNING", args=command, env=env)
-            return 0, job + "\n", ""
-        if command[0] == "sacct":
-            return 0, "".join(f"{j}_0|{v['state']}|01:00|s|e|0:0|n1\n" for j, v in self.jobs.items() if j in command[-1].split(",")), ""
-        if command[0] == "scancel":
-            self.jobs[command[-1]]["state"] = "CANCELLED by 1"
-        return 0, "", ""
-
-
-@pytest.fixture
-def cluster(tmp_path, monkeypatch):
-    """grid_remote.py with its files in a temporary folder and no real Slurm."""
-    (tmp_path / "work").mkdir()
-    (tmp_path / "work/job.sbatch").write_text("#SBATCH --output=logs/%A.out\n#SBATCH --signal=B:USR1@900\n")
-    monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("USER", "someone")
-    monkeypatch.setenv("RESUME", "1")
-    monkeypatch.setattr(grid_remote, "ROOT", str(tmp_path / "state"))
-    monkeypatch.setattr(grid_remote, "start_loop", lambda: None)
-    monkeypatch.setattr(grid_remote.time, "sleep", lambda s: None)
-    (tmp_path / "state").mkdir()
-
-    def install(slurm):
-        monkeypatch.setattr(grid_remote, "run", slurm)
-        return slurm
-    return install
-
-
 def request(*names, **more):
     """A submit request."""
     return {"campaign": "c", "folder": "work", "script": "job.sbatch", "job_name": "thesis-run",
@@ -258,6 +229,34 @@ def test_cancel_stops_accepted_tasks_and_forgets_waiting_ones(cluster):
     assert slurm.jobs["100"]["state"].startswith("CANCELLED")
     grid_remote.reset({"campaign": "c"})
     assert grid_remote.campaigns() == []
+
+
+def test_a_campaign_can_pass_in_front_of_the_others(cluster):
+    slurm = cluster(FakeSlurm())
+    grid_remote.submit(request("a1", "a2"))
+    grid_remote.submit({**request("b1"), "campaign": "d"})
+    grid_remote.first({"campaign": "d"})
+    grid_remote.loop()
+    assert [v["env"]["UNIT"] for v in slurm.jobs.values()] == ["b1", "a1", "a2"]
+
+
+def test_the_status_tells_which_program_is_installed_and_which_results_are_older(cluster, tmp_path):
+    slurm = cluster(FakeSlurm())
+    ask = {"installs": {"work": "built"}}
+    assert grid_remote.status(ask)["installs"]["work"] == {"state": "missing"}
+    (tmp_path / "work/SOURCE_REVISION").write_text("commit=abc\n")
+    assert grid_remote.status(ask)["installs"]["work"] == {"state": "incomplete", "commit": "abc"}
+    (tmp_path / "work/built").write_text("commit=older\n")
+    assert grid_remote.status(ask)["installs"]["work"]["state"] == "incomplete"
+    (tmp_path / "work/built").write_text("commit=abc\n")
+    os.utime(tmp_path / "work/built", (time.time() - 60,) * 2)
+    grid_remote.submit(request("a", "b"))
+    grid_remote.loop()
+    slurm.jobs["100"].update(state="COMPLETED", start="2020-01-01T00:00:00")
+    slurm.jobs["101"].update(state="COMPLETED")
+    answer = grid_remote.status(ask)
+    assert answer["installs"]["work"]["state"] == "ready" and answer["campaigns"]["c"]["stale"] == 1
+    assert answer["partitions"] == {"short": "1-00:00:00", "medium": "7-00:00:00"}
 
 
 def test_the_request_and_the_answer_are_plain_json():

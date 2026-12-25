@@ -64,7 +64,8 @@ def is_program(path):
 
 def usages(path):
     """The ways to call a script that its header shows: [(folder to run in, arguments, environment)]."""
-    text = re.sub(r"\\+\n[\s#]*", " ", head(path))
+    # A call over several lines (each ending in \\) becomes one; its spaces only align it, they do not end the call.
+    text = re.sub(r"(?:[^\n]*\\\n)+[^\n]*", lambda m: re.sub(r"\s*\\+\n[\s#]*|(?<=\S) {2,}", " ", m[0]), head(path))
     found = []
     for line in text.splitlines():
         match = re.match(rf"^[\s#$]*(?:[Uu]sage:\s*)?((?:[A-Z_][A-Z0-9_]*=\S+\s+)*){RUNNER}((?:[~\w./-]*/)?{re.escape(path.name)})"

@@ -1,11 +1,13 @@
-"""Sends jobs to GridUnesp and follows them, from this machine.
+"""Sends jobs to a Slurm cluster (the one chosen in the settings) and follows them, from this machine.
 
+    run.sh jobs guide [campaign]              the steps of an experiment, which are done, and the next one
     run.sh jobs status [campaign]             where every task is
     run.sh jobs list                          the campaigns that can be sent
     run.sh jobs submit pfneuron --smoke       a campaign's short trial
     run.sh jobs submit pfneuron               all of it (tasks already sent are not sent again)
     run.sh jobs submit loso --tasks fsdd_dobra2,siena_dobra0
     run.sh jobs pause|resume pfneuron         stop or continue offering what is not in yet
+    run.sh jobs first p00neuron               offer its waiting tasks before the other campaigns'
     run.sh jobs cancel pfneuron [--tasks a,b]
     run.sh jobs retry pfneuron                send the failed tasks again
     run.sh jobs log pfneuron <task>
@@ -15,8 +17,8 @@
 
 The work on the cluster is done by grid_remote.py (read its docstring: a small loop there keeps
 offering the tasks while the cluster is full, also after this machine disconnects). The login comes
-from scripts/pipeline/meeting01/.env and is never printed. One ssh connection is opened and reused
-for ten minutes: GridUnesp locks an address that logs in too often.
+from the file named in the settings (run.sh config) and is never printed. One ssh connection is opened and reused
+for ten minutes: a grid may lock an address that logs in too often (GridUnesp does).
 """
 from __future__ import annotations
 
@@ -25,18 +27,22 @@ import collections
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
 
 import campaigns
-from catalogue import GRID_ENV, HERE, NN, OUT, REPO
+import workflow
+import settings
+from catalogue import HERE, NN, OUT, REPO
 
 sys.path.insert(0, str(NN / "scripts/pipeline/meeting01"))
 import gridunesp_config  # noqa: E402  (the path insert must run first)
 
 MARK = "GRID-ANSWER "
+FETCHED = OUT / "fetched.json"  # of GridUnesp; another grid has its own (_fetched_file). {campaign: {"at": when, "jobs": [the finished jobs whose results came home]}}
 FAILED = ("FAILED", "TIMEOUT", "CANCELLED", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL", "DEADLINE", "PREEMPTED")
 STATES = {  # what the window writes for each Slurm state
     "WAITING": "esperando vaga", "PENDING": "na fila", "RUNNING": "rodando", "COMPLETING": "terminando", "COMPLETED": "pronta",
@@ -49,18 +55,69 @@ class GridError(RuntimeError):
     """The cluster could not be reached, or refused a request; the message says which."""
 
 
+class LoginError(GridError):
+    """The login is missing, or the cluster refused it."""
+
+
+class MixedResults(GridError):
+    """The folder here holds committed results that a copy would mix with the new ones."""
+
+    def __init__(self, folder, clash):
+        """folder: the one to set aside; clash: the files in the way."""
+        self.folder = folder
+        super().__init__(f"{folder.relative_to(REPO)} guarda resultados já registrados no git que se misturariam com os novos "
+                         f"({len(clash)} arquivos, como {clash[0]}). Guarde essa pasta com outro nome antes "
+                         "(a janela oferece fazer isso; no terminal, use mv).")
+
+
 def connection():
     """(ssh options, target, environment) that share one connection; the password goes in SSHPASS only."""
-    if not GRID_ENV.exists():
-        raise GridError(f"falta {GRID_ENV.relative_to(REPO)}: rode uma vez, num terminal, "
-                        "software/nn/scripts/pipeline/thesis/thesis_grid_watch.sh --once")
-    config = gridunesp_config.load_config()
+    problem = settings.login_problem()
+    if problem:
+        raise LoginError(f"Acesso ao grid: {problem}. Abra as Configurações (ou run.sh config --login)")
+    settings.apply()
+    try:
+        config = gridunesp_config.load_config()
+    except SystemExit as error:
+        raise LoginError(str(error)) from error
     sockets = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), "thesis-grid")
     os.makedirs(sockets, mode=0o700, exist_ok=True)
     options = ["-o", "ConnectTimeout=25", "-p", str(config.port), "-o", "ControlMaster=auto",
                "-o", f"ControlPath={sockets}/%C", "-o", "ControlPersist=10m"]
-    prefix = ["sshpass", "-e", "ssh"] if config.uses_password else ["ssh", "-o", "BatchMode=yes"]
-    return prefix + options, config.ssh_target, config.ssh_env()
+    return config.ssh_prefix() + options, config.ssh_target, config.ssh_env()
+
+
+def _complaint(errors):
+    """What ssh said, without the notices it always prints."""
+    errors.seek(0)
+    return "\n".join(line for line in errors.read().splitlines() if line.strip() and not line.startswith("**"))
+
+
+def _login_error(code, complaint):
+    """The LoginError for what ssh said, or None when the login was not the problem."""
+    config = gridunesp_config.load_config()
+    if code == 6 or "Host key verification failed" in complaint:  # sshpass ends with 6 when ssh asks about an unknown machine
+        return LoginError(f"esta máquina ainda não conhece {config.host}, ou a identidade dele mudou. Entre uma vez num terminal, com "
+                          f"ssh -p {config.port} {f'-i {config.key} ' if config.key else ''}{config.ssh_target}, e confira a impressão digital que ele mostra antes de responder yes")
+    if code == 5 or "Permission denied" in complaint:  # sshpass ends with 5 for a wrong password
+        what = "o usuário ou a senha" if config.uses_password else "o usuário ou a chave"
+        return LoginError(f"o grid recusou {what}. Confira nas Configurações antes de tentar de novo: depois de poucas recusas alguns grids "
+                          "(o GridUnesp é um) bloqueiam o endereço desta máquina por um tempo")
+    return None
+
+
+def try_login():
+    """Enter the cluster once with the login as it is now; raises when it does not work."""
+    ssh, target, env = connection()
+    with _locked(), tempfile.TemporaryFile("w+") as errors:
+        # Leave the shared connection first: it was opened with the login of then, and would hide a wrong new one.
+        subprocess.run([*ssh, "-O", "exit", target], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        result = subprocess.run([*ssh, target, "echo entrou"], env=env, text=True, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=errors, timeout=90, check=False)
+        complaint = _complaint(errors)
+    if "entrou" not in result.stdout:
+        raise _login_error(result.returncode, complaint) or LoginError(
+                         f"não consegui chegar ao grid (ssh terminou com código {result.returncode}): {complaint[-300:]}")
 
 
 def _locked():
@@ -85,15 +142,64 @@ def call(do, **request):
         result = subprocess.run([*ssh, target, f"bash -lc 'python3 -c '\"'\"'{receive}'\"'\"''"], env=env, text=True,
                                 input=json.dumps({"source": source, "request": {"do": do, **request}}),
                                 stdout=subprocess.PIPE, stderr=errors, timeout=300, check=False)
-        errors.seek(0)
-        complaint = "\n".join(line for line in errors.read().splitlines() if line.strip() and not line.startswith("**"))
+        complaint = _complaint(errors)
     lines = [line for line in result.stdout.splitlines() if line.startswith(MARK)]
+    if not lines and _login_error(result.returncode, complaint):
+        raise _login_error(result.returncode, complaint)
     if not lines:
         raise GridError(f"o grid não respondeu (ssh terminou com código {result.returncode}): {complaint[-600:]}")
     answer = json.loads(lines[-1][len(MARK):])
     if not answer["ok"]:
         raise GridError(answer["error"])
     return answer["answer"]
+
+
+def status(known):
+    """Where everything is: the answer of grid_remote.status, with the programs installed for these campaigns."""
+    return call("status", installs={c.folder: c.stamp for c in known.values()})
+
+
+def seconds(limit):
+    """A Slurm time ("7-00:00:00", "30:00", "infinite") in seconds."""
+    if limit in ("infinite", "UNLIMITED"):
+        return float("inf")
+    days, dash, rest = limit.rpartition("-")
+    parts = [int(p) for p in rest.split(":")]
+    if dash:  # days-hours[:minutes[:seconds]]
+        parts += [0] * (3 - len(parts))
+    parts = [0] * (3 - len(parts)) + parts  # minutes:seconds
+    return ((int(days or 0) * 24 + parts[0]) * 60 + parts[1]) * 60 + parts[2]
+
+
+def examine(cluster=None):
+    """Ask the grid what it has and compare it with its description: [(whether it is right, what was found, or what to do)]."""
+    cluster = cluster or settings.cluster()
+    found = call("examine", conda_setup=cluster["CLUSTER_CONDA_SETUP"], job_setup=cluster["CLUSTER_JOB_SETUP"])
+    has = found["programs"]
+    rows = [(bool(found["slurm"]), f"Slurm: {found['slurm'] or 'não encontrei o sinfo; esta máquina usa o Slurm?'}"),
+            (not found["accounting"], f"Registro dos trabalhos (sacct): {found['accounting'] or 'funciona'}"),
+            (True, f"Python {found['python']}"),
+            (bool(has["rsync"]), f"rsync: {has['rsync'] or 'falta; é ele que traz e leva os arquivos'}"),
+            (found["internet"], "Internet na máquina de entrada: " + ("sim" if found["internet"] else "não; a compilação baixa bibliotecas")),
+            (True, f"Espaço livre na sua pasta: {found['free_gb']:.0f} GB (as bases da tese ocupam cerca de 7 GB, fora o programa e os resultados)")]
+    if cluster["CLUSTER_CONDA_ENV"]:
+        rows.append((bool(has["conda"]), f"conda: {has['conda'] or 'não encontrei; preencha o comando que o liga, ou deixe o ambiente vazio para usar o compilador do grid'}"))
+    else:
+        missing = [n for n in ("c++", "cmake", "ninja", "pkg-config", "git") if not has[n]]
+        rows.append((not missing, f"Compilador do próprio grid: {'falta ' + ', '.join(missing) if missing else 'completo'}"))
+    if cluster["CLUSTER_STAGER"] == "job-nanny":
+        rows.append((bool(has["job-nanny"]), f"job-nanny: {has['job-nanny'] or 'não encontrei; escolha a cópia própria'}"))
+    limits = {p["name"]: p["limit"] for p in found["partitions"]}
+    for key, title, least in (("CLUSTER_SBATCH_DAY", "Fila dos trabalhos de até 1 dia", 86400), ("CLUSTER_SBATCH_DAYS", "Fila dos trabalhos de vários dias", 3 * 86400)):
+        name = re.search(r"--partition=([\w.-]+)", cluster[key])[1]
+        if name not in limits:
+            rows.append((False, f"{title}: não existe {name}; há {', '.join(limits) or 'nenhuma'}"))
+        else:
+            rows.append((seconds(limits[name]) >= least or "--time=" in cluster[key], f"{title}: {name}, limite {limits[name]}" + (
+                "" if seconds(limits[name]) >= least else "; é menos que o pedido, então escreva também --time com o que ela aceita")))
+    rows += [(True, f"Fila {p['name']}{' (padrão)' if p['default'] else ''}: até {p['limit']}, {p['nodes']} máquinas com {p['cpus']} processadores "
+                    f"e {int(p['memory'].rstrip('+')) / 1024:.0f} GB") for p in found["partitions"]]
+    return rows
 
 
 def _tasks(campaign, names):
@@ -126,19 +232,21 @@ def retry(campaign, names, extra=()):
 
 
 def _changes(ssh, target, env, remote, local):
-    """What a copy would do: (files it would overwrite, files that exist only here)."""
+    """What a copy would do: (files it would overwrite, files that exist only here, files it would add)."""
     result = subprocess.run(["rsync", "-rlt", "-n", "-i", "--delete", "-e", " ".join(ssh[2:] if ssh[0] == "sshpass" else ssh),
                              f"{target}:{remote}/", f"{local}/"], env=env, capture_output=True, text=True, check=False)
     if result.returncode:
         raise GridError(f"rsync não conseguiu ler {remote}: {result.stderr.strip()[-400:]}")
-    overwritten, only_here = [], []
+    overwritten, only_here, new = [], [], []
     for line in result.stdout.splitlines():
         kind, _, name = line.partition(" ")
         if kind.startswith("*deleting"):
             only_here.append(name.strip())
         elif kind.startswith(">f") and "+" not in kind and kind[2:4] != "..":  # content or size differs
             overwritten.append(name)
-    return overwritten, only_here
+        elif kind.startswith(">f+"):
+            new.append(name)
+    return overwritten, only_here, new
 
 
 def fetch(campaign, show=print):
@@ -148,20 +256,25 @@ def fetch(campaign, show=print):
     leave mixed with the new ones: two runs in one folder look like one run to every later script.
     """
     if not campaign.results:
-        raise GridError(f"não sei em que pasta {campaign.script} escreve: descreva-o em campaigns.py")
+        raise GridError(f"{campaign.label}: não há pasta de resultados para trazer (se {campaign.script} escreve alguma, "
+                        "descreva-a em campaigns.py)")
     ssh, target, env = connection()
-    call("status")  # opens the shared connection, which rsync then reuses
+    # The status also opens the shared connection, which rsync then reuses.
+    tasks = call("status")["campaigns"].get(campaign.key, {"tasks": {}})["tasks"]
+    ended = sorted(t["job"] for t in tasks.values() if t["state"] == "COMPLETED")
     folder, remote = NN / campaign.results, f"{campaign.folder}/{campaign.results}"
     tracked = set(subprocess.run(["git", "ls-files", "."], cwd=folder, capture_output=True, text=True, check=True).stdout.splitlines()
                   ) if folder.is_dir() else set()
     via = " ".join(ssh[2:]) if ssh[0] == "sshpass" else " ".join(ssh)
     if tracked:
-        overwritten, only_here = _changes(ssh, target, env, remote, folder)
+        overwritten, only_here, new = _changes(ssh, target, env, remote, folder)
         clash = sorted(tracked & {*overwritten, *only_here})
+        if clash and not overwritten and not new:  # all of it is here already; the rest was made from it
+            _remember(campaign, ended)
+            show(f"tudo já estava em {folder.relative_to(REPO)}")
+            return
         if clash:
-            raise GridError(f"{folder.relative_to(REPO)} guarda resultados já registrados no git que se misturariam com os novos "
-                            f"({len(clash)} arquivos, como {clash[0]}). Mova essa pasta antes: "
-                            f"git mv {folder.relative_to(REPO)} {folder.relative_to(REPO)}_antigo")
+            raise MixedResults(folder, clash)
     folder.mkdir(parents=True, exist_ok=True)
     with _locked(), subprocess.Popen(["rsync", "-rlt", "--info=stats1", "-e", via, f"{target}:{remote}/", f"{folder}/"], env=env,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
@@ -170,7 +283,33 @@ def fetch(campaign, show=print):
                 show(line.rstrip())
     if process.returncode:
         raise GridError(f"rsync terminou com código {process.returncode}")
+    _remember(campaign, ended)
     show(f"resultados em {folder.relative_to(REPO)}")
+
+
+def _remember(campaign, jobs):
+    """Write down that the results of these jobs are here."""
+    record = fetched()
+    record[campaign.key] = {"at": time.time(), "jobs": jobs}
+    _fetched_file().write_text(json.dumps(record, indent=1), encoding="utf-8")
+
+
+def _fetched_file():
+    """The record of what came home from the chosen grid."""
+    name = settings.load()["cluster"]
+    return FETCHED if name == "gridunesp" else FETCHED.with_name(f"fetched_{name}.json")
+
+
+def fetched():
+    """What was brought home from the chosen grid, and when."""
+    return json.loads(_fetched_file().read_text(encoding="utf-8")) if _fetched_file().exists() else {}
+
+
+def set_aside(folder):
+    """Rename a results folder with today's date, so that new results get a folder of their own; return the new path."""
+    new = folder.with_name(f"{folder.name}_antes_de_{time.strftime('%Y%m%d_%H%M%S')}")
+    folder.rename(new)
+    return new
 
 
 def tally(tasks):
@@ -183,7 +322,7 @@ def tally(tasks):
 def show_status(answer, only=None):
     """Print the state of the campaigns."""
     print(f"grid: {answer['in_system']} de {answer['limit']} trabalhos no sistema; "
-          f"envio automático {'rodando' if answer['loop'] else 'parado'}")
+          f"programa de envio (roda no grid) {'ligado' if answer['loop'] else 'desligado'}")
     for key, found in answer["campaigns"].items():
         if only and key != only:
             continue
@@ -195,7 +334,7 @@ def show_status(answer, only=None):
                 print(f"  {name:44} {STATES.get(task['state'], task['state']):16} {task.get('job', ''):9} "
                       f"{task.get('elapsed', ''):12} {task.get('reason', '') if task['state'] == 'PENDING' else ''}")
     if answer["others"]:
-        print(f"\nfora da central: {len(answer['others'])} trabalhos")
+        print(f"\noutros trabalhos seus: {len(answer['others'])}")
         for job in answer["others"]:
             print(f"  {job['job']:16} {job['name']:28} {job['state']:10} {job['elapsed']}")
 
@@ -203,7 +342,7 @@ def show_status(answer, only=None):
 def main():
     """The command line."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, prog="run.sh jobs")
-    parser.add_argument("do", choices=["status", "list", "submit", "pause", "resume", "cancel", "retry", "log", "fetch", "reset", "adopt"])
+    parser.add_argument("do", choices=["guide", "status", "list", "submit", "pause", "resume", "first", "cancel", "retry", "log", "fetch", "reset", "adopt"])
     parser.add_argument("campaign", nargs="?")
     parser.add_argument("rest", nargs="*", help="log: the task; adopt: task=jobid ...")
     parser.add_argument("--tasks", help="only these, separated by commas")
@@ -219,15 +358,20 @@ def main():
     if a.do == "status":
         show_status(call("status"), a.campaign)
         return
+    if a.do == "guide" and not a.campaign:
+        workflow.show_map(known, workflow.snapshot(known, status(known)))
+        return
     if a.campaign not in known:
         parser.error(f"campanha desconhecida {a.campaign!r}; veja: run.sh jobs list")
     campaign, names = known[a.campaign], a.tasks.split(",") if a.tasks else None
     extra = ([f"--partition={a.partition}"] if a.partition else []) + ([f"--time={a.time}"] if a.time else [])
-    if a.do == "submit":
+    if a.do == "guide":
+        workflow.show_path(campaign, workflow.snapshot(known, status(known)))
+    elif a.do == "submit":
         if a.smoke and not campaign.smoke:
             parser.error(f"{campaign.key} não tem teste curto")
         print(submit(campaign, list(campaign.smoke) if a.smoke else names, extra))
-    elif a.do in ("pause", "resume", "reset"):
+    elif a.do in ("pause", "resume", "first", "reset"):
         print(call(a.do, campaign=campaign.key))
     elif a.do in ("cancel", "retry"):
         chosen = names or list(call("status")["campaigns"][campaign.key]["tasks"])

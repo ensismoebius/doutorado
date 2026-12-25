@@ -1,8 +1,8 @@
-"""The half of the command centre that runs on GridUnesp's login node (its python3 is 3.6: stdlib only).
+"""The half of the command centre that runs on the grid's login node (GridUnesp's python3 is 3.6: stdlib only).
 
 grid.py sends this file and one request over ssh; the answer is one JSON object on stdout.
 
-Why a loop lives here. The cluster holds at most 10 000 jobs and is often within 20 of that, so an
+Why a loop lives here. GridUnesp holds at most 10 000 jobs and is often within 20 of that, so an
 array of hundreds of tasks is refused whole, and even a single job may have to be offered many
 times. `submit` only writes down what to send; a small process on the login node (start_loop) offers
 the tasks one at a time until each is accepted. It keeps going after the window is closed, and
@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.request
 
 ROOT = os.path.expanduser("~/.thesis_grid")
 WAIT = 20  # seconds between offers while the cluster is full
@@ -205,6 +206,16 @@ def pause(request):
     return {}
 
 
+def first(request):
+    """Offer this campaign's waiting tasks before every other campaign's."""
+    path = place(request["campaign"], "queue.json")
+    queue = read(path)
+    queue["asked"] = min(read(place(c, "queue.json"))["asked"] for c in campaigns()) - 1
+    save(path, queue)
+    resume(request)
+    return {}
+
+
 def adopt(request):
     """Write down jobs that were sent by other means: tasks is {name: job id}."""
     submit(dict(request, tasks=[]))
@@ -305,9 +316,36 @@ def refresh():
     return result
 
 
-def status(_request):
-    """Everything the window shows, in one answer."""
+def installed(folder, stamp):
+    """What copy of the program a folder holds: "missing", "incomplete" (sent, but not built and tried) or "ready"."""
+    base = os.path.expanduser("~/" + folder)
+    revision, built = os.path.join(base, "SOURCE_REVISION"), os.path.join(base, stamp)
+    if not os.path.exists(revision):
+        return {"state": "missing"}
+    with open(revision) as file:
+        text = file.read()
+    commit = re.search(r"^commit=(\S+)", text, re.M)
+    answer = {"state": "incomplete", "commit": commit.group(1) if commit else "?"}
+    if os.path.exists(built):
+        with open(built) as file:
+            if file.read() == text:
+                answer.update(state="ready", at=os.path.getmtime(built))
+    return answer
+
+
+def older_than(moment, tasks):
+    """How many finished tasks began before a moment: another copy of the program ran them."""
+    begins = (time.mktime(time.strptime(t["start"], "%Y-%m-%dT%H:%M:%S")) for t in tasks.values() if t.get("state") == "COMPLETED")
+    return sum(b < moment for b in begins)
+
+
+def status(request):
+    """Everything the window shows, in one answer. request["installs"]: {folder: the stamp its build leaves}."""
     found = refresh()
+    installs = {folder: installed(folder, stamp) for folder, stamp in request.get("installs", {}).items()}
+    for campaign in found.values():
+        copy = installs.get(campaign["folder"], {})
+        campaign["stale"] = older_than(copy["at"], campaign["tasks"]) if "at" in copy else 0
     mine = {e["job"]: (c, n) for c, v in found.items() for n, e in v["tasks"].items() if "job" in e}
     others = []
     for row in must(["squeue", "-h", "-u", os.environ["USER"], "-o", "%F|%i|%j|%P|%T|%M|%r|%S"]).splitlines():
@@ -320,8 +358,40 @@ def status(_request):
     limit = re.search(r"MaxJobCount\s*=\s*(\d+)", must(["scontrol", "show", "config"]))
     if not limit:
         raise RuntimeError("scontrol show config no longer prints MaxJobCount")
-    return {"campaigns": found, "others": others, "loop": loop_running(), "now": time.time(),
+    partitions = dict(line.replace("*", "").split("|") for line in must(["sinfo", "-h", "-o", "%P|%l"]).splitlines())
+    return {"campaigns": found, "others": others, "loop": loop_running(), "now": time.time(), "installs": installs, "partitions": partitions,
             "in_system": len(must(["squeue", "-h", "-r", "-o", "%i"]).splitlines()), "limit": int(limit.group(1))}
+
+
+def examine(request):
+    """What this cluster has, for its description: Slurm, queues, programs, internet, space. Nothing here may fail for lack of one."""
+    def says(command):
+        try:
+            code, out, err = run(command)
+        except OSError as error:
+            return "", str(error)
+        return (out.strip(), "") if code == 0 else ("", err.strip() or "exit {}".format(code))
+
+    def where(name, setup=""):
+        return says(["bash", "-lc", (setup + " >/dev/null 2>&1; " if setup else "") + "command -v " + name])[0].split("\n")[-1]
+
+    programs = {name: where(name) for name in ("rsync", "c++", "cmake", "ninja", "pkg-config", "git")}
+    programs["conda"] = where("conda", request["conda_setup"])
+    programs["job-nanny"] = where("job-nanny", request["job_setup"])
+    partitions = {}
+    for line in says(["sinfo", "-h", "-o", "%P|%l|%D|%c|%m"])[0].splitlines():
+        name, limit, nodes, cpus, memory = line.split("|")
+        known = partitions.setdefault(name.rstrip("*"), {"name": name.rstrip("*"), "default": "*" in name, "limit": limit, "nodes": 0, "cpus": cpus,
+                                                         "memory": memory})
+        known["nodes"] += int(nodes)
+    try:
+        urllib.request.urlopen("https://github.com", timeout=15).close()
+        internet = True
+    except OSError:
+        internet = False
+    disk = os.statvfs(os.path.expanduser("~"))
+    return {"slurm": says(["sinfo", "--version"])[0], "accounting": says(["sacct", "-X", "-n", "-P", "-o", "JobID"])[1], "partitions": list(partitions.values()),
+            "python": sys.version.split()[0], "programs": programs, "internet": internet, "free_gb": disk.f_bavail * disk.f_frsize / 1e9}
 
 
 def log(request):
@@ -339,7 +409,7 @@ def log(request):
     return {"text": "\n\n".join(parts) or "o trabalho {} ainda não escreveu nada".format(entry["job"])}
 
 
-REQUESTS = {f.__name__: f for f in (submit, resume, pause, adopt, cancel, retry, reset, status, log)}
+REQUESTS = {f.__name__: f for f in (submit, resume, pause, first, adopt, cancel, retry, reset, status, examine, log)}
 
 
 def main():

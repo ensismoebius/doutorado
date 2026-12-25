@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-25 — any Slurm cluster, and the last settings that worked
+
+- `scripts/pipeline/cluster/`: one description per cluster (address, queues, modules, conda, file copier), read by the
+  install, by the five job scripts and by the command centre. `_own_nanny.sh` stands for job-nanny where there is none, with the
+  same contract. The jobs refuse to run in an installed copy without `CLUSTER.env`, which the install writes.
+- An ssh key works everywhere a password did (`GRIDUNESP_AUTH=key`). A login says whose it is and is refused for another machine.
+- `submit_loso_array.sh` has no default partition; `GRIDUNESP_PORT`, `GRIDUNESP_CONDA_ENV` and `GRIDUNESP_CONDA_MODULE` moved to the description.
+- `local_slurm.sh`: a one-machine Slurm in a container, to try the path without an account.
+- Command centre: grids are chosen, described and examined in the settings, each with its own login, folders and queues.
+- Command centre: every command keeps the values of its last run that ended well (`valid.py`), says where they differ from the
+  values of now, and can run with them again (`--last-valid`). The first records are the values in use on 2026-12-25.
+- The usage of `thesis_build_text_numbers.py` lists all of its arguments again; usage lines split over several lines are read whole.
+
+## 2026-12-25 — command centre: the grid's workflow, and settings
+
+- The grid tab draws the experiments in the order they have to be done, the steps of the chosen one, and
+  the next step with its button (`run.sh jobs guide` in a terminal). It no longer offers to send what still lacks
+  its preparation, and says so when the sender on the login node has stopped (it used to say that nothing was waiting).
+- Settings: the login file, the cluster's folders and build processors, the data bases, the programs.
+- `_gridunesp_env.sh` and `gridunesp_config.py` honour `GRIDUNESP_ENV_FILE`, and write and read the password
+  quoted: with a space, `$` or `#` in it, the shell and Python used to read two different passwords.
+- Choosing a command opens a small floating box with all its values and "Rodar"; the "Parâmetros…" button is gone.
+- "Artigo: refazer dados e tabelas" passes the arguments its scripts require (it failed on the first one).
+
 ## 2026-12-25 — command centre (`software/command_center/`)
 
 - A window and a command line that run the project's commands, show what they make, change a script's

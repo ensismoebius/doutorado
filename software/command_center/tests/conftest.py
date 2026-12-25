@@ -1,0 +1,34 @@
+"""What the tests of the grid share: grid_remote.py on a cluster that is not there."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import grid_remote
+import valid
+
+
+@pytest.fixture
+def cluster(tmp_path, monkeypatch):
+    """grid_remote.py with its files in a temporary folder and no real Slurm."""
+    (tmp_path / "work").mkdir()
+    (tmp_path / "work/job.sbatch").write_text("#SBATCH --output=logs/%A.out\n#SBATCH --signal=B:USR1@900\n")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USER", "someone")
+    monkeypatch.setenv("RESUME", "1")
+    monkeypatch.setattr(grid_remote, "ROOT", str(tmp_path / "state"))
+    monkeypatch.setattr(grid_remote, "start_loop", lambda: None)
+    monkeypatch.setattr(grid_remote.time, "sleep", lambda s: None)
+    (tmp_path / "state").mkdir()
+
+    def install(slurm):
+        monkeypatch.setattr(grid_remote, "run", slurm)
+        return slurm
+    return install
+
+
+@pytest.fixture(autouse=True)
+def records_of_their_own(tmp_path, monkeypatch):
+    """No test writes in the author's record of the last settings that worked."""
+    monkeypatch.setattr(valid, "FILE", tmp_path / "valid_values.json")

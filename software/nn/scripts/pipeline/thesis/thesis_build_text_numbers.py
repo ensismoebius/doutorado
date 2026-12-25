@@ -93,7 +93,7 @@ sentences. The chapter is then rewritten on purpose, not left wrong by accident.
 Nothing is guessed or skipped: every argument is required, an incomplete result set is
 refused (the collectors of the two table scripts do that), and a duplicate key is an error.
 
-Usage:
+Usage (thesis_check_text_numbers.sh runs this):
     python3 scripts/pipeline/thesis/thesis_build_text_numbers.py \\
         --phase00-profiles src/experiments/thesis/profiles/phase00 \\
         --phase00-results  results/thesis/phase00 \\
@@ -119,6 +119,11 @@ Usage:
         --snn-lr-ablation results/thesis/ablation_snn_lr_scale/results.csv \\
         --tdbn-report results/thesis/pftdbn_report \\
         --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \\
+        --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \\
+        --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \\
+        --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \\
+        --prelim-overview ../../documentation/07-articlesProduced/meeting01/data/paper_loso_overview.csv \\
+        --prelim-config ../../documentation/07-articlesProduced/meeting01/data/paper_config.tex \\
         --out ../../documentation/00-thesis/monography/tables/thesis_numbers.tex [--list]
 """
 

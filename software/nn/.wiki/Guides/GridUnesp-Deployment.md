@@ -1,5 +1,9 @@
 # GridUnesp Deployment
 
+> **Another cluster?** Since 2026-12-25 what is particular to GridUnesp (address, queues, modules, conda,
+> job-nanny) is in `scripts/pipeline/cluster/gridunesp.env`, and the same scripts run on any Slurm cluster
+> described by a file like it: see `scripts/pipeline/cluster/README.md`. This page stays GridUnesp's runbook.
+
 **The problem this solves.** The `meeting01` nested-LOSO run (see
 [Meeting01](../Experiments/Meeting01.md)) independently NSGA-II-searches 4 trained
 families (SNN-AE, LSTM-AE, GRU-AE, Transformer-AE) across 4 datasets × 6 folds × 5
@@ -496,8 +500,8 @@ interactive login shell each time:
 Both prompt interactively for your username (and, without a working SSH key, your
 password at `ssh`'s own prompt — never captured or stored by either script); set
 `GRIDUNESP_USER=<user>` beforehand to skip that prompt. Both also default
-`GRIDUNESP_HOST=access.grid.unesp.br` and `GRIDUNESP_REMOTE_DIR=software/nn`
-(override via those env vars if your remote layout differs). Both are designed
+`GRIDUNESP_REMOTE_DIR=software/nn` (override it if your remote layout differs); the address comes
+from the cluster's description (`CLUSTER_FILE`, default `scripts/pipeline/cluster/gridunesp.env`). Both are designed
 around the Fail2Ban lockout above: one SSH/rsync connection per invocation, not a
 retry loop — use `monitor.py`'s own `--interval` (inside `remote_monitor.sh`'s one
 session) or a real-delay `watch -n 60 ...` around `pull_progress.sh` rather than
@@ -511,6 +515,9 @@ code meanwhile, give it a folder of its own and leave the shared conda environme
 SKIP_ENV_SETUP=1 GRIDUNESP_REMOTE_DIR=software/nn_neuron GRIDUNESP_TARGETS=thesis \
   ./scripts/pipeline/meeting01/gridunesp_deploy.sh
 ```
+
+(`SKIP_ENV_SETUP=if-present`, which the command centre passes, does the same and creates the environment when
+there is none yet: a first install on a new cluster.)
 
 Without `SKIP_ENV_SETUP=1` the setup runs `conda install`, which can replace OpenBLAS: the running
 job's later tasks would then compute with another library than its first ones, and nothing would say so.
@@ -853,7 +860,7 @@ Use `scripts/pipeline/meeting01/submit_loso_array.sh` (from `~/software/nn`):
 | You want | Command |
 |---|---|
 | see what would be submitted | `submit_loso_array.sh --dry-run` |
-| submit the unfinished folds | `submit_loso_array.sh` |
+| submit the unfinished folds | `submit_loso_array.sh --partition long` (the partition has no default since 2026-12-25) |
 | recover after a limit / `scancel` / node failure | the same command — a fold with its `*_comparative_metrics.csv` is skipped, a cut-short one is rerun, continuing only its interrupted search |
 | a smoke test | `--partition short --time 00:06:00 --extra "--signal=B:USR1@150 --job-name=meeting01-loso-smoke" --only "0 6"` |
 
@@ -1007,7 +1014,9 @@ directly), and the control TUI resumes when it exits.
 GridUnesp itself; the remote-side script it drives is stdlib + `monitor.py`'s
 ingestion classes only. Needs the SAME `sshpass` + `.env` credentials as every
 other script here (shared file, `scripts/pipeline/meeting01/.env` — first run
-prompts once, same as `gridunesp_deploy.sh`).
+prompts once, same as `gridunesp_deploy.sh`). `GRIDUNESP_ENV_FILE` names another file; the
+[command centre](../../../command_center/README.md) sets it from its settings, where the login can
+also be written and tried.
 
 ## 7. Remote GA collection from the dashboard
 
@@ -1065,12 +1074,16 @@ Credentials are read from `scripts/pipeline/meeting01/.env` (shared with
 
 ```
 GRIDUNESP_USER=<your-username>            # required
-GRIDUNESP_PASSWORD=<your-password>        # optional — omit when using an SSH key
-GRIDUNESP_HOST=access.grid.unesp.br       # default
-GRIDUNESP_PORT=22                         # default
+GRIDUNESP_PASSWORD=<your-password>        # omit when using an SSH key
+GRIDUNESP_AUTH=key                        # with an SSH key: never ask for a password
+GRIDUNESP_KEY=/home/me/.ssh/id_ed25519    # optional: which key
+GRIDUNESP_HOST=access.grid.unesp.br       # whose login this is (default); refused for another cluster
 GRIDUNESP_REMOTE_DIR=software/nn          # default
-GRIDUNESP_CONDA_ENV=meeting01-build       # default
 ```
+
+The address, the port and the conda environment are the cluster's, not the login's:
+`scripts/pipeline/cluster/gridunesp.env`. `GRIDUNESP_PORT`, `GRIDUNESP_CONDA_ENV` and
+`GRIDUNESP_CONDA_MODULE` in this file are refused, with that explanation.
 
 Keep the file mode at `600`; it may hold a cluster password.
 

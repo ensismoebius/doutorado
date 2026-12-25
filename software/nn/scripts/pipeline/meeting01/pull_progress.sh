@@ -24,12 +24,11 @@ set -euo pipefail
 # shellcheck source=./_gridunesp_env.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_gridunesp_env.sh"
 
-HOST="${GRIDUNESP_HOST:-access.grid.unesp.br}"
 REMOTE_DIR="${GRIDUNESP_REMOTE_DIR:-software/nn}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 
 mkdir -p "$ROOT_DIR/results/meeting01"
-rsync -avz -e "sshpass -e ssh" \
+rsync -avz -e "${GRID_SSH[*]}" \
   "${GRIDUNESP_USER}@${HOST}:${REMOTE_DIR}/results/meeting01/" \
   "$ROOT_DIR/results/meeting01/"
 

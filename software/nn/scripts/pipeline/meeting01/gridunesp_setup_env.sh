@@ -101,7 +101,7 @@ ENV_NAME="${ENV_NAME:-meeting01-build}"
 # eigen (added 2026-11-12): the thesis and the 10.1117 loaders include <Eigen/Dense>, and
 # PackageChecking.cmake now requires Eigen3 -- without it every configure fails, meeting01's too.
 if ! command -v conda >/dev/null 2>&1; then
-  echo "gridunesp_setup_env.sh: no 'conda' in PATH -- run 'module load miniconda/24.4.0-libmamba' first" >&2
+  echo "gridunesp_setup_env.sh: no 'conda' in PATH -- run the cluster's CLUSTER_CONDA_SETUP first (scripts/pipeline/cluster/)" >&2
   exit 1
 fi
 
@@ -119,10 +119,8 @@ fi
 
 cat <<'EOF'
 
-[gridunesp-setup] done. Before configuring/building, every shell needs:
-  module load miniconda/24.4.0-libmamba
-  eval "$(conda shell.bash hook)"
-  conda activate meeting01-build
+[gridunesp-setup] done. Before configuring/building, every shell needs (from the installed copy's root):
+  source scripts/pipeline/cluster/_cluster.sh; cluster_load CLUSTER.env; cluster_toolchain
 
 The env's own gcc/g++ (gxx_linux-64) are pinned ahead of the module gcc/10.2.0 on
 PATH once activated -- if `pkg_check_modules(openblas)` still fails after

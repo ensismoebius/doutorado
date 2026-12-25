@@ -61,10 +61,10 @@ stop_run() {
 }
 trap stop_run USR1 TERM
 
-module load gridunesp
-module load miniconda/24.4.0-libmamba
-eval "$(conda shell.bash hook)"
-conda activate meeting01-build
+# Which cluster this is, its toolchain, and who copies the files (cluster_nanny): scripts/pipeline/cluster/.
+source scripts/pipeline/cluster/_cluster.sh
+cluster_load CLUSTER.env
+cluster_job_environment
 
 # One thread per process, eight processes: NOT the CPU count, unlike the grid's sbatch (there one
 # process gets every CPU of its task). The program gets slower with every thread it is given.
@@ -141,7 +141,7 @@ if [[ "$STOPPED" == "1" ]]; then
   echo "[gridunesp] $(date '+%F %T') stop signal during setup -- not starting the run" >&2
   exit 143
 fi
-job-nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" \
+cluster_nanny bash "$STAGE/start.sh" "$PWD/$STAGE" "$RUN_PGID_FILE" \
   "$STAGE/scripts/pipeline/meeting01/00_meeting01_prevalidate_baselines.sh" &
 NANNY_PID=$!
 RC=0

@@ -17,6 +17,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import settings
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 NN = REPO / "software" / "nn"
@@ -30,13 +32,12 @@ MICROSCOPE = REPO / "software" / "experiment_microscope"
 LAB = REPO / "software" / "efficient_nn_lab"
 OUT = HERE / "out"
 TIKZ_OUT = OUT / "tikz"
-DATABASES = Path.home() / "Documentos/academico/UNESP/doutorado/databases"
+DATABASES = settings.DATABASES
 CORETTO = DATABASES / "database.sqlite"
 BIOMEX = DATABASES / "biomex.sqlite"
 PY = str(Path.home() / ".venv/bin/python")
 JOBS = str(os.cpu_count() or 1)
 BUILD = "out/build/max-performance"
-GRID_ENV = NN / "scripts/pipeline/meeting01/.env"
 
 
 @dataclass(frozen=True)
@@ -134,8 +135,16 @@ def _all(*checks):
     return check
 
 
+def _grid_programs():
+    """What a connection needs here; sshpass only hands over a password."""
+    return _programs("ssh", "rsync", *(() if settings.login()["auth"] == "key" else ("sshpass",)))()
+
+
 def terminal():
-    """The terminal program to open: $TERMINAL, or the first known one installed; None if there is none."""
+    """The terminal program to open: the author's setting, $TERMINAL, or the first known one installed; None if there is none."""
+    chosen = settings.load()["terminal"]
+    if chosen:
+        return chosen if shutil.which(chosen) else None
     for name in (os.environ.get("TERMINAL"), "kitty", "alacritty", "foot", "konsole", "gnome-terminal", "xterm"):
         if name and shutil.which(name):
             return name
@@ -153,10 +162,10 @@ NEEDS = {
                        "rode code:thesis"),
     "coretto": Need("Base de Coretto", _files(CORETTO), "software/nn/.wiki/Guides/Data-Bases.md"),
     "biomex": Need("Base BIOMEX-DB", _files(BIOMEX), "software/nn/.wiki/Guides/Data-Bases.md"),
-    "grid": Need("Acesso ao grid", _all(_programs("sshpass", "ssh", "rsync"), _files(GRID_ENV)),
-                 "instale sshpass e rode uma vez, num terminal: "
-                 "software/nn/scripts/pipeline/thesis/thesis_grid_watch.sh --once (pede usuário e senha)"),
-    "terminal": Need("Terminal", lambda: (terminal() is not None, terminal() or "nenhum terminal conhecido"),
+    "grid_programs": Need("Programas de acesso ao grid", _grid_programs, "sudo pacman -S sshpass openssh rsync"),
+    "grid": Need("Acesso ao grid", _all(_grid_programs, lambda: (not settings.login_problem(), settings.login_problem() or "preenchido")),
+                 "Configurações, aba Acesso ao grid (ou run.sh config --login)"),
+    "terminal": Need("Terminal", lambda: (terminal() is not None, terminal() or f"não encontrei {settings.load()['terminal'] or 'nenhum conhecido'}"),
                      "sudo pacman -S kitty"),
     "microscope": Need("Pacotes do microscópio", _packages("pyqtgraph", "pyvista", "pyvistaqt", "vtk", "pandas", "sklearn"),
                        "~/.venv/bin/pip install pyqtgraph pyvista pyvistaqt vtk pandas scikit-learn"),
@@ -395,9 +404,12 @@ DATA_REL = rel(PAPER / "data")
 
 DOCUMENTS = Group("Artigos e apresentações", {
     "paper_data": Target("Artigo: refazer dados e tabelas", (
-        nn(PY, f"{M}/03_meeting01_pca_mean_baselines.py"),
-        nn(PY, f"{M}/02_meeting01_build_loso_paper_data.py"),
-        nn(PY, f"{M}/04_meeting01_significance_tests.py"),
+        nn(PY, f"{M}/03_meeting01_pca_mean_baselines.py", "--results-dir", "results/meeting01", "--run-tag", "meeting01_loso",
+           "--profile", "src/experiments/meeting01/profiles/meeting01-loso.json"),
+        nn(PY, f"{M}/02_meeting01_build_loso_paper_data.py", "--results-dir", "results/meeting01", "--run-tag", "meeting01_loso",
+           "--data-dir", DATA),
+        nn(PY, f"{M}/04_meeting01_significance_tests.py", "--results-dir", "results/meeting01", "--run-tag", "meeting01_loso",
+           "--out-dir", DATA),
         nn(PY, f"{M}/09_meeting01_energy_breakeven.py", "--report", "--data-dir", DATA),
         nn(PY, f"{M}/10_meeting01_learning_curves.py", "--report", "--data-dir", DATA)),
         ("python",), (f"{DATA_REL}/*",),
@@ -455,21 +467,25 @@ BASES = Group("Bases de dados", {
 
 # ── The cluster (the "Grid" tab submits and follows jobs; these are the older tools) ──────────
 
-GRID = Group("Grid UNESP: instalar e acompanhar", {
-    "watch": Target("Acompanhar as fases da tese (terminal)", (nn(f"{T}/thesis_grid_watch.sh", GRIDUNESP_REMOTE_DIR="{folder}"),),
-                    ("grid", "terminal"), (), "Mostra a unidade, as dobras e o tempo restante de cada tarefa.",
-                    mode="terminal", manual=True,
-                    asks=(Ask("folder", "Pasta no grid", "software/nn_neuron", r"software/[\w-]+"),)),
-    "deploy_networks": Target("Instalar o programa da tese (software/nn_neuron)", (nn(
-        f"{M}/gridunesp_deploy.sh", SKIP_ENV_SETUP="1", GRIDUNESP_REMOTE_DIR="software/nn_neuron", GRIDUNESP_TARGETS="thesis", GRIDUNESP_BUILD_CPUS="6"),),
-        ("grid",), (), "Envia o código desta pasta e compila no grid.", "10 a 30 min",
-        "Troca o programa instalado no grid. A memória das características precisa ser refeita depois (etapa de 3 h). "
-        "O próprio script recusa se houver trabalho rodando nessa pasta.", manual=True),
-    "deploy_paper": Target("Instalar o estudo preliminar (software/nn)", (nn(
-        f"{M}/gridunesp_deploy.sh", SKIP_ENV_SETUP="1", GRIDUNESP_TARGETS="meeting01", GRIDUNESP_BUILD_CPUS="6"),),
-        ("grid",), (), "Envia o código desta pasta e compila no grid.", "10 a 30 min",
-        "Troca o programa instalado no grid. O próprio script recusa se houver trabalho rodando nessa pasta.", manual=True),
-})
+def grid_group():
+    """The commands of the cluster, with the folders and processors of the settings."""
+    chosen = settings.load()
+    thesis, paper, cpus = chosen["thesis_folder"], chosen["paper_folder"], chosen["build_cpus"]
+    return Group(f"{settings.cluster()['CLUSTER_NAME']}: instalar e acompanhar", {
+        "watch": Target("Acompanhar as fases da tese (terminal)", (nn(f"{T}/thesis_grid_watch.sh", GRIDUNESP_REMOTE_DIR="{folder}"),),
+                        ("grid", "terminal"), (), "Mostra a unidade, as dobras e o tempo restante de cada tarefa.",
+                        mode="terminal", manual=True,
+                        asks=(Ask("folder", "Pasta no grid", thesis, settings.FOLDER),)),
+        "deploy_networks": Target(f"Instalar o programa da tese ({thesis})", (nn(
+            f"{M}/gridunesp_deploy.sh", SKIP_ENV_SETUP="if-present", GRIDUNESP_REMOTE_DIR=thesis, GRIDUNESP_TARGETS="thesis", GRIDUNESP_BUILD_CPUS=cpus),),
+            ("grid",), (), "Envia o código desta pasta e compila no grid.", "10 a 30 min",
+            "Troca o programa instalado no grid. A memória das características precisa ser refeita depois (etapa de 3 h). "
+            "O próprio script recusa se houver trabalho rodando nessa pasta.", manual=True),
+        "deploy_paper": Target(f"Instalar o estudo preliminar ({paper})", (nn(
+            f"{M}/gridunesp_deploy.sh", SKIP_ENV_SETUP="if-present", GRIDUNESP_REMOTE_DIR=paper, GRIDUNESP_TARGETS="meeting01", GRIDUNESP_BUILD_CPUS=cpus),),
+            ("grid",), (), "Envia o código desta pasta e compila no grid.", "10 a 30 min",
+            "Troca o programa instalado no grid. O próprio script recusa se houver trabalho rodando nessa pasta.", manual=True),
+    })
 
 
 # ── The other programs of the repository ──────────────────────────────────────────────────────
@@ -488,7 +504,7 @@ APPS = Group("Programas", {
 
 GROUPS = {
     "thesis": THESIS, "figures": FIGURES, "tables": TABLES_GROUP, "code": CODE, "documents": DOCUMENTS,
-    "grid": GRID, "experiments": EXPERIMENTS, "bases": BASES, "apps": APPS,
+    "grid": grid_group(), "experiments": EXPERIMENTS, "bases": BASES, "apps": APPS,
 }
 
 

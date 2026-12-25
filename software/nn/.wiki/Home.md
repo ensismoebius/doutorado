@@ -168,7 +168,8 @@ Run in order; `thesis` is the primary experiment.
   and numbers (`\tn`), figures, building the PDF
 - [Re-run Runbook](./Guides/Re-run-Runbook.md) — regenerate every result, in dependency order
 - [GridUnesp Deployment](./Guides/GridUnesp-Deployment.md) — running Meeting01's LOSO
-  training loop on UNESP's free HPC cluster instead of a local machine
+  training loop on UNESP's free HPC cluster instead of a local machine; for any other Slurm cluster,
+  `scripts/pipeline/cluster/README.md`
 
 **Inspecting results**
 - [The Experiment Microscope](./Guides/Experiment-Microscope.md) — the PySide6 inspection GUI

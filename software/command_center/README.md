@@ -1,7 +1,7 @@
 # Command centre (Central da tese)
 
 One window to run the project by hand: compile the thesis and the papers, redraw figures and tables,
-build and test the C++, look at every picture and PDF, and send jobs to GridUnesp and follow them.
+build and test the C++, look at every picture and PDF, and send jobs to a Slurm cluster (GridUnesp, or yours) and follow them.
 Everything it does is also a command in a terminal.
 
 ```bash
@@ -9,23 +9,24 @@ software/command_center/run.sh                 # the window
 software/command_center/run.sh shortcut        # adds "Central da tese" to the desktop's menu
 ```
 
-It uses the machine's one Python environment (`~/.venv`; the window needs `PySide6`). "O que falta
-instalar" lists what is missing and the command that installs it.
+It uses the machine's one Python environment (`~/.venv`; the window needs `PySide6`). The button
+**Configurações…** says how many things are missing and opens where they are set (below).
 
 ## The window
 
 | Part | What it does |
 |---|---|
-| list on the left | every command by group; type to filter; double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
-| Parâmetros… | a form with every option, constant and environment variable of the command's scripts, and the exact command that will run |
+| list on the left | every command by group; type to filter; a click opens its box, a double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
+| the box of a command | floats over the window, beside the list; drag it by the title, resize it by the corner, close it with Esc or ✕. It has what the command does, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well |
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
-| Grid UNESP | the campaigns of jobs: send, pause, cancel, send again, read the output, bring the results |
+| the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
+| Configurações… | which grid and what it is like, its login, the folders and processors there, the data bases, the installed programs |
 
 ## It follows the repository
 
 `catalogue.py` describes the commands used every day. Everything else is found on disk
-(`discovery.py`), again on F5 and whenever the window gets the focus, and marked "novo":
+(`discovery.py`), again on F5 and whenever the window gets the focus, and marked with ●:
 
 | Something new | Where it appears | What tells how to run it |
 |---|---|---|
@@ -34,7 +35,7 @@ instalar" lists what is missing and the command that installs it.
 | `src/experiments/<name>` with `add_executable` | "Código C++" | CMake |
 | a notebook | "Cadernos" | Jupyter |
 | a thesis profile, or a phase of `thesis_gridunesp.sbatch` | the grid tab | the profiles and the job script |
-| another `*.sbatch` | the grid tab | the `sbatch` line of its header |
+| another `*.sbatch` | the grid tab | the `sbatch` line of its header, with the chosen grid's queue |
 
 A script may describe itself, on one comment line near its top; it is then shown with that label and
 runs without asking for arguments:
@@ -49,7 +50,7 @@ are left out.
 
 ## Other values for one run
 
-The form reads the script's text; it never edits it. Options come from `add_argument`, constants from the
+The box reads the script's text; it never edits it. Options come from `add_argument`, constants from the
 top-level `NAME = value` lines (`SEED = 129`), environment variables from `${NAME:-default}` in shell
 scripts. **"Só para experimentar"** puts the files the run wrote in `out/trials/` and gives the thesis's
 own files back: use it whenever a value is not the one the thesis describes. Many figure scripts also check
@@ -58,9 +59,73 @@ themselves and refuse values that would contradict the text.
 ```bash
 run.sh --params figures:lif_spikes_figure
 run.sh figures:lif_spikes_figure --with SEED=3 --with NOISE_SD=0.8 --trial
+run.sh figures:lif_spikes_figure --last-valid
+```
+
+**The last settings that worked.** Every run that ends well leaves all of its values in `out/valid_values.json`
+(`valid.py`), not only the ones changed for it; a run that fails changes nothing there. The box says where they differ from the
+values of now, so it also shows when the script itself changed: "SEED era 129, agora é 130". A command that never ran from here
+starts with the values it had when it was first seen. Programs that are only opened (terminal, windows) leave no record,
+because the centre does not see how they end.
+
+## Settings
+
+| Tab | What is set | Where it is kept |
+|---|---|---|
+| Grid | which grid; what it is like (address, queues, compiler); the folder of each program there, processors for the build, minutes between updates. "Outro grid…" describes a new one, "Salvar e examinar" asks it what it has and compares | the description in git, `software/nn/scripts/pipeline/cluster/<name>.env`; the rest in `out/settings.json`, once per grid |
+| Acesso ao grid | the user and the password, or an ssh key; "Salvar e testar o acesso" enters once | a file of its own per grid, not in git, readable only by you (GridUnesp: `software/nn/scripts/pipeline/meeting01/.env`; others: `~/.config/thesis-grid/<name>.env`) |
+| Bases de dados | which bases are here; when they are in another folder, a link to it | the fixed place the profiles name (`databases_dir.py`) |
+| Programas desta máquina | the terminal; what is installed, and the command for what is not | `out/settings.json` |
+
+The password is never shown. A login file inside the repository is refused (it is public, and the install
+copies the tree to the cluster), except the default one, which git and the install leave out. What the centre runs reads the chosen file
+through `GRIDUNESP_ENV_FILE`, and the grid's description through `CLUSTER_FILE`; a script started by hand reads GridUnesp's unless
+you set those variables. A login is refused for any machine but its own.
+
+Any Slurm cluster will do; what it must have, and a one-machine one to try: `software/nn/scripts/pipeline/cluster/README.md`.
+
+```bash
+run.sh config                    # the settings and what is missing
+run.sh config --set build_cpus=4
+run.sh config --login            # asks user and password
+run.sh config --test             # enters the grid once
+run.sh config --set cluster=local
+run.sh config --examine          # what the grid has, and what does not match its description
 ```
 
 ## The grid
+
+The tab answers three questions, from top to bottom:
+
+1. **In what order?** One map per track, from left to right. A solid arrow: that must come first (the jobs
+   refuse to run without it). A dashed arrow: its result decides whether the next one runs again.
+2. **What now?** The chosen experiment's steps, and one box that says what is happening or what to do, with
+   the button that does it. A band says which steps happen on this machine and which on the cluster.
+3. **Which tasks?** A bar with how many are in each state (click a state to list only those), the list, and
+   the output of a task (double click).
+
+| Sign | Meaning |
+|---|---|
+| ➜ pink: sua vez | something for you to press |
+| ▶ blue: em andamento | the cluster is running it |
+| clock, orange: esperando | goes on by itself |
+| ! red: precisa de atenção | failed, and the box says what to do |
+| lock, grey: ainda não | an earlier step has to end |
+| ✓ green, filled or outlined: pronta, feita antes | done; the outline means the results were already in git |
+
+```
+Instalar ─► Preparar ─► Teste curto ─► Enviar ─► Rodar ─► Trazer ─► Tabelas
+ here        cluster     cluster        cluster   cluster   here      here
+```
+
+The same in a terminal: `run.sh jobs guide` (the map) and `run.sh jobs guide pfneuron` (the steps).
+`workflow.py` decides the steps for both; the order between experiments is in `campaigns.py` (`needs`,
+`decided_by`, `after`), and a new phase takes its place by itself.
+
+**Who sends.** The window only hands over the list. The *programa de envio*, a small process on the
+cluster's login node (`grid_remote.py`), offers the tasks, one experiment at a time; "Enviar este
+primeiro…" changes the order, after showing it. If the login node restarts, that process dies: the tab then says so in red, and
+"Retomar o envio" starts it again.
 
 A campaign is one experiment cut into one-CPU jobs (`campaigns.py`). GridUnesp holds at most 10 000 jobs
 and is usually almost full, so a large array is refused whole. Sending therefore only writes down what to
@@ -76,12 +141,12 @@ run.sh jobs retry pfneuron --time 2-00:00:00
 run.sh jobs fetch pfneuron
 ```
 
-- **Order for the thesis:** install the program (group "Grid UNESP"), then `warm`, then the phases.
-- **Fetching** refuses to mix new results with committed ones: move the old folder first, as it says.
+- **Fetching** refuses to mix new results with committed ones; the window then offers to keep the old folder under another name.
+- **Installing** is not offered while jobs of that copy are in the cluster: their program would change under them.
 - **After a new install**, "Começar de novo" (`reset`) forgets the campaign so it can be sent again.
 - The records live in `~/.thesis_grid` on the cluster. Jobs sent some other way can be followed with `adopt`.
-- The login is read from `software/nn/scripts/pipeline/meeting01/.env` and never printed. One connection is
-  shared for ten minutes, because the cluster locks out an address that logs in too often.
+- One connection is shared for ten minutes, because the cluster locks out an address that logs in too often. A
+  refused login is not tried again by itself.
 
 ## Not here on purpose
 
@@ -91,12 +156,14 @@ writes to it.
 ## Files
 
 `catalogue.py` the everyday commands · `discovery.py` what is found on disk · `parameters.py`,
-`with_constants.py` changed values · `engine.py` runs commands · `latex_report.py`, `tikz_previews.py`
-helpers · `campaigns.py`, `grid.py`, `grid_remote.py` the cluster · `gui.py`, `grid_panel.py` the window ·
+`with_constants.py` changed values · `valid.py` the last values that worked · `engine.py` runs commands · `latex_report.py`, `tikz_previews.py`
+helpers · `campaigns.py`, `workflow.py`, `grid.py`, `grid_remote.py` the cluster · `settings.py` the settings ·
+`gui.py`, `grid_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·
 `out/` logs, history, previews and trials (not in git).
 
 ```bash
 ~/.venv/bin/python -m pytest -q software/command_center/tests
 ```
 
-The tests check every command against the files on disk, so a renamed script fails there.
+The tests check every command against the files on disk, so a renamed script fails there, and work the grid
+tab from the first install to the tables against a cluster that is not there (`tests/fake_slurm.py`).

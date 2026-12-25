@@ -22,7 +22,7 @@
 #   scripts/pipeline/meeting01/submit_loso_array.sh --dry-run          # show what it would submit
 #   scripts/pipeline/meeting01/submit_loso_array.sh                    # submit the unfinished tasks
 #   scripts/pipeline/meeting01/submit_loso_array.sh --only "0 7"       # just these tasks
-#   --partition P (default long)   --time D-HH:MM:SS (default 30-00:00:00)
+#   --partition P (required: long on GridUnesp)   --time D-HH:MM:SS (default 30-00:00:00)
 #   --max-parallel N               at most N tasks at once (the array's %N throttle)
 #   --extra "ARGS"                 passed to sbatch as is, e.g. a smoke test:
 #       --partition short --time 00:06:00 --extra "--signal=B:USR1@150 --job-name=meeting01-loso-smoke"
@@ -35,7 +35,7 @@ RES="results/meeting01"
 DATASETS=(fsdd audiomnist eegmmidb siena)
 FOLDS=6
 
-dry=0 partition="long" time="30-00:00:00" only="" max_par="" extra=""
+dry=0 partition="" time="30-00:00:00" only="" max_par="" extra=""
 while (($#)); do
   case "$1" in
     --dry-run) dry=1 ;;
@@ -49,6 +49,7 @@ while (($#)); do
   shift
 done
 
+[[ -n "$partition" ]] || { echo "submit_loso_array.sh: say which partition: --partition long on GridUnesp (sinfo lists them)" >&2; exit 2; }
 [[ -f "$SBATCH_FILE" ]] || { echo "REFUSED: run from ~/software/nn ($SBATCH_FILE not found)" >&2; exit 1; }
 [[ -z "$max_par" || "$max_par" =~ ^[0-9]+$ ]] || { echo "--max-parallel needs an integer" >&2; exit 2; }
 

@@ -1,10 +1,10 @@
-"""The command centre's window: run the project's commands, look at what they make, and use GridUnesp.
+"""The command centre's window: run the project's commands, look at what they make, and use the grid.
 
     software/command_center/run.sh
 
 - On the left: every command, by group, with a box to filter them. The list is read from the
   repository (discovery.py), again on F5 and whenever the window gets the focus, so a new script
-  appears by itself, marked "novo". Below it: what the chosen command does, and its buttons.
+  appears by itself, marked with ●. Choosing one opens a small box over the window: what it does, its values and "Rodar".
 - On the right, three tabs: the output of the run; the files (pictures, PDFs, tables) beside a
   preview; and the grid, to send jobs and follow them.
 
@@ -26,6 +26,8 @@ import catalogue
 import discovery
 import engine
 import parameters
+import settings
+import valid
 from catalogue import NEEDS, OUT, REPO, Need, written
 
 try:
@@ -35,7 +37,7 @@ try:
     from PySide6.QtPdf import QPdfDocument
     from PySide6.QtPdfWidgets import QPdfView
     from PySide6.QtWidgets import (
-        QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGroupBox, QHBoxLayout,
+        QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QFrame, QGroupBox, QHBoxLayout,
         QHeaderView, QLabel, QLineEdit, QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
         QSizePolicy, QSplitter, QStackedWidget, QStyleFactory, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 except ImportError:
@@ -47,7 +49,6 @@ ANIMATED, PICTURES = {".gif"}, {".png", ".jpg", ".jpeg", ".svg", ".webp"}
 TEXT_LIMIT = 1 << 20  # show at most 1 MiB of a text file
 ROLE = Qt.ItemDataRole.UserRole
 SEEN = OUT / "seen.json"
-LAST_VALUES = OUT / "last_values.json"
 CHECKED, UNCHECKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
 
 
@@ -352,58 +353,60 @@ class Preview(QWidget):
 # ── The values of one run ─────────────────────────────────────────────────────────────────────
 
 
-class ValuesDialog(QDialog):
-    """Asks for the values a command needs, and offers every parameter found in its scripts."""
+class ValuesForm(QWidget):
+    """Every value a command takes: what it cannot run without, and every parameter found in its scripts."""
+
+    changed = Signal()
 
     KINDS = {"option": "Opções", "words": "Opções", "constant": "Constantes do programa (só nesta execução)",
              "environment": "Variáveis de ambiente"}
 
-    def __init__(self, parent, name, target):
-        """Build one field for each thing that can be given."""
-        super().__init__(parent)
-        self.setWindowTitle(f"{target.label}: parâmetros")
-        self.resize(820, 640)
-        self.name, self.target = name, target
-        self.answers, self.fields, self.steps = {}, [], []
+    def __init__(self, name, target, narrow=False):
+        """Build one field for each thing that can be given; narrow is for the small box."""
+        super().__init__()
+        self.name, self.target, self.narrow, self.problems = name, target, narrow, []
+        self.answers, self.fields, self.steps, self.ready = {}, [], [], False
         layout = QVBoxLayout(self)
-        intro = QLabel(target.help, wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
-        layout.addWidget(intro)
+        layout.setContentsMargins(0, 0, 0, 0)
         self.form = QWidget()
         self.column = QVBoxLayout(self.form)
-        scroll = QScrollArea(widgetResizable=True, frameShape=QScrollArea.Shape.NoFrame)
+        scroll = self.scroll = QScrollArea(widgetResizable=True, frameShape=QScrollArea.Shape.NoFrame)
         scroll.setWidget(self.form)
+        if narrow:  # the fields shrink to the box; a sideways scroll would hide their right ends
+            self.form.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         layout.addWidget(scroll, 1)
         self.add_questions()
         self.add_parameters()
         self.column.addStretch(1)
-        self.trial = QCheckBox("Só para experimentar: gravar numa pasta à parte e manter os arquivos da tese", enabled=bool(target.makes))
+        self.trial = QCheckBox("Só para experimentar" if narrow else "Só para experimentar: gravar numa pasta à parte e manter os arquivos da tese",
+                               enabled=bool(target.makes))
+        self.trial.setToolTip("Grava numa pasta à parte e mantém os arquivos da tese.")
         if not target.makes:
             self.trial.setToolTip("Este comando não declara quais arquivos escreve, então não há como protegê-los.")
-        self.terminal = QCheckBox("Abrir num terminal (programas que redesenham a tela)", checked=target.mode == "terminal")
+        self.terminal = QCheckBox("Abrir num terminal" if narrow else "Abrir num terminal (programas que redesenham a tela)", checked=target.mode == "terminal")
+        self.terminal.setToolTip("Para os programas que redesenham a tela.")
         layout.addWidget(self.trial)
         layout.addWidget(self.terminal)
         self.command = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
         self.command.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         layout.addWidget(self.command)
-        buttons = QDialogButtonBox()
-        self.go = buttons.addButton("Rodar", QDialogButtonBox.ButtonRole.AcceptRole)
-        buttons.addButton("Cancelar", QDialogButtonBox.ButtonRole.RejectRole)
-        self.last = buttons.addButton("Valores da última vez", QDialogButtonBox.ButtonRole.ResetRole)
-        self.last.setEnabled(name in read_json(LAST_VALUES, {}))
-        self.last.clicked.connect(self.use_last)
-        original = buttons.addButton("Valores originais", QDialogButtonBox.ButtonRole.ResetRole)
-        original.clicked.connect(self.use_original)
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        self.ready = True
         self.refresh()
+
+    def rows(self, box):
+        """A form inside a group, laid out for the width there is."""
+        form = QFormLayout(box)
+        if self.narrow:
+            form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        return form
 
     def add_questions(self):
         """The values the command cannot run without (a target's asks)."""
         questions = [a for a in self.target.asks if a.name != "args"]
         if questions:
             box = QGroupBox("O que rodar")
-            form = QFormLayout(box)
+            form = self.rows(box)
             for ask in questions:
                 field = QComboBox(editable=True)
                 field.addItems(list(ask.choices() if callable(ask.choices) else ask.choices))
@@ -427,7 +430,7 @@ class ValuesDialog(QDialog):
                 kind = self.KINDS[parameter.kind]
                 if kind not in forms:
                     box = QGroupBox(f"{title}: {kind.lower()}" if len(self.target.steps) > 1 else kind)
-                    forms[kind] = QFormLayout(box)
+                    forms[kind] = self.rows(box)
                     self.column.addWidget(box)
                 field = self.make_field(parameter)
                 note = parameter.help + (f" (padrão: {parameter.default})" if parameter.default and parameter.default != parameter.value else "")
@@ -497,24 +500,44 @@ class ValuesDialog(QDialog):
         """Back to the command's own values."""
         for _, parameter, field in self.fields:
             self.put(field, parameter.value)
+        for ask, field in self.answers.values():
+            field.setCurrentText(ask.example)
+        self.trial.setChecked(False)
+        self.terminal.setChecked(self.target.mode == "terminal")
 
-    def use_last(self):
-        """The values this command last ran with from this form."""
-        last = read_json(LAST_VALUES, {})[self.name]
+    def use(self, values):
+        """Fill the form with values() of another moment."""
         self.use_original()
         for number, parameter, field in self.fields:
-            for kind, name, text in last["changes"].get(str(number), []):
+            for kind, name, text in values["changes"].get(str(number), []):
                 if (kind, name) == (parameter.kind, parameter.name):
                     self.put(field, text)
-        for name, text in last["answers"].items():
+        for name, text in values["answers"].items():
             if name in self.answers:
                 self.answers[name][1].setCurrentText(text)
+        self.trial.setChecked(values.get("trial", False))
+        self.terminal.setChecked(values.get("terminal", self.target.mode == "terminal"))
+
+    def use_valid(self):
+        """The values of the last run that ended well. A parameter that is gone since is left out; the box says so."""
+        entry = valid.load()[self.name]
+        self.use({"changes": {str(n): step for n, step in enumerate(entry["steps"])}, "answers": entry["answers"], "trial": entry["trial"]})
+
+    def values(self):
+        """What the form says, to give back to use()."""
+        return {"changes": self.changes(), "answers": {n: self.text_of(f) for n, (_, f) in self.answers.items()},
+                "trial": self.trial.isChecked(), "terminal": self.terminal.isChecked()}
+
+    def touched(self):
+        """Whether something differs from the command's own values."""
+        return bool(self.changes()) or any(self.text_of(f) != a.example for a, f in self.answers.values()) or self.trial.isChecked() or (
+            self.terminal.isChecked() != (self.target.mode == "terminal"))
 
     def refresh(self, *_):
         """Show the command as it will run, or what is wrong with a value."""
-        if not hasattr(self, "go"):
+        if not self.ready:
             return
-        problems = [f"{p.name} {problem}" for _, p, f in self.fields if (problem := parameters.check(p, self.text_of(f)))]
+        problems = self.problems = [f"{p.name} {problem}" for _, p, f in self.fields if (problem := parameters.check(p, self.text_of(f)))]
         lines = []
         for number, step in enumerate(self.target.steps):
             wanted = {(k, n): t for k, n, t in self.changes().get(str(number), [])}
@@ -525,18 +548,192 @@ class ValuesDialog(QDialog):
                 lines.append("$ " + " ".join([*(f"{k}={v}" for k, v in env.items()), *shown]))
         self.command.setText("\n".join(problems or lines)[:1500])
         self.command.setStyleSheet(f"color: {RED if problems else GREY}")
-        self.go.setEnabled(not problems)
+        self.changed.emit()
 
     def arguments(self):
-        """engine.py's arguments for these values; they are remembered for the next time."""
+        """engine.py's arguments for these values."""
         changes, answers = self.changes(), {n: self.text_of(f) for n, (_, f) in self.answers.items()}
-        last = read_json(LAST_VALUES, {})
-        last[self.name] = {"changes": changes, "answers": answers}
-        write_json(LAST_VALUES, last)
         result = [word for name, text in answers.items() for word in ("--set", f"{name}={text}")]
         result += [word for a in self.target.asks if a.name == "args" for word in ("--set", f"args={a.example}")]
         result += ["--change", json.dumps(changes)] if changes else []
         return result + (["--trial"] if self.trial.isChecked() else []) + (["--terminal"] if self.terminal.isChecked() else [])
+
+
+class ValuesDialog(QDialog):
+    """The form in a window of its own: for the commands that need a value when several run in a row."""
+
+    def __init__(self, parent, name, target):
+        """Wrap the form."""
+        super().__init__(parent)
+        self.setWindowTitle(f"{target.label}: parâmetros")
+        self.resize(820, 640)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(target.help, wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse))
+        self.form = ValuesForm(name, target)
+        layout.addWidget(self.form, 1)
+        buttons = QDialogButtonBox()
+        go = buttons.addButton("Rodar", QDialogButtonBox.ButtonRole.AcceptRole)
+        buttons.addButton("Pular", QDialogButtonBox.ButtonRole.RejectRole)
+        self.form.changed.connect(lambda: go.setEnabled(not self.form.problems))
+        go.setEnabled(not self.form.problems)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+
+class CommandPanel(QFrame):
+    """A small box that floats over the window: what the chosen command does, its values, and the button that runs it.
+
+    It is a child of the window, not a window: a tiling desktop would give a second window a place of its own and
+    push the others. Nothing waits for it. It opens beside the command, stays where it is dragged to (by its
+    top), is resized by its lower right corner, and closes with Esc.
+    """
+
+    WIDTH, TALLEST, CORNER = 400, 560, 18
+
+    run = Signal(str, list)  # the command and engine.py's arguments
+    edited = Signal(str)  # the command whose values were touched, or put back
+
+    def __init__(self, parent):
+        """Start hidden, with nothing chosen."""
+        super().__init__(parent, objectName="box")
+        self.form, self.kept = None, {}  # kept: {command: values} typed and not yet put back
+        self.moved = self.sized = False  # whether the author chose its place, its size
+        self.grip = None  # what the mouse holds: ("move" or "size", where it was taken)
+        self.setStyleSheet(f"#box {{ background: palette(window); border: 2px solid {BLUE}; border-radius: 6px; }}")
+        self.setMinimumSize(300, 160)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 10, 12, 14)
+        top = QHBoxLayout()
+        self.title = QLabel(wordWrap=True, toolTip="Arraste por aqui")
+        self.title.setCursor(Qt.CursorShape.SizeAllCursor)
+        top.addWidget(self.title, 1)
+        close = QPushButton("✕", flat=True, clicked=self.hide, toolTip="Fechar (Esc). Clicar em um comando abre de novo; o que foi preenchido fica guardado")
+        close.setFixedWidth(28)
+        top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
+        layout.addLayout(top)
+        self.about = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(self.about)
+        self.place = QVBoxLayout()
+        layout.addLayout(self.place, 1)
+        row = QHBoxLayout()
+        self.original = QPushButton("Valores originais", clicked=self.put_back)
+        self.last = QPushButton("Última que funcionou", clicked=lambda: self.form.use_valid(),
+                                toolTip="Os valores da última execução deste comando que terminou bem")
+        for button in (self.original, self.last):
+            row.addWidget(button)
+        layout.addLayout(row)
+        self.go = QPushButton("▶  Rodar", clicked=self.start)
+        self.go.setMinimumHeight(36)
+        self.go.setStyleSheet(f"QPushButton:enabled {{ background: {GREEN}; color: white; font-weight: bold; border-radius: 4px; }}")
+        layout.addWidget(self.go)
+        self.corner = QLabel("◢", self)
+        self.corner.setStyleSheet(f"color: {BLUE}")
+        self.corner.setCursor(Qt.CursorShape.SizeFDiagCursor)
+        self.corner.resize(self.CORNER, self.CORNER)
+        self.hide()
+
+    # Its place
+
+    def show_beside(self, x, y):
+        """Open with its left edge at x and its top near y, as tall as its content (up to TALLEST); a place or size the author gave it stays."""
+        if not self.sized:
+            wanted = self.layout().totalHeightForWidth(self.WIDTH)
+            if self.form is not None:  # the list of fields scrolls, so its own wish is short: ask for all of it
+                wanted += self.form.form.sizeHint().height() - self.form.scroll.sizeHint().height()
+            self.resize(self.WIDTH, min(wanted, self.TALLEST))
+        if not self.moved:
+            self.move(x, y)
+        self.stay_inside()
+        self.show()
+        self.raise_()
+
+    def stay_inside(self):
+        """Keep the whole box in the window."""
+        room = self.parentWidget().size()
+        self.resize(min(self.width(), room.width()), min(self.height(), room.height()))
+        self.move(max(0, min(self.x(), room.width() - self.width())), max(0, min(self.y(), room.height() - self.height())))
+
+    def resizeEvent(self, event):
+        """Keep the corner mark in the corner."""
+        super().resizeEvent(event)
+        self.corner.move(self.width() - self.CORNER, self.height() - self.CORNER)
+
+    def mousePressEvent(self, event):
+        """Take the box by its corner or by its top."""
+        at = event.position().toPoint()
+        if event.button() == Qt.MouseButton.LeftButton:
+            if at.x() > self.width() - self.CORNER and at.y() > self.height() - self.CORNER:
+                self.grip = ("size", self.rect().bottomRight() - at)
+            elif at.y() <= self.title.geometry().bottom():
+                self.grip = ("move", at)
+
+    def mouseMoveEvent(self, event):
+        """Move or resize while the button is held."""
+        if self.grip is None:
+            return
+        what, taken = self.grip
+        if what == "move":
+            self.move(self.mapToParent(event.position().toPoint()) - taken)
+            self.moved = True
+        else:
+            corner = event.position().toPoint() + taken
+            self.resize(corner.x() + 1, corner.y() + 1)
+            self.sized = True
+        self.stay_inside()
+
+    def mouseReleaseEvent(self, _event):
+        """Let go."""
+        self.grip = None
+
+    # Its content
+
+    def show_command(self, name, target, about):
+        """Show a command, with the values typed for it before, if any."""
+        self.title.setText(f"<span style='font-size: 15px'><b>{target.label}</b></span>")
+        self.about.setText(about)
+        if self.form is None or self.form.name != name or self.form.target != target:
+            if self.form is not None:
+                self.form.hide()
+                self.form.deleteLater()
+            try:
+                self.form = ValuesForm(name, target, narrow=True)
+            except (SyntaxError, ValueError) as error:  # a script that cannot be read cannot be filled in; its own run will say more
+                self.form = None
+                self.about.setText(f"{about}<br><span style='color:{RED}'>Não consegui ler os parâmetros do script: {error}</span>")
+                self.follow()
+                return
+            if name in self.kept:
+                self.form.use(self.kept[name])
+            self.form.changed.connect(self.follow)
+            self.place.addWidget(self.form)
+        self.follow()
+
+    def follow(self):
+        """After a change: remember it, and allow only what can run."""
+        self.go.setEnabled(self.form is not None and not self.form.problems)
+        touched = self.form is not None and self.form.touched()
+        self.original.setEnabled(touched)
+        self.last.setEnabled(self.form is not None and self.form.name in valid.load())
+        if self.form is None:
+            return
+        before = self.form.name in self.kept
+        if touched:
+            self.kept[self.form.name] = self.form.values()
+        else:
+            self.kept.pop(self.form.name, None)
+        if before != touched:
+            self.edited.emit(self.form.name)
+
+    def put_back(self):
+        """The command's own values again."""
+        self.form.use_original()
+
+    def start(self):
+        """Run what is on the screen, and leave the view to the output."""
+        if self.go.isEnabled():
+            self.hide()
+            self.run.emit(self.form.name, self.form.arguments())
 
 
 # ── The window ────────────────────────────────────────────────────────────────────────────────
@@ -563,10 +760,14 @@ class Window(QMainWindow):
         self.split.addWidget(self.build_left())
         self.split.addWidget(self.build_tabs())
         self.split.setStretchFactor(1, 1)
-        self.split.setSizes([460, 1000])
+        self.split.setSizes([420, 1080])
         layout.addWidget(self.split, 1)
         layout.addLayout(self.build_bottom())
         self.setCentralWidget(central)
+        self.panel = CommandPanel(central)
+        self.panel.run.connect(self.run_filled)
+        self.panel.edited.connect(self.mark_edited)
+        QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self.panel.hide)
         QShortcut(QKeySequence.StandardKey.Refresh, self, self.scan)
         QShortcut(QKeySequence.StandardKey.Find, self, self.filter.setFocus)
         self.scan()
@@ -574,7 +775,7 @@ class Window(QMainWindow):
     # Layout
 
     def build_left(self):
-        """The commands, and what the chosen one does."""
+        """The commands."""
         self.filter = QLineEdit(placeholderText="Procurar um comando (Ctrl+F)", clearButtonEnabled=True)
         self.filter.textChanged.connect(self.apply_filter)
         self.commands = QTreeWidget(columnCount=2, uniformRowHeights=True)
@@ -583,9 +784,11 @@ class Window(QMainWindow):
         self.commands.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.commands.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.commands.currentItemChanged.connect(self.describe)
+        self.commands.itemClicked.connect(self.describe)  # also when the chosen one is clicked again after closing its box
         self.commands.itemChanged.connect(self.box_changed)
-        self.commands.itemDoubleClicked.connect(lambda item, _: item.data(0, ROLE) and self.run_one(item.data(0, ROLE)))
+        self.commands.itemDoubleClicked.connect(lambda item, _: item.data(0, ROLE) and self.start_chosen())
         top = QWidget()
+        top.setMinimumWidth(250)
         column = QVBoxLayout(top)
         column.setContentsMargins(0, 0, 0, 0)
         column.addWidget(self.filter)
@@ -596,25 +799,7 @@ class Window(QMainWindow):
         row.addStretch(1)
         row.addWidget(QPushButton("Atualizar (F5)", clicked=self.scan))
         column.addLayout(row)
-        box = QGroupBox("Comando escolhido")
-        inner = QVBoxLayout(box)
-        self.about = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse,
-                            alignment=Qt.AlignmentFlag.AlignTop)
-        scroll = QScrollArea(widgetResizable=True, frameShape=QScrollArea.Shape.NoFrame)
-        scroll.setWidget(self.about)
-        inner.addWidget(scroll, 1)
-        buttons = QHBoxLayout()
-        self.run_button = QPushButton("Rodar", clicked=lambda: self.run_one(self.chosen()))
-        self.values_button = QPushButton("Parâmetros…", clicked=lambda: self.run_with_values(self.chosen()))
-        for button in (self.run_button, self.values_button):
-            buttons.addWidget(button)
-        buttons.addStretch(1)
-        inner.addLayout(buttons)
-        column_split = QSplitter(Qt.Orientation.Vertical, childrenCollapsible=False)
-        column_split.addWidget(top)
-        column_split.addWidget(box)
-        column_split.setSizes([560, 240])
-        return column_split
+        return top
 
     def build_tabs(self):
         """The output, the files and the grid."""
@@ -625,9 +810,21 @@ class Window(QMainWindow):
         self.tabs.addTab(self.log, "Execução")
         self.tabs.addTab(self.build_files(), "Arquivos")
         self.grid = GridPanel()
-        self.tabs.addTab(self.grid, "Grid UNESP")
-        self.tabs.currentChanged.connect(lambda _: self.grid.shown() if self.tabs.currentWidget() is self.grid else None)
+        self.grid.wanted.connect(lambda names: [self.run_one(name) for name in names])
+        self.grid.access.connect(lambda: self.open_settings("login"))
+        self.tabs.addTab(self.grid, settings.cluster()["CLUSTER_NAME"])
+        self.tabs.currentChanged.connect(self.tab_changed)
+        self.tab_changed(0)
         return self.tabs
+
+    def tab_changed(self, _index):
+        """The grid tab is worked without the command's box; while it is not shown its width must not widen the window."""
+        policy = QSizePolicy.Policy.Preferred if self.tabs.currentWidget() is self.grid else QSizePolicy.Policy.Ignored
+        self.grid.setSizePolicy(policy, QSizePolicy.Policy.Preferred)
+        if self.tabs.currentWidget() is self.grid:
+            if hasattr(self, "panel"):
+                self.panel.hide()
+            self.grid.shown()
 
     def build_files(self):
         """The files the commands wrote, beside a preview of the selected one."""
@@ -664,7 +861,8 @@ class Window(QMainWindow):
         self.stop_button = QPushButton("Parar", clicked=self.runner.stop, enabled=False)
         row.addWidget(self.progress)
         row.addWidget(self.status, 1)
-        row.addWidget(QPushButton("O que falta instalar", clicked=self.show_needs))
+        self.settings_button = QPushButton("Configurações…", clicked=self.open_settings)
+        row.addWidget(self.settings_button)
         row.addWidget(self.stop_button)
         return row
 
@@ -678,10 +876,13 @@ class Window(QMainWindow):
 
     def scan(self):
         """Read the commands and the files again, outside the window's thread."""
+        import settings_dialog  # here: it needs this file
+
         def work():
             discovery.forget()
             groups = discovery.groups()
-            return groups, engine.read_history(), catalogue.media(groups)
+            valid.seed(groups)  # a command seen for the first time starts with the values it has now
+            return groups, engine.read_history(), catalogue.media(groups), sum(settings_dialog.pending().values())
         self.scanner.start(work)
 
     def scanned(self, result, error):
@@ -689,7 +890,9 @@ class Window(QMainWindow):
         if error is not None:
             self.status.setText(f"Não consegui ler o repositório: {error}")
             return
-        groups, history, media = result
+        groups, history, media, missing = result
+        self.settings_button.setText(f"Configurações ({missing} pendente{'s' if missing > 1 else ''})…" if missing else "Configurações…")
+        self.settings_button.setStyleSheet(f"color: {RED}" if missing else "")
         names = {f"{g}:{t}" for g, group in groups.items() for t in group.targets}
         seen = read_json(SEEN, None)
         if seen is None:  # the first time everything is new, which would say nothing
@@ -721,7 +924,7 @@ class Window(QMainWindow):
             branch.setExpanded(group.label in open_groups or (first and g == "thesis"))
             for t, target in group.targets.items():
                 name = f"{g}:{t}"
-                leaf = QTreeWidgetItem(branch, [target.label + ("   ● novo" if name in self.new else "")])
+                leaf = QTreeWidgetItem(branch, [self.name_in_list(name)])
                 leaf.setData(0, ROLE, name)
                 leaf.setToolTip(0, target.help or target.label)
                 if not target.endless:
@@ -775,7 +978,8 @@ class Window(QMainWindow):
             leaf.setText(1, f"{'✓' if last['ok'] else '✗'} {when(last['at'])}" if last else "")
             leaf.setForeground(1, QColor((GREEN if last["ok"] else RED) if last else GREY))
         self.commands.blockSignals(False)
-        self.describe()
+        if self.panel.isVisible():
+            self.describe()
 
     @staticmethod
     def filter_tree(tree, text):
@@ -810,15 +1014,13 @@ class Window(QMainWindow):
         return self.groups[group].targets[key]
 
     def describe(self, *_):
-        """Say what the selected command does."""
+        """Show the selected command in its box: what it does, and its values."""
         name = self.chosen()
-        for button in (self.run_button, self.values_button):
-            button.setEnabled(name is not None)
         if name is None:
-            self.about.setText("Escolha um comando na lista. Dois cliques rodam o comando.")
+            self.panel.hide()
             return
         target, last = self.target(name), self.history.get(name)
-        lines = [f"<b>{target.label}</b>", target.help.replace("<", "&lt;").replace("\n", "<br>")]
+        lines = [target.help.replace("<", "&lt;").replace("\n", "<br>")]
         lines += [f"Duração: {target.cost}"] if target.cost else []
         lines += [f"<span style='color:{ORANGE}'>Pede confirmação: {target.confirm}</span>"] if target.confirm else []
         for need in target.needs:
@@ -828,8 +1030,43 @@ class Window(QMainWindow):
         lines += [f"<span style='color:{RED}'>Não existe mais: {a}</span>" for a in discovery.gone(target)]
         if last:
             lines.append(f"Última vez: {when(last['at'])}, {last['seconds']:.0f} s, {'deu certo' if last['ok'] else 'falhou'}")
+        lines.append(self.about_valid(name, target))
         lines.append(f"<span style='color:{GREY}'>No terminal: run.sh {name}</span>")
-        self.about.setText("<br>".join(line for line in lines if line))
+        self.panel.show_command(name, target, "<br>".join(line for line in lines if line))
+        row = self.commands.visualItemRect(self.commands.currentItem())
+        at = self.commands.viewport().mapTo(self.panel.parentWidget(), row.topRight())
+        self.panel.show_beside(self.commands.mapTo(self.panel.parentWidget(), self.commands.rect().topRight()).x() + 10, at.y() - 12)
+
+    def about_valid(self, name, target):
+        """What is kept of the last run that ended well, and where it differs from the values of now."""
+        entry = valid.load().get(name)
+        if entry is None:
+            return ""
+        what = f"Última configuração que funcionou: {when(entry['at'])}" if entry["from"] == "run" else "Configuração guardada: a atual, de " + when(entry["at"])
+        try:
+            found = valid.differences(target, entry)
+        except (SyntaxError, ValueError, OSError):  # the box already says that the script cannot be read
+            return what
+        shown = [f"{n} era {then or 'vazio'}" + (" e não existe mais" if now is None else f", agora é {now or 'vazio'}") for n, then, now in found[:4]]
+        text = "; ".join(shown) + (f"; e mais {len(found) - 4}" if len(found) > 4 else "")
+        return f"<span style='color:{ORANGE}'>{what}. {text.replace('<', '&lt;')}</span>" if found else f"{what} (igual à de agora)"
+
+    def resizeEvent(self, event):
+        """The box stays in the window when the window shrinks."""
+        super().resizeEvent(event)
+        self.panel.stay_inside()
+
+    def mark_edited(self, name):
+        """A pencil beside the commands whose values were changed and will run changed."""
+        self.commands.blockSignals(True)
+        for leaf in self.leaves():
+            if leaf.data(0, ROLE) == name:
+                leaf.setText(0, self.name_in_list(name))
+        self.commands.blockSignals(False)
+
+    def name_in_list(self, name):
+        """A command's name with its marks."""
+        return ("✎ " if name in self.panel.kept else "") + ("● " if name in self.new else "") + self.target(name).label
 
     # Running
 
@@ -848,11 +1085,29 @@ class Window(QMainWindow):
         return not target.confirm or QMessageBox.question(
             self, target.label, f"{target.confirm}\n\nRodar mesmo assim?") == QMessageBox.StandardButton.Yes
 
+    def start_chosen(self):
+        """A double click: run the chosen command as its box shows it, unless a value has to be confirmed there first."""
+        self.describe()
+        if self.target(self.chosen()).asks:
+            self.panel.go.setFocus()
+        else:
+            self.panel.start()
+
+    def run_filled(self, name, arguments):
+        """Run what the box shows."""
+        if self.agreed(self.target(name)):
+            self.enqueue(name, arguments)
+
     def run_one(self, name):
-        """Run a command with its own values; ask for them first when it has none."""
-        if name and self.target(name).asks:
+        """Run a command with the values typed for it, or its own; ask for them first when it cannot run without."""
+        target = self.target(name)
+        if name in self.panel.kept and self.agreed(target):
+            form = ValuesForm(name, target)
+            form.use(self.panel.kept[name])
+            self.enqueue(name, form.arguments())
+        elif name not in self.panel.kept and target.asks:
             self.run_with_values(name)
-        elif name and self.agreed(self.target(name)):
+        elif name not in self.panel.kept and self.agreed(target):
             self.enqueue(name, [])
 
     def run_with_values(self, name):
@@ -864,7 +1119,7 @@ class Window(QMainWindow):
             QMessageBox.critical(self, target.label, f"Não consegui ler os parâmetros do script: {error}")
             return
         if dialog.exec() == QDialog.DialogCode.Accepted and self.agreed(target):
-            self.enqueue(name, dialog.arguments())
+            self.enqueue(name, dialog.form.arguments())
 
     def run_ticked(self):
         """Run every ticked command, one after the other; those that need values show their form first."""
@@ -939,14 +1194,17 @@ class Window(QMainWindow):
         self.status.setText(f"{self.failed} de {self.finished} comando(s) não terminaram bem; veja a aba Execução." if self.failed
                             else f"Concluído em {seconds:.0f} s. O que foi gerado está na aba Arquivos.")
         self.scan()
+        if self.grid.answer:  # an install or new tables move the steps of the grid tab
+            self.grid.update_status()
 
-    def show_needs(self):
-        """List what is installed and what is not."""
-        rows = []
-        for need in NEEDS.values():
-            ok, found = need.check()
-            rows.append(f"{'✓' if ok else '✗'} {need.label}" + ("" if ok else f": {found}\n      {need.fix}"))
-        QMessageBox.information(self, "Dependências", "\n".join(rows))
+    def open_settings(self, tab=""):
+        """Open the settings, at the first tab where something is missing unless one is asked for."""
+        import settings_dialog
+        missing = settings_dialog.pending()
+        settings_dialog.SettingsDialog(self, tab or next((t for t, n in missing.items() if n), "login")).exec()
+        self.grid.settings_changed()
+        self.tabs.setTabText(self.tabs.indexOf(self.grid), settings.cluster()["CLUSTER_NAME"])
+        self.scan()
 
     # Files
 
@@ -1020,6 +1278,7 @@ def application():
 
 def main():
     """Open the window."""
+    settings.apply()
     app = application()
     window = Window()
     window.resize(1500, 900)
