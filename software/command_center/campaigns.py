@@ -70,7 +70,7 @@ def _decided_by():
     found = {"phase00": ["p00lvl", "p00lvle", "p00frm"]}
     for decision in parameter_decisions.DECISIONS:
         for dependent in decision.dependents:
-            found.setdefault(dependent.key, []).append(decision.key)
+            found.setdefault(dependent.key, []).append(decision.measured_by or decision.key)
     found.setdefault("loso", []).append("00_meeting01_prevalidate_gridunesp")
     return {key: tuple(names) for key, names in found.items()}
 
@@ -316,6 +316,8 @@ def _paper_campaigns():
     window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {})
                    for t, (m, d, f) in enumerate(cells))
     val_cells = _windowval_cells()
+    profiles = list((NN / "src/experiments/meeting01/profiles").glob("meeting01-window*.json"))
+    changed = {script: max(p.stat().st_mtime for p in (NN / script, *profiles)) for script in (WINDOW, WINDOWVAL)}
     windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), f"--array={t}-{t}"), {})
                       for t, (m, d, f) in enumerate(val_cells))
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
@@ -323,11 +325,11 @@ def _paper_campaigns():
                      decided_by=DECIDED_BY["loso"], after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
                      "results/meeting01_window", window, note=f"{len(window)} tarefas; as de 1024 amostras são as mais longas.",
-                     track="preliminar"),
+                     track="preliminar", changed=changed[WINDOW]),
             Campaign("windowval", "Estudo preliminar: medida para escolher a janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
                      note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
-                     track="preliminar", needs=("window",)))
+                     track="preliminar", needs=("window",), changed=changed[WINDOWVAL]))
 
 
 def _only_folder(text):

@@ -191,6 +191,25 @@ def busy_here(campaign, snap):
     return sum(len(c["tasks"]) - count(c["tasks"], *over) for c in snap.answer["campaigns"].values() if c["folder"] == campaign.folder)
 
 
+def unknown_there(campaign, snap):
+    """The tasks not sent yet that the installed copy does not have: this machine's files are newer than it. [] when there are none."""
+    copy = snap.answer["installs"][campaign.folder]
+    if copy["state"] != "ready" or campaign.changed <= copy["at"] or campaign.key in snap.committed:
+        return []
+    return [t.name for t in campaign.tasks if t.name not in tasks_of(campaign, snap)]
+
+
+def cannot_send(campaign, snap, names=None):
+    """Why these tasks (all the unsent when None) would not run if sent now, or "". For who sends without the steps in sight."""
+    path = {s.key: s for s in steps(campaign, snap)}
+    for key in ("install", "prepare"):
+        if key in path and path[key].state != "done":
+            blocked = set(names or [t.name for t in campaign.tasks]) - set(tasks_of(campaign, snap))
+            if blocked:
+                return f"{path[key].title} ({path[key].fact}): {path[key].help}"
+    return ""
+
+
 def day(seconds):
     """A moment, as day/month hour:minute."""
     return time.strftime("%d/%m %H:%M", time.localtime(seconds))
@@ -204,14 +223,18 @@ def _install(campaign, snap):
     busy = busy_here(campaign, snap)
     text = ("Envia o código desta máquina para o grid, compila e faz um teste rápido. Leva de 10 a 30 min. "
             f"O programa fica em ~/{campaign.folder}.")
-    new = copy["state"] == "ready" and campaign.changed > copy["at"] and not tasks_of(campaign, snap) and campaign.key not in snap.committed
-    if new and busy:
-        return Step("install", "Instalar", "waiting", "falta este experimento",
-                    f"O programa que está no grid é de {day(copy['at'])}, antes de este experimento ser criado ou mudado. Instale de novo quando os "
-                    f"{busy} trabalho(s) desta cópia terminarem: agora eles trocariam de programa no meio.")
+    new = unknown_there(campaign, snap)
     if new:
-        return Step("install", "Instalar", "ready", "falta este experimento",
-                    f"O programa que está no grid é de {day(copy['at'])}, antes de este experimento ser criado ou mudado. {text}", "install", "Instalar de novo…")
+        some = bool(tasks_of(campaign, snap))
+        one = len(new) == 1
+        fact = ("falta 1 tarefa nova" if one else f"faltam {len(new)} tarefas novas") if some else "falta este experimento"
+        what = ("de 1 tarefa deste experimento ser criada" if one else f"de {len(new)} tarefas deste experimento serem criadas") if some else \
+            "de este experimento ser criado ou mudado"
+        old = f"O programa que está no grid é de {day(copy['at'])}, antes {what}."
+        if busy:
+            return Step("install", "Instalar", "waiting", fact, f"{old} Instale de novo quando os {busy} trabalho(s) desta cópia terminarem: agora eles "
+                        "trocariam de programa no meio. Até lá, não dá para enviar o que falta.")
+        return Step("install", "Instalar", "ready", fact, f"{old} {text}", "install", "Instalar de novo…")
     if copy["state"] == "ready":
         help_ = f"{text} Instale de novo só quando mudar o código C++ ou os perfis."
         if busy:
@@ -305,6 +328,9 @@ def _run(campaign, snap):
         return Step("run", "Rodar", "ready", "feita com o programa antigo",
                     "O programa foi instalado de novo depois destas tarefas, e o que elas deixaram no grid não serve para ele. "
                     "Comece de novo e envie outra vez.", "reset", "Começar de novo…")
+    if bad and snap.answer["installs"][campaign.folder]["state"] != "ready":
+        return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
+                    f"{text} {bad} não terminaram bem. Antes de reenviar, instale o programa: a cópia que está no grid não está inteira.", share=good / total)
     if bad:
         return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
                     f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa vermelha mostram a saída dela. Se passou do tempo, "
@@ -390,7 +416,9 @@ def steps(campaign, snap):
 
 def _steps(campaign, snap):
     keys = [k for k in MAKERS if not (k == "prepare" and not campaign.needs or k == "trial" and not campaign.smoke
-                                      or k in ("fetch", "tables") and not campaign.results)]
+                                      or k in ("fetch", "tables") and not campaign.results
+                                      # what another experiment reads needs no tables of its own
+                                      or k == "tables" and not campaign.after and any(campaign.key in c.needs for c in snap.known.values()))]
     found = [MAKERS[key](campaign, snap) for key in keys]
     if campaign.key in snap.committed and not tasks_of(campaign, snap):
         text = (f"Os resultados desta fase já estão no repositório (software/nn/{campaign.results}). Envie de novo só se o programa ou a "
@@ -398,6 +426,9 @@ def _steps(campaign, snap):
         old = {"trial": ("send_trial", "Enviar o teste curto…"), "send": ("send_all", "Enviar de novo…"),
                "tables": ("tables", "Refazer as tabelas") if campaign.after else ("", "")}
         possible = all(s.state == "done" for s in found if s.key in ("install", "prepare"))
+        # Nothing is left to do here: an install that is missing only matters to who wants to send it again.
+        found = [Step(s.key, s.title, "locked", s.fact, f"Só é preciso para enviar de novo. {s.help}", s.action, s.button)
+                 if s.key in ("install", "prepare") and s.state in ("ready", "failed", "waiting") else s for s in found]
         return [s if s.key in ("install", "prepare") or s.state == "absent" else
                 Step(s.key, s.title, "before", "resultados no git", text if possible or s.key == "tables" else
                      f"{text} Para isso, faça antes as etapas anteriores.",
@@ -431,8 +462,9 @@ def overall(campaign, snap):
         return "failed", "rodar de novo: outro valor foi escolhido", None
     if any(s.state == "before" for s in path):
         return "before", "resultados no git", None
-    if now.state == "failed" and now.key != "install":
-        return "failed", now.fact, good / total
+    wrong = next((s for s in path if s.state == "failed" and s.key != "install"), None)  # a broken install must not hide failed tasks
+    if wrong:
+        return "failed", wrong.fact, good / total
     if ended_well(campaign, snap):
         left = [s for s in path if s.state in ("ready", "failed") and s.key in ("fetch", "tables")]
         return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{good} de {total} prontas", 1.0)
@@ -462,10 +494,11 @@ def missing_in_text(track, snap):
         if path["run"].fact == "rodar de novo":
             missing.append((campaign.label, "rodou com um valor que o teste não escolheu; precisa rodar de novo"))
             continue
-        if path["tables"].state in ("done", "before") or path["run"].state == "before":
-            continue
         ended = ended_well(campaign, snap)
-        missing.append((campaign.label, ("falta o script que faz as tabelas" if path["tables"].state == "absent" else "falta refazer as tabelas")
+        tables = path["tables"].state if "tables" in path else "done" if ended else "locked"
+        if tables in ("done", "before") or path["run"].state == "before":
+            continue
+        missing.append((campaign.label, ("falta o script que faz as tabelas" if tables == "absent" else "falta refazer as tabelas")
                         if ended else overall(campaign, snap)[1]))
     # The studies run on this machine are in no map, and depend on the choices too.
     missing += [(s.dependent, "rodou com um valor que o teste não escolheu; precisa rodar de novo") for s in snap.chosen

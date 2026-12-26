@@ -411,24 +411,35 @@ class GridPanel(QWidget):
         if self.key not in self.campaigns:
             self.key, self.step = self.most_urgent(self.campaigns), None
         self.draw_tracks()
-        waiting = sum(workflow.count(c["tasks"], "WAITING") for c in self.answer["campaigns"].values() if not c["paused"])
+        self.state.setText(f"{self.sender_text()} Consultado às {time.strftime('%H:%M')}.")
         used, limit = self.answer["in_system"], self.answer["limit"]
         self.room.setMaximum(limit)
         self.room.setValue(min(used, limit))
         self.room.setFormat(f"grid: {used} de {limit} trabalhos")
-        if waiting and not self.answer["loop"]:
-            text = f"<span style='color:{gui.RED}'><b>O programa de envio parou</b> no grid, com {waiting} tarefa(s) esperando. Veja a etapa Enviar.</span>"
-        elif waiting:
-            text = f"Programa de envio ligado no grid: {waiting} tarefa(s) esperam vaga."
-        else:
-            text = "Nenhuma tarefa espera envio."
-        self.state.setText(f"{text} Consultado às {time.strftime('%H:%M')}.")
         problems = campaigns.forgotten(self.campaigns)
         self.forgotten.setText("\n".join(problems))
         self.forgotten.setVisible(bool(problems))
         self.others.setVisible(bool(self.answer["others"]))
         self.others.setText(f"Outros trabalhos ({len(self.answer['others'])})")
         self.refresh()
+
+    def sender_text(self):
+        """What the program that asks the grid for room is doing, over every experiment."""
+        every = self.answer["campaigns"].values()
+        refused = sum(workflow.count(c["tasks"], "WAITING") for c in every if c["error"])
+        held = sum(workflow.count(c["tasks"], "WAITING") for c in every if c["paused"] and not c["error"])
+        waiting = sum(workflow.count(c["tasks"], "WAITING") for c in every if not c["paused"] and not c["error"])
+        red = f"<span style='color:{gui.RED}'><b>%s</b> %s Veja a etapa Enviar.</span>"
+        said = []
+        if refused:
+            said.append(red % ("O grid recusou uma tarefa.", f"{refused} esperam a correção."))
+        if waiting and not self.answer["loop"]:
+            said.append(red % ("O programa de envio parou no grid.", f"{waiting} tarefa(s) esperam."))
+        elif waiting:
+            said.append(f"Programa de envio ligado no grid: {waiting} tarefa(s) esperam vaga.")
+        if held:
+            said.append(f"{held} tarefa(s) com o envio em pausa.")
+        return " ".join(said) or "O programa de envio não tem tarefas esperando: as que recebeu já estão no grid."
 
     def most_urgent(self, keys):
         """The experiment that most needs the author, or the first."""
@@ -648,8 +659,9 @@ class GridPanel(QWidget):
             waiting = workflow.count(tasks, "WAITING")
             enabled = {
                 "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and bool(set(names) - set(tasks)),
-                "retry": bool(self.failed()), "pause": bool(waiting),
-                "first": bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
+                # sending needs a whole program in the grid; a half-installed one would fail the task again
+                "retry": bool(self.failed()) and self.answer["installs"][campaign.folder]["state"] == "ready", "pause": bool(waiting),
+                "first": bool(waiting) and not facts["paused"] and bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
                 "reset": bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
             self.buttons["pause"].setText("Continuar o envio" if facts["paused"] else "Pausar o envio")
         for key, button in self.buttons.items():

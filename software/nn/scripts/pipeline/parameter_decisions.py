@@ -62,11 +62,15 @@ class Dependent:
 
 @dataclasses.dataclass(frozen=True)
 class Decision:
-    """A test that chooses parameters. key: its name in the command centre and of its choice file."""
+    """A test that chooses parameters. key: its name in the command centre and of its choice file.
+
+    measured_by: the experiment whose results the choice is read from, when it is another one.
+    """
 
     key: str
     parameters: tuple
     dependents: tuple
+    measured_by: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -188,7 +192,8 @@ DECISIONS = (
         Dependent("06_meeting01_stopping_calibration", "results/meeting01_s_calibration/**/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
         Dependent("05_meeting01_t1_transformer", "results/meeting01_t1/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
         Dependent("07_meeting01_design_study", "results/meeting01_design/rows/*.json", window_of_row, WINDOW_BEFORE),
-        Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE))),
+        Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE)),
+        measured_by="windowval"),
     # The networks' own choice (pfneuron, pftdbn) was measured on the vectors of these extractors, so it depends on them too.
     Decision("pfsnnae", ("extractor",), tuple(
         Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})

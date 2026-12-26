@@ -370,6 +370,9 @@ def main():
     elif a.do == "submit":
         if a.smoke and not campaign.smoke:
             parser.error(f"{campaign.key} não tem teste curto")
+        why = workflow.cannot_send(campaign, workflow.snapshot(known, status(known)), campaign.smoke if a.smoke else names)
+        if why:
+            sys.exit(f"Nada foi enviado. {why}")
         print(submit(campaign, list(campaign.smoke) if a.smoke else names, extra))
     elif a.do in ("pause", "resume", "first", "reset"):
         print(call(a.do, campaign=campaign.key))

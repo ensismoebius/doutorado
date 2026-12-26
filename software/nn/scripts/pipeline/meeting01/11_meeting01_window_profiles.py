@@ -48,5 +48,9 @@ if __name__ == "__main__":
     base = json.loads((PROFILES / "meeting01-loso.json").read_text(encoding="utf-8"))
     for m in LENGTHS:
         out = PROFILES / f"meeting01-window{m}.json"
-        out.write_text(json.dumps(profile(base, m), indent=4, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(out.name)
+        text = json.dumps(profile(base, m), indent=4, ensure_ascii=False) + "\n"
+        # The command centre asks for a new install when a profile is newer than the installed copy.
+        same = out.is_file() and out.read_text(encoding="utf-8") == text
+        if not same:
+            out.write_text(text, encoding="utf-8")
+        print(out.name, "unchanged" if same else "written")

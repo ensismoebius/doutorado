@@ -216,7 +216,8 @@ def test_the_text_says_what_it_still_waits_for():
 
 
 def test_another_window_length_would_run_the_256_sample_experiments_again(known):
-    assert "window" in known["loso"].decided_by and "window" in known["00_meeting01_prevalidate_gridunesp"].decided_by
+    assert "windowval" in known["loso"].decided_by and "windowval" in known["00_meeting01_prevalidate_gridunesp"].decided_by
+    assert known["windowval"].needs == ("window",)  # the measurement comes between the test and the choice
 
 
 def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
@@ -246,4 +247,44 @@ def test_every_test_that_chooses_a_parameter_points_at_what_depends_on_it(known)
         assert decision.key in known
         for dependent in decision.dependents:
             if dependent.key in known:
-                assert decision.key in known[dependent.key].decided_by, dependent.key
+                assert (decision.measured_by or decision.key) in known[dependent.key].decided_by, dependent.key
+
+
+def test_tasks_added_to_an_experiment_wait_for_a_new_install():
+    """8 tasks were added to the window test after the install (2026-12-26): the centre offered to send what the cluster did not know."""
+    grown = make("grown", "a", "b", "new1", "new2", changed=READY["at"] + 60)
+    snap = facts((grown,), {"grown": {"a": "COMPLETED", "b": "PENDING"}})
+    path = {s.key: s for s in workflow.steps(grown, snap)}
+    assert (path["install"].state, path["install"].fact, path["install"].action) == ("waiting", "faltam 2 tarefas novas", "")
+    assert (path["send"].state, path["send"].action) == ("locked", "")
+    assert path["run"].state == "waiting"
+    ended = {s.key: s for s in workflow.steps(grown, facts((grown,), {"grown": {"a": "COMPLETED", "b": "COMPLETED"}}))}
+    assert (ended["install"].state, ended["install"].action, ended["send"].state) == ("ready", "install", "locked")
+    fresh = {s.key: s for s in workflow.steps(grown, facts((grown,), {"grown": {"a": "COMPLETED", "b": "PENDING"}}, install=READY | {"at": READY["at"] + 90}))}
+    assert (fresh["install"].state, fresh["send"].state, fresh["send"].action) == ("done", "ready", "send_all")
+
+
+def test_an_experiment_that_another_one_reads_has_no_tables_step():
+    first, second = make("first", "a", track="dobra"), make("second", "b", needs=("first",), track="dobra", after=("tables:x",))
+    snap = facts((first, second), {"first": {"a": "COMPLETED"}})
+    assert "tables" not in {s.key for s in workflow.steps(first, snap)}
+    assert [label for label, _ in workflow.missing_in_text("dobra", snap)] == ["Second"]
+
+
+def test_what_the_steps_say_does_not_contradict_the_rest():
+    """The cases found by building every combination of facts (2026-12-26)."""
+    half = READY | {"state": "incomplete"}
+    broken = {s.key: s for s in workflow.steps(LATER, facts((LATER,), {"later": {"z": "FAILED"}}, install=half))}
+    assert broken["run"].state == "failed" and broken["run"].action == "" and "instale o programa" in broken["run"].help
+    assert workflow.overall(LATER, facts((LATER,), {"later": {"z": "FAILED"}}, install=half))[0] == "failed"
+    kept = workflow.steps(LATER, facts((LATER,), {}, install=half, committed=("later",)))  # the results are in git
+    assert workflow.next_step(kept).state in ("before", "absent") and all(s.state not in ("ready", "failed") for s in kept)
+    one = make("one", "a", "b", changed=READY["at"] + 60)
+    assert workflow.steps(one, facts((one,), {"one": {"a": "RUNNING"}}))[0].fact == "falta 1 tarefa nova"
+
+
+def test_the_terminal_does_not_send_what_would_not_run():
+    grown = make("grown", "a", "new", changed=READY["at"] + 60)
+    snap = facts((grown,), {"grown": {"a": "COMPLETED"}})
+    assert "falta 1 tarefa nova" in workflow.cannot_send(grown, snap) and workflow.cannot_send(grown, snap, ["a"]) == ""
+    assert "falta fazer" in workflow.cannot_send(MAIN, facts(EVERY)) and workflow.cannot_send(MAIN, facts(EVERY, PREPARED)) == ""
