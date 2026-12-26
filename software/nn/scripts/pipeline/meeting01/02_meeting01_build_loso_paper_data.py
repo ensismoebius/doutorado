@@ -86,6 +86,8 @@ import numpy as np
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
+sys.path.insert(1, os.path.dirname(_SCRIPT_DIR))
+from parameter_decisions import DecisionError, require_applied  # noqa: E402
 from meeting01_results import (  # noqa: E402
     DATASET_ORDER,
     DATASET_SHORT,
@@ -1874,8 +1876,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.placeholders:
             build_placeholders(args.placeholders, args.data_dir)
             return 0
+        require_applied({"window"})  # no table from runs with another window length than the chosen one
         build(args.results_dir, args.run_tag, args.data_dir)
-    except ResultsError as e:
+    except (ResultsError, DecisionError) as e:
         print(f"[loso-data] ERROR: {e}", file=sys.stderr)
         return 1
     return 0

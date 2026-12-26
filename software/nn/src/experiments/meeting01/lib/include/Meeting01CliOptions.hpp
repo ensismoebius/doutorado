@@ -16,6 +16,9 @@ struct CliOptions
     // Print the validated, resolved configuration (resolved_config_json, plus each dataset's
     // resolved source) as JSON on stdout and exit without running anything.
     bool print_resolved_config = false;
+    // When set: measure the finished fold's two networks on the validation block, write the scores
+    // to this folder, and exit (validate_selected in Meeting01Experiment.cpp).
+    std::string validate_selected_dir;
     bool help = false;
 };
 

@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Tests for scripts/pipeline/parameter_decisions.py.
+
+Uses temporary folders for synthetic cases and reads the real committed results read-only
+(never writes into software/nn/results/).
+
+Stdlib unittest. Run:  python3 scripts/testing/test_parameter_decisions.py
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+HERE = pathlib.Path(__file__).resolve().parent
+NN = HERE.parent.parent
+sys.path.insert(0, str(NN / "scripts" / "pipeline"))
+import parameter_decisions as pd  # noqa: E402
+
+
+# Experiments that are still on the cluster: their results reach git when they end. Remove a name when it is committed.
+ON_THE_CLUSTER = {"pfneuron"}
+
+
+def dependents_here(decision):
+    """The dependents with results in this checkout; one that is missing without being on the cluster is an error."""
+    here = [d for d in decision.dependents if any(NN.glob(d.files))]
+    missing = {d.key for d in decision.dependents} - {d.key for d in here}
+    if missing - ON_THE_CLUSTER:
+        raise AssertionError(f"no results of {sorted(missing - ON_THE_CLUSTER)} in {NN}")
+    return here
+
+
+def _write_json(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj), encoding="utf-8")
+    return path
+
+
+def _make_split(root, rel, dataset, fold, window_size):
+    return _write_json(root / rel, {"dataset": dataset, "cv_fold": fold, "source": {"window_size": window_size}})
+
+
+def _make_row(root, rel, dataset, window_size=None):
+    obj = {"dataset": dataset}
+    if window_size is not None:
+        obj["window_size"] = window_size
+    return _write_json(root / rel, obj)
+
+
+def _make_summary(root, rel, source, signal, text_mode, network, folds, training=None, compared_layer=None):
+    selection = {"compared_layer": compared_layer} if compared_layer is not None else {}
+    return _write_json(
+        root / rel,
+        {
+            "config": {
+                "experiment": {"run_tag": f"e05_{network}_{signal}_dep"},
+                "dataset": {"source": source},
+                "classifier": {"type": network, "text_mode": text_mode},
+                "training": training or {},
+                "selection": selection,
+            },
+            "results": [{"fold_models": [{"fold": f} for f in folds]}],
+        },
+    )
+
+
+def _setup_synthetic_window(root):
+    _make_split(root, "results/meeting01_prevalidation/a/s_split_manifest.json", "fsdd", 0, 256)
+    _make_split(root, "results/meeting01/fsdd_fold0_split_manifest.json", "fsdd", 0, 256)
+    _make_split(root, "results/meeting01/fsdd_fold1_split_manifest.json", "fsdd", 1, 256)
+    _make_split(root, "results/meeting01_s_calibration/s_split_manifest.json", "fsdd", 0, 256)
+    _make_split(root, "results/meeting01_t1/a/s_split_manifest.json", "fsdd", 0, 256)
+    _make_row(root, "results/meeting01_design/rows/r1.json", "fsdd")
+    _write_json(root / "results/meeting01_budget/rows/r1.json", [{"dataset": "fsdd"}, {"dataset": "fsdd"}])
+    inp = root / "window_input.csv"
+    inp.write_text("ok\n", encoding="utf-8")
+    return inp
+
+
+class ParameterDecisionsSynthetic(unittest.TestCase):
+    def test_open_when_no_choice_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            found = pd.states(root=root, only=("window",))
+            self.assertTrue(all(s.state == "open" for s in found))
+            pd.require_applied(only=("window",), root=root)  # open does not block
+
+    def test_ok_when_all_dependents_match_choice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            cells = {
+                "fsdd/fold0": {"window_size": 256},
+                "fsdd/fold1": {"window_size": 256},
+            }
+            pd.write_choice("window", "unit test", cells, [inp], root=root)
+            found = pd.states(root=root, only=("window",))
+            self.assertTrue(all(s.state == "ok" for s in found), found)
+            pd.require_applied(only=("window",), root=root)
+
+    def test_single_cell_changed_reports_only_that_cell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            cells = {
+                "fsdd/fold0": {"window_size": 256},
+                "fsdd/fold1": {"window_size": 128},
+            }
+            pd.write_choice("window", "unit test", cells, [inp], root=root)
+            by_dep = {s.dependent: s for s in pd.states(root=root, only=("window",))}
+            self.assertEqual(by_dep["loso"].state, "rerun")
+            self.assertEqual(len(by_dep["loso"].differ), 1)
+            self.assertIn("fsdd/fold1: window_size 256, chosen 128", by_dep["loso"].differ[0])
+            for key in ("00_meeting01_prevalidate_gridunesp", "06_meeting01_stopping_calibration", "05_meeting01_t1_transformer",
+                        "07_meeting01_design_study", "08_meeting01_budget_test"):
+                self.assertEqual(by_dep[key].state, "ok", key)
+            with self.assertRaises(pd.DecisionError):
+                pd.require_applied(only=("window",), root=root)
+
+    def test_missing_cell_is_gap_and_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            pd.write_choice("window", "unit test", {"fsdd/fold0": {"window_size": 256}}, [inp], root=root)
+            by_dep = {s.dependent: s for s in pd.states(root=root, only=("window",))}
+            self.assertEqual(by_dep["loso"].state, "gap")
+            self.assertEqual(by_dep["loso"].missing, ("fsdd/fold1",))
+            with self.assertRaises(pd.DecisionError):
+                pd.require_applied(only=("window",), root=root)
+
+    def test_changed_input_file_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            pd.write_choice("window", "unit test", {"fsdd/fold0": {"window_size": 256}}, [inp], root=root)
+            inp.write_text("changed\n", encoding="utf-8")
+            with self.assertRaises(pd.DecisionError):
+                pd.states(root=root, only=("window",))
+
+    def test_a_choice_has_to_be_complete_and_say_where_it_came_from(self):
+        window, network = (next(d for d in pd.DECISIONS if d.key == k) for k in ("window", "pfneuron"))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            cells = {"fsdd/fold0": {"window_size": 256}}
+            for wrong in (dict(cells={}), dict(inputs=[]), dict(cells={"fsdd/fold0": {"size": 1}}), dict(not_tested={"fsdd/fold9": "why"}),
+                          dict(not_tested={"fsdd/fold0": ""})):
+                with self.assertRaises(pd.DecisionError):
+                    pd.write_choice("window", "unit test", **{"cells": cells, "inputs": [inp], "root": root, **wrong})
+            with self.assertRaises(pd.DecisionError):  # a parameter left out would otherwise pass as "ok"
+                pd.compare(window, window.dependents[1], {"fsdd/fold0": {}, "fsdd/fold1": {}}, root)
+            out = pd.write_choice("window", "unit test", cells, [inp], root=root)
+            choice = json.loads(out.read_text(encoding="utf-8"))
+            _write_json(out, {**choice, "inputs": []})
+            with self.assertRaises(pd.DecisionError):
+                pd.read_choice(window, root)
+            _make_summary(root, "results/thesis/perfold/x_rep0_summary.json", "coretto2017", "voice", "dependent", "dsnn", [0],
+                          {"surrogate": "sigmoid", "snn_time_steps": 8})
+            want = {k: pd.NETWORK_BEFORE[k] for k in pd.NETWORK["dsnn"]}
+            state = pd.compare(network, network.dependents[0], {"coretto2017/voice/dependent/dsnn/rep0/fold0": want}, root)
+            self.assertIn("snn_time_steps 8, chosen 16; surrogate sigmoid, chosen exponential", state.differ[0])
+
+    def test_pfneuron_synthetic_ok_and_rerun(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = root / "pf_input.csv"
+            inp.write_text("ok\n", encoding="utf-8")
+            for phase in ("perfold", "pfbiomex", "pfworld", "pfbxworld"):
+                _make_summary(root, f"results/thesis/{phase}/e05_dsnn_voice_dep_rep0_summary.json",
+                              "coretto2017", "voice", "dependent", "dsnn", [0])
+            cell = "coretto2017/voice/dependent/dsnn/rep0/fold0"
+            want = {k: pd.NETWORK_BEFORE[k] for k in ("surrogate", "membrane_reset", "snn_time_steps", "layer")}
+            pd.write_choice("pfneuron", "unit test", {cell: want}, [inp], root=root)
+            self.assertTrue(all(s.state == "ok" for s in pd.states(root=root, only=("pfneuron",))))
+            want["surrogate"] = "fast_sigmoid"
+            pd.write_choice("pfneuron", "unit test", {cell: want}, [inp], root=root)
+            found = pd.states(root=root, only=("pfneuron",))
+            self.assertTrue(all(s.state == "rerun" for s in found))
+            self.assertTrue(all(len(s.differ) == 1 for s in found))
+            with self.assertRaises(pd.DecisionError):
+                pd.require_applied(only=("pfneuron",), root=root)
+
+
+class SnnAeChoice(unittest.TestCase):
+    """14_thesis_snn_ae_choice.py on the real folds, with made-up scores for the configurations not run yet."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("snn_ae_choice", NN / "scripts/pipeline/thesis/14_thesis_snn_ae_choice.py")
+        cls.mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.mod)
+        cls.present, cls.files = cls.mod.in_use(NN)
+        cls.offered = {}
+        for path in (NN / "src/experiments/thesis/profiles/pfsnnae").glob("*.json"):
+            p = json.loads(path.read_text(encoding="utf-8"))
+            signal = p["dataset"].get("eeg_condition", "voice").replace("pronounced", "eegpron").replace("imagined", "eegimag")
+            cls.offered[p["dataset"]["source"], signal] = [pd.in_one_line(c["feature_extraction"]) for c in p["selection"]["extractor_candidates"]]
+
+    def run_with(self, new, drift=0.0):
+        """Run the choice with the recorded scores of the 9 initial SNN-AEs, and new(cell, i) for the other 33."""
+        ranked = {}
+        for cell, scores in self.present.items():
+            base, had = self.mod.base_cell(cell), dict(scores)
+            names = self.offered[base[:2]]
+            ranked[base] = [(e, had[e] + drift if i < 9 else new(base, i)) for i, e in enumerate(names)]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
+                self.mod, ranked_again=lambda _: (ranked, []), in_use=lambda _: (self.present, self.files[:1]),
+                write_choice=lambda key, rule, cells, inputs, root: self.written.append(cells) or tmp), contextlib.redirect_stdout(io.StringIO()):
+            self.written = []
+            return self.mod.run(NN), self.written[0]
+
+    def test_a_new_configuration_is_taken_only_where_it_scores_strictly_lower(self):
+        changed, cells = self.run_with(lambda base, i: 2.0)
+        self.assertEqual((sum(changed.values()), len(cells)), (0, 120))
+        decision = next(d for d in pd.DECISIONS if d.key == "pfsnnae")
+        for dep in dependents_here(decision):
+            self.assertEqual(pd.compare(decision, dep, cells).state, "ok", dep.key)  # nothing changed: nothing runs again
+        best = {self.mod.base_cell(c): min(d for _, d in s) for c, s in self.present.items() if "/all/" in c}
+        changed, _ = self.run_with(lambda base, i: best[base])  # a tie keeps what the fold had
+        self.assertEqual(sum(n for g, n in changed.items() if g.endswith("/all")), 0)
+        one = ("coretto2017", "voice", "rep1", "fold3")
+        changed, cells = self.run_with(lambda base, i: 0.5 if base == one and i == 20 else 2.0)
+        self.assertEqual({g: n for g, n in changed.items() if n}, {"coretto2017/voice/all": 1, "coretto2017/voice/ae": 1})
+        states = {d.key: pd.compare(decision, d, cells) for d in dependents_here(decision) if d.key not in ON_THE_CLUSTER}
+        self.assertEqual({k: s.state for k, s in states.items()}, {"pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun",
+                                                                   "pfbxworld": "ok"})
+        self.assertEqual(len(states["perfold"].differ), 2)
+
+    def test_scores_that_do_not_come_back_are_refused(self):
+        with self.assertRaises(pd.DecisionError):
+            self.run_with(lambda base, i: 2.0, drift=0.01)
+
+
+class ParameterDecisionsRealResults(unittest.TestCase):
+    """Every reader over the committed results, with the values in use as the choice."""
+
+    def in_use(self, decision):
+        cells = {}
+        for dep in decision.dependents:
+            for path in NN.glob(dep.files):
+                for cell, ran in dep.read(path).items():
+                    cells[cell] = {p: dep.before[p] if v is None else v for p, v in ran.items()}
+        return cells
+
+    def test_every_dependent_is_ok_and_one_changed_cell_is_the_only_one_reported(self):
+        for decision in pd.DECISIONS:
+            cells = self.in_use(decision)
+            self.assertTrue(cells, decision.key)
+            for dep in dependents_here(decision):
+                self.assertEqual(pd.compare(decision, dep, cells).state, "ok", dep.key)
+                cell = sorted(c for path in NN.glob(dep.files) for c in dep.read(path))[-1]
+                parameter = sorted(cells[cell])[0]
+                changed = {**cells, cell: {**cells[cell], parameter: "another"}}
+                state = pd.compare(decision, dep, changed)
+                self.assertEqual((state.state, len(state.differ)), ("rerun", 1), dep.key)
+                self.assertTrue(state.differ[0].startswith(f"{cell}: {parameter} "), state.differ)
+
+
+if __name__ == "__main__":
+    unittest.main()

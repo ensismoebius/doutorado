@@ -164,6 +164,7 @@ Details on the ground-truth fixtures: [`testing/README.md`](testing/README.md) a
 | `test_thesis_phase_scripts.py` | the thesis pipeline scripts, and `GeneratedTree` (the tracked profiles are the generator's output) | `python3 <file>` (stdlib unittest) | yes |
 | `test_biomex_convert.py` | `biomex_to_sqlite.py` on a synthetic volunteer | `python3 <file>` | yes |
 | `test_thesis_base_checks.py` | `coretto_verify_mirror.py`, `coretto_verify_paper.py`, `thesis_base_facts.py` | `python3 <file>` | yes |
+| `test_parameter_decisions.py` | every result ran with what its parameter test chose, and the SNN-AE choice (`parameter_decisions.py`, `14_`) | `python3 scripts/testing/test_parameter_decisions.py` | yes |
 | `test_downsample.py`, `test_ga_cache.py`, `test_sweep_state.py`, `test_meeting01_dashboard_data.py`, `test_remote_ga_collect.py` | the Meeting01 monitoring tools | `python3 -m pytest scripts/testing/test_<name>.py` | yes |
 
 **Ground-truth fixture generators** (developer steps; the fixtures are committed and the C++

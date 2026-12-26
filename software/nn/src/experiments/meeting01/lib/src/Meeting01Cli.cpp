@@ -33,20 +33,23 @@ auto source_results_dir() -> std::filesystem::path
 
 void print_usage(const char* prog)
 {
-    std::cout << "Usage: " << prog << " --experiment=snn-lstm-compare [options]\n"
-              << "Options:\n"
-              << "  --comparative                     Run SNN-vs-LSTM comparative experiment\n"
-              << "  --comparative-config <name|path>  Comparative profile stem or JSON path\n"
-              << "  --dataset-root <path>            Dataset root directory\n"
-              << "  --cv-fold <n>                    Override the profile's nested-LOSO fold "
-                 "index (0..cv_num_folds-1)\n"
-              << "  --dataset <name>                 Run only this dataset from "
-                 "evaluation.datasets (fsdd|audiomnist|eegmmidb|siena)\n"
-              << "  --no-tui                          Disable the live progress TUI "
-                 "(auto-off when stdout is not a terminal)\n"
-              << "  --print-resolved-config          Print the validated, resolved profile as "
-                 "JSON and exit (02_ --placeholders reads it)\n"
-              << "  --help                            Print this message\n";
+    std::cout
+        << "Usage: " << prog << " --experiment=snn-lstm-compare [options]\n"
+        << "Options:\n"
+        << "  --comparative                     Run SNN-vs-LSTM comparative experiment\n"
+        << "  --comparative-config <name|path>  Comparative profile stem or JSON path\n"
+        << "  --dataset-root <path>            Dataset root directory\n"
+        << "  --cv-fold <n>                    Override the profile's nested-LOSO fold "
+           "index (0..cv_num_folds-1)\n"
+        << "  --dataset <name>                 Run only this dataset from "
+           "evaluation.datasets (fsdd|audiomnist|eegmmidb|siena)\n"
+        << "  --no-tui                          Disable the live progress TUI "
+           "(auto-off when stdout is not a terminal)\n"
+        << "  --print-resolved-config          Print the validated, resolved profile as "
+           "JSON and exit (02_ --placeholders reads it)\n"
+        << "  --validate-selected <folder>     Measure the networks a finished fold selected on "
+           "its validation block (never the test block), write the scores to <folder> and exit\n"
+        << "  --help                            Print this message\n";
 }
 
 auto parse_cli(int argc, char* argv[]) -> CliOptions
@@ -102,6 +105,10 @@ auto parse_cli(int argc, char* argv[]) -> CliOptions
         else if (arg == "--no-tui")
         {
             opts.no_tui = true;
+        }
+        else if (arg == "--validate-selected")
+        {
+            opts.validate_selected_dir = next();
         }
         else if (arg == "--print-resolved-config")
         {

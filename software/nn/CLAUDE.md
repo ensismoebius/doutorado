@@ -350,6 +350,9 @@ When adding/changing any layer, loss, optimizer, or training feature:
 | Design study (PyTorch twin) / budget test | `scripts/pipeline/meeting01/07_meeting01_design_study.{py,sh}`, `08_meeting01_budget_test.{py,sh}` |
 | Spike break-even figure (port of the first-layer energy, pinned to the C++) | `scripts/pipeline/meeting01/09_meeting01_energy_breakeven.py`, `first_stage_energy_nj` in `meeting01_results.py` |
 | Learning curves + training-set gap (F6, reviewer V004) | `scripts/pipeline/meeting01/10_meeting01_learning_curves.py` (reads the events, which are not in git) |
+| Window-length test: profiles / jobs / choice by validation error | `scripts/pipeline/meeting01/11_meeting01_window_*`, `meeting01 --validate-selected <dir>`, `12_meeting01_window_choice.py` |
+| Which test decides which parameter, and whether its dependents ran with it (blocks the tables and the thesis numbers) | `scripts/pipeline/parameter_decisions.py`, `.wiki/Guides/Parameter-Choices.md` |
+| SNN-AE configuration chosen inside each fold | phase `pfsnnae`, `scripts/pipeline/thesis/14_thesis_snn_ae_choice.py` |
 | Band-limited resampling | `include/utility/Resample.hpp` |
 
 ---

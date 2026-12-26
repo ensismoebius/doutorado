@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""parameter_decisions.py -- whether every experiment ran with the parameters the tests chose.
+
+The problem. Some experiments exist only to choose a parameter: `window` chooses the length of the
+window, `pfneuron` the configuration of the networks. Other experiments use that parameter. If the
+test chooses another value and those are not run again, the thesis states one value and reports
+results obtained with another, and nothing fails.
+
+What this does. DECISIONS says which test decides what and which results depend on it. The test's
+report script writes its choice, per cell (one fold of one dataset), with write_choice(). This file
+compares each choice with the value every dependent result RECORDED when it ran. Each pair is:
+
+    open    the test has not chosen yet
+    ok      every cell ran with the chosen value
+    rerun   some cell ran with another value: run that experiment again
+    gap     some cell has no choice: the test has to cover it before anything can be said
+
+require_applied() makes the scripts that write the tables and the numbers of the text refuse to run
+on a "rerun" or a "gap". The command centre shows the same answer on each experiment.
+
+Usage, from software/nn:
+    ~/.venv/bin/python scripts/pipeline/parameter_decisions.py            (the state of every pair)
+    ~/.venv/bin/python scripts/pipeline/parameter_decisions.py --check    (exit 1 on rerun or gap)
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import functools
+import hashlib
+import json
+import pathlib
+import re
+import sys
+from collections.abc import Callable
+
+NN = pathlib.Path(__file__).resolve().parents[2]
+CHOICES = "results/decisions"  # <decision>.json
+SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag")
+BLOCKING = ("rerun", "gap")
+
+
+class DecisionError(RuntimeError):
+    """A choice or a result that cannot be read as this file expects, with the remedy."""
+
+
+@dataclasses.dataclass(frozen=True)
+class Dependent:
+    """A set of results that depends on a decision.
+
+    key     the experiment's name in the command centre, or its script's number and name
+    files   the files that record how it ran, as a glob from software/nn
+    read    (path) -> {cell: {parameter: value it ran with, None when the file does not say}}
+    before  the values of the runs whose files do not say: they predate the parameter's option
+    """
+
+    key: str
+    files: str
+    read: Callable
+    before: dict
+
+
+@dataclasses.dataclass(frozen=True)
+class Decision:
+    """A test that chooses parameters. key: its name in the command centre and of its choice file."""
+
+    key: str
+    parameters: tuple
+    dependents: tuple
+
+
+@dataclasses.dataclass(frozen=True)
+class State:
+    """How a dependent stands towards a decision; differ/missing: the cells behind a rerun/gap."""
+
+    decision: str
+    dependent: str
+    state: str
+    cells: int = 0
+    differ: tuple = ()
+    missing: tuple = ()
+
+
+# ── What each result recorded ─────────────────────────────────────────────────────────────────
+
+
+def _json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise DecisionError(f"{path}: {e}. Fetch or run it again.") from e
+
+
+def window_of_split(path):
+    """A split manifest of the C++ program (meeting01)."""
+    d = _json(path)
+    return {f"{d['dataset']}/fold{d['cv_fold']}": {"window_size": d["source"]["window_size"]}}
+
+
+def window_of_row(path):
+    """A training of the PyTorch studies 07 (one row) and 08 (a list, one row per budget), on the development fold.
+
+    Neither records the window: a new run with another length has to write "window_size", or it is reported again.
+    """
+    d = _json(path)
+    rows = d if isinstance(d, list) else [d]
+    ran = {(r["dataset"], r.get("window_size")) for r in rows}
+    if len(ran) != 1:
+        raise DecisionError(f"{path}: its rows disagree on the dataset or the window ({sorted(map(str, ran))}). Run it again.")
+    (dataset, window), = ran
+    return {f"{dataset}/fold0": {"window_size": window}}
+
+
+def network_of_summary(path):
+    """A repetition of a thesis unit: one cell per outer fold. The cosine baseline has no network."""
+    d = _json(path)
+    config, tag = d["config"], d["config"]["experiment"]["run_tag"]
+    network = config["classifier"]["type"]
+    if network == "cosine":
+        return {}
+    source = re.findall(rf"_({'|'.join(SOURCES)})(?=_|$)", tag)
+    rep = re.search(r"_rep(\d+)_summary\.json$", path.name)
+    if network not in NETWORK or len(source) != 1 or not rep:
+        raise DecisionError(f"{path}: no single signal, repetition or known network in its name; teach network_of_summary() to read it.")
+    training, selection = config["training"], config["selection"]
+    ran = {p: training.get(p) for p in NETWORK[network] if p != "layer"}
+    # selection.compared_layer is the key a run with a chosen layer has to declare; no program writes it yet.
+    ran["layer"] = selection.get("compared_layer")
+    unit = f"{config['dataset']['source']}/{source[0]}/{config['classifier']['text_mode']}/{network}/rep{rep[1]}"
+    return {f"{unit}/fold{m['fold']}": ran for m in d["results"][0]["fold_models"]}
+
+
+def extractor_of_summary(path):
+    """The extractor each outer fold used: a cell per base, signal it is ranked on, family offered, repetition and fold.
+
+    family is "ae" when only autoencoders were offered (the comparison of extractor types), else "all". A profile that
+    offers no SNN-AE does not depend on this choice.
+    """
+    d = _json(path)
+    config = d["config"]
+    offered = [c["feature_extraction"] for c in config["selection"]["extractor_candidates"]]
+    if not any(fe.get("autoencoder", {}).get("model") == "snn-ae" for fe in offered):
+        return {}
+    signal = config["selection"]["rank_modality"]
+    if signal == "eeg":
+        signal = {"pronounced": "eegpron", "imagined": "eegimag"}[config["dataset"]["eeg_condition"]]
+    family = "ae" if {fe["strategy"] for fe in offered} == {"autoencoder"} else "all"
+    rep = re.search(r"_rep(\d+)_summary\.json$", path.name)
+    if not rep:
+        raise DecisionError(f"{path}: no repetition in its name; teach extractor_of_summary() to read it.")
+    return {f"{config['dataset']['source']}/{signal}/{family}/rep{rep[1]}/fold{m['fold']}":
+            {"extractor": in_one_line(offered[m["selection"]["extractor_index"]])} for m in d["results"][0]["fold_models"]}
+
+
+def in_one_line(feature_extraction):
+    """A short name for an extractor, plus a digest of its whole configuration: two extractors never share it."""
+    kind = feature_extraction["strategy"]
+    block = dict(feature_extraction[kind])
+    if block.get("model") == "snn-ae":
+        # Runs older than 2026-12-24 do not say these two, which were not options yet. One step ("direct") has no reset.
+        block.setdefault("surrogate", NETWORK_BEFORE["surrogate"])
+        if block["encoding"] != "direct":
+            block.setdefault("membrane_reset", NETWORK_BEFORE["membrane_reset"])
+    said = {"autoencoder": ("model", "encoding", "surrogate", "membrane_reset"), "handcrafted": ("wavelet", "scale", "cepstral")}.get(kind, ())
+    widths = re.findall(r"linear:(\d+)", " ".join(block.get("encoder_layer_spec", ())))
+    # The program records single precision (0.2 comes out as 0.20000000298); a profile says 0.2.
+    whole = json.dumps({**feature_extraction, kind: {k: float(f"{v:.6g}") if isinstance(v, float) else v for k, v in block.items()}},
+                       sort_keys=True).encode()
+    words = [kind, *(f"{k}={block[k]}" for k in said if k in block), *(["-".join(widths)] if widths else [])]
+    return f"{' '.join(words)} #{hashlib.sha256(whole).hexdigest()[:12]}"
+
+
+NETWORK = {"dsnn": ("surrogate", "membrane_reset", "snn_time_steps", "layer"), "ann": ("activation", "layer")}
+# What the program did before these were options (2026-12-24): Thesis-Per-Fold-Protocol.md section 8.
+NETWORK_BEFORE = {"surrogate": "exponential", "membrane_reset": "zero", "snn_time_steps": 16, "activation": "relu", "layer": "output"}
+WINDOW_BEFORE = {"window_size": 256}
+
+
+def _thesis(phase):
+    return Dependent(phase, f"results/thesis/{phase}/*_summary.json", network_of_summary, NETWORK_BEFORE)
+
+
+DECISIONS = (
+    Decision("window", ("window_size",), (
+        Dependent("00_meeting01_prevalidate_gridunesp", "results/meeting01_prevalidation/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
+        Dependent("loso", "results/meeting01/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
+        # The stopping threshold every training uses was calibrated on these runs.
+        Dependent("06_meeting01_stopping_calibration", "results/meeting01_s_calibration/**/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
+        Dependent("05_meeting01_t1_transformer", "results/meeting01_t1/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
+        Dependent("07_meeting01_design_study", "results/meeting01_design/rows/*.json", window_of_row, WINDOW_BEFORE),
+        Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE))),
+    # The networks' own choice (pfneuron, pftdbn) was measured on the vectors of these extractors, so it depends on them too.
+    Decision("pfsnnae", ("extractor",), tuple(
+        Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
+        for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld"))),
+    Decision("pfneuron", tuple(NETWORK_BEFORE), tuple(map(_thesis, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
+)
+
+
+# ── The choice of a test ──────────────────────────────────────────────────────────────────────
+
+
+def fingerprint(paths, root=NN):
+    """One digest of the files a choice was made from: their names and contents."""
+    digest = hashlib.sha256()
+    for path in sorted(paths):
+        digest.update(f"{path.relative_to(root)}\0{hashlib.sha256(path.read_bytes()).hexdigest()}\n".encode())
+    return digest.hexdigest()
+
+
+def write_choice(key, rule, cells, inputs, not_tested=None, root=NN):
+    """Record what a test chose. rule: how, in words; cells: {cell: {parameter: value}}; inputs: the files it was read from.
+
+    not_tested: {cell: why}, the cells whose value was kept without measuring it. They are in cells too: the value is
+    declared, and the reason stays on record.
+    """
+    decision = next((d for d in DECISIONS if d.key == key), None)
+    if decision is None:
+        raise DecisionError(f"\"{key}\" is not in DECISIONS; add it there, with the results that depend on it.")
+    unknown = {p for chosen in cells.values() for p in chosen} - set(decision.parameters)
+    if not cells or not inputs or unknown:
+        raise DecisionError(f"the choice of {key} is empty or names {sorted(unknown)}, which DECISIONS does not declare.")
+    not_tested = not_tested or {}
+    if not set(not_tested) <= set(cells) or not all(not_tested.values()):
+        raise DecisionError(f"the choice of {key} leaves cells out of the test without a value or a reason.")
+    out = root / CHOICES / f"{key}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    names = [str(p.relative_to(root)) for p in sorted(inputs)]
+    out.write_text(json.dumps({"decision": key, "rule": rule, "inputs": names, "inputs_sha256": fingerprint(inputs, root),
+                               "cells": cells, "not_tested": not_tested}, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return out
+
+
+def read_choice(decision, root=NN):
+    """{cell: {parameter: value}}, or None while the test has not chosen."""
+    path = root / CHOICES / f"{decision.key}.json"
+    if not path.is_file():
+        return None
+    choice = _json(path)
+    inputs = [root / name for name in choice["inputs"]]
+    gone = [str(p) for p in inputs if not p.is_file()]
+    if not inputs or gone or fingerprint(inputs, root) != choice["inputs_sha256"]:
+        raise DecisionError(f"{path} was made from files that changed or are gone ({', '.join(gone[:2]) or 'contents'}). "
+                            f"Run the report of \"{decision.key}\" again.")
+    return choice["cells"]
+
+
+# ── The comparison ────────────────────────────────────────────────────────────────────────────
+
+
+@functools.lru_cache(maxsize=None)
+def _recorded(read, path, _changed):
+    """read(path), once per version of the file: the command centre asks again at every refresh."""
+    return read(path)
+
+
+def compare(decision, dependent, chosen, root=NN):
+    """The State of one dependent. Whether its set of files is complete is checked by the scripts that write its tables."""
+    if chosen is None:
+        return State(decision.key, dependent.key, "open")
+    files = sorted(root.glob(dependent.files))
+    if not files:
+        raise DecisionError(f"no file {dependent.files}: {dependent.key} was moved or never ran. Fetch it, or correct DECISIONS.")
+    seen, differ, missing = set(), {}, set()
+    for path in files:
+        for cell, ran in _recorded(dependent.read, path, path.stat().st_mtime_ns).items():
+            seen.add(cell)
+            if cell not in chosen:
+                missing.add(cell)
+                continue
+            if set(chosen[cell]) != set(ran):
+                raise DecisionError(f"\"{decision.key}\" chose {sorted(chosen[cell])} for {cell}, and {dependent.key} uses {sorted(ran)}. "
+                                    "The report of the test has to give every parameter a value.")
+            used = {p: dependent.before[p] if v is None else v for p, v in ran.items()}
+            other = [f"{p} {used[p]}, chosen {v}" for p, v in sorted(chosen[cell].items()) if used[p] != v]
+            if other:
+                differ[cell] = f"{cell}: {'; '.join(other)}"
+    state = "rerun" if differ else "gap" if missing else "ok"
+    return State(decision.key, dependent.key, state, len(seen), tuple(differ[c] for c in sorted(differ)), tuple(sorted(missing)))
+
+
+def states(root=NN, only=None):
+    """Every (decision, dependent) pair; only: these decisions."""
+    return [compare(d, dependent, chosen, root) for d in DECISIONS if only is None or d.key in only
+            for chosen in (read_choice(d, root),) for dependent in d.dependents]
+
+
+def in_words(s):
+    """One line for a State."""
+    if s.state == "open":
+        return f"{s.dependent}: \"{s.decision}\" has not chosen yet"
+    if s.state == "ok":
+        return f"{s.dependent}: all {s.cells} cells ran with what \"{s.decision}\" chose"
+    if s.state == "rerun":
+        return f"{s.dependent}: RUN AGAIN, {len(s.differ)} of {s.cells} cells differ from what \"{s.decision}\" chose ({s.differ[0]})"
+    return f"{s.dependent}: \"{s.decision}\" chose nothing for {len(s.missing)} of {s.cells} cells ({s.missing[0]}); extend the test to them"
+
+
+def require_applied(only=None, root=NN):
+    """Refuse to go on while a result that depends on a choice was obtained with another value."""
+    wrong = [in_words(s) for s in states(root, only) if s.state in BLOCKING]
+    if wrong:
+        raise DecisionError("results obtained with parameters that the tests did not choose:\n  " + "\n  ".join(wrong) +
+                            "\nRun those experiments again with the chosen values, then this script.")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Whether every experiment ran with the parameters the tests chose.")
+    ap.add_argument("--check", action="store_true", help="exit 1 when an experiment has to run again or a choice is missing")
+    args = ap.parse_args()
+    try:
+        found = states()
+    except DecisionError as e:
+        sys.exit(f"[parameter-decisions] ERROR: {e}")
+    for s in found:
+        print(f"{s.state:6} {in_words(s)}")
+    return int(args.check and any(s.state in BLOCKING for s in found))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

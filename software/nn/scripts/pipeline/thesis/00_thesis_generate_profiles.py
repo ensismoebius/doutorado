@@ -101,6 +101,15 @@ every arm is scored on the output layer AND the last hidden layer (selection.sco
   p00neuron/  p00n_<arm>_ae_snn_<encoding>_<size>_<signal>: the reset and the surrogate again, on every
               Phase 00 SNN-AE (AE_NEURON_ARMS); no subtract arm for "direct", which runs one step
 
+SNN-AE configurations inside each fold (decided 2026-12-26: a parameter test has to reach the
+experiments that use the parameter). The per-fold candidates hold only the 9 SNN-AEs of the initial
+reset and surrogate. This phase ranks all 42 (the arms of p00neuron) on each outer fold's training
+rows. The ranking depends on the base, the signal, the repetition and the fold alone, so one profile
+per base and signal is enough; it runs the cosine, which trains no network. Where a new
+configuration beats the fold's winner, the cells that read that winner are run again:
+  pfsnnae/    pfae_snn_<signal>_dep           Coretto: voice, eegpron, eegimag
+              pfbxae_snn_<signal>_dep         BIOMEX-DB: voice, eegpron
+
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
         --winners results/thesis/phase00/winners.json --fused voice \
@@ -329,14 +338,21 @@ AE_NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
                   "linear": {"surrogate": "piecewise_linear"}}
 
 
-def phase00_neuron():
+def snn_ae_arms(signal):
+    """(arm, extractor name, feature_extraction) of every SNN-AE configuration, the initial ones first."""
     for arm, change in AE_NEURON_ARMS.items():
+        for ext_name, fe in phase00_extractors(signal):
+            ae = fe.get("autoencoder", {})
+            if ae.get("model") != "snn-ae" or not set(change) <= set(ae):
+                continue  # not a spiking autoencoder, or one step: no reset to change
+            ae.update(change)
+            yield arm, ext_name, fe
+
+
+def phase00_neuron():
+    for arm in AE_NEURON_ARMS:
         for signal in SIGNALS:
-            for ext_name, fe in phase00_extractors(signal):
-                ae = fe.get("autoencoder", {})
-                if ae.get("model") != "snn-ae" or not set(change) <= set(ae):
-                    continue  # not a spiking autoencoder, or one step: no reset to change
-                ae.update(change)
+            for ext_name, fe in ((n, fe) for a, n, fe in snn_ae_arms(signal) if a == arm):
                 name = f"p00n_{arm}_{ext_name}_{signal}"
                 yield f"p00neuron/{name}.json", {
                     "experiment": experiment(name), "dataset": dataset(signal, "p00neuron"),
@@ -570,7 +586,7 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfsnnae")
 # pfneuron: what each DSNN arm changes in DSNN_NEURON.
 NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
                "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
@@ -592,7 +608,10 @@ def ranked_signal(source):
 
 def extractor_candidates(signal, family=None):
     """The Phase 00 set of `signal`, in Phase 00 order (the order D_pen ties are broken in);
-    family keeps only hc / ae / pca. An autoencoder carries the budget Phase 00 ranked it at."""
+    family keeps only hc / ae / pca, or is "snn": every SNN-AE configuration (snn_ae_arms). An
+    autoencoder carries the budget Phase 00 ranked it at."""
+    if family == "snn":
+        return [{"feature_extraction": fe, "training": dict(AE_TRAINING)} for _, _, fe in snn_ae_arms(signal)]
     out = []
     for ext_name, fe in phase00_extractors(signal):
         if family is not None and not ext_name.startswith(family + "_"):
@@ -688,6 +707,11 @@ def per_fold(requests):
                                            "ann" if arm in TWIN_ARMS else "dsnn", text, base=base,
                                            phase="pfneuron", neuron=change,
                                            score_hidden=True)
+    for prefix, base, signals in (("pfae", "coretto2017", tuple(SIGNALS)),
+                                  ("pfbxae", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
+        for sig in signals:
+            yield per_fold_profile(f"{prefix}_snn_{sig}_dep", sig, "cosine", "dep", family="snn",
+                                   base=base, phase="pfsnnae")
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):

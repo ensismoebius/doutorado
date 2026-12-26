@@ -386,7 +386,25 @@ is chosen. "No effect detected" does not prove equality.
 the twin 6, so a DSNN-over-ANN advantage may partly come from the larger choice: the report also compares
 the two initial configurations, each choosing only its layer (2 options each, no extra run). The twin keeps the
 same initial weights with every activation (He, made for ReLU), which may disfavour tanh. The SNN-AE half is measured
-on the whole base: it describes, it does not choose.
+on the whole base: it describes, it does not choose. (Replaced on 2026-12-26, next paragraph.)
+
+**The SNN-AE's configuration is chosen inside each fold too (author's decision, 2026-12-26, after `p00neuron`
+and before any run of `pfsnnae`).** `p00neuron` found settings that score a little better than the initial one:
+for the EEG of pronounced speech the best SNN-AE goes from D_penalized 1.8141 to 1.7795 (piecewise linear
+surrogate), with the handcrafted features still ahead at 1.4920. A test whose result reaches nothing is not a
+reason to keep a value, so the 33 new configurations enter the choice:
+
+1. Phase `pfsnnae/` (5 profiles x 3 repetitions) ranks the 42 SNN-AEs on each outer fold's training rows. The
+   ranking depends only on the base, the signal, the repetition and the fold (checked on the recorded runs: every
+   unit of a fold has the same scores), so 75 rankings serve every experiment. It runs the cosine: no network.
+2. `14_thesis_snn_ae_choice.py`: a fold changes its extractor only for a strictly lower D_penalized; a tie keeps
+   the present one. The 9 initial SNN-AEs are ranked again and have to give back their scores.
+3. `parameter_decisions.py` lists the cells whose fold changed, `pfneuron` and `pftdbn` included (their networks
+   were trained on that vector). Those run again; the others are the same experiment and stay.
+
+The whole-base ranking (Phase 00) does not change: with the 33 configurations added, the ANN-AE is still the best
+autoencoder of the three signals (voice 1.7479 against 1.7642, pronounced EEG 1.7354 against 1.7795, imagined EEG
+1.6697 against 1.7045), so the experiments with a fixed configuration keep their extractors.
 
 **What peer-reviewed work already says** (full texts read 2026-12-24, before any result; none of it is
 on record as the reason for the original choices, so the thesis may say "agrees with", not "was chosen

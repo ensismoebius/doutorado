@@ -395,7 +395,23 @@ class PerFoldProfiles(unittest.TestCase):
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
                                   "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
                                   "pftdbn": 2 * 7 * 2 + 2 * 4 * 2,
-                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2})
+                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfsnnae": 3 + 2})
+
+    def test_the_snn_ae_choice_ranks_every_configuration_of_the_snn_ae(self):
+        """pfsnnae: the 9 SNN-AEs of the per-fold cells first, unchanged and in their order, then the
+        33 of the other arms of p00neuron; every other key is the cosine cell's own."""
+        for prefix, orig, signals in (("pfae", "pf01", SIGNALS), ("pfbxae", "pfbx01", ("voice", "eegpron"))):
+            for sig in signals:
+                got = json.loads(json.dumps(self.profiles[f"{prefix}_snn_{sig}_dep"]))
+                want = json.loads(json.dumps(self.profiles[f"{orig}_cosine_{sig}_dep"]))
+                mine, all_ = (p["selection"].pop("extractor_candidates") for p in (got, want))
+                self.assertEqual(mine[:9], [c for c in all_ if c["feature_extraction"].get("autoencoder", {}).get("model") == "snn-ae"])
+                arms = [prof["feature_extraction"] for rel, prof in GEN.phase00_neuron() if rel.endswith(f"_{sig}.json")]
+                self.assertEqual([c["feature_extraction"] for c in mine], arms)
+                self.assertEqual(len({json.dumps(c, sort_keys=True) for c in mine}), 42)
+                for p in (got, want):
+                    del p["experiment"]["run_tag"], p["dataset"]["results_dir"]
+                self.assertEqual(got, want)
 
     def test_tdbn_ablation_arms_differ_only_in_the_normalization(self):
         """pftdbn: the none arm is the per-fold DSNN cell itself, the tdbn arm adds tdBN; nothing

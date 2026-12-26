@@ -139,6 +139,9 @@ import re
 import statistics
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from parameter_decisions import DecisionError, require_applied  # noqa: E402
+
 HERE = pathlib.Path(__file__).resolve().parent
 
 
@@ -2659,6 +2662,10 @@ def main() -> int:
     ap.add_argument("--list", action="store_true", help="also print every key and value")
     args = ap.parse_args()
 
+    try:
+        require_applied()  # no number from a run made with a parameter that its test did not choose
+    except DecisionError as e:
+        fail(str(e))
     n = Numbers()
     phase00(n, pathlib.Path(args.phase00_profiles), pathlib.Path(args.phase00_results))
     phase01(n, pathlib.Path(args.phase01_profiles), pathlib.Path(args.phase01_results))

@@ -3,8 +3,9 @@
 
 The question. The preliminary study fixed the window at 256 samples and measured no other length, so
 nothing said whether its conclusion (PCA errs less than the autoencoders) depends on that number.
-These profiles repeat the study with M = 128, 512 and 1024 samples in the C++ program, on FSDD and
-EEGMMIDB. They were run after the choice of 256 and cannot justify how it was made.
+These profiles repeat the study with M = 64, 128, 512 and 1024 samples next to 256 in the C++
+program, on FSDD and EEGMMIDB. The test now serves to choose the window length: the smallest mean
+of the two networks' validation errors per fold (the test people are never read for the choice).
 
 Each profile is meeting01-loso.json with only these keys changed:
 
@@ -22,7 +23,7 @@ import json
 import pathlib
 
 PROFILES = pathlib.Path(__file__).resolve().parents[3] / "src/experiments/meeting01/profiles"
-LENGTHS = (128, 256, 512, 1024)
+LENGTHS = (64, 128, 256, 512, 1024)
 RATIO = {"fsdd": 16, "eegmmidb": 4}
 
 

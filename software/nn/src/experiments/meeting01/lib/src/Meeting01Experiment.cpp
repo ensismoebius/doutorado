@@ -1582,6 +1582,121 @@ auto resolve_dataset_config(const Meeting01Config& config, const std::string& da
     return resolved_config;
 }
 
+// The SNN-AE manifest a finished run of this fold left (its name carries the winning encoding).
+auto read_snn_manifest(const Meeting01Config& config, const std::string& dataset_name, int run_id)
+    -> nlohmann::json
+{
+    const std::filesystem::path dir(config.dataset.results_dir);
+    std::vector<std::filesystem::path> found;
+    for (const auto& encoding : config.evaluation.encodings)
+    {
+        const auto path = dir / (fold_output_tag(config, dataset_name) + "_" + encoding + "_run" +
+                                    std::to_string(run_id + 1) + "_model_selection_manifest.json");
+        if (std::filesystem::exists(path)) found.push_back(path);
+    }
+    if (found.size() != 1)
+        throw std::runtime_error(
+            "--validate-selected: " + std::to_string(found.size()) + " SNN-AE manifests for " +
+            fold_output_tag(config, dataset_name) + " run " + std::to_string(run_id + 1) + " in " +
+            dir.string() + ", expected 1. Finish the fold (or fetch it) before measuring it.");
+    std::ifstream in(found.front());
+    auto manifest = nlohmann::json::parse(in);
+    if (manifest.at("results_format").get<int>() != kResultsFormat)
+        throw std::runtime_error("--validate-selected: " + found.front().string() +
+                                 " has another results_format; run the fold again.");
+    return manifest;
+}
+
+// Measures, on the VALIDATION block, the two networks each finished run of a fold selected: the
+// SNN-AE winner and its ann-ae control, trained on the training block only, on the same fresh
+// seeds rescore_front used. Why: the window length is chosen by the mean of the two networks'
+// validation errors (12_meeting01_window_choice.py), and a run records that error for the SNN-AE
+// alone, because the control is not searched. The SNN-AE is measured again as a check: it must
+// give back the value of its manifest. The test block is not read.
+void validate_selected(const Meeting01Config& config, const std::filesystem::path& out_dir)
+{
+    const auto& ga_cfg = config.evaluation.ga.snn;
+    if (ga_cfg.winner_seeds < 2)
+        throw std::invalid_argument(
+            "--validate-selected: evaluation.ga.snn.winner_seeds must be >= 2; with 1 the "
+            "manifest's "
+            "val_mse is the search's own score, which these seeds do not reproduce.");
+    std::filesystem::create_directories(out_dir);
+    for (const auto& dataset_name : config.evaluation.datasets)
+    {
+        const Meeting01Config resolved = resolve_dataset_config(config, dataset_name);
+        Meeting01Config ann_config = resolved;
+        ann_config.model.lstm_frame_size = resolved.dataset.window_size;
+        ann_config.model.recurrent_time_steps = 1;
+        const DatasetSplit split = build_split(resolved, dataset_name, resolved.dataset.cv_fold);
+
+        nlohmann::json out{{"dataset", dataset_name},
+            {"cv_fold", resolved.dataset.cv_fold},
+            {"window_size", resolved.dataset.window_size},
+            {"latent_dim", resolved.model.latent_dim},
+            {"results_format", kResultsFormat},
+            {"trained_on", split.train_speakers},
+            {"measured_on", split.val_speaker},
+            {"runs", nlohmann::json::array()}};
+        for (int run_id = 0; run_id < resolved.experiment.repeats; ++run_id)
+        {
+            const auto manifest = read_snn_manifest(resolved, dataset_name, run_id);
+            const auto& selected = manifest.at("selected");
+            const auto run_seed = manifest.at("seed").get<std::uint32_t>();
+            meeting01::ga::Meeting01GaIndividual snn;
+            snn.genome.architecture = selected.at("architecture").get<std::string>();
+            snn.genome.encoding = selected.at("encoding").get<std::string>();
+            snn.genome.encoder_widths = selected.at("encoder_widths").get<std::vector<int>>();
+            snn.genome.voltage_threshold = selected.at("v_th").get<float>();
+            snn.genome.alpha = selected.at("alpha").get<float>();
+            snn.genome.time_steps = selected.at("time_steps").get<int>();
+
+            nlohmann::json snn_scores = nlohmann::json::array();
+            nlohmann::json ann_scores = nlohmann::json::array();
+            for (int extra = 1; extra <= ga_cfg.winner_seeds; ++extra)
+            {
+                const std::uint32_t seed = run_seed + static_cast<std::uint32_t>(extra) * 7919U;
+                evaluate_individual(snn, resolved, split, seed, 0, 0);
+                snn_scores.push_back(snn.val_mse);
+
+                ProtocolAutoencoder ann(
+                    make_ann_twin_cfg(resolved, snn.genome.encoder_widths, seed));
+                float train_ms = 0.0F;
+                float infer_ms = 0.0F;
+                const TrainResult trained = train_ae(ann,
+                    ann_config,
+                    split.train_samples,
+                    split.val_samples,
+                    split.train_meta,
+                    split.val_meta,
+                    "direct",
+                    seed,
+                    0,
+                    0,
+                    "ann-ae validation",
+                    "ann-ae (validation)",
+                    ModelCost{},
+                    train_ms,
+                    infer_ms);
+                ann_scores.push_back(trained.metrics.mse);
+            }
+            out["runs"].push_back({{"run_id", run_id + 1},
+                {"seed", run_seed},
+                {"encoder_widths", snn.genome.encoder_widths},
+                {"recorded_snn_val_mse", selected.at("val_mse")},
+                {"snn_val_mse", snn_scores},
+                {"ann_val_mse", ann_scores}});
+        }
+        const auto path =
+            out_dir / (fold_output_tag(resolved, dataset_name) + "_validation_scores.json");
+        std::ofstream file(path);
+        file << out.dump(1) << '\n';
+        if (!file)
+            throw std::runtime_error("--validate-selected: could not write " + path.string());
+        NN_LOG_INFO("[validate-selected] " + path.string());
+    }
+}
+
 // Writes every result artifact for the whole experiment: comparative CSV, publication
 // table, JSON summary, and (when configured) the pgfplots/LaTeX exports.
 void write_experiment_outputs(const Meeting01Config& config,
@@ -1643,6 +1758,11 @@ auto run_comparative_experiment(int argc, char* argv[]) -> int
                     resolve_dataset_config(config, name).model.latent_dim;
             }
             std::cout << out.dump(2) << '\n';
+            return 0;
+        }
+        if (!cli.validate_selected_dir.empty())
+        {
+            validate_selected(config, cli.validate_selected_dir);
             return 0;
         }
         const std::size_t cfg_hash = config_hash(config);
