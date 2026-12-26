@@ -195,6 +195,16 @@
 
 				\par Os dois \textit{autoencoders} recebem o espectro de potência com 256 valores normalizados no intervalo $[0, 1]$ (\autoref{sec:aeEntrada}). Cada rede possui uma única camada oculta de largura $H$ no codificador e uma camada oculta simétrica no decodificador. O codificador comprime a entrada para uma camada de código de dimensão $C$, sempre na razão $2:1$ ($H = 2C$). Nos perfis desta tese, a camada de código e a camada de saída do decodificador usam ativação identidade.
 
+				\par A \autoref{fig:autoencoderCamadas} mostra as quatro camadas com pesos de cada rede, duas no codificador e duas no decodificador, e os três tamanhos avaliados.
+
+				\begin{figure}[htb]
+					\centering
+					\caption[Camadas dos autoencoders e seus tamanhos]{Camadas dos \textit{autoencoders} \ac{ANN}-AE e \ac{SNN}-AE. Cada trapézio numerado é uma camada com pesos, e cada retângulo representa os valores que entram ou saem dela. $H$ é a largura da camada oculta e $C$ é a dimensão da camada de código, que fornece o vetor de características. As linhas de baixo trazem a quantidade de valores em cada ponto da rede para os tamanhos \texttt{tiny}, \texttt{small} e \texttt{base}}
+					\resizebox{\linewidth}{!}{\input{images/autoencoderCamadas.tex}}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:autoencoderCamadas}
+				\end{figure}
+
 				\par No \ac{ANN}-AE, as camadas ocultas aplicam a ativação \texttt{LeakyReLU} com inclinação negativa de $0{,}01$, e os pesos lineares recebem a inicialização de Xavier. No \ac{SNN}-AE, as camadas ocultas usam neurônios \ac{LIF} desenrolados por retropropagação através do tempo (\ac{BPTT}), com resistência $R = 1$, capacitância $C_{\text{mem}} = 1$, passo de simulação $\Delta t = 1$, reinício de membrana para zero e gradiente substituto exponencial com nitidez unitária. Os pesos lineares do \ac{SNN}-AE recebem a inicialização uniforme de He/Kaiming (\autoref{sec:init}). O vetor de características de cada amostra corresponde à média da saída da camada de código ao longo dos $T$ passos de tempo.
 
 				\par A \autoref{fig:arquiteturaAutoencoders} apresenta o fluxo completo das duas redes e as variações de tamanho e de codificação temporal definidas pelos perfis.

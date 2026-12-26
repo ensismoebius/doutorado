@@ -1,0 +1,39 @@
+% As camadas com pesos dos autoencoders ANN-AE e SNN-AE e os três tamanhos (tiny, small, base).
+% Barra = valores que passam pela rede (altura apenas ilustrativa); trapézio = camada com pesos.
+% Os tamanhos são os de SIZES em scripts/pipeline/thesis/00_thesis_generate_profiles.py.
+\begin{tikzpicture}[
+    bar/.style={rectangle, rounded corners=2pt, draw, thick, minimum width=1.15cm, inner sep=1pt, font=\small\bfseries},
+    layer/.style={draw=cbBlue, thick, fill=cbSkyBlue!30},
+    dec/.style={draw=cbGrey, thick, fill=cbGrey!20},
+    num/.style={circle, fill=cbBlue!80!black, text=white, font=\footnotesize\sffamily\bfseries, inner sep=2pt},
+    head/.style={font=\footnotesize\sffamily, align=center, anchor=south},
+    size/.style={font=\footnotesize, anchor=base}]
+\def\hin{1.9} \def\hh{1.05} \def\hc{0.62}  % meia altura das barras: entrada, camada oculta, código
+% camadas com pesos
+\foreach \xa/\ha/\xb/\hb/\n/\st in {0/\hin/3.4/\hh/1/layer, 3.4/\hh/6.8/\hc/2/layer, 6.8/\hc/10.2/\hh/3/dec, 10.2/\hh/13.6/\hin/4/dec} {
+    \draw[\st] (\xa+0.62,\ha) -- (\xb-0.62,\hb) -- (\xb-0.62,-\hb) -- (\xa+0.62,-\ha) -- cycle;
+    \node[num] at (\xa/2+\xb/2,0) {\n};
+}
+% valores
+\node[bar, fill=diagramInputColor!50, minimum height=3.8cm] at (0,0) {256};
+\node[bar, fill=diagramHiddenColor!60, minimum height=2.1cm] at (3.4,0) {$H$};
+\node[bar, draw=cbGreen, very thick, fill=cbGreen!35, minimum height=1.24cm] (code) at (6.8,0) {$C$};
+\node[bar, fill=diagramHiddenColor!60, minimum height=2.1cm] at (10.2,0) {$H$};
+\node[bar, fill=diagramOutputColor!35, minimum height=3.8cm] at (13.6,0) {256};
+% nomes
+\node[head] at (0,2.0) {entrada\\(espectro)};
+\node[head] at (3.4,1.15) {camada\\oculta};
+\node[head] at (6.8,0.72) {código};
+\node[head] at (10.2,1.15) {camada\\oculta};
+\node[head] at (13.6,2.0) {reconstrução\\ \ };
+\draw[decorate, decoration={brace, amplitude=5pt}, thick] (0.62,3.15) -- (6.18,3.15) node[midway, above=6pt, font=\footnotesize\sffamily\bfseries] {codificador: 2 camadas};
+\draw[decorate, decoration={brace, amplitude=5pt}, thick] (7.42,3.15) -- (12.98,3.15) node[midway, above=6pt, font=\footnotesize\sffamily\bfseries] {decodificador: 2 camadas (só no treino)};
+\draw[farr, draw=cbGreen] (code.south) -- (6.8,-1.45);
+\node[fvec, draw=cbGreen, fill=cbGreen!15, anchor=north] at (6.8,-1.5) {vetor de características};
+% tamanhos
+\foreach \y/\name/\h/\c in {-3.0/tiny/16/8, -3.5/small/32/16, -4.0/base/64/32} {
+    \node[size, anchor=base east] at (-0.75,\y) {\texttt{\name}};
+    \foreach \x/\v in {0/256, 3.4/\h, 6.8/\c, 10.2/\h, 13.6/256} \node[size] at (\x,\y) {\v};
+}
+\draw[cbGrey] (-2.0,-2.55) -- (14.3,-2.55);
+\end{tikzpicture}
