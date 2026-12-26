@@ -19,10 +19,14 @@ from dataclasses import dataclass, replace
 import settings
 from catalogue import NN
 
+sys.path.insert(1, str(NN / "scripts/pipeline"))
+import parameter_decisions  # noqa: E402
+
 THESIS = "scripts/pipeline/thesis/thesis_gridunesp.sbatch"
 WARM = "scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch"
 LOSO = "scripts/pipeline/meeting01/01_meeting01_run_loso_gridunesp.sbatch"
 WINDOW = "scripts/pipeline/meeting01/11_meeting01_window_gridunesp.sbatch"
+WINDOWVAL = "scripts/pipeline/meeting01/12_meeting01_window_validation_gridunesp.sbatch"
 PROFILES = NN / "src/experiments/thesis/profiles"
 # Each program: the setting with its folder, the stamp gridunesp_deploy.sh leaves when it is installed, the command that installs it.
 PROGRAMS = {"thesis": ("thesis_folder", "SOURCE_REVISION.thesis.built", "grid:deploy_networks"),
@@ -41,7 +45,8 @@ def days(limit="3-00:00:00"):
 
 PHASE_LABELS = {
     "pfneuron": "Escolha da configuração das redes: autenticação",
-    "p00neuron": "Escolha da configuração das redes: SNN-AE",
+    "p00neuron": "Configurações do SNN-AE, base inteira",
+    "pfsnnae": "Escolha da configuração do SNN-AE",
     "perfold": "Autenticação, base de Coretto",
     "pfbiomex": "Autenticação, BIOMEX-DB",
     "pftdbn": "Teste da normalização tdBN",
@@ -58,7 +63,19 @@ PHASE_LABELS = {
 # The maps of the grid tab.
 TRACKS = {"dobra": "Tese: escolha em cada dobra", "fixa": "Tese: configuração fixa", "preliminar": "Estudo preliminar", "outros": "Outros scripts"}
 LOCAL = {"pilot", "smoke"}  # phases that were run on this machine and are not sent to the grid
-DECIDED_BY = {"phase00": ("p00lvl", "p00lvle", "p00frm"), **dict.fromkeys(("perfold", "pfbiomex", "pfworld", "pfbxworld"), ("pfneuron",))}
+
+
+def _decided_by():
+    """{experiment: the ones whose result says whether it runs again}. The tests that choose a parameter: parameter_decisions.py."""
+    found = {"phase00": ["p00lvl", "p00lvle", "p00frm"]}
+    for decision in parameter_decisions.DECISIONS:
+        for dependent in decision.dependents:
+            found.setdefault(dependent.key, []).append(decision.key)
+    found.setdefault("loso", []).append("00_meeting01_prevalidate_gridunesp")
+    return {key: tuple(names) for key, names in found.items()}
+
+
+DECIDED_BY = _decided_by()
 TEXT = ("thesis:numbers", "thesis:pdf")
 AFTER = {  # after phase00 the profiles of the other fixed phases are written again too, which only rebuild does
     "phase00": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
@@ -163,6 +180,12 @@ def turned_on(profiles, block):
     return any(p.get(block, {}).get("enabled") for p in profiles.values())
 
 
+def reads_cache(profiles):
+    """Whether some fold chooses among handcrafted features, which are the ones kept in the feature cache."""
+    return any(c["feature_extraction"]["strategy"] == "handcrafted" for p in profiles.values()
+               for c in p.get("selection", {}).get("extractor_candidates", ()))
+
+
 def place_of(profiles):
     """(track, needs): where a phase goes in the maps, from what its profiles declare.
 
@@ -170,7 +193,7 @@ def place_of(profiles):
     reads the feature cache ("warm"); one that authenticates without choosing uses the winner of phase00.
     """
     if turned_on(profiles, "selection"):
-        return "dobra", ("warm",)
+        return "dobra", ("warm",) if reads_cache(profiles) else ()
     return "fixa", ("phase00",) if turned_on(profiles, "classifier") else ()
 
 
@@ -195,7 +218,7 @@ def forgotten(known):
             continue
         if folder.name not in sent:
             found.append(f"A fase {folder.name} tem configurações, mas ainda não pode ser enviada: acrescente-a às linhas SPLIT_REPEATS de {THESIS}.")
-        elif turned_on({"": json.loads(sample.read_text(encoding="utf-8"))}, "selection") and folder.name not in cached:
+        elif reads_cache({"": json.loads(sample.read_text(encoding="utf-8"))}) and folder.name not in cached:
             found.append(f"A fase {folder.name} lê a memória das características, mas {WARM} não a prepara: acrescente-a à lista de fases de lá.")
     found += [f"{', '.join(names)} diz after=\"{key}\", mas não há experimento com esse nome (os nomes: run.sh jobs list)."
               for key, names in _followers().items() if key not in known]
@@ -250,6 +273,38 @@ def _shell_list(script, name):
     return match[1].split()
 
 
+def _window_cells():
+    """(length, dataset, fold) for every array task of WINDOW, read from the sbatch."""
+    text = _script(WINDOW)
+    lengths = [int(x) for x in _shell_list(WINDOW, "LENGTHS")]
+    extra = [int(x) for x in _shell_list(WINDOW, "EXTRA_LENGTHS")]
+    datasets = _shell_list(WINDOW, "DATASETS")
+    ref = re.search(r"\bif \(\( t == 24 \)\); then M=(\d+); DS=(\w+); F=(\d+)", text)
+    if not ref:
+        raise ValueError(f"{WINDOW} no longer has its task 24 line (M=...; DS=...; F=...); restore it so campaigns.py can derive the window cells")
+    bound = re.search(r"\belif \(\( t >= 25 && t < (\d+) \)\);", text)
+    if not bound:
+        raise ValueError(f"{WINDOW} no longer has its extra-task bound (t >= 25 && t < N); restore it so campaigns.py can derive the window cells")
+    expected = int(bound[1])
+    folds = (2, 3, 4, 5)
+    cells = [(m, d, f) for m in lengths for d in datasets for f in folds]
+    cells.append((int(ref[1]), ref[2], int(ref[3])))
+    cells.extend((m, d, f) for m in extra for d in datasets for f in folds)
+    if len(cells) != expected:
+        raise ValueError(f"{WINDOW} parsed {len(cells)} window tasks, expected {expected} (0..{expected - 1}); check LENGTHS, EXTRA_LENGTHS, DATASETS, task 24 and the upper bound")
+    return cells
+
+
+def _windowval_cells():
+    """(length, dataset, fold) for every array task of WINDOWVAL, read from the sbatch."""
+    lengths = [int(x) for x in _shell_list(WINDOWVAL, "LENGTHS")]
+    datasets = _shell_list(WINDOWVAL, "DATASETS")
+    folds = [int(x) for x in _shell_list(WINDOWVAL, "FOLDS")]
+    if not (lengths and datasets and folds):
+        raise ValueError(f"{WINDOWVAL} has an empty LENGTHS, DATASETS or FOLDS list; restore it so campaigns.py can derive windowval cells")
+    return [(m, d, f) for m in lengths for d in datasets for f in folds]
+
+
 def _paper_campaigns():
     count = re.search(r"^ARRAY_FOLDS=(\d+)", _script(LOSO), re.M)
     if not count:
@@ -257,15 +312,22 @@ def _paper_campaigns():
     folds = [(d, f) for d in _shell_list(LOSO, "ARRAY_DATASETS") for f in range(int(count[1]))]
     loso = tuple(Task(f"{d}_dobra{f}", (*day(), "--cpus-per-task=1", f"--array={t}-{t}"), {"RESUME": None})
                  for t, (d, f) in enumerate(folds))
-    cells = [(m, d, f) for m in map(int, _shell_list(WINDOW, "LENGTHS")) for d in _shell_list(WINDOW, "DATASETS") for f in (2, 3, 4, 5)] + [(256, "fsdd", 2)]
+    cells = _window_cells()
     window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {})
                    for t, (m, d, f) in enumerate(cells))
+    val_cells = _windowval_cells()
+    windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), f"--array={t}-{t}"), {})
+                      for t, (m, d, f) in enumerate(val_cells))
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
                      "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",
-                     decided_by=("00_meeting01_prevalidate_gridunesp",), after=("documents:paper_data", "documents:paper", *TEXT)),
+                     decided_by=DECIDED_BY["loso"], after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
                      "results/meeting01_window", window, note=f"{len(window)} tarefas; as de 1024 amostras são as mais longas.",
-                     track="preliminar"))
+                     track="preliminar"),
+            Campaign("windowval", "Estudo preliminar: medida para escolher a janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
+                     "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
+                     note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
+                     track="preliminar", needs=("window",)))
 
 
 def _only_folder(text):
@@ -298,7 +360,7 @@ def _new_campaigns():
     found = []
     for path in discovery.listed("*.sbatch"):
         script = str(path.relative_to(NN)) if NN in path.parents else ""
-        if not script or script in (THESIS, WARM, LOSO, WINDOW) or set(path.relative_to(NN).parts[:-1]) & discovery.SKIP_FOLDERS:
+        if not script or script in (THESIS, WARM, LOSO, WINDOW, WINDOWVAL) or set(path.relative_to(NN).parts[:-1]) & discovery.SKIP_FOLDERS:
             continue
         text = path.read_text(encoding="utf-8")
         usage = re.search(rf"^#\s+((?:[A-Z_]+=\S+\s+)*)sbatch\s+(.*?)\S*{re.escape(path.name)}", text, re.M)
@@ -314,9 +376,10 @@ def _new_campaigns():
             "label": own.get("label", f"Script {path.name}"), "results": own.get("results", _only_folder(text)),
             "note": "Encontrado no repositório. Será enviado assim: "
                     + " ".join([*(f"{k}={v}" for k, v in environment.items()), "sbatch", *arguments, path.name])})
-        found.append(Campaign(re.sub(r"\W", "_", path.stem), about["label"], "thesis" if "/thesis/" in script else "meeting01", script, name.group(1) if name else path.stem,
+        key = re.sub(r"\W", "_", path.stem)
+        found.append(Campaign(key, about["label"], "thesis" if "/thesis/" in script else "meeting01", script, name.group(1) if name else path.stem,
                               about["results"], (Task("todos", arguments, environment),), note=about["note"],
-                              track="preliminar" if "meeting01" in script else "outros", changed=path.stat().st_mtime))
+                              track="preliminar" if "meeting01" in script else "outros", decided_by=DECIDED_BY.get(key, ()), changed=path.stat().st_mtime))
     return found
 
 
@@ -326,6 +389,6 @@ def load():
     order = [p for p in PHASE_LABELS if p in phases] + sorted(set(phases) - set(PHASE_LABELS))
     found = [_warm_campaign(), *(_thesis_campaign(p, phases[p]) for p in order if (PROFILES / p).is_dir()), *_paper_campaigns(), *_new_campaigns()]
     found = _with_their_tables(found)
-    first = ("warm", "pfneuron", "p00neuron", "loso", "window")
+    first = ("warm", "pfneuron", "p00neuron", "loso", "window", "windowval")
     found.sort(key=lambda c: first.index(c.key) if c.key in first else len(first))
     return {c.key: c for c in found}

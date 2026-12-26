@@ -7,6 +7,9 @@ From top to bottom:
     the chosen experiment: its steps, and a box with the next one and the button that does it
     its tasks: how many are in each state, the list, and the output of one of them
 
+In a low window the boxes of the map and of the steps get lower and the legend becomes a button; in one
+lower still, the tab scrolls.
+
 workflow.py decides the steps and the texts, flow_view.py draws them, grid.py talks to the cluster.
 """
 from __future__ import annotations
@@ -20,7 +23,7 @@ from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import campaigns
 import explain
@@ -109,23 +112,12 @@ class NextStep(QFrame):
                                   "border-radius: 4px; }" if turn else "")
 
 
-class Explanation(gui.FloatingBox):
-    """What the clicked step or experiment is and does (explain.py)."""
+class Content(QWidget):
+    """What the tab scrolls. The scroll area would give it the height it prefers; it needs only its least (GridPanel.fit)."""
 
-    NARROWEST = 480
-
-    def __init__(self, parent):
-        """Start hidden."""
-        super().__init__(parent, "Fechar (Esc). Clicar em uma etapa ou em um experimento abre de novo")
-        self.layout().addStretch(1)
-
-    def explain(self, title, rows, room):
-        """Put the texts in the box, as wide as it takes for them to fit in this height (or in the tab, if none does)."""
-        self.head(title)
-        self.about.setText(explain.as_table(rows, gui.BLUE))
-        for self.WIDTH in range(self.NARROWEST, max(self.NARROWEST, self.parentWidget().width()) + 1, 40):
-            if self.wanted() <= room:
-                break
+    def heightForWidth(self, _width):
+        """The least height that holds everything."""
+        return self.minimumHeight()
 
 
 class GridPanel(QWidget):
@@ -133,6 +125,7 @@ class GridPanel(QWidget):
 
     wanted = Signal(list)  # commands (group:target) for the main window to run
     access = Signal()  # the login has to be looked at in the settings
+    explained = Signal(str, str)  # a title and a text, for the window to show under the commands ("" closes it)
 
     def __init__(self):
         """Build the tab; nothing connects until it is shown."""
@@ -142,11 +135,21 @@ class GridPanel(QWidget):
         self.fetching, self.shut_out = None, False  # shut_out: the login was missing or refused
         self.cluster = None  # the grid of the settings
         self.worker, self.after = gui.Worker(), None
+        self.message, self.settled, self.since = "", "", 0.0  # what is being asked, what the top said before, and since when
+        self.reading, self.next_reading = None, None  # (experiment, task) whose output is being read, or waits for the request before
+        self.clock = QTimer(self, interval=1000)
+        self.clock.timeout.connect(self.count_seconds)
         self.worker.done.connect(self.finished)
         self.worker.line.connect(self.say)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_status)
-        layout = QVBoxLayout(self)
+        self.content = Content()
+        self.scroll = QScrollArea(widgetResizable=True, frameShape=QFrame.Shape.NoFrame)
+        self.scroll.setWidget(self.content)
+        around = QVBoxLayout(self)
+        around.setContentsMargins(0, 0, 0, 0)
+        around.addWidget(self.scroll)
+        layout = QVBoxLayout(self.content)
         layout.addLayout(self.build_top())
         self.forgotten = QLabel(wordWrap=True, visible=False)  # a phase on disk that the job scripts do not know
         self.forgotten.setStyleSheet(f"color: {gui.ORANGE}")
@@ -156,7 +159,7 @@ class GridPanel(QWidget):
         layout.addWidget(self.build_experiment())
         layout.addWidget(self.build_tasks(), 1)
         layout.addLayout(self.build_actions())
-        self.explanation = Explanation(self)
+        self.built = True
         self.refresh()
 
     # Layout
@@ -176,7 +179,10 @@ class GridPanel(QWidget):
         self.settings_changed()
         self.automatic.toggled.connect(lambda on: self.timer.start() if on and self.answer else self.timer.stop())
         self.update_button = QPushButton("Atualizar", clicked=self.update_status)
+        self.moving = QProgressBar(maximum=0, textVisible=False, visible=False)  # moves while the grid is being asked
+        self.moving.setFixedSize(90, 14)
         top.addWidget(self.room)
+        top.addWidget(self.moving)
         top.addWidget(self.state, 1)
         for widget in (self.others, self.automatic, self.update_button):
             top.addWidget(widget)
@@ -187,11 +193,17 @@ class GridPanel(QWidget):
         column = QVBoxLayout()
         self.tracks = QTabBar(expanding=False, drawBase=False)
         self.tracks.currentChanged.connect(self.track_changed)
-        column.addWidget(self.tracks)
+        row = QHBoxLayout()
+        row.addWidget(self.tracks, 1)
+        self.signs = QPushButton("O que são os sinais?", flat=True, visible=False, clicked=self.explain_signs)
+        row.addWidget(self.signs)
+        column.addLayout(row)
         self.map = flow_view.FlowMap()
         self.map.chosen.connect(self.open_experiment)
         column.addWidget(self.map)
-        legend = QHBoxLayout()
+        self.legend = QWidget()
+        legend = QHBoxLayout(self.legend)
+        legend.setContentsMargins(0, 0, 0, 0)
         legend.setSpacing(4)
         for state in ("ready", "running", "waiting", "failed", "locked", "done", "before"):
             legend.addWidget(flow_view.Sign(state, 14))
@@ -204,7 +216,7 @@ class GridPanel(QWidget):
         for i in range(legend.count()):
             if isinstance(legend.itemAt(i).widget(), QLabel):
                 legend.itemAt(i).widget().setStyleSheet(f"color: {gui.GREY}; font-size: 11px")
-        column.addLayout(legend)
+        column.addWidget(self.legend)
         return column
 
     def build_experiment(self):
@@ -238,7 +250,18 @@ class GridPanel(QWidget):
         self.output.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         split = QSplitter(Qt.Orientation.Horizontal, childrenCollapsible=False)
         split.addWidget(self.tree)
-        split.addWidget(self.output)
+        self.output_title = QLabel("Saída da tarefa")
+        self.output_title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.output_moving = QProgressBar(maximum=0, textVisible=False, visible=False)
+        self.output_moving.setFixedHeight(6)
+        right = QWidget()
+        lines = QVBoxLayout(right)
+        lines.setContentsMargins(0, 0, 0, 0)
+        lines.setSpacing(2)
+        for widget in (self.output_title, self.output_moving, self.output):
+            lines.addWidget(widget)
+        split.addWidget(right)
+        split.setMinimumHeight(90)  # the heading and three tasks
         split.setSizes([600, 400])
         box = QWidget()
         column = QVBoxLayout(box)
@@ -299,22 +322,52 @@ class GridPanel(QWidget):
         if self.answer is None and not self.worker.busy:
             self.update_status()
 
-    def ask(self, message, work=lambda: None, after=None):
-        """Run a request outside the window's thread, one at a time, and then read where everything is."""
+    def ask(self, message, work=lambda: None, after=None, changes=True):
+        """Run a request outside the window's thread, one at a time; one that changes something is followed by a new look at the grid."""
         def both():
             asked = settings.load()["cluster"]
-            result, known = work(), campaigns.load()
+            result = work()
+            if not changes:
+                return result, None, asked
+            known = campaigns.load()
             return result, workflow.snapshot(known, grid.status(known)), asked
         if self.worker.start(both):
-            self.after = after
+            self.after, self.message, self.settled, self.since = after, message, self.state.text(), time.monotonic()
             self.state.setText(message)
+            self.moving.show()
+            self.clock.start()
             self.refresh()
+
+    def count_seconds(self):
+        """While waiting: how long it has been."""
+        waited = f"{time.monotonic() - self.since:.0f} s"
+        self.state.setText(f"{self.message} {waited}")
+        if self.reading:
+            self.output_title.setText(f"Buscando a saída de {self.reading[1]}… {waited}")
 
     def update_status(self):
         """Ask the cluster where everything is."""
         self.ask("Consultando o grid…")
 
     def finished(self, result, error):
+        """Show the answer, or the problem, and go on with the reading that waited."""
+        self.clock.stop()
+        self.moving.hide()
+        self.output_moving.hide()
+        reading, self.reading = self.reading, None
+        if error is not None and reading:
+            self.output_title.setText(f"Não consegui ler a saída de {reading[1]}")
+            self.output.setPlainText(str(error))
+        self.take(result, error)
+        waiting, self.next_reading = self.next_reading, None
+        if waiting and self.snap and not self.worker.busy:
+            if error is None:
+                self.read_output(*waiting)
+            else:
+                self.output_moving.hide()
+                self.output_title.setText(f"Não consegui ler a saída de {waiting[1]}: o grid não respondeu. Dê dois cliques de novo.")
+
+    def take(self, result, error):
         """Show the answer, or the problem."""
         fetching, self.fetching = self.fetching, None
         self.shut_out = isinstance(error, grid.LoginError)
@@ -334,7 +387,11 @@ class GridPanel(QWidget):
         if asked != self.cluster:  # the grid was changed in the settings while the other one answered
             self.update_status()
             return
-        self.show_snapshot(snap)
+        if snap is None:
+            self.state.setText(self.settled)
+            self.refresh()
+        else:
+            self.show_snapshot(snap)
         if self.after:
             self.after(value)
         if self.automatic.isChecked():
@@ -412,7 +469,7 @@ class GridPanel(QWidget):
         else:
             self.key, self.step = key, None
         self.kind = ""
-        self.explanation.hide()  # it was about what was chosen before
+        self.explained.emit("", "")  # it was about what was chosen before
         self.bar.press("")
         self.tree.clearSelection()
         self.draw_tracks()
@@ -424,30 +481,61 @@ class GridPanel(QWidget):
         self.refresh()
 
     def open_experiment(self, key):
-        """An experiment (or the install) was clicked in the map: choose it, and say what it is."""
+        """An experiment (or the install) was clicked in the map: choose it, and say what it is. The text has no steps to choose."""
+        if key == workflow.TEXT_BOX:
+            track = self.campaigns[self.key].track
+            self.refresh()  # the click marked its box
+            self.show_explanation("Texto da tese", explain.text_of_the_thesis(workflow.missing_in_text(track, self.snap)))
+            return
         self.choose(key)
         if key.startswith("@"):
-            self.show_explanation("Etapa: Instalar o programa", explain.step("install"), self.map.boxes[key])
+            self.show_explanation("Etapa: Instalar o programa", explain.step("install"))
         else:
-            self.show_explanation(self.campaigns[key].label, explain.experiment(self.campaigns[key]), self.map.boxes[key])
+            self.show_explanation(self.campaigns[key].label, explain.experiment(self.campaigns[key], self.campaigns))
 
     def open_step(self, key):
         """A step was clicked: choose it, and say what it is."""
         self.choose_step(key)
         title = next(s.title for s in workflow.steps(self.campaigns[self.key], self.snap) if s.key == key)
-        self.show_explanation(f"Etapa: {title}", explain.step(key), self.strip.boxes[key])
+        self.show_explanation(f"Etapa: {title}", explain.step(key))
 
-    def show_explanation(self, title, rows, box):
-        """Open the explanation under the next step's button, over the list of tasks, in line with the clicked box."""
-        self.layout().activate()  # the box above has just changed its text, and with it its height
-        top = self.bar.mapTo(self, self.bar.rect().topLeft()).y()
-        self.explanation.explain(title, rows, self.height() - top)
-        self.explanation.show_beside(box.mapTo(self, box.rect().topLeft()).x(), top)
+    def fit(self):
+        """Use tall boxes when everything fits with them, low ones when not; never less height than the content needs."""
+        if not hasattr(self, "built"):  # still being built
+            return
+        layout = self.content.layout()
+
+        def needed():
+            layout.invalidate()
+            layout.activate()
+            width = self.scroll.viewport().width()
+            return max(layout.totalMinimumHeightForWidth(width), layout.totalMinimumSize().height())
+        self.tighten(False)
+        if needed() > self.height():
+            self.tighten(True)
+        self.content.setMinimumHeight(needed())
+
+    def tighten(self, low):
+        """Take less height, or the usual."""
+        self.map.tighten(low)
+        self.strip.tighten(low)
+        self.legend.setVisible(not low)
+        self.signs.setVisible(low)
+        self.content.layout().setContentsMargins(9, 4 if low else 9, 9, 4 if low else 9)
+        self.content.layout().setSpacing(3 if low else 6)
+
+    def explain_signs(self):
+        """The legend, where the explanations go."""
+        self.show_explanation("O que são os sinais", explain.SIGNS)
+
+    def show_explanation(self, title, rows):
+        """Ask the window to show an explanation."""
+        self.explained.emit(title, explain.as_paragraphs(rows, gui.BLUE))
 
     def resizeEvent(self, event):
-        """The explanation stays in the tab when the window shrinks."""
+        """Use the height there is."""
         super().resizeEvent(event)
-        self.explanation.stay_inside()
+        self.fit()
 
     def refresh(self):
         """Draw everything below the top from the facts and the choice."""
@@ -475,6 +563,7 @@ class GridPanel(QWidget):
         self.next.show_step(step, f"{heading}: {number}. {step.title} ({workflow.WORDS[step.state]})", workflow.advice(campaign, self.snap), free)
         self.draw_tasks(campaign)
         self.selection_changed()
+        self.fit()
 
     def draw_tasks(self, campaign):
         """List the chosen experiment's tasks, keeping the selection and the place."""
@@ -647,13 +736,34 @@ class GridPanel(QWidget):
         """Show the end of the selected task's output."""
         key, names = self.key, self.selected()
         if len(names) == 1 and "job" in self.sent().get(names[0], {}):
-            def after(value):
-                self.output.setPlainText(value["text"])
-                self.output.verticalScrollBar().setValue(self.output.verticalScrollBar().maximum())
-            self.ask("Lendo a saída…", lambda: grid.call("log", campaign=key, task=names[0]), after)
+            self.read_output(key, names[0])
+        elif len(names) == 1:
+            self.output_title.setText(f"{names[0]} ainda não tem saída: ela não entrou no grid")
+            self.output.clear()
+
+    def read_output(self, key, name):
+        """Read a task's output now, or as soon as the request in progress ends; say so at once."""
+        self.output.setPlaceholderText("Carregando…")
+        self.output.clear()
+        self.output_moving.show()
+        if self.worker.busy:
+            self.next_reading = (key, name)
+            self.output_title.setText(f"Buscando a saída de {name}: esperando a consulta anterior terminar…")
+            return
+
+        def after(value):
+            if self.next_reading:  # another task was asked for meanwhile
+                return
+            self.output_title.setText(f"Saída de {name}")
+            self.output.setPlainText(value["text"])
+            self.output.verticalScrollBar().setValue(self.output.verticalScrollBar().maximum())
+        self.reading = (key, name)
+        self.output_title.setText(f"Buscando a saída de {name}…")
+        self.ask("Lendo a saída da tarefa…", lambda: grid.call("log", campaign=key, task=name), after, changes=False)
 
     def show_others(self):
         """List the author's jobs that were not sent from here."""
+        self.output_title.setText("Outros trabalhos seus no grid")
         self.output.setPlainText("\n".join(f"{j['job']:16} {j['name']:28} {grid.STATES.get(j['state'], j['state']):16} {j['elapsed']}"
                                            for j in self.answer["others"]))
 
@@ -662,7 +772,10 @@ class GridPanel(QWidget):
         campaign = self.fetching = self.campaigns[self.key]
         self.step = None
         self.output.clear()
-        self.ask("Trazendo os resultados…", lambda: grid.fetch(campaign, self.worker.line.emit))
+        self.output_title.setText(f"Trazendo os resultados: {campaign.label}")
+        self.output_moving.show()
+        self.ask("Trazendo os resultados…", lambda: grid.fetch(campaign, self.worker.line.emit),
+                 lambda _: self.output_title.setText(f"Resultados trazidos: {campaign.label}"))
 
     def offer_to_set_aside(self, error, campaign):
         """The folder here has older results, in git: keep them under another name and bring the new ones."""

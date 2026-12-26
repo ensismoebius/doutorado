@@ -262,3 +262,84 @@ def test_the_status_tells_which_program_is_installed_and_which_results_are_older
 def test_the_request_and_the_answer_are_plain_json():
     campaign = campaigns.load()["loso"]
     assert json.loads(json.dumps([{"name": t.name, "args": t.args, "env": t.env} for t in campaign.tasks]))[0]["env"] == {"RESUME": None}
+
+
+def test_window_tasks_match_the_sbatch_in_bash():
+    text = (catalogue.NN / campaigns.WINDOW).read_text(encoding="utf-8")
+    block = re.search(r'(t="\$SLURM_ARRAY_TASK_ID".*?else echo "REFUSED:.*?fi)', text, re.S)
+    assert block, f"Could not find task-mapping block in {campaigns.WINDOW}"
+    snippet = block.group(1) + '\necho "$M $DS $F"\n'
+    tasks = campaigns.load()["window"].tasks
+    assert len(tasks) == 33
+    for t, task in enumerate(tasks):
+        proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
+                              env={**os.environ, "SLURM_ARRAY_TASK_ID": str(t)},
+                              capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, f"task {t} failed: {proc.stderr}"
+        m, ds, f = proc.stdout.strip().split()
+        assert task.name == f"M{m}_{ds}_dobra{f}", f"task {t}: {task.name} != M{m}_{ds}_dobra{f}"
+        assert f"--array={t}-{t}" in task.args
+    # Check specific invariants: tasks 25-32 are M=64 (fsdd 2-5, eegmmidb 2-5) and task 24 is M=256 fsdd fold 2.
+    assert tasks[24].name == "M256_fsdd_dobra2"
+    assert [t.name for t in tasks[25:33]] == [
+        f"M64_{ds}_dobra{f}" for ds in ("fsdd", "eegmmidb") for f in (2, 3, 4, 5)
+    ]
+    for bad in (-1, 33):
+        proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
+                              env={**os.environ, "SLURM_ARRAY_TASK_ID": str(bad)},
+                              capture_output=True, text=True, check=False)
+        assert proc.returncode != 0 and "REFUSED" in proc.stderr
+
+
+def test_windowval_tasks_match_the_sbatch_in_bash():
+    text = (catalogue.NN / campaigns.WINDOWVAL).read_text(encoding="utf-8")
+    block = re.search(r'(t="\$SLURM_ARRAY_TASK_ID".*?F="\$\{FOLDS\[t % per_ds\]\}")', text, re.S)
+    assert block, f"Could not find task-mapping block in {campaigns.WINDOWVAL}"
+    snippet = block.group(1) + '\necho "$M $DS $F"\n'
+    camp = campaigns.load()["windowval"]
+    assert len(camp.tasks) == 40
+    assert camp.smoke == ("M128_fsdd_dobra2",)
+    assert camp.needs == ("window",)
+    for t, task in enumerate(camp.tasks):
+        proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
+                              env={**os.environ, "SLURM_ARRAY_TASK_ID": str(t)},
+                              capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, f"task {t} failed: {proc.stderr}"
+        m, ds, f = proc.stdout.strip().split()
+        assert task.name == f"M{m}_{ds}_dobra{f}", f"task {t}: {task.name} != M{m}_{ds}_dobra{f}"
+        assert f"--array={t}-{t}" in task.args
+    for bad in (-1, 40):
+        proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
+                              env={**os.environ, "SLURM_ARRAY_TASK_ID": str(bad)},
+                              capture_output=True, text=True, check=False)
+        assert proc.returncode != 0 and "REFUSED" in proc.stderr
+
+
+def test_the_validation_job_looks_for_the_names_the_program_writes(tmp_path):
+    """The whole check part of the script, run on made-up finished folds with the real file names."""
+    text = (catalogue.NN / campaigns.WINDOWVAL).read_text(encoding="utf-8")
+    checks = text[text.index("set -euo pipefail"):text.index("# Which cluster this is")] + '\necho "$SCORE"\n'
+    binary = tmp_path / "out/build/max-performance/src/experiments/meeting01/meeting01"
+    binary.parent.mkdir(parents=True)
+    binary.write_text("")
+    binary.chmod(0o755)
+    profiles = tmp_path / "src/experiments/meeting01/profiles"
+    profiles.mkdir(parents=True)
+
+    def answer(task):
+        return subprocess.run(["bash", "-c", checks], env={**os.environ, "SLURM_ARRAY_TASK_ID": str(task), "SLURM_SUBMIT_DIR": str(tmp_path)},
+                              capture_output=True, text=True, check=False)
+    for task, folder, tag in ((8, "meeting01_window", "meeting01_window128_fsdd_fold2"), (20, "meeting01", "meeting01_loso_eegmmidb_fold2")):
+        assert "is missing" in answer(task).stderr  # no profile yet
+        (profiles / ("meeting01-loso.json" if "loso" in tag else "meeting01-window128.json")).write_text("{}")
+        assert "did not finish" in answer(task).stderr
+        real = catalogue.NN / "results/meeting01/meeting01_loso_fsdd_fold2_comparative_metrics.csv"
+        assert real.is_file()  # the name the program gives; the made-up one below follows it
+        (tmp_path / "results" / folder).mkdir(parents=True, exist_ok=True)
+        (tmp_path / "results" / folder / f"{tag}_comparative_metrics.csv").write_text("")
+        done = answer(task)
+        assert done.returncode == 0 and done.stdout.strip().endswith(f"results/meeting01_window/validation/{tag}_validation_scores.json"), done.stderr
+        score = Path(done.stdout.strip())
+        score.parent.mkdir(parents=True, exist_ok=True)
+        score.write_text("{}")
+        assert "already exists" in answer(task).stderr

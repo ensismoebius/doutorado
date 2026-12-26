@@ -88,8 +88,10 @@ class Box(QAbstractButton):
     """One experiment or one step: a sign, a title, a fact, and how much is done.
 
     An experiment has a long title (up to two lines) and a short fact; a step (step=True), a short title
-    and a fact of up to two lines, over the whole width.
+    and a fact of up to two lines, over the whole width. In a box lower than LOW, each has one line.
     """
+
+    LOW = 60
 
     def __init__(self, parent=None, step=False):
         """Start empty; put() fills it."""
@@ -136,8 +138,11 @@ class Box(QAbstractButton):
         painter.setFont(font)
         painter.setPen(text)
         measure = QFontMetrics(font)
-        lines = [measure.elidedText(self.title, Qt.TextElideMode.ElideRight, width)] if self.step else two_lines(self.title, measure, width)
-        y = 9 if self.step else 6
+        low = self.height() < self.LOW
+        # The end of a long title is what tells two experiments apart ("…, BIOMEX-DB"): cut the middle.
+        lines = ([measure.elidedText(self.title, Qt.TextElideMode.ElideRight if self.step else Qt.TextElideMode.ElideMiddle, width)]
+                 if self.step or low else two_lines(self.title, measure, width))
+        y = 4 if low and not self.step else 6 if low else 9 if self.step else 6
         for line in lines:
             painter.drawText(QRectF(left, y, width, measure.height()), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
             y += measure.height()
@@ -147,8 +152,8 @@ class Box(QAbstractButton):
         quiet.setAlpha(190)
         painter.setPen(quiet)
         if self.step:
-            left, y, width = 10, 30, self.width() - 18
-        for line in two_lines(self.fact, small, width) if self.step else [small.elidedText(self.fact, Qt.TextElideMode.ElideRight, width)]:
+            left, y, width = 10, 26 if low else 30, self.width() - 18
+        for line in two_lines(self.fact, small, width) if self.step and not low else [small.elidedText(self.fact, Qt.TextElideMode.ElideRight, width)]:
             painter.drawText(QRectF(left, y, width, small.height()), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
             y += small.height()
         if self.share is not None and self.share < 1:
@@ -190,16 +195,29 @@ def arrow(painter, start, end, colour, dashed):
 CLICK = "Clique para saber o que é e o que faz"
 
 
+def detour(painter, start, end, lane, colour):
+    """A line that goes under the boxes in between: down beside the first box, along the lane, and up into the last."""
+    down = start.x() + 12
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(QPen(colour, 1.6))
+    painter.drawPolyline(QPolygonF([start, QPointF(down, start.y()), QPointF(down, lane), QPointF(end.x(), lane), QPointF(end.x(), end.y() + 6)]))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(colour)
+    painter.drawPolygon(QPolygonF([end, QPointF(end.x() - 4.5, end.y() + 8), QPointF(end.x() + 4.5, end.y() + 8)]))
+
+
 class FlowMap(QWidget):
     """The experiments of one track, from left to right in the order they have to be done."""
 
     chosen = Signal(str)  # a campaign's key, or "@folder" for an install
-    HEIGHT, GAP, ROOM = 66, 6, 42  # of a box, between rows, between columns (the arrows)
+    TALL, LOW = 66, 42  # of a box, with room and without
+    TEXT, LANE = 132, 9  # the width of the box of the text, and the height for the lines that go under other boxes
+    GAP, ROOM = 5, 42  # between rows, between columns (the arrows)
 
     def __init__(self):
         """Start empty."""
         super().__init__()
-        self.boxes, self.map = {}, workflow.Map((), ())
+        self.boxes, self.map, self.height_ = {}, workflow.Map((), ()), self.TALL
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def draw(self, track, snap, selected):
@@ -213,7 +231,11 @@ class FlowMap(QWidget):
                 box.clicked.connect(lambda _=False, k=key: self.chosen.emit(k))
                 box.show()
         for key, box in self.boxes.items():
-            if key.startswith("@"):
+            if key == workflow.TEXT_BOX:
+                missing = workflow.missing_in_text(track, snap)
+                words = f"falta{'m' if len(missing) > 1 else ''} {len(missing)}" if missing else "em dia"
+                box.put("waiting" if missing else "done", "Texto da tese", words, None, CLICK)
+            elif key.startswith("@"):
                 first = next(c for c in snap.known.values() if c.folder == key[1:])
                 step = workflow.steps(first, snap)[0]
                 box.put(step.state, "Instalar o programa", step.fact, None, CLICK)
@@ -223,8 +245,21 @@ class FlowMap(QWidget):
                 short = campaign.label.removeprefix(f"{TRACKS[track]}: ")
                 box.put(state, short[0].upper() + short[1:], words, share, f"{campaign.label}\n{CLICK}")
             box.setChecked(key == selected)
-        rows = max((len(c) for c in new.columns), default=1)
-        self.setFixedHeight(rows * (self.HEIGHT + self.GAP) + self.GAP)
+        self.tighten(self.height_ == self.LOW)
+
+    def rows(self):
+        """How many boxes the tallest column has."""
+        return max((len(c) for c in self.map.columns), default=1)
+
+    def far(self):
+        """The boxes whose arrow would pass behind others: those that lead to the text from before the last column."""
+        near = {k for column in self.map.columns[-2:] for k in column}
+        return {a for a, b, _ in self.map.arrows if b == workflow.TEXT_BOX and a not in near}
+
+    def tighten(self, low):
+        """Use low boxes, or tall ones."""
+        self.height_ = self.LOW if low else self.TALL
+        self.setFixedHeight(self.rows() * (self.height_ + self.GAP) + self.GAP + (self.LANE if self.far() else 0))
         self.arrange()
 
     def arrange(self):
@@ -232,11 +267,15 @@ class FlowMap(QWidget):
         columns = [c for c in self.map.columns if c]
         if not columns:
             return
-        width = min(300, (self.width() - 4 - self.ROOM * (len(columns) - 1)) // len(columns))
+        last = self.TEXT if columns[-1] == (workflow.TEXT_BOX,) else 0  # the box of the text says little: leave the width to the others
+        others = len(columns) - bool(last)
+        width = min(300, (self.width() - 4 - last - self.ROOM * (len(columns) - 1)) // others)
+        height = self.height() - (self.LANE if self.far() else 0)
         for i, column in enumerate(columns):
-            top = (self.height() - len(column) * (self.HEIGHT + self.GAP) + self.GAP) // 2
+            top = (height - len(column) * (self.height_ + self.GAP) + self.GAP) // 2
             for j, key in enumerate(column):
-                self.boxes[key].setGeometry(2 + i * (width + self.ROOM), top + j * (self.HEIGHT + self.GAP), width, self.HEIGHT)
+                self.boxes[key].setGeometry(2 + i * (width + self.ROOM), top + j * (self.height_ + self.GAP),
+                                            last if key == workflow.TEXT_BOX else width, self.height_)
         self.update()
 
     def resizeEvent(self, event):
@@ -249,8 +288,12 @@ class FlowMap(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         colour = self.palette().color(QPalette.ColorRole.Mid)
+        far = self.far()
         for start, end, decision in self.map.arrows:
             a, b = self.boxes[start].geometry(), self.boxes[end].geometry()
+            if start in far:
+                detour(painter, QPointF(a.right() + 1, a.center().y() + 9), QPointF(b.center().x(), b.bottom() + 1), self.height() - 4, colour)
+                continue
             arrow(painter, QPointF(a.right() + 1, a.center().y()), QPointF(b.left(), b.center().y()), colour, decision)
 
 
@@ -258,13 +301,21 @@ class StepStrip(QWidget):
     """The steps of one experiment, numbered, with an arrow between them; a band above says on which machine each happens."""
 
     chosen = Signal(str)  # the step's key
-    HEIGHT, ROOM, BAND = 74, 20, 22
+    TALL, LOW = 74, 48  # of a step, with room and without
+    ROOM, BAND = 20, 22
 
     def __init__(self):
         """Start empty."""
         super().__init__()
         self.boxes = {}
-        self.setFixedHeight(self.BAND + self.HEIGHT + 4)
+        self.tighten(False)
+
+    def tighten(self, low):
+        """Use low steps, or tall ones."""
+        self.height_ = self.LOW if low else self.TALL
+        self.setFixedHeight(self.BAND + self.height_ + 4)
+        self.arrange()
+
 
     def draw(self, path, selected):
         """Show these steps."""
@@ -285,7 +336,7 @@ class StepStrip(QWidget):
         if self.boxes:
             width = min(240, (self.width() - 4 - self.ROOM * (len(self.boxes) - 1)) // len(self.boxes))
             for i, box in enumerate(self.boxes.values()):
-                box.setGeometry(2 + i * (width + self.ROOM), self.BAND, width, self.HEIGHT)
+                box.setGeometry(2 + i * (width + self.ROOM), self.BAND, width, self.height_)
         self.update()
 
     def resizeEvent(self, event):

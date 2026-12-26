@@ -1,11 +1,13 @@
 """The steps of an experiment, for the situations a person can meet."""
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import campaigns
+import catalogue
 import discovery
 import workflow
 
@@ -151,7 +153,8 @@ def test_every_map_places_each_experiment_once_and_points_forward(known):
         assert len(place) == sum(len(c) for c in chart.columns)
         assert all(place[a] < place[b] for a, b, _ in chart.arrows)
         assert {b for _, b, _ in chart.arrows} == {k for k in place if not k.startswith("@")}  # nothing floats
-        drawn += [k for k in place if not k.startswith("@")]
+        assert {a for a, _, _ in chart.arrows} == set(place) - {workflow.TEXT_BOX}  # and everything leads somewhere
+        drawn += [k for k in place if not k.startswith("@") and k != workflow.TEXT_BOX]
     assert sorted(drawn) == sorted(known)
 
 
@@ -164,3 +167,83 @@ def test_an_installed_copy_older_than_a_new_experiment_does_not_have_it():
     for has_it in (facts((new,), {"new": {"a": "COMPLETED"}}), facts((new,), committed=("new",)),
                    facts((new,), install=READY | {"at": READY["at"] + 120})):
         assert workflow.steps(new, has_it)[0].state == "done"
+
+
+def test_tables_made_outside_the_centre_are_recognised_by_the_files(tmp_path, monkeypatch):
+    import hashlib
+    import os
+    monkeypatch.setattr(workflow, "REPO", tmp_path)
+    monkeypatch.setattr(workflow, "NN", tmp_path)
+    target = catalogue.Target("t", (), makes=("data/*", "paper.pdf"))
+    monkeypatch.setattr(workflow.discovery, "groups", lambda: {"tables": catalogue.Group("t", {"x": target})})
+    (tmp_path / "results/main").mkdir(parents=True)
+    (tmp_path / "data").mkdir()
+    result, table, other, pdf = (tmp_path / p for p in ("results/main/a.csv", "data/table.tex", "data/older.tex", "paper.pdf"))
+    for path in (table, other, pdf, result):
+        path.write_text("1")
+    now = result.stat().st_ctime
+
+    def age(path, seconds):
+        os.utime(path, (now + seconds,) * 2)
+    age(other, -9000)  # in the declared folder, but this command does not write it
+    age(table, -3600)
+    age(pdf, -3600)
+    digest = hashlib.md5(b"1").hexdigest()
+    (tmp_path / "paper.fdb_latexmk").write_text(f'  "data/table.tex" 1.5 1 {digest} ""\n  "paper.aux" 1.5 1 {"0" * 32} ""\n')
+    history = {"tables:x": {"ok": True, "at": now - 3600, "seconds": 5, "files": ["data/older.tex", "data/table.tex", "paper.pdf"]}}
+    assert workflow.rebuilt(MAIN, history) is None  # the results arrived after the tables
+    age(table, 60)
+    assert workflow.rebuilt(MAIN, history) == table.stat().st_mtime  # the PDF is older, but nothing in it changed
+    table.write_text("2")
+    age(table, 60)
+    assert workflow.rebuilt(MAIN, history) is None  # the PDF still has the old table
+    assert workflow.rebuilt(MAIN, {}) is None
+
+    sent = PREPARED | {"main": dict.fromkeys("abc", "COMPLETED")}
+    fetched = {"main": {"jobs": [f"main-{n}" for n in "abc"], "at": now}}
+    snap = facts(EVERY, sent, fetched=fetched)
+    assert situation(MAIN, snap)[0]["tables"] == "ready"
+    snap.rebuilt["main"] = now + 60
+    step = workflow.steps(MAIN, snap)[-1]
+    assert step.state == "done" and "fora da central" in step.help
+
+
+def test_the_text_says_what_it_still_waits_for():
+    main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra")
+    snap = facts((main, later), {"later": {"z": "COMPLETED"}}, committed=("main",))
+    assert workflow.missing_in_text("dobra", snap) == [("Later", "falta o script que faz as tabelas")]
+    assert workflow.missing_in_text("fixa", snap) == []
+
+
+def test_another_window_length_would_run_the_256_sample_experiments_again(known):
+    assert "window" in known["loso"].decided_by and "window" in known["00_meeting01_prevalidate_gridunesp"].decided_by
+
+
+def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
+    State = workflow.parameter_decisions.State
+    main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra", decided_by=("main",), after=("tables:x",))
+    differ = State("main", "later", "rerun", 2, ("voice: surrogate exponential, chosen sigmoid",))
+    snap = replace(facts((main, later), {}, committed=("main", "later")), chosen=(differ, State("main", "local study", "rerun", 1, ("x",))))
+    assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo: outro valor foi escolhido")
+    assert "chosen sigmoid" in workflow.next_step(workflow.steps(later, snap)).help
+    assert workflow.overall(main, snap)[0] == "before"
+    assert [label for label, _ in workflow.missing_in_text("dobra", snap)] == ["Later", "local study"]
+    assert workflow.missing_in_text("fixa", snap) == []
+    # The new run is on its way, then waits to be brought here: until it is, the old results are the ones on this machine.
+    for sent in ("RUNNING", "COMPLETED"):
+        moving = replace(facts((main, later), {"later": {"z": sent}}, committed=("main",)), chosen=(differ,))
+        assert workflow.overall(later, moving)[0] in ("running", "ready")
+    here = replace(facts((main, later), {"later": {"z": "COMPLETED"}}, fetched={"later": {"jobs": ["later-z"], "at": 1}}), chosen=(differ,))
+    assert workflow.overall(later, here)[0] == "failed"  # it came, and still ran with the old value
+    gap = replace(facts((main, later), {}, committed=("later",)), chosen=(State("main", "later", "gap", 2, (), ("eeg",)),))
+    assert "Amplie o teste" in workflow.next_step(workflow.steps(later, gap)).help
+    unread = replace(facts((main, later), {}, committed=("later",)), unread="arquivo mudou")
+    assert "arquivo mudou" in workflow.advice(later, unread) and workflow.missing_in_text("dobra", unread)
+
+
+def test_every_test_that_chooses_a_parameter_points_at_what_depends_on_it(known):
+    for decision in workflow.parameter_decisions.DECISIONS:
+        assert decision.key in known
+        for dependent in decision.dependents:
+            if dependent.key in known:
+                assert decision.key in known[dependent.key].decided_by, dependent.key

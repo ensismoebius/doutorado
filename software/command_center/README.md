@@ -16,8 +16,8 @@ It uses the machine's one Python environment (`~/.venv`; the window needs `PySid
 
 | Part | What it does |
 |---|---|
-| list on the left | every command by group; type to filter; a click opens its box, a double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
-| the box of a command | floats over the window, beside the list; drag it by the title, resize it by the corner, close it with Esc or ✕. It has what the command does, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well |
+| list on the left | every command by group; type to filter; a click opens its panel, a double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
+| under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well |
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
@@ -106,11 +106,14 @@ run.sh config --examine          # what the grid has, and what does not match it
 The tab answers three questions, from top to bottom:
 
 1. **In what order?** One map per track, from left to right. A solid arrow: that must come first (the jobs
-   refuse to run without it). A dashed arrow: its result decides whether the next one runs again.
+   refuse to run without it). A dashed arrow: its result decides whether the next one runs again. Every path ends in
+   "Texto da tese", which says which results are not in the text yet.
 2. **What now?** The chosen experiment's steps, and one box that says what is happening or what to do, with
    the button that does it. A band says which steps happen on this machine and which on the cluster.
 3. **Which tasks?** A bar with how many are in each state (click a state to list only those), the list, and
    the output of a task (double click).
+
+In a low window the boxes get lower and the legend becomes the button "O que são os sinais?"; in one lower still, the tab scrolls.
 
 | Sign | Meaning |
 |---|---|
@@ -126,8 +129,8 @@ Instalar ─► Preparar ─► Teste curto ─► Enviar ─► Rodar ─► Tr
  here        cluster     cluster        cluster   cluster   here      here
 ```
 
-**What is this?** Clicking a step or an experiment opens a small box that says, in plain words, what it is, what
-it does and what comes out. It floats over the list of tasks, can be dragged and resized, and closes with Esc.
+**What is this?** Clicking a step or an experiment shows, in that same place, what it is, what it does and what
+comes out, in plain words. It closes with ✕ or Esc.
 The texts are in `explain.py`; an experiment without one is explained from its own profiles or its script's header.
 
 The same in a terminal: `run.sh jobs guide` (the map) and `run.sh jobs guide pfneuron` (what it is, and the steps).
@@ -155,6 +158,8 @@ run.sh jobs fetch pfneuron
 
 - **Fetching** refuses to mix new results with committed ones; the window then offers to keep the old folder under another name.
 - **Installing** is not offered while jobs of that copy are in the cluster: their program would change under them.
+- **Tables made outside the window** count too: the step is done when what its commands write is newer than the results that arrived
+  and the PDFs were made from the tables of now (`rebuilt` in `workflow.py`).
 - **After a new install**, "Começar de novo" (`reset`) forgets the campaign so it can be sent again.
 - The records live in `~/.thesis_grid` on the cluster. Jobs sent some other way can be followed with `adopt`.
 - One connection is shared for ten minutes, because the cluster locks out an address that logs in too often. A

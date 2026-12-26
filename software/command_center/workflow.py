@@ -21,19 +21,24 @@ State of a step, and of a whole experiment:
 from __future__ import annotations
 
 import collections
+import hashlib
+import re
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 
 import campaigns
+import discovery
 import engine
 import explain
 import grid
+import parameter_decisions
 from campaigns import TRACKS
-from catalogue import NN
+from catalogue import NN, REPO
 
 WORDS = {"done": "pronta", "before": "feita antes", "running": "em andamento", "waiting": "esperando", "ready": "sua vez",
-         "failed": "precisa de atenção", "locked": "ainda não", "absent": "não se aplica ainda"}
+         "failed": "precisa de atenção", "locked": "ainda não", "absent": "ainda não existe"}
 
 # The steps that this machine does; the others happen on the cluster, whether this machine is on or not.
 ON_THIS_MACHINE = ("install", "fetch", "tables")
@@ -71,6 +76,9 @@ class Snapshot:
     committed  the keys of the experiments whose results are in git
     fetched    grid.fetched()
     history    engine.read_history()
+    rebuilt    {key: when its tables were made again after its results arrived, whoever ran the commands}
+    chosen     how each result stands towards the parameter tests (parameter_decisions.State)
+    unread     why that could not be read, or ""
     """
 
     answer: dict
@@ -78,6 +86,9 @@ class Snapshot:
     committed: frozenset
     fetched: dict
     history: dict
+    rebuilt: dict = field(default_factory=dict)
+    chosen: tuple = ()
+    unread: str = ""
 
 
 def committed_results(known):
@@ -87,9 +98,53 @@ def committed_results(known):
     return frozenset(key for folder, key in folders.items() if f"\n{folder}/" in f"\n{result.stdout}")
 
 
+def up_to_date(pdf):
+    """Whether a PDF was made from its files as they are now. latexmk keeps their digests, and leaves the PDF alone when none changed."""
+    record = pdf.with_suffix(".fdb_latexmk")
+    if not pdf.is_file() or not record.is_file():
+        return False
+    used = re.findall(r'^\s*"([^"/][^"]*)" [\d.e+]+ \d+ ([0-9a-f]{32}) ', record.read_text(encoding="utf-8", errors="replace"), re.M)
+    # What LaTeX itself writes (.aux, .toc…) changes with each pass; the sources are what is asked about.
+    sources = [(pdf.parent / name, digest) for name, digest in used if Path(name).stem != pdf.stem or name.endswith(".tex")]
+    return bool(sources) and all(p.is_file() and hashlib.md5(p.read_bytes()).hexdigest() == digest for p, digest in sources)  # noqa: S324
+
+
+def rebuilt(campaign, history):
+    """When the tables of an experiment were made again after its results arrived, or None when the files do not show it.
+
+    The commands may have been run outside the command centre, so this looks at the files: those that each command wrote in its
+    last recorded run (or the ones it names exactly) must all be newer than the arrival of every result here. The time of
+    arrival is the ctime: the copy keeps the mtime of the cluster. A PDF only has to be made from the files of now (up_to_date).
+    """
+    made, pdfs = [], []
+    for name in campaign.after:
+        group, _, target = name.partition(":")
+        makes = discovery.groups()[group].targets[target].makes
+        last = history.get(name, {"files": []})
+        named = [REPO / m for m in makes if not set(m) & set("*?[")]
+        # The record lists every file the command declares; what it did not write is older than that run.
+        wrote = [p for p in (REPO / f for f in last["files"]) if p.is_file() and p.stat().st_mtime >= last["at"] - last["seconds"] - 2]
+        if not named and not wrote:
+            return None
+        for path in {*named, *wrote}:
+            (pdfs if path.suffix == ".pdf" else made).append(path)
+    results = [p for p in (NN / campaign.results).rglob("*") if p.is_file() and p not in set(made)]
+    if not made or not results or not all(p.is_file() for p in made):
+        return None
+    first = min(p.stat().st_mtime for p in made)
+    return first if first >= max(p.stat().st_ctime for p in results) and all(map(up_to_date, pdfs)) else None
+
+
 def snapshot(known, answer):
     """The facts of now."""
-    return Snapshot(answer, known, committed_results(known), grid.fetched(), engine.read_history())
+    history, fetched = engine.read_history(), grid.fetched()
+    outside = {k: rebuilt(c, history) for k, c in known.items() if c.after and k in fetched}
+    chosen, unread = (), ""
+    try:
+        chosen = tuple(parameter_decisions.states())
+    except parameter_decisions.DecisionError as e:
+        unread = str(e)
+    return Snapshot(answer, known, committed_results(known), fetched, history, {k: at for k, at in outside.items() if at}, chosen, unread)
 
 
 # ── The facts of one experiment ───────────────────────────────────────────────────────────────
@@ -284,18 +339,45 @@ def _fetch(campaign, snap):
 def _tables(campaign, snap):
     record = snap.fetched.get(campaign.key)
     if not campaign.after:
-        return Step("tables", "Tabelas", "absent", "sem comando ainda",
-                    "Ainda não existe um comando que transforme estes resultados em tabelas. Quando houver um script para isso, escreva "
-                    f"no cabeçalho dele: # command-center: after=\"{campaign.key}\". Ele passa a aparecer aqui sozinho.")
+        return Step("tables", "Tabelas", "absent", "falta o script",
+                    "O script que faz as tabelas deste experimento ainda não foi escrito. Isso não atrapalha nada: os resultados estão guardados. "
+                    "Quando ele existir, o botão aparece aqui.")
     text = ("Refaz as tabelas e os números que o texto lê e compila o PDF, nesta máquina. Cada comando confere os resultados e para se "
             "algo não fechar.")
     last = [snap.history.get(name) for name in campaign.after]
     if record and all(h and h["ok"] and h["at"] >= record["at"] for h in last):
         return Step("tables", "Tabelas", "done", f"em {day(min(h['at'] for h in last))}", text, "tables", "Refazer as tabelas")
+    if record and campaign.key in snap.rebuilt:
+        return Step("tables", "Tabelas", "done", f"em {day(snap.rebuilt[campaign.key])}",
+                    f"{text} Desta vez eles foram rodados fora da central: ela viu que as tabelas são mais novas do que os resultados.",
+                    "tables", "Refazer as tabelas")
     if record and any(h and not h["ok"] and h["at"] >= record["at"] for h in last):
         return Step("tables", "Tabelas", "failed", "um comando falhou", f"{text} Veja o erro na aba Execução e rode de novo.",
                     "tables", "Refazer as tabelas")
     return Step("tables", "Tabelas", "ready", f"{len(campaign.after)} comandos", text, "tables", "Refazer as tabelas")
+
+
+def not_as_chosen(key, snap):
+    """Why the results here do not follow what a parameter test chose, in words, or ""."""
+    for s in snap.chosen:
+        if s.dependent == key and s.state in parameter_decisions.BLOCKING:
+            test = snap.known[s.decision].label if s.decision in snap.known else s.decision
+            if s.state == "rerun":
+                return (f"\"{test}\" escolheu outro valor, e {len(s.differ)} de {s.cells} partes daqui rodaram com o antigo. A primeira: {s.differ[0]}. "
+                        "Escreva as configurações com o valor escolhido e rode de novo. Até lá, os programas que escrevem as tabelas e os números "
+                        "do texto recusam continuar.")
+            return (f"\"{test}\" não escolheu nada para {len(s.missing)} de {s.cells} partes daqui. A primeira: {s.missing[0]}. Amplie o teste até elas. "
+                    "Até lá, os programas que escrevem as tabelas e os números do texto recusam continuar.")
+    return ""
+
+
+def _again(campaign, snap, path):
+    """The path of an experiment whose results do not follow a choice: "Rodar" asks for attention, unless the new run is under way."""
+    why = not_as_chosen(campaign.key, snap)
+    fetch = next((s for s in path if s.key == "fetch"), None)
+    if not why or tasks_of(campaign, snap) and fetch is not None and fetch.state != "done":
+        return path
+    return [Step(s.key, s.title, "failed", "rodar de novo", why) if s.key == "run" else s for s in path]
 
 
 MAKERS = {"install": _install, "prepare": _prepare, "trial": _trial, "send": _send, "run": _run, "fetch": _fetch, "tables": _tables}
@@ -303,6 +385,10 @@ MAKERS = {"install": _install, "prepare": _prepare, "trial": _trial, "send": _se
 
 def steps(campaign, snap):
     """The steps of an experiment, in order. A step whose turn has not come is locked."""
+    return _again(campaign, snap, _steps(campaign, snap))
+
+
+def _steps(campaign, snap):
     keys = [k for k in MAKERS if not (k == "prepare" and not campaign.needs or k == "trial" and not campaign.smoke
                                       or k in ("fetch", "tables") and not campaign.results)]
     found = [MAKERS[key](campaign, snap) for key in keys]
@@ -341,6 +427,8 @@ def overall(campaign, snap):
     tasks = tasks_of(campaign, snap)
     now = next_step(path)
     good, total = count(tasks, "COMPLETED"), len(campaign.tasks)
+    if any(s.key == "run" and s.fact == "rodar de novo" for s in path):
+        return "failed", "rodar de novo: outro valor foi escolhido", None
     if any(s.state == "before" for s in path):
         return "before", "resultados no git", None
     if now.state == "failed" and now.key != "install":
@@ -357,24 +445,53 @@ def overall(campaign, snap):
 
 def advice(campaign, snap):
     """A warning that no step carries: another experiment is about to decide whether this one runs again. Or ""."""
+    if snap.unread and campaign.decided_by:
+        return f"Não consegui conferir se este experimento usou os valores escolhidos: {snap.unread}"
     open_ = [snap.known[k].label for k in campaign.decided_by if k in snap.known and tasks_of(snap.known[k], snap)
              and not ended_well(snap.known[k], snap)]
     return f"Espere \"{open_[0]}\" terminar: o resultado de lá diz se este experimento precisa ser refeito." if open_ else ""
 
 
+def missing_in_text(track, snap):
+    """[(experiment, why)]: the experiments of a map whose results are not in the text of the thesis yet."""
+    missing = []
+    for campaign in snap.known.values():
+        if campaign.track != track or not campaign.results:
+            continue
+        path = {s.key: s for s in steps(campaign, snap)}
+        if path["run"].fact == "rodar de novo":
+            missing.append((campaign.label, "rodou com um valor que o teste não escolheu; precisa rodar de novo"))
+            continue
+        if path["tables"].state in ("done", "before") or path["run"].state == "before":
+            continue
+        ended = ended_well(campaign, snap)
+        missing.append((campaign.label, ("falta o script que faz as tabelas" if path["tables"].state == "absent" else "falta refazer as tabelas")
+                        if ended else overall(campaign, snap)[1]))
+    # The studies run on this machine are in no map, and depend on the choices too.
+    missing += [(s.dependent, "rodou com um valor que o teste não escolheu; precisa rodar de novo") for s in snap.chosen
+                if s.dependent not in snap.known and s.state in parameter_decisions.BLOCKING
+                and s.decision in snap.known and snap.known[s.decision].track == track]
+    if snap.unread:
+        missing.append(("Conferência dos valores escolhidos", snap.unread))
+    return missing
+
+
 # ── The map ───────────────────────────────────────────────────────────────────────────────────
+
+
+TEXT_BOX = "#text"
 
 
 @dataclass(frozen=True)
 class Map:
-    """One map: columns of keys (an install is "@folder"), and arrows (from, to, whether it is only a decision)."""
+    """One map: columns of keys (an install is "@folder", the text of the thesis is TEXT_BOX), and arrows (from, to, whether it is only a decision)."""
 
     columns: tuple
     arrows: tuple
 
 
 def draw_map(track, known):
-    """Place a track's experiments: each one column after the last thing it depends on."""
+    """Place a track's experiments: each one column after the last thing it depends on, and at the end the text, where the last ones lead."""
     mine = {k: c for k, c in known.items() if c.track == track}
     links = {k: [(n, False) for n in c.needs if n in mine] + [(d, True) for d in c.decided_by if d in mine] for k, c in mine.items()}
     depth = {}
@@ -394,7 +511,8 @@ def draw_map(track, known):
     for key, campaign in mine.items():
         near = [link for link in links[key] if not any(link[0] in behind(k) for k, _ in links[key])]  # skip what another arrow implies
         arrows += [(k, key, decision) for k, decision in near] or [("@" + campaign.folder, key, False)]
-    return Map((tuple(installs), *(tuple(columns[d]) for d in sorted(columns))), tuple(arrows))
+    arrows += [(key, TEXT_BOX, False) for key in mine if not any(key == start for start, _, _ in arrows)]
+    return Map((tuple(installs), *(tuple(columns[d]) for d in sorted(columns)), (TEXT_BOX,)), tuple(arrows))
 
 
 def tracks(known):
@@ -413,7 +531,7 @@ def show_map(known, snap):
     for track, label in tracks(known).items():
         print(f"\n{label}")
         for depth, column in enumerate(draw_map(track, known).columns[1:]):
-            for key in column:
+            for key in (k for k in column if k != TEXT_BOX):
                 state, words, _ = overall(known[key], snap)
                 print(f"  {SIGNS[state]} {'    ' * depth}{known[key].label}  [{key}]: {words}")
     for problem in campaigns.forgotten(known):
@@ -424,7 +542,7 @@ def show_map(known, snap):
 def show_path(campaign, snap):
     """Print what an experiment is, its steps, and the next one."""
     path = steps(campaign, snap)
-    print(f"{campaign.label}\n{explain.as_text(explain.experiment(campaign))}\n")
+    print(f"{campaign.label}\n{explain.as_text(explain.experiment(campaign, snap.known))}\n")
     for number, step in enumerate(path, 1):
         print(f"  {SIGNS[step.state]} {number}. {step.title:12} {WORDS[step.state]:20} {step.fact}")
     now = next_step(path)

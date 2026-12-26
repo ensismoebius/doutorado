@@ -1,6 +1,6 @@
 """What each step and each experiment of the grid tab is, in plain Portuguese.
 
-The window opens these texts in a small box when a step or an experiment is clicked, and
+The window shows these texts under the list of commands when a step or an experiment is clicked, and
 `run.sh jobs guide <experiment>` prints them. They say what a thing is and does, which does not
 change; where it is now, and what to do about it, is said by workflow.py.
 
@@ -82,9 +82,17 @@ EXPERIMENTS = {
     ),
     "p00neuron": (
         ("Pergunta", "As mesmas mudanças no neurônio melhoram o SNN-AE?"),
-        ("O que é o SNN-AE", "Uma rede com spikes que aprende a resumir a gravação em poucos números. Ela extrai características, não reconhece a pessoa."),
-        ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e mede o quanto o resumo separa uma pessoa da outra."),
-        ("Para que serve", "Para descrever o efeito de cada mudança. Este experimento não escolhe a configuração das outras redes."),
+        ("O que é o SNN-AE", "Uma rede com spikes que aprende a montar o vetor de características da gravação. Ela não reconhece a pessoa."),
+        ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e calcula a pontuação da engenharia paraconsistente de características."),
+        ("Resposta", "Algumas mudanças pontuaram um pouco melhor. Por isso a escolha passou a ser feita também dentro de cada dobra, no experimento "
+                     "\"Escolha da configuração do SNN-AE\"."),
+    ),
+    "pfsnnae": (
+        ("Pergunta", "Em cada dobra, alguma das novas configurações do SNN-AE monta um vetor de características melhor do que o usado hoje?"),
+        ("O que faz", "Treina as 42 configurações do SNN-AE em cada dobra, só com as pessoas do treino, e calcula a pontuação da engenharia "
+                      "paraconsistente de características de cada uma. Hoje só 9 delas participam da escolha."),
+        ("Se uma nova vencer", "A autenticação daquela dobra é treinada e testada de novo com o novo vetor de características."),
+        ("Se nenhuma vencer", "O vetor continua o mesmo, e nada roda de novo."),
     ),
     "perfold": (
         ("Pergunta", "Dá para confirmar quem é a pessoa pela voz, pelo EEG ou pelos dois juntos?"),
@@ -171,10 +179,19 @@ EXPERIMENTS = {
         ("Resposta", "A rede com spikes errou mais do que a rede sem spikes nas quatro bases."),
     ),
     "window": (
-        ("Pergunta", "A conclusão do estudo preliminar depende do tamanho do trecho de sinal?"),
+        ("Pergunta", "Qual é o melhor tamanho do trecho de sinal para o estudo preliminar?"),
         ("O que é a janela", "O trecho que a rede lê de cada vez. No estudo preliminar ele tem 256 amostras."),
-        ("O que faz", "Repete a comparação com trechos de 128, 512 e 1024 amostras, em uma base de voz e uma de EEG."),
-        ("Para que serve", "Para justificar com um teste o tamanho usado, ou para mostrar o limite da conclusão."),
+        ("O que faz", "Repete a comparação com trechos de 64, 128, 512 e 1024 amostras, em uma base de voz e uma de EEG."),
+        ("Como escolhe", "Em cada dobra, fica o tamanho com o menor erro médio das duas redes, medido em pessoas que não estão nem no treino nem no teste."),
+        ("Se outro tamanho vencer", "Ele substitui as 256 amostras, e tudo o que foi medido com elas é refeito: a pré-validação, a comparação principal e os "
+                                    "estudos de apoio do artigo, que rodam nesta máquina. Até lá, os programas que escrevem as tabelas e os números do texto "
+                                    "recusam continuar. Os experimentos da tese não mudam, porque leem a gravação inteira."),
+    ),
+    "windowval": (
+        ("Pergunta", "Qual é o erro de validação de cada tamanho de janela, sem olhar o teste?"),
+        ("O que faz", "Treina de novo as duas redes que cada dobra escolheu, o SNN-AE e a mesma rede sem spikes (ANN-AE), só com as pessoas de treino, "
+                      "e mede o erro de validação em pessoas que não estão nem no treino nem no teste."),
+        ("Para que serve", "Gera os números que escolhem o tamanho da janela em cada dobra. Nenhum erro de teste é lido."),
     ),
     "00_meeting01_prevalidate_gridunesp": (
         ("Pergunta", "Vale a pena incluir no estudo preliminar as redes que leem o sinal em sequência (LSTM, GRU e Transformer)?"),
@@ -183,6 +200,20 @@ EXPERIMENTS = {
         ("Resposta", "Elas ficaram fora da comparação principal; este teste guarda o motivo, com números."),
     ),
 }
+
+# The signs of the boxes, for a window too low to show them under the map.
+SIGNS = (
+    ("Seta rosa", "Sua vez: há um botão para apertar."),
+    ("Triângulo azul", "Em andamento: o grid está trabalhando."),
+    ("Relógio laranja", "Esperando: continua sozinho quando houver vaga."),
+    ("Exclamação vermelha", "Precisa de atenção: algo falhou, e a caixa da etapa diz o que fazer."),
+    ("Cadeado cinza", "Ainda não: uma etapa anterior precisa terminar."),
+    ("Círculo verde cheio", "Pronta."),
+    ("Círculo verde vazado", "Feita antes: os resultados já estavam no repositório."),
+    ("Traço cinza", "Ainda não existe um comando para esta etapa. Os resultados não são afetados."),
+    ("Linha contínua", "O experimento de onde ela sai precisa vir antes."),
+    ("Linha tracejada", "O resultado de um decide se o outro precisa ser refeito."),
+)
 
 
 def step(key):
@@ -273,8 +304,29 @@ def from_script(campaign):
     return ((("O que o script diz", said),) if said else ()) + (("Como é enviado", campaign.note),)
 
 
-def experiment(campaign):
-    """The rows that explain an experiment, with its size; one without a text is explained from its own files."""
+def text_of_the_thesis(missing):
+    """The rows for the box at the end of a map; missing: [(experiment, why its results are not in the text yet)]."""
+    return (("O que é", "O fim do caminho: o PDF da tese, com os números, as tabelas e os gráficos."),
+            ("O que chega aqui", "O resultado de todos os experimentos deste mapa. As setas saem só dos últimos de cada caminho."),
+            *(((f"Ainda falta \"{label}\"", f"{why[0].upper()}{why[1:]}.") for label, why in missing) if missing else
+              (("O que falta", "Nada: todos os resultados deste mapa já estão no texto."),)))
+
+
+def after(campaign, known):
+    """The row that says where an experiment's result goes, read from what the others declare."""
+    readers = [c.label for c in known.values() if campaign.key in c.needs]
+    decided = [c.label for c in known.values() if campaign.key in c.decided_by]
+    said = [f"{_joined([f'\"{r}\"' for r in readers])} {'usam' if len(readers) > 1 else 'usa'} o que ele produz."] if readers else []
+    said += [f"O resultado diz se {_joined([f'\"{d}\"' for d in decided])} {'precisam' if len(decided) > 1 else 'precisa'} ser refeito{'s' if len(decided) > 1 else ''}."] if decided else []
+    return "Depois dele", " ".join(said) or "É o último do caminho: nenhum experimento espera por ele. O resultado vai direto para o texto da tese."
+
+
+def experiment(campaign, known):
+    """The rows that explain an experiment, with its size and what follows it; one without a text is explained from its own files."""
+    return (*_experiment(campaign), after(campaign, known))
+
+
+def _experiment(campaign):
     count = len(campaign.tasks)
     size = ("Tamanho", "1 tarefa." if count == 1 else f"{count} tarefas, cada uma num processador.")
     if campaign.key not in EXPERIMENTS:
@@ -290,10 +342,8 @@ def as_text(rows):
     return "\n".join(f"  {heading}: {text}" for heading, text in rows)
 
 
-def as_table(rows, colour):
-    """The rows as a small table for the window; colour: of the headings."""
+def as_paragraphs(rows, colour):
+    """The rows for the window, one paragraph each; colour: of the headings."""
     def safe(text):
         return text.replace("&", "&amp;").replace("<", "&lt;")
-    lines = "".join(f"<tr><td style='padding: 0 12px 9px 0; color: {colour}'><b>{safe(heading)}</b></td>"
-                    f"<td style='padding-bottom: 9px'>{safe(text)}</td></tr>" for heading, text in rows)
-    return f"<table cellspacing='0'>{lines}</table>"
+    return "".join(f"<p style='margin: 0 0 7px 0'><b style='color: {colour}'>{safe(heading)}.</b> {safe(text)}</p>" for heading, text in rows)

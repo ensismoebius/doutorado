@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 pytest.importorskip("PySide6")
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# The tests must not depend on the desktop they run on.
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import campaigns
 import flow_view
@@ -45,6 +46,7 @@ def tab(cluster, tmp_path, monkeypatch):
     monkeypatch.setattr(grid, "call", lambda do, **r: json.loads(json.dumps(grid_remote.REQUESTS[do](json.loads(json.dumps(r))))))
     monkeypatch.setattr(grid, "FETCHED", tmp_path / "fetched.json")
     monkeypatch.setattr(workflow.engine, "HISTORY", tmp_path / "history.json")
+    monkeypatch.setattr(workflow, "rebuilt", lambda *_: None)  # its command is not in the catalogue
     monkeypatch.setattr(grid_panel.SendDialog, "exec", lambda self: grid_panel.QDialog.DialogCode.Accepted)
     monkeypatch.setattr(grid_panel.QMessageBox, "question", lambda *_: grid_panel.QMessageBox.StandardButton.Yes)
     monkeypatch.setattr(grid_panel.shutil, "which", lambda _: None)
@@ -262,25 +264,91 @@ def test_a_refused_login_leads_to_the_settings_and_is_not_tried_again_by_itself(
 
 
 def test_a_click_explains_and_only_a_click(tab, tmp_path, monkeypatch):
-    """The box opens for the clicked experiment or step, over the tasks, and leaves with the choice it was about."""
+    """The window is told what to explain for the clicked experiment or step, and to close it when the choice changes by itself."""
     panel, _, press = tab
     monkeypatch.setitem(grid_panel.explain.EXPERIMENTS, "main", (("Pergunta", "Funciona?"),))
+    said = []
+    panel.explained.connect(lambda title, text: said.append((title, text)))
     install(tmp_path)
     press(panel.update_button)
-    box = panel.explanation
-    panel.show()
-    assert not box.isVisible()
+    assert not said
 
     panel.map.boxes["main"].click()
-    assert box.isVisible() and "Experimento" in box.title.text() and "Funciona?" in box.about.text() and "3 tarefas" in box.about.text() and panel.key == "main"
+    assert said[-1][0] == "Experimento" and "Funciona?" in said[-1][1] and "3 tarefas" in said[-1][1] and panel.key == "main"
     panel.strip.boxes["send"].click()
-    assert "Enviar" in box.title.text() and "servidor do grid" in box.about.text() and panel.step == "send"
-    assert box.y() >= panel.next.mapTo(panel, panel.next.rect().bottomLeft()).y()  # the button of the step stays in reach
-
+    assert "Enviar" in said[-1][0] and "servidor do grid" in said[-1][1] and panel.step == "send"
+    count = len(said)
     press(panel.update_button)
-    assert box.isVisible()  # an update does not close it
+    assert len(said) == count  # an update neither opens nor closes it
     panel.strip.boxes["prepare"].click()
     panel.next.button.click()  # "Ir para Preparação"
-    assert panel.key == "prep" and not box.isVisible()
+    assert panel.key == "prep" and said[-1] == ("", "")
     panel.map.boxes["@work"].click()
-    assert box.isVisible() and "Instalar" in box.title.text()
+    assert "Instalar" in said[-1][0]
+    here = panel.key
+    panel.map.boxes[workflow.TEXT_BOX].click()
+    assert said[-1][0] == "Texto da tese" and "Experimento" in said[-1][1] and panel.key == here
+    assert not panel.map.boxes[workflow.TEXT_BOX].isChecked()
+
+
+def pick(panel, name):
+    """Select a task and double-click it."""
+    panel.tree.clearSelection()
+    row = next(panel.tree.topLevelItem(i) for i in range(panel.tree.topLevelItemCount()) if panel.tree.topLevelItem(i).text(0) == name)
+    row.setSelected(True)
+    panel.tree.itemDoubleClicked.emit(row, 0)
+
+
+def test_reading_an_output_says_so_at_once_and_waits_for_its_turn(tab, tmp_path, monkeypatch):
+    panel, _, press = tab
+    install(tmp_path)
+    grid_remote.submit({"campaign": "prep", "folder": "work", "script": "job.sbatch", "job_name": "thesis-run",
+                        "tasks": [{"name": "p1", "args": ["--array=0-0"], "env": {}}]})
+    grid_remote.loop()
+    press(panel.update_button)
+    panel.show()
+    panel.choose("prep")
+    call, asked = grid.call, []
+    monkeypatch.setattr(grid, "call", lambda do, **r: asked.append(do) or ({"text": "epoch 1"} if do == "log" else call(do, **r)))
+
+    def settle():
+        limit = time.time() + 10
+        while (panel.worker.busy or panel.reading or panel.next_reading) and time.time() < limit:
+            gui.QApplication.processEvents()
+
+    pick(panel, "p1")
+    assert "Buscando a saída de p1" in panel.output_title.text() and panel.output_moving.isVisible() and panel.moving.isVisible()
+    settle()
+    assert panel.output.toPlainText() == "epoch 1" and panel.output_title.text() == "Saída de p1" and not panel.output_moving.isVisible()
+    assert asked == ["log"]  # it does not wait for a whole look at the grid
+
+    panel.update_button.click()  # busy with something else: the double click is kept, not lost
+    pick(panel, "p1")
+    assert "esperando" in panel.output_title.text() and panel.output.toPlainText() == ""
+    settle()
+    assert panel.output.toPlainText() == "epoch 1" and not panel.moving.isVisible()
+
+    monkeypatch.setattr(grid, "call", lambda *_, **__: (_ for _ in ()).throw(grid.GridError("sem rede")))
+    pick(panel, "p1")
+    settle()
+    assert "Não consegui" in panel.output_title.text() and "sem rede" in panel.output.toPlainText()
+
+
+@pytest.mark.parametrize("size", [(1900, 1200), (1250, 640), (1250, 560), (900, 400)])
+def test_nothing_overlaps_whatever_the_window(tab, tmp_path, size):
+    """A tiling desktop gives the window the size it wants: the boxes get lower, then the tab scrolls, and nothing is squeezed."""
+    panel, _, press = tab
+    install(tmp_path)
+    press(panel.update_button)
+    panel.show()
+    panel.resize(*size)
+    for key in ("main", "prep"):
+        panel.choose(key)
+        gui.QApplication.processEvents()
+        parts = [panel.room, panel.tracks, panel.map, panel.legend, panel.title, panel.strip, panel.next, panel.bar, panel.tree, panel.buttons["output"]]
+        places = [(p.mapTo(panel.content, p.rect().topLeft()).y(), p.height(), p) for p in parts if p.isVisible()]
+        for (top, height, part), (below, _, _) in zip(places, places[1:], strict=False):
+            assert top + height <= below, part
+        for part in (*panel.map.boxes.values(), *panel.strip.boxes.values()):
+            assert part.parentWidget().rect().contains(part.geometry())
+        assert panel.content.height() == max(panel.scroll.viewport().height(), panel.content.minimumHeight())  # no scrolling without need
