@@ -395,23 +395,50 @@ class PerFoldProfiles(unittest.TestCase):
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
                                   "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
                                   "pftdbn": 2 * 7 * 2 + 2 * 4 * 2,
-                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfsnnae": 3 + 2})
+                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 3 + 2})
 
-    def test_the_snn_ae_choice_ranks_every_configuration_of_the_snn_ae(self):
-        """pfsnnae: the 9 SNN-AEs of the per-fold cells first, unchanged and in their order, then the
-        33 of the other arms of p00neuron; every other key is the cosine cell's own."""
+    def test_the_autoencoder_choice_ranks_every_tested_autoencoder(self):
+        """pfae: the 12 autoencoders of the per-fold cells first, unchanged and in their order; then the 33
+        other SNN-AEs of p00neuron; then more encoder layers. Every other key is the cosine cell's own."""
         for prefix, orig, signals in (("pfae", "pf01", SIGNALS), ("pfbxae", "pfbx01", ("voice", "eegpron"))):
             for sig in signals:
-                got = json.loads(json.dumps(self.profiles[f"{prefix}_snn_{sig}_dep"]))
+                got = json.loads(json.dumps(self.profiles[f"{prefix}_{sig}_dep"]))
                 want = json.loads(json.dumps(self.profiles[f"{orig}_cosine_{sig}_dep"]))
                 mine, all_ = (p["selection"].pop("extractor_candidates") for p in (got, want))
-                self.assertEqual(mine[:9], [c for c in all_ if c["feature_extraction"].get("autoencoder", {}).get("model") == "snn-ae"])
-                arms = [prof["feature_extraction"] for rel, prof in GEN.phase00_neuron() if rel.endswith(f"_{sig}.json")]
-                self.assertEqual([c["feature_extraction"] for c in mine], arms)
-                self.assertEqual(len({json.dumps(c, sort_keys=True) for c in mine}), 42)
+                self.assertEqual(mine[:12], [c for c in all_ if c["feature_extraction"]["strategy"] == "autoencoder"])
+                arms = [prof["feature_extraction"] for rel, prof in GEN.phase00_neuron()
+                        if rel.endswith(f"_{sig}.json") and "/p00n_base_" not in rel]
+                self.assertEqual([c["feature_extraction"] for c in mine[12:45]], arms)
+                self.assertEqual(len({json.dumps(c, sort_keys=True) for c in mine}), 81)
+                self.check_depths(mine[:12], mine[45:])
                 for p in (got, want):
                     del p["experiment"]["run_tag"], p["dataset"]["results_dir"]
                 self.assertEqual(got, want)
+
+    def check_depths(self, initial, deeper):
+        """Each initial autoencoder comes back with every depth whose first layer is at most the 256
+        input values wide, and nothing else changed."""
+        def widths(cand, side):
+            return [s.split(":")[1] for s in cand["feature_extraction"]["autoencoder"][side]]
+        found = []
+        for cand in deeper:
+            enc = [int(w) for w in widths(cand, "encoder_layer_spec")]
+            self.assertEqual(enc, [enc[-1] * 2 ** k for k in range(len(enc) - 1, -1, -1)])
+            self.assertEqual(widths(cand, "decoder_layer_spec"), [str(w) for w in enc[-2::-1]] + ["output"])
+            self.assertLessEqual(enc[0], 256)
+            ae = json.loads(json.dumps(cand))["feature_extraction"]["autoencoder"]
+            for side in ("encoder_layer_spec", "decoder_layer_spec"):
+                self.assertTrue(all(s.endswith(":leaky") for s in ae[side][:-1]))
+            # back to 2 layers it is one of the initial ones
+            ae["encoder_layer_spec"] = ae["encoder_layer_spec"][-2:]
+            ae["decoder_layer_spec"] = [ae["decoder_layer_spec"][0], "linear:output:identity"]
+            same = [i for i, c in enumerate(initial) if c["feature_extraction"]["autoencoder"] == ae]
+            self.assertEqual(len(same), 1)
+            self.assertEqual(cand["training"], initial[same[0]]["training"])
+            found.append((same[0], len(enc)))
+        depths = {8: (3, 4, 5, 6), 16: (3, 4, 5), 32: (3, 4)}
+        want = {(i, n) for i, c in enumerate(initial) for n in depths[int(widths(c, "encoder_layer_spec")[-1])]}
+        self.assertEqual((len(found), set(found)), (36, want))
 
     def test_tdbn_ablation_arms_differ_only_in_the_normalization(self):
         """pftdbn: the none arm is the per-fold DSNN cell itself, the tdbn arm adds tdBN; nothing

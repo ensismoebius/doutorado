@@ -12,7 +12,7 @@ and nothing says the two sentences disagree. It is a silent failure.
 `scripts/pipeline/parameter_decisions.py` compares two things that are both written by programs:
 
 ```
-  test (window, pfneuron, pfsnnae)           experiment that uses the parameter (loso, perfold, ...)
+  test (window, pfneuron, pfae)           experiment that uses the parameter (loso, perfold, ...)
         │ its report script                          │ each run records its own configuration
         ▼                                            ▼
   results/decisions/window.json              ..._split_manifest.json / ..._summary.json

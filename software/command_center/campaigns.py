@@ -46,7 +46,7 @@ def days(limit="3-00:00:00"):
 PHASE_LABELS = {
     "pfneuron": "Escolha da configuração das redes: autenticação",
     "p00neuron": "Configurações do SNN-AE, base inteira",
-    "pfsnnae": "Escolha da configuração do SNN-AE",
+    "pfae": "Escolha da configuração dos autoencoders",
     "perfold": "Autenticação, base de Coretto",
     "pfbiomex": "Autenticação, BIOMEX-DB",
     "pftdbn": "Teste da normalização tdBN",

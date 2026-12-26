@@ -389,18 +389,37 @@ same initial weights with every activation (He, made for ReLU), which may disfav
 on the whole base: it describes, it does not choose. (Replaced on 2026-12-26, next paragraph.)
 
 **The SNN-AE's configuration is chosen inside each fold too (author's decision, 2026-12-26, after `p00neuron`
-and before any run of `pfsnnae`).** `p00neuron` found settings that score a little better than the initial one:
+and before any run of `pfae`).** `p00neuron` found settings that score a little better than the initial one:
 for the EEG of pronounced speech the best SNN-AE goes from D_penalized 1.8141 to 1.7795 (piecewise linear
 surrogate), with the handcrafted features still ahead at 1.4920. A test whose result reaches nothing is not a
 reason to keep a value, so the 33 new configurations enter the choice:
 
-1. Phase `pfsnnae/` (5 profiles x 3 repetitions) ranks the 42 SNN-AEs on each outer fold's training rows. The
+1. Phase `pfae/` (5 profiles x 3 repetitions) ranks 81 autoencoders on each outer fold's training rows: the 12
+   every fold has, these 33, and the 36 deeper ones of the next paragraph. The
    ranking depends only on the base, the signal, the repetition and the fold (checked on the recorded runs: every
    unit of a fold has the same scores), so 75 rankings serve every experiment. It runs the cosine: no network.
-2. `14_thesis_snn_ae_choice.py`: a fold changes its extractor only for a strictly lower D_penalized; a tie keeps
-   the present one. The 9 initial SNN-AEs are ranked again and have to give back their scores.
+2. `14_thesis_autoencoder_choice.py`: a fold changes its extractor only for a strictly lower D_penalized; a tie keeps
+   the present one. The 12 initial autoencoders are ranked again and have to give back their scores.
 3. `parameter_decisions.py` lists the cells whose fold changed, `pfneuron` and `pftdbn` included (their networks
    were trained on that vector). Those run again; the others are the same experiment and stay.
+
+**Number of layers (author's request, 2026-12-26, before any run of `pfae`).** Every autoencoder of the thesis
+had 2 encoder layers by choice, never by measurement. The same phase offers each of the 12 with more:
+
+| encoder layers | latent 8 | latent 16 | latent 32 |
+|---|---|---|---|
+| 2 (initial) | 16-8 | 32-16 | 64-32 |
+| 3 | 32-16-8 | 64-32-16 | 128-64-32 |
+| 4 | 64-32-16-8 | 128-64-32-16 | 256-128-64-32 |
+| 5 | 128-64-32-16-8 | 256-128-64-32-16 | (first layer above 256) |
+| 6 | 256-128-64-32-16-8 | (above 256) | (above 256) |
+
+The decoder mirrors the encoder, and the feature vector keeps its size. The depth stops where the first layer would be
+wider than the 256 values it reads. Time does not stop it: on the target device an encoder takes tens of
+milliseconds of the 2 s allowed ([Response time](../Guides/Response-Time.md)). Limits to state: each layer is twice as
+wide as the next, so a deeper network also has more weights, and a difference cannot be put down to depth alone;
+a change of depth is not combined with a change of surrogate or reset. The whole-base ranking (Phase 00) has no
+deeper autoencoder yet: if a fold takes one, Phase 00 has to rank them too before its winners are quoted again.
 
 The whole-base ranking (Phase 00) does not change: with the 33 configurations added, the ANN-AE is still the best
 autoencoder of the three signals (voice 1.7479 against 1.7642, pronounced EEG 1.7354 against 1.7795, imagined EEG

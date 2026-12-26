@@ -166,6 +166,7 @@ Run in order; `thesis` is the primary experiment.
   full Phase 00 → Phase 01 → BIOMEX-DB → WORLD dysphonia pipeline
 - [Thesis Document](./Guides/Thesis-Document.md) — the monograph: structure, generated tables
   and numbers (`\tn`), figures, building the PDF
+- [Response Time](./Guides/Response-Time.md) — 2 s per authentication on a Raspberry Pi 3: what is timed, how, and the result
 - [Parameter Choices](./Guides/Parameter-Choices.md) — which test decides what, and the check that
   every dependent result ran with the chosen value
 - [Re-run Runbook](./Guides/Re-run-Runbook.md) — regenerate every result, in dependency order

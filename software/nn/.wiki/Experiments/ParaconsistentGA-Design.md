@@ -25,10 +25,10 @@ are **three signal tracks — `eeg`, `voice`, and `fused` (early/late)** — mat
 [Thesis](Thesis.md) experiment's phase00/phase01 profiles. The GA is run separately per
 track (§5.4); EEG is a first-class track, not an auxiliary signal.
 
-> **Raspberry Pi / embedded deployment is not a confirmed project target.** It appears
-> nowhere in the wiki, `documentation/`, or the thesis code. The 1 s end-to-end latency
-> ceiling and target hardware in §4 are a **design assumption**, not an established fact —
-> the latency proxy is uncalibrated and every Pareto JSON says so.
+> **The target device is a Raspberry Pi 3 Model B or B+, with 2 s per authentication**
+> (author's requirement, 2026-12-26; measured in [Response time](../Guides/Response-Time.md)).
+> This GA was designed before it: its 1 s ceiling and its latency proxy (§4) are still an
+> **uncalibrated assumption**, and every Pareto JSON says so. Do not quote them as the requirement.
 
 ---
 
@@ -108,8 +108,8 @@ than `τ_rec`) → infeasible. See [Multi-Objective Optimisation](../Concepts/Mu
 
 ## 4. Latency constraint
 
-> **Design assumption, not a confirmed requirement.** No target-hardware or latency ceiling
-> is documented for the thesis. The values below (Raspberry Pi, 1 s) are proposed defaults.
+> **Design assumption, older than the requirement.** The thesis requires 2 s on a Raspberry Pi 3
+> ([Response time](../Guides/Response-Time.md)). The 1 s below is this GA's own proposed default.
 
 **Proposed end-to-end ceiling: 1 second**, on the target hardware, over the complete
 authentication chain — acquisition/preprocessing (wavelet, normalization), autoencoder

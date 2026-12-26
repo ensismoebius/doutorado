@@ -1,14 +1,14 @@
 {
   "experiment": {
-    "run_tag": "e05_pfae_snn_voice_dep",
+    "run_tag": "e05_pfbxae_voice_dep",
     "seed": 42,
     "repeats": 3,
     "seed_deterministic": false
   },
   "dataset": {
-    "source": "coretto2017",
-    "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
-    "results_dir": "results/thesis/pfsnnae",
+    "source": "biomex2021",
+    "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+    "results_dir": "results/thesis/pfae",
     "modality": "voice",
     "max_samples": 0
   },
@@ -28,6 +28,78 @@
         "feature_extraction": {
           "strategy": "autoencoder",
           "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
             "model": "snn-ae",
             "encoder_layer_spec": [
               "linear:16:leaky",
@@ -1329,6 +1401,1220 @@
             "time_steps": 16,
             "membrane_reset": "zero",
             "surrogate": "piecewise_linear",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "ann-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "direct",
+            "surrogate": "exponential",
+            "voltage_threshold": 1.0,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "latency",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
+            "voltage_threshold": 0.2,
+            "firing_rate_reg_lambda": 0.5,
+            "firing_rate_min": 0.1,
+            "firing_rate_max": 0.8,
+            "ae_loss_type": "mse"
+          }
+        },
+        "training": {
+          "epochs": 100,
+          "learning_rate": 0.001,
+          "samples_per_batch": 32,
+          "optimizer_type": "adam",
+          "gradient_clip_norm": 0.0
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "autoencoder",
+          "autoencoder": {
+            "model": "snn-ae",
+            "encoder_layer_spec": [
+              "linear:256:leaky",
+              "linear:128:leaky",
+              "linear:64:leaky",
+              "linear:32:leaky",
+              "linear:16:leaky",
+              "linear:8:identity"
+            ],
+            "decoder_layer_spec": [
+              "linear:16:leaky",
+              "linear:32:leaky",
+              "linear:64:leaky",
+              "linear:128:leaky",
+              "linear:256:leaky",
+              "linear:output:identity"
+            ],
+            "encoding": "poisson",
+            "time_steps": 16,
+            "membrane_reset": "zero",
+            "surrogate": "exponential",
             "voltage_threshold": 0.2,
             "firing_rate_reg_lambda": 0.5,
             "firing_rate_min": 0.1,

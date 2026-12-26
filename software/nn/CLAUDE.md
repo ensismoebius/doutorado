@@ -352,7 +352,8 @@ When adding/changing any layer, loss, optimizer, or training feature:
 | Learning curves + training-set gap (F6, reviewer V004) | `scripts/pipeline/meeting01/10_meeting01_learning_curves.py` (reads the events, which are not in git) |
 | Window-length test: profiles / jobs / choice by validation error | `scripts/pipeline/meeting01/11_meeting01_window_*`, `meeting01 --validate-selected <dir>`, `12_meeting01_window_choice.py` |
 | Which test decides which parameter, and whether its dependents ran with it (blocks the tables and the thesis numbers) | `scripts/pipeline/parameter_decisions.py`, `.wiki/Guides/Parameter-Choices.md` |
-| SNN-AE configuration chosen inside each fold | phase `pfsnnae`, `scripts/pipeline/thesis/14_thesis_snn_ae_choice.py` |
+| Autoencoder configuration (surrogate, reset, layers) chosen inside each fold | phase `pfae`, `scripts/pipeline/thesis/14_thesis_autoencoder_choice.py` |
+| Response time on the Raspberry Pi 3 (limit: 2 s per authentication) | `scripts/pipeline/thesis/15_thesis_response_time.py`, target `thesis_response_time`, `.wiki/Guides/Response-Time.md` |
 | Band-limited resampling | `include/utility/Resample.hpp` |
 
 ---

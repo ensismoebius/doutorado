@@ -186,30 +186,30 @@ class ParameterDecisionsSynthetic(unittest.TestCase):
                 pd.require_applied(only=("pfneuron",), root=root)
 
 
-class SnnAeChoice(unittest.TestCase):
-    """14_thesis_snn_ae_choice.py on the real folds, with made-up scores for the configurations not run yet."""
+class AutoencoderChoice(unittest.TestCase):
+    """14_thesis_autoencoder_choice.py on the real folds, with made-up scores for the configurations not run yet."""
 
     @classmethod
     def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("snn_ae_choice", NN / "scripts/pipeline/thesis/14_thesis_snn_ae_choice.py")
+        spec = importlib.util.spec_from_file_location("autoencoder_choice", NN / "scripts/pipeline/thesis/14_thesis_autoencoder_choice.py")
         cls.mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.mod)
         cls.present, cls.files = cls.mod.in_use(NN)
         cls.offered = {}
-        for path in (NN / "src/experiments/thesis/profiles/pfsnnae").glob("*.json"):
+        for path in (NN / "src/experiments/thesis/profiles/pfae").glob("*.json"):
             p = json.loads(path.read_text(encoding="utf-8"))
             signal = p["dataset"].get("eeg_condition", "voice").replace("pronounced", "eegpron").replace("imagined", "eegimag")
             cls.offered[p["dataset"]["source"], signal] = [pd.in_one_line(c["feature_extraction"]) for c in p["selection"]["extractor_candidates"]]
 
     def run_with(self, new, drift=0.0):
-        """Run the choice with the recorded scores of the 9 initial SNN-AEs, and new(cell, i) for the other 33."""
+        """Run the choice with the recorded scores of the 12 initial autoencoders, and new(cell, i) for the other 69."""
         ranked = {}
         for cell, scores in self.present.items():
             base, had = self.mod.base_cell(cell), dict(scores)
             names = self.offered[base[:2]]
-            ranked[base] = [(e, had[e] + drift if i < 9 else new(base, i)) for i, e in enumerate(names)]
+            ranked[base] = [(e, had[e] + drift if i < 12 else new(base, i)) for i, e in enumerate(names)]
         with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
-                self.mod, ranked_again=lambda _: (ranked, []), in_use=lambda _: (self.present, self.files[:1]),
+                self.mod, check_response_time=lambda _: self.files[0], ranked_again=lambda _: (ranked, []), in_use=lambda _: (self.present, self.files[:1]),
                 write_choice=lambda key, rule, cells, inputs, root: self.written.append(cells) or tmp), contextlib.redirect_stdout(io.StringIO()):
             self.written = []
             return self.mod.run(NN), self.written[0]
@@ -217,7 +217,7 @@ class SnnAeChoice(unittest.TestCase):
     def test_a_new_configuration_is_taken_only_where_it_scores_strictly_lower(self):
         changed, cells = self.run_with(lambda base, i: 2.0)
         self.assertEqual((sum(changed.values()), len(cells)), (0, 120))
-        decision = next(d for d in pd.DECISIONS if d.key == "pfsnnae")
+        decision = next(d for d in pd.DECISIONS if d.key == "pfae")
         for dep in dependents_here(decision):
             self.assertEqual(pd.compare(decision, dep, cells).state, "ok", dep.key)  # nothing changed: nothing runs again
         best = {self.mod.base_cell(c): min(d for _, d in s) for c, s in self.present.items() if "/all/" in c}
@@ -230,6 +230,32 @@ class SnnAeChoice(unittest.TestCase):
         self.assertEqual({k: s.state for k, s in states.items()}, {"pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun",
                                                                    "pfbxworld": "ok"})
         self.assertEqual(len(states["perfold"].differ), 2)
+
+    def test_no_choice_without_the_time_on_the_device_or_with_a_slow_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / self.mod.RESPONSE_TIME
+            with self.assertRaisesRegex(pd.DecisionError, "measure the response time"):
+                self.mod.check_response_time(pathlib.Path(tmp))
+            path.parent.mkdir(parents=True)
+            both = {"limit_ms": 2000.0, "bases": {"coretto2017": {}, "biomex2021": {}}}
+            path.write_text(json.dumps({**both, "too_slow": ["coretto2017/voice: x"]}), encoding="utf-8")
+            with self.assertRaisesRegex(pd.DecisionError, "over the time limit"):
+                self.mod.check_response_time(pathlib.Path(tmp))
+            path.write_text(json.dumps({**both, "too_slow": []}), encoding="utf-8")
+            self.assertEqual(self.mod.check_response_time(pathlib.Path(tmp)), path)
+
+    def test_a_comparison_with_the_ann_ae_alone_depends_on_the_choice(self):
+        path = next(p for p in self.files if "cmp-ae" in p.name)
+        d = json.loads(path.read_text(encoding="utf-8"))
+        kept = [i for i, c in enumerate(d["config"]["selection"]["extractor_candidates"])
+                if c["feature_extraction"]["autoencoder"]["model"] == "ann-ae"]
+        d["config"]["selection"]["extractor_candidates"] = [d["config"]["selection"]["extractor_candidates"][i] for i in kept]
+        for m in d["results"][0]["fold_models"]:
+            m["selection"]["extractor_index"] = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = pathlib.Path(tmp) / path.name
+            copy.write_text(json.dumps(d), encoding="utf-8")
+            self.assertEqual(len(pd.extractor_of_summary(copy)), 5)
 
     def test_scores_that_do_not_come_back_are_refused(self):
         with self.assertRaises(pd.DecisionError):

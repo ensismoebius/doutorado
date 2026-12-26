@@ -101,14 +101,18 @@ every arm is scored on the output layer AND the last hidden layer (selection.sco
   p00neuron/  p00n_<arm>_ae_snn_<encoding>_<size>_<signal>: the reset and the surrogate again, on every
               Phase 00 SNN-AE (AE_NEURON_ARMS); no subtract arm for "direct", which runs one step
 
-SNN-AE configurations inside each fold (decided 2026-12-26: a parameter test has to reach the
-experiments that use the parameter). The per-fold candidates hold only the 9 SNN-AEs of the initial
-reset and surrogate. This phase ranks all 42 (the arms of p00neuron) on each outer fold's training
-rows. The ranking depends on the base, the signal, the repetition and the fold alone, so one profile
+Autoencoder configurations inside each fold (decided 2026-12-26: a parameter test has to reach the
+experiments that use the parameter). The per-fold candidates hold 12 autoencoders: 3 ANN-AEs and 9
+SNN-AEs, all with 2 encoder layers and, in the SNN-AE, the initial reset and surrogate. This phase
+ranks 81 on each outer fold's training rows, one change at a time from those 12:
+  12 initial; 33 SNN-AEs with another reset or surrogate (the arms of p00neuron);
+  36 with more encoder layers (AE_DEPTHS), each twice as wide as the next and none wider than the
+  256 input values: 3 to 6 layers for 8 features, 3 to 5 for 16, 3 or 4 for 32; decoder mirrored.
+The ranking depends on the base, the signal, the repetition and the fold alone, so one profile
 per base and signal is enough; it runs the cosine, which trains no network. Where a new
 configuration beats the fold's winner, the cells that read that winner are run again:
-  pfsnnae/    pfae_snn_<signal>_dep           Coretto: voice, eegpron, eegimag
-              pfbxae_snn_<signal>_dep         BIOMEX-DB: voice, eegpron
+  pfae/       pfae_<signal>_dep           Coretto: voice, eegpron, eegimag
+              pfbxae_<signal>_dep         BIOMEX-DB: voice, eegpron
 
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
@@ -140,6 +144,8 @@ DEGRADATION_SEED = 7
 WAVELETS = ["haar"] + [f"daub{n}" for n in range(4, 48, 2)]
 DESCRIPTORS = ["energy", "zcr", "entropy", "teager", "jitter", "shimmer"]
 SIZES = {"tiny": (16, 8), "small": (32, 16), "base": (64, 32)}
+AE_INPUT = 256  # values every autoencoder reads (kAeInputFeatures, ThesisFeatureExtractionInternal.hpp)
+AE_DEPTHS = (3, 4, 5, 6)  # encoder layers tried besides the 2 of SIZES (phase pfae), up to a first layer of AE_INPUT
 ENCODINGS = ["direct", "latency", "poisson"]
 PCA_K = [8, 16, 32]
 AE_TRAINING = {"epochs": 100, "learning_rate": 0.001, "samples_per_batch": 32,
@@ -198,11 +204,13 @@ def handcrafted(wavelet, scale, category, level):
                             "dtwpt_level": level}}
 
 
-def autoencoder(model, size, encoding=None):
-    hidden, latent = SIZES[size]
+def autoencoder(model, size, encoding=None, layers=2):
+    """layers: linear layers of the encoder, each twice as wide as the next; the decoder mirrors it."""
+    latent = SIZES[size][1]
+    hidden = [f"linear:{latent * 2 ** i}:leaky" for i in range(layers - 1, 0, -1)]
     ae = {"model": model,
-          "encoder_layer_spec": [f"linear:{hidden}:leaky", f"linear:{latent}:identity"],
-          "decoder_layer_spec": [f"linear:{hidden}:leaky", "linear:output:identity"]}
+          "encoder_layer_spec": [*hidden, f"linear:{latent}:identity"],
+          "decoder_layer_spec": [*reversed(hidden), "linear:output:identity"]}
     if model == "snn-ae":
         ae["encoding"] = encoding
         if encoding != "direct":
@@ -347,6 +355,20 @@ def snn_ae_arms(signal):
                 continue  # not a spiking autoencoder, or one step: no reset to change
             ae.update(change)
             yield arm, ext_name, fe
+
+
+def autoencoder_arms(signal):
+    """The feature_extraction of every autoencoder phase pfae ranks: the 12 every fold has, in their
+    order, then the SNN-AEs with another reset or surrogate, then the deeper autoencoders."""
+    yield from (fe for name, fe in phase00_extractors(signal) if name.startswith("ae_"))
+    yield from (fe for arm, _, fe in snn_ae_arms(signal) if arm != "base")
+    for layers in AE_DEPTHS:
+        sizes = [size for size, (_, latent) in SIZES.items() if latent * 2 ** (layers - 1) <= AE_INPUT]
+        for size in sizes:
+            yield autoencoder("ann-ae", size, layers=layers)
+        for enc in ENCODINGS:
+            for size in sizes:
+                yield autoencoder("snn-ae", size, enc, layers=layers)
 
 
 def phase00_neuron():
@@ -586,7 +608,7 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfsnnae")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae")
 # pfneuron: what each DSNN arm changes in DSNN_NEURON.
 NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
                "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
@@ -608,10 +630,10 @@ def ranked_signal(source):
 
 def extractor_candidates(signal, family=None):
     """The Phase 00 set of `signal`, in Phase 00 order (the order D_pen ties are broken in);
-    family keeps only hc / ae / pca, or is "snn": every SNN-AE configuration (snn_ae_arms). An
+    family keeps only hc / ae / pca, or is "pfae": every autoencoder of autoencoder_arms. An
     autoencoder carries the budget Phase 00 ranked it at."""
-    if family == "snn":
-        return [{"feature_extraction": fe, "training": dict(AE_TRAINING)} for _, _, fe in snn_ae_arms(signal)]
+    if family == "pfae":
+        return [{"feature_extraction": fe, "training": dict(AE_TRAINING)} for fe in autoencoder_arms(signal)]
     out = []
     for ext_name, fe in phase00_extractors(signal):
         if family is not None and not ext_name.startswith(family + "_"):
@@ -710,8 +732,8 @@ def per_fold(requests):
     for prefix, base, signals in (("pfae", "coretto2017", tuple(SIGNALS)),
                                   ("pfbxae", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
         for sig in signals:
-            yield per_fold_profile(f"{prefix}_snn_{sig}_dep", sig, "cosine", "dep", family="snn",
-                                   base=base, phase="pfsnnae")
+            yield per_fold_profile(f"{prefix}_{sig}_dep", sig, "cosine", "dep", family="pfae",
+                                   base=base, phase="pfae")
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):

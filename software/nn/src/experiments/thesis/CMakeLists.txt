@@ -99,6 +99,27 @@ target_link_libraries(thesis_features
 )
 configure_xtensor_parallel_target(thesis_features)
 
+# How long one authentication takes, stage by stage (tools/thesis_response_time.cpp): the device
+# limit of 2 s on a Raspberry Pi 3. Built for the device by scripts/pipeline/thesis/15_thesis_response_time.py.
+add_executable(thesis_response_time
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/thesis_response_time.cpp
+)
+target_include_directories(thesis_response_time
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+        ${CMAKE_SOURCE_DIR}/include
+)
+target_link_libraries(thesis_response_time
+    PRIVATE
+        thesis_lib
+        OpenMP::OpenMP_CXX
+        xtensor xtensor-blas
+        matioCpp
+        cnpy-static
+        z
+)
+configure_xtensor_parallel_target(thesis_response_time)
+
 # Standalone controlled ablation for TrainerConfig::snn_lr_scale (thesis sec:resAblacaoLrBiofisico).
 add_executable(thesis_snn_lr_scale_ablation
     ${CMAKE_CURRENT_SOURCE_DIR}/tools/thesis_snn_lr_scale_ablation.cpp

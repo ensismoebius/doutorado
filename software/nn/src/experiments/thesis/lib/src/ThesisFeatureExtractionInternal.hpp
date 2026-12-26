@@ -4,10 +4,9 @@
 // run_protocol_ae<AEType>'s template instantiation chain (directly or via
 // build_ae_config/build_spike_frames/encode_mean_latents), so it has to be
 // visible wherever that template is instantiated. Kept as a single unnamed
-// namespace, exactly as it was inline in the .cpp: this header is included by
-// exactly one translation unit (ThesisFeatureExtraction.cpp), so an unnamed
-// namespace here behaves identically to writing this code directly in that
-// .cpp -- no linkage change, no ODR risk, pure code motion.
+// namespace, exactly as it was inline in the .cpp. Two translation units include it:
+// ThesisFeatureExtraction.cpp and tools/thesis_response_time.cpp, which builds an
+// encoder without training it; each gets its own copy, so there is no ODR risk.
 #pragma once
 
 #include <cmath>
@@ -152,7 +151,8 @@ static_assert(kLstmSteps * kLstmStepWidth == kAeInputFeatures,
 
 // One spectral input row as a (steps x width) sequence: row t, column w = row[t*width + w].
 // A row of another length is refused (it would be cut or padded silently).
-nn::Tensor spectrum_to_sequence(const std::vector<float>& row, int steps, int width)
+[[maybe_unused]] nn::Tensor spectrum_to_sequence(
+    const std::vector<float>& row, int steps, int width)
 {
     if (row.size() != static_cast<size_t>(steps) * static_cast<size_t>(width))
         throw std::invalid_argument("ThesisFeatureExtraction: an LSTM-AE input of " +
@@ -202,7 +202,7 @@ constexpr int kSpectrumHop = kAeInputFeatures;
 //
 // Nothing is substituted: a signal shorter than one frame, a non-finite sample and a bin
 // of zero power (which has no logarithm) are refused.
-std::vector<double> log_power_spectrum(const std::vector<double>& sig)
+[[maybe_unused]] std::vector<double> log_power_spectrum(const std::vector<double>& sig)
 {
     const auto frame = static_cast<size_t>(kSpectrumFrame);
     const auto hop = static_cast<size_t>(kSpectrumHop);
@@ -248,7 +248,7 @@ std::vector<double> log_power_spectrum(const std::vector<double>& sig)
 // zeros. A constant or non-finite vector has no [0, 1] scaling and is refused: a
 // constant one used to become all zeros (a flat-lined trial passed as a signal), and a
 // NaN fell through min/max untouched.
-std::vector<float> normalize01(const std::vector<double>& v)
+[[maybe_unused]] std::vector<float> normalize01(const std::vector<double>& v)
 {
     if (v.empty()) throw std::invalid_argument("ThesisFeatureExtraction: normalize01 of nothing");
     for (double x : v)

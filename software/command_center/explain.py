@@ -85,12 +85,12 @@ EXPERIMENTS = {
         ("O que é o SNN-AE", "Uma rede com spikes que aprende a montar o vetor de características da gravação. Ela não reconhece a pessoa."),
         ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e calcula a pontuação da engenharia paraconsistente de características."),
         ("Resposta", "Algumas mudanças pontuaram um pouco melhor. Por isso a escolha passou a ser feita também dentro de cada dobra, no experimento "
-                     "\"Escolha da configuração do SNN-AE\"."),
+                     "\"Escolha da configuração dos autoencoders\"."),
     ),
-    "pfsnnae": (
-        ("Pergunta", "Em cada dobra, alguma das novas configurações do SNN-AE monta um vetor de características melhor do que o usado hoje?"),
-        ("O que faz", "Treina as 42 configurações do SNN-AE em cada dobra, só com as pessoas do treino, e calcula a pontuação da engenharia "
-                      "paraconsistente de características de cada uma. Hoje só 9 delas participam da escolha."),
+    "pfae": (
+        ("Pergunta", "Em cada dobra, algum dos novos autoencoders monta um vetor de características melhor do que o usado hoje?"),
+        ("O que faz", "Treina 81 autoencoders em cada dobra, só com as pessoas do treino, e calcula a pontuação da engenharia paraconsistente de "
+                      "características de cada um. São os 12 de hoje, 33 com outros neurônios e 36 com mais camadas: de 3 a 6 no codificador, em vez de 2."),
         ("Se uma nova vencer", "A autenticação daquela dobra é treinada e testada de novo com o novo vetor de características."),
         ("Se nenhuma vencer", "O vetor continua o mesmo, e nada roda de novo."),
     ),

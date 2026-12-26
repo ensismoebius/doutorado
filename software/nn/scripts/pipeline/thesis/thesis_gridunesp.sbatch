@@ -23,7 +23,7 @@
 #   Thesis-Per-Fold-Protocol.md section 8). The BIOMEX-DB units with T = 32 (pfbxn_t32_*) go with
 #   --partition=medium --time=3-00:00:00: at T = 16 one took up to 10.8 h, and the cost grows with T.
 #   THESIS_PHASE=p00neuron (126 profiles: the SNN-AE half of those ablations) --array=0-13
-#   THESIS_PHASE=pfsnnae   (5 profiles x 3: the 42 SNN-AE configurations ranked in each fold) --array=0-14
+#   THESIS_PHASE=pfae   (5 profiles x 3: the 81 autoencoder configurations ranked in each fold) --array=0-14
 #   When the system is near Slurm's MaxJobCount a large array is refused whole: submit small groups
 #   with THESIS_UNITS instead (below); the markers are the same.
 #   arrays: perfold --array=0-99, pfbiomex 0-47, pftdbn 0-131, pfworld 0-149, pfbxworld 0-269 (one unit per
@@ -181,9 +181,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfsnnae|pfworld|pfbxworld) ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfae|pfworld|pfbxworld) ;;
   *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, p00neuron, phase01, biomex, world, bxworld, perfold, pfbiomex," \
-            "pftdbn, pfneuron, pfsnnae, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
+            "pftdbn, pfneuron, pfae, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
   refuse "submit as an array (sbatch --array=0-<N-1> ...); see the header of this file"
@@ -209,7 +209,7 @@ source scripts/pipeline/meeting01/_provenance.sh
 # (see the --cpus-per-task comment above).
 REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 
-# pfsnnae has no handcrafted candidate, so it needs no cache.
+# pfae has no handcrafted candidate, so it needs no cache.
 # The other per-fold phases read the handcrafted candidates from the feature cache the warm step
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
@@ -230,7 +230,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
   phase00|p00lvl|p00lvle|p00frm|p00neuron|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfsnnae|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfae|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,

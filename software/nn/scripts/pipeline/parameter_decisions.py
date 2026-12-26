@@ -138,12 +138,12 @@ def extractor_of_summary(path):
     """The extractor each outer fold used: a cell per base, signal it is ranked on, family offered, repetition and fold.
 
     family is "ae" when only autoencoders were offered (the comparison of extractor types), else "all". A profile that
-    offers no SNN-AE does not depend on this choice.
+    offers no autoencoder does not depend on this choice.
     """
     d = _json(path)
     config = d["config"]
     offered = [c["feature_extraction"] for c in config["selection"]["extractor_candidates"]]
-    if not any(fe.get("autoencoder", {}).get("model") == "snn-ae" for fe in offered):
+    if not any(fe["strategy"] == "autoencoder" for fe in offered):
         return {}
     signal = config["selection"]["rank_modality"]
     if signal == "eeg":
@@ -195,7 +195,7 @@ DECISIONS = (
         Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE)),
         measured_by="windowval"),
     # The networks' own choice (pfneuron, pftdbn) was measured on the vectors of these extractors, so it depends on them too.
-    Decision("pfsnnae", ("extractor",), tuple(
+    Decision("pfae", ("extractor",), tuple(
         Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
         for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld"))),
     Decision("pfneuron", tuple(NETWORK_BEFORE), tuple(map(_thesis, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
