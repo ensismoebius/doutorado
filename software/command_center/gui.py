@@ -5,8 +5,8 @@
 - On the left: every command, by group, with a box to filter them. The list is read from the
   repository (discovery.py), again on F5 and whenever the window gets the focus, so a new script
   appears by itself, marked with ●. Choosing one opens, under the list, what it does, its values and "Rodar".
-- On the right, three tabs: the output of the run; the files (pictures, PDFs, tables) beside a
-  preview; and the grid, to send jobs and follow them.
+- On the right, four tabs: the output of the run; the files (pictures, PDFs, tables) beside a
+  preview; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
 
 The window only shows and asks. engine.py runs the commands, in a process of its own, and grid.py
 talks to the cluster; both do the same from a terminal.
@@ -803,7 +803,7 @@ class Window(QMainWindow):
         return self.column
 
     def build_tabs(self):
-        """The output, the files and the grid."""
+        """The output, the files, the grid and the Raspberry Pi."""
         from grid_panel import GridPanel  # here, so that a problem with the grid files does not stop the window
         self.tabs = QTabWidget()
         self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=50000)
@@ -815,6 +815,11 @@ class Window(QMainWindow):
         self.grid.explained.connect(self.description.show_text)
         self.grid.access.connect(lambda: self.open_settings("login"))
         self.tabs.addTab(self.grid, settings.cluster()["CLUSTER_NAME"])
+        from pi_panel import PiPanel  # it takes its pieces from this file and from the grid's
+        self.pi = PiPanel()
+        self.pi.wanted.connect(lambda names: [self.run_one(name) for name in names])
+        self.pi.access.connect(lambda: self.open_settings("raspberry"))
+        self.tabs.addTab(self.pi, "Raspberry Pi")
         self.tabs.currentChanged.connect(self.tab_changed)
         self.tab_changed(0)
         return self.tabs
@@ -827,6 +832,7 @@ class Window(QMainWindow):
             self.grid.shown()
         else:
             self.description.hide()
+        self.pi.shown() if self.tabs.currentWidget() is self.pi else self.pi.hidden()
 
     def build_files(self):
         """The files the commands wrote, beside a preview of the selected one."""
@@ -1220,6 +1226,7 @@ class Window(QMainWindow):
         missing = settings_dialog.pending()
         settings_dialog.SettingsDialog(self, tab or next((t for t, n in missing.items() if n), "login")).exec()
         self.grid.settings_changed()
+        self.pi.refresh()
         self.tabs.setTabText(self.tabs.indexOf(self.grid), settings.cluster()["CLUSTER_NAME"])
         self.scan()
 

@@ -21,7 +21,8 @@ It uses the machine's one Python environment (`~/.venv`; the window needs `PySid
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
-| Configurações… | which grid and what it is like, its login, the folders and processors there, the data bases, the installed programs |
+| Raspberry Pi | the response time measured on the device: what to do next, how far the measurement is, and the slowest authentication of each case (below) |
+| Configurações… | which grid and what it is like, its login, the folders and processors there, the login of the Raspberry Pi, the data bases, the installed programs |
 
 ## It follows the repository
 
@@ -82,10 +83,11 @@ because the centre does not see how they end.
 |---|---|---|
 | Grid | which grid; what it is like (address, queues, compiler); the folder of each program there, processors for the build, minutes between updates. "Outro grid…" describes a new one, "Salvar e examinar" asks it what it has and compares | the description in git, `software/nn/scripts/pipeline/cluster/<name>.env`; the rest in `out/settings.json`, once per grid |
 | Acesso ao grid | the user and the password, or an ssh key; "Salvar e testar o acesso" enters once | a file of its own per grid, not in git, readable only by you (GridUnesp: `software/nn/scripts/pipeline/meeting01/.env`; others: `~/.config/thesis-grid/<name>.env`) |
+| Raspberry Pi | the IP, the user, and the password or this account's ssh key; "Salvar e testar o acesso" enters once, and is refused during a measurement | `~/.config/thesis-grid/raspberry-pi.env`, readable only by you |
 | Bases de dados | which bases are here; when they are in another folder, a link to it | the fixed place the profiles name (`databases_dir.py`) |
 | Programas desta máquina | the terminal; what is installed, and the command for what is not | `out/settings.json` |
 
-The password is never shown. A login file inside the repository is refused (it is public, and the install
+No password is ever shown. A login file inside the repository is refused (it is public, and the install
 copies the tree to the cluster), except the default one, which git and the install leave out. What the centre runs reads the chosen file
 through `GRIDUNESP_ENV_FILE`, and the grid's description through `CLUSTER_FILE`; a script started by hand reads GridUnesp's unless
 you set those variables. A login is refused for any machine but its own.
@@ -97,6 +99,8 @@ run.sh config                    # the settings and what is missing
 run.sh config --set build_cpus=4
 run.sh config --login            # asks user and password
 run.sh config --test             # enters the grid once
+run.sh config --raspberry        # asks the IP, user and password of the Raspberry Pi
+run.sh config --test-raspberry   # enters it once
 run.sh config --set cluster=local
 run.sh config --examine          # what the grid has, and what does not match its description
 ```
@@ -165,6 +169,31 @@ run.sh jobs fetch pfneuron
 - One connection is shared for ten minutes, because the cluster locks out an address that logs in too often. A
   refused login is not tried again by itself.
 
+## The Raspberry Pi
+
+One authentication has to end within 2 s on a Raspberry Pi 3. The time is measured on the device by
+`software/nn/scripts/pipeline/thesis/15_thesis_response_time.py` (what is timed and why: `software/nn/.wiki/Guides/Response-Time.md`).
+
+```
+Compilar ─────► Medir o que falta ─────► Relatório
+ this machine    the device, up to 1 h    this machine
+```
+
+The tab shows one box with the next step and its button, a bar with how far the measurement is, the 16 tables of times
+(medida, medindo, na fila, desatualizada, falta medir), and, when all are there, the slowest authentication of each base and
+signal against the limit. A table is out of date when the program that measures or the list of extractors changed after it.
+
+**Following never connects.** The script that measures writes how far it is in a file of this machine, and the tab reads that
+file. Entering the device during a measurement takes processor time there and spoils the largest time, which is the one that counts.
+An orange line says when the device complained of a weak power supply.
+
+```bash
+run.sh raspberry                 # the same as the tab
+run.sh raspberry:build           # compile for the device
+run.sh raspberry:missing         # measure what is missing or out of date
+run.sh raspberry:report          # add up, compare with the limit, write the table of the thesis
+```
+
 ## Not here on purpose
 
 The annotated reference PDF of the thesis (`monography/.review-reference/`) is not listed, and no command
@@ -175,7 +204,8 @@ writes to it.
 `catalogue.py` the everyday commands · `discovery.py` what is found on disk · `parameters.py`,
 `with_constants.py` changed values · `valid.py` the last values that worked · `engine.py` runs commands · `latex_report.py`, `tikz_previews.py`
 helpers · `campaigns.py`, `workflow.py`, `grid.py`, `grid_remote.py` the cluster · `settings.py` the settings ·
-`gui.py`, `grid_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·
+`raspberry.py` the Raspberry Pi ·
+`gui.py`, `grid_panel.py`, `pi_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·
 `out/` logs, history, previews and trials (not in git).
 
 ```bash

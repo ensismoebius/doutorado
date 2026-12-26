@@ -1,6 +1,6 @@
-"""The settings window: which grid and what it is like, its login, the data bases, and the programs this machine needs.
+"""The settings window: which grid and what it is like, its login, the Raspberry Pi, the data bases, and the programs this machine needs.
 
-settings.py reads, checks and writes everything; this file only shows it. The password is never shown: the
+settings.py reads, checks and writes everything; this file only shows it. No password is ever shown: the
 field is empty, and leaving it empty keeps the one in the file.
 """
 from __future__ import annotations
@@ -16,17 +16,18 @@ import catalogue
 import flow_view
 import grid
 import gui
+import raspberry
 import settings
 
 ROLE = Qt.ItemDataRole.UserRole
-TABS = ("grid", "login", "bases", "programs")
+TABS = ("grid", "login", "raspberry", "bases", "programs")
 
 
 def program_rows():
     """[(name, whether it is there, what was found, how to get it)] of what the commands need, except the login and the bases."""
     rows = []
     for key, need in catalogue.NEEDS.items():
-        if key not in ("grid", "coretto", "biomex"):
+        if key not in ("grid", "raspberry", "coretto", "biomex"):
             there, found = need.check()
             rows.append((need.label, there, found, need.fix))
     return rows
@@ -40,7 +41,8 @@ def base_rows():
 def pending():
     """{tab: how many things are missing there}."""
     described = settings.cluster()
-    return {"grid": int(settings.UNDECIDED in described.values()), "login": int(bool(settings.login_problem())), "bases": sum(needed and not there for *_, needed, there in base_rows()),
+    return {"grid": int(settings.UNDECIDED in described.values()), "login": int(bool(settings.login_problem())),
+            "raspberry": int(bool(settings.raspberry_pi.problem())), "bases": sum(needed and not there for *_, needed, there in base_rows()),
             "programs": sum(not there for _, there, *_ in program_rows())}
 
 
@@ -52,7 +54,7 @@ def note(text):
 
 
 class SettingsDialog(QDialog):
-    """Everything that can be set, on four tabs; a red dot marks the tab where something is missing."""
+    """Everything that can be set, on five tabs; a red dot marks the tab where something is missing."""
 
     def __init__(self, parent=None, tab="login"):
         """Build the tabs with the values of now."""
@@ -63,7 +65,8 @@ class SettingsDialog(QDialog):
         self.worker.done.connect(self.answered)
         layout = QVBoxLayout(self)
         self.tabs = QTabWidget()
-        for page, title in ((self.build_grid(), "Grid"), (self.build_login(), "Acesso ao grid"), (self.build_bases(), "Bases de dados"),
+        for page, title in ((self.build_grid(), "Grid"), (self.build_login(), "Acesso ao grid"),
+                            (self.build_raspberry(), "Raspberry Pi"), (self.build_bases(), "Bases de dados"),
                             (self.build_programs(), "Programas desta máquina")):
             self.tabs.addTab(page, title)
         self.tabs.setCurrentIndex(TABS.index(tab))
@@ -77,6 +80,7 @@ class SettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.show_cluster()
+        self.show_raspberry()
         self.draw()
 
     # The tabs
@@ -120,6 +124,31 @@ class SettingsDialog(QDialog):
         form.addRow("", row)
         form.addRow("", note("O teste entra no grid uma vez. Com a senha errada, não insista: depois de poucas recusas alguns grids bloqueiam o endereço "
                              "desta máquina por um tempo."))
+        return page
+
+    def build_raspberry(self):
+        """The address, the user and the password or key of the device, and a button to try them."""
+        page = QWidget()
+        form = QFormLayout(page)
+        form.addRow(note("O aparelho onde se mede quanto tempo uma autenticação demora. Ele precisa estar ligado, na mesma rede desta máquina, e "
+                         "com o acesso por SSH ativado. A tese mede no Raspberry Pi 3 Model B ou B+."))
+        self.pi_host = QLineEdit(placeholderText="por exemplo 192.168.0.10")
+        self.pi_user = QLineEdit()
+        self.pi_auth = QComboBox()
+        self.pi_auth.addItem("com senha", "password")
+        self.pi_auth.addItem("com a chave ssh desta conta, sem senha", "key")
+        self.pi_password = QLineEdit(echoMode=QLineEdit.EchoMode.Password)
+        for label, field in (("Endereço IP", self.pi_host), ("Usuário", self.pi_user), ("Entrar", self.pi_auth), ("Senha", self.pi_password)):
+            form.addRow(label, field)
+        self.pi_auth.currentIndexChanged.connect(lambda: form.setRowVisible(self.pi_password, self.pi_auth.currentData() == "password"))
+        row = QHBoxLayout()
+        self.pi_button = QPushButton("Salvar e testar o acesso", clicked=self.try_raspberry)
+        row.addWidget(self.pi_button)
+        self.pi_result = QLabel(wordWrap=True)
+        row.addWidget(self.pi_result, 1)
+        form.addRow("", row)
+        form.addRow("", note(f"Fica em {settings.raspberry_pi.LOGIN}, fora do repositório, e só você pode ler. O teste entra no aparelho uma vez, e "
+                             "por isso não é feito durante uma medição."))
         return page
 
     def with_finder(self, edit, action):
@@ -256,6 +285,23 @@ class SettingsDialog(QDialog):
         self.password.clear()
         self.password.setPlaceholderText("guardada; preencha só para trocar" if found["password"] else "ainda não há senha neste arquivo")
 
+    def show_raspberry(self):
+        """Show the address and the user of the device, and say whether there is a password."""
+        found = settings.raspberry_pi.read()
+        self.pi_host.setText(found["host"])
+        self.pi_user.setText(found["user"])
+        self.pi_auth.setCurrentIndex(self.pi_auth.findData("key" if found["host"] and not found["password"] else "password"))
+        self.pi_password.clear()
+        self.pi_password.setPlaceholderText("guardada; preencha só para trocar" if found["password"] else "ainda não há senha guardada")
+
+    def save_raspberry(self):
+        """Write the login of the device if it changed; leaving everything empty is allowed."""
+        now, host, user = settings.raspberry_pi.read(), self.pi_host.text().strip(), self.pi_user.text().strip()
+        key = self.pi_auth.currentData() == "key"
+        changed = (host, user) != (now["host"], now["user"]) or bool(self.pi_password.text()) or key == bool(now["password"])
+        if (host or user or self.pi_password.text()) and (changed or settings.raspberry_pi.problem()):
+            settings.write_raspberry(host, user, self.pi_password.text(), key)
+
     def say(self, text, colour):
         """Show the outcome of what was asked."""
         self.message.setText(f"<span style='color:{colour}'>{text.replace('<', '&lt;')}</span>")
@@ -311,6 +357,7 @@ class SettingsDialog(QDialog):
         try:
             settings.check(values)
             settings.check_cluster(name, described)
+            self.save_raspberry()
             path, host = Path(values["login_file"]), described["CLUSTER_HOST"]
             now = settings.login(path)
             typed = {"user": self.user.text().strip(), "auth": self.auth.currentData(), "key": self.key.text().strip() if self.auth.currentData() == "key" else ""}
@@ -326,6 +373,7 @@ class SettingsDialog(QDialog):
         self.which.setItemText(self.which.currentIndex(), f"{described['CLUSTER_NAME']}  ({name}.env)")
         catalogue.GROUPS["grid"] = catalogue.grid_group()  # its commands carry the folders and the processors
         self.show_login()
+        self.show_raspberry()
         self.draw()
         self.say("Configurações salvas.", gui.GREEN)
         return True
@@ -335,6 +383,11 @@ class SettingsDialog(QDialog):
         if self.save() and self.start("login", grid.try_login):
             self.result.setText("Entrando no grid…")
 
+    def try_raspberry(self):
+        """Save, then enter the Raspberry Pi once."""
+        if self.save() and self.start("raspberry", raspberry.try_access):
+            self.pi_result.setText("Entrando no Raspberry Pi…")
+
     def examine(self):
         """Save, then ask the grid what it has."""
         if self.save() and self.start("examine", grid.examine):
@@ -342,18 +395,24 @@ class SettingsDialog(QDialog):
             self.found.show()
 
     def start(self, what, work):
-        """Ask the grid one thing at a time."""
+        """Ask the grid or the Raspberry Pi one thing at a time."""
         if not self.worker.start(work):
             return False
         self.asking = what
         self.try_button.setEnabled(False)
         self.examine_button.setEnabled(False)
+        self.pi_button.setEnabled(False)
         return True
 
     def answered(self, result, error):
-        """The grid answered an attempt to enter, or an examination."""
+        """The grid or the Raspberry Pi answered."""
         self.try_button.setEnabled(True)
         self.examine_button.setEnabled(True)
+        self.pi_button.setEnabled(True)
+        if self.asking == "raspberry":
+            self.pi_result.setText(f"<span style='color:{gui.RED if error else gui.GREEN}'>"
+                                   f"{(str(error) if error else f'O Raspberry Pi aceitou o acesso: {result}').replace('<', '&lt;')}</span>")
+            return
         if self.asking == "examine":
             wrong = f"<span style='color:{gui.RED}'>{str(error).replace('<', '&lt;')}</span>"
             self.found.setText(wrong if error else "<br>".join(

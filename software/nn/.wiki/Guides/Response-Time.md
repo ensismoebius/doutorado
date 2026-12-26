@@ -38,9 +38,14 @@ on the sizes and not on the values. Its signals are synthetic, with the length o
 (`results/thesis/base_facts.csv`); no volunteer's data goes to the device.
 
 ```bash
+# the address, user and password of the device, once (kept outside the repository)
+software/command_center/run.sh config --raspberry
 # from software/nn: compile for the device (docker), copy, measure, report
-~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --build --device <user>@<address>
+~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --build --measure
+~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --measure --missing   # only what is missing or out of date
 ```
+
+The same, with buttons and a progress bar: the tab "Raspberry Pi" of the command centre.
 
 The report adds the **largest** time of each stage, not the median, and pairs every extractor with the
 slowest network. It writes `results/thesis/response_time/response_time.json`;
@@ -48,10 +53,30 @@ slowest network. It writes `results/thesis/response_time/response_time.json`;
 
 ## Result
 
-The measurement was still running when this page was written (2026-12-26). The tables come with the
-commit that adds `results/thesis/response_time/`; until then `14_thesis_autoencoder_choice.py` refuses to choose.
+Measured 2026-12-26 on a Raspberry Pi 3 Model B Rev 1.2, all 16 tables in one run of 41 min, 1.2 GHz before and after each one,
+at most 68 °C, never slowed down. **Nothing is over the limit.** Slowest whole attempt of each case, in ms:
+
+| base | source | handcrafted | PCA | ANN-AE, 2 to 6 layers | SNN-AE, 2 to 6 layers |
+|---|---|---|---|---|---|
+| coretto2017 | voice | 280.8 | 33.7 | 34.1 to 38.8 | 35.3 to 41.3 |
+| coretto2017 | eegpron | 28.1 | 10.8 | 10.7 to 11.4 | 11.7 to 13.7 |
+| coretto2017 | earlypron | 284.1 | 37.8 | 38.0 to 43.1 | 39.0 to 48.2 |
+| coretto2017 | latepron | 312.9 | 37.7 | 38.3 to 43.1 | 39.6 to 48.2 |
+| biomex2021 | voice | 75.4 | 13.6 | 13.7 to 14.9 | 15.3 to 16.7 |
+| biomex2021 | eegpron | 28.9 | 11.3 | 11.8 to 12.2 | 12.9 to 14.4 |
+| biomex2021 | earlypron | 140.2 | 17.8 | 18.0 to 19.5 | 19.2 to 23.9 |
+| biomex2021 | latepron | 110.4 | 17.8 | 18.4 to 19.5 | 19.8 to 23.9 |
+
+These totals include the slowest network (DSNN, width 256, 2 blocks, T = 32: at most 7.0 ms) and the comparison (under 0.1 ms).
+What costs is the wavelet filter bank of the handcrafted extractor, which runs over the whole signal; an autoencoder
+reads 256 spectrum values. Four more encoder layers cost at most 9.2 ms, so the time does not limit the depth.
 
 ## Pitfalls
+
+- **Looking at the device while it measures spoils the measurement.** The largest time is the one that counts, and an `ssh`
+  connection takes processor time: in the first measurement one handcrafted vector took 389 ms with a median of 238 ms, while
+  the device was being asked every few seconds how far it was. That measurement was thrown away. The program now says how far it
+  is through the connection that started it, and the script writes that to `out/build/raspberry-pi3/progress.json`: read that file.
 
 - **A weak power supply slows the device down without an error.** The processor drops its clock and every
   time grows. The script records `vcgencmd get_throttled` before and after each table and warns when one of

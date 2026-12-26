@@ -16,35 +16,47 @@ the early fusion (one extractor on the two signals joined) and the late fusion (
 signal). The deeper autoencoders were ranked on the voice and on the EEG only; their fusion costs both. The largest time of the repetitions is used, not the median:
 the limit holds for every attempt. One processor core is used.
 
+Nobody connects to the device during a measurement: a connection takes processor time, and the largest time would
+be that of the interruption. The program says how far it is through the connection that started it, and this script
+writes that to PROGRESS, which the command centre reads.
+
 Steps:
   build    compile the program for the device in a Debian container (docker; the compile flags are
            those of the max-performance build, with the device's processor in place of this one)
   measure  copy it with its profiles over ssh, run it, bring the tables back
-  report   (always last) add the stages and compare with the limit
+  report   (always last) add the stages, compare with the limit, and write the table of the thesis
 
-# command-center: label="Medir o tempo de resposta no Raspberry Pi" makes="software/nn/results/thesis/response_time/response_time.json" cost="minutos"
-
-Usage, from software/nn:
-    ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --build --device <user>@<address>
-    ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py          # report again
+Usage, from software/nn (the address, user and password are in the settings of the command centre, raspberry_pi.py):
+    ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --build --measure      # everything
+    ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py --measure --missing    # what is not measured yet
+    ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py                        # report again
 """
 import argparse
 import csv
 import datetime
 import hashlib
 import json
+import math
 import os
 import pathlib
+import re
 import shlex
+import signal
 import subprocess
 import sys
+import time
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import raspberry_pi  # noqa: E402  (beside this file)
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 BUILD = NN / "out/build/max-performance"
 CROSS = NN / "out/build/raspberry-pi3"
 PROGRAM = CROSS / "thesis_response_time"
+PROGRESS = CROSS / "progress.json"  # what is being measured now
 OUT = NN / "results/thesis/response_time"
 PROFILES = NN / "src/experiments/thesis/profiles"
+TABLES = NN.parents[1] / "documentation/00-thesis/monography/tables"
 LIMIT_MS = 2000.0
 REPEATS = 20
 IMAGE = "nn-raspberry-pi3-build"
@@ -146,51 +158,97 @@ def recording_of(base):
             f"--eeg {facts[k + 'eeg.channels']}x{facts[k + 'eeg.channel.samples']}@{EEG_HZ} --speakers {speakers}")
 
 
-def state_of(remote):
-    """Clock, temperature and the power warning of the device (0x0: none)."""
-    out = remote("vcgencmd get_throttled; vcgencmd measure_temp; vcgencmd measure_clock arm; cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
-    throttled, temperature, clock, governor = out.split()
-    return {"throttled": throttled.split("=")[1], "temperature": temperature.split("=")[1],
-            "clock_hz": int(clock.split("=")[1]), "governor": governor}
-
-
 def longest_vector(name):
     """The size of the longest vector the networks of a run read, as the program printed it."""
     with open(OUT / f"{name}.csv", encoding="utf-8") as f:
         return next(r["dims"] for r in csv.DictReader(f) if r["stage"] == "network")
 
 
-def measure(device, only):
-    if not PROGRAM.is_file():
-        fail(f"{PROGRAM} is missing: add --build.")
-    ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", device]
+def expected_rows(name):
+    """How many rows the table of a run has when it is complete."""
+    _, _, profile, sized_by = next(r for r in RUNS if r[0] == name)
+    config = json.loads((PROFILES / f"{profile}.json").read_text(encoding="utf-8"))
+    selection = config["selection"]
+    networks = len(selection.get("hidden_widths", ())) * len(selection.get("residual_blocks", ()))
+    return (0 if sized_by else len(selection["extractor_candidates"])) + networks + 1
 
-    def remote(command):
-        return call([*ssh, command])
 
-    folder = "thesis_response_time"
-    remote(f"mkdir -p {folder}")
-    runs = [r for r in RUNS if not only or r[0] in only]
-    call(["scp", "-q", "-o", "BatchMode=yes", PROGRAM, *(PROFILES / f"{r[2]}.json" for r in runs), f"{device}:{folder}/"])
-    OUT.mkdir(parents=True, exist_ok=True)
-    model = remote("tr -d '\\0' </proc/device-tree/model").strip()
-    if "Raspberry Pi 3 Model B" not in model:
-        fail(f"{device} is a \"{model}\"; the limit is stated for a Raspberry Pi 3 Model B or B+.")
-    states = {}
-    for name, base, profile, sized_by in runs:
-        dims = f" --dims {longest_vector(sized_by)}" if sized_by else ""
-        before = state_of(remote)
-        remote(f"cd {folder} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ./thesis_response_time --config {pathlib.Path(profile).name}.json "
-               f"{recording_of(base)} --repeats {REPEATS}{dims} --out {name}.csv")
-        call(["scp", "-q", "-o", "BatchMode=yes", f"{device}:{folder}/{name}.csv", OUT / f"{name}.csv"])
-        states[name] = {"before": before, "after": state_of(remote)}
-        print(f"[response-time] {name}: {states[name]['after']}", flush=True)
+def states():
+    """{run: "done", "old" (measured with another program or another list of candidates) or "missing"}."""
     path = OUT / "device.json"
     known = json.loads(path.read_text(encoding="utf-8"))["runs"] if path.is_file() else {}
-    path.write_text(json.dumps({
-        "model": model, "system": remote("uname -srm").strip(), "date": datetime.date.today().isoformat(), "cores_used": 1,
-        "repeats": REPEATS, "program_sha256": hashlib.sha256(PROGRAM.read_bytes()).hexdigest(), "runs": {**known, **states}},
-        indent=2) + "\n", encoding="utf-8")
+    current = hashlib.sha256(PROGRAM.read_bytes()).hexdigest() if PROGRAM.is_file() else None
+    found = {}
+    for name, *_ in RUNS:
+        table_there = (OUT / f"{name}.csv").is_file() and name in known
+        fresh = table_there and len(table(name)) == expected_rows(name) and current in (None, known[name]["program_sha256"])
+        found[name] = "done" if fresh else "old" if table_there else "missing"
+    return found
+
+
+def progress():
+    """What is being measured now: {"run", "rows", "of", "runs", "started"}, or None when nothing is."""
+    if not PROGRESS.is_file():
+        return None
+    now = json.loads(PROGRESS.read_text(encoding="utf-8"))
+    try:
+        os.kill(now["pid"], 0)
+    except ProcessLookupError:  # it ended without saying so
+        return None
+    return now
+
+
+def measure(device, names):
+    """Copy the program and the profiles, run them one after the other, and bring each table back as it ends."""
+    if not PROGRAM.is_file():
+        fail(f"{PROGRAM} is missing: add --build.")
+    if progress():
+        fail("another measurement is running; two at once would disturb each other.")
+    runs = [r for r in RUNS if r[0] in names]
+    pi = raspberry_pi.Pi(device)
+    model = pi.state()["model"]
+    if "Raspberry Pi 3 Model B" not in model:
+        fail(f"{pi.address} is a \"{model}\"; the limit is stated for a Raspberry Pi 3 Model B or B+.")
+    folder = "thesis_response_time"
+    # A measurement that was stopped may have left its program running there, and it would disturb this one. The system
+    # keeps the first 15 letters of a program's name.
+    pi.run(f"pkill -x {PROGRAM.name[:15]}; mkdir -p {folder}")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("[response-time] stopped"))  # so that "finally" below runs
+    pi.send([PROGRAM, *(PROFILES / f"{r[2]}.json" for r in runs)], folder)
+    OUT.mkdir(parents=True, exist_ok=True)
+    sha = hashlib.sha256(PROGRAM.read_bytes()).hexdigest()
+    now = {"pid": os.getpid(), "runs": [r[0] for r in runs], "started": time.time()}
+    path = OUT / "device.json"
+    try:
+        for name, base, profile, sized_by in runs:
+            dims = f" --dims {longest_vector(sized_by)}" if sized_by else ""
+            before = pi.state()
+
+            def follow(line, name=name):
+                counted = re.fullmatch(r"(\d+) (\d+)", line.rpartition("\r")[2])
+                if counted:
+                    replace_json(PROGRESS, {**now, "run": name, "rows": int(counted[1]), "of": int(counted[2])})
+
+            replace_json(PROGRESS, {**now, "run": name, "rows": 0, "of": expected_rows(name)})
+            pi.follow(f"cd {folder} && OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ./thesis_response_time "
+                      f"--config {pathlib.Path(profile).name}.json {recording_of(base)} --repeats {REPEATS}{dims} --out {name}.csv", follow)
+            pi.fetch(f"{folder}/{name}.csv", OUT / f"{name}.csv")
+            after = pi.state()
+            known = json.loads(path.read_text(encoding="utf-8"))["runs"] if path.is_file() else {}
+            known[name] = {"program_sha256": sha, "date": datetime.date.today().isoformat(),
+                           **{w: {k: v for k, v in state.items() if k != "model"} for w, state in (("before", before), ("after", after))}}
+            replace_json(path, {"model": model, "cores_used": 1, "repeats": REPEATS, "runs": known})
+            warning = "  WARNING: slowed down by the power supply or by heat" if any(raspberry_pi.slowed(s["throttled"]) for s in (before, after)) else ""
+            print(f"[response-time] {name}: {len(table(name))} times, {after['temperature']}{warning}", flush=True)
+    finally:
+        PROGRESS.unlink(missing_ok=True)
+
+
+def replace_json(path, value):
+    """Replace a file in one step: the command centre, which reads it during a measurement, never finds half of it."""
+    temporary = path.with_suffix(".partial")
+    temporary.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
 
 
 # ── report ────────────────────────────────────────────────────────────────────────────────────
@@ -210,6 +268,33 @@ def kind_of(row):
     return f"{kind} {row['description'].count('linear:')} layers" if kind.endswith("-ae") else kind
 
 
+def up(ms):
+    """Rounded up to 0.1 ms: a printed time is never below the measured one, and the printed stages add up to the printed sum."""
+    return math.ceil(ms * 10 - 1e-9) / 10
+
+
+BASE_NAMES = {"coretto2017": "Pressel Coretto", "biomex2021": "BIOMEX-DB"}
+SOURCE_NAMES = {"voice": "Voz", "eegpron": "EEG", "earlypron": "Fusão precoce", "latepron": "Fusão tardia"}
+# The extractors the chapters describe; the deeper autoencoders enter the text with the test that chooses among them.
+IN_THE_TEXT = {"hc": "handcrafted", "pca": "pca", "ann": "ann-ae 2 layers", "snn": "snn-ae 2 layers"}
+
+
+def write_table(result):
+    """tables/response_time.csv: the slowest vector of each kind of extractor, the slowest network, and their sum."""
+    path = TABLES / "response_time.csv"
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        out = csv.writer(f, lineterminator="\n")
+        out.writerow(["base", "source", *(f"{k}_ms" for k in IN_THE_TEXT), "network_ms", "comparison_ms", "attempt_ms", "percent_of_limit"])
+        for base, found in result["bases"].items():
+            network, cosine = up(found["network"]["max_ms"]), up(found["cosine"]["max_ms"])
+            for source, attempts in found["attempts"].items():
+                vectors = [up(attempts[kind]["extractor_ms"]) for kind in IN_THE_TEXT.values()]
+                total = max(vectors) + network + cosine
+                out.writerow([BASE_NAMES[base], SOURCE_NAMES[source], *(f"{v:.1f}" for v in vectors), f"{network:.1f}", f"{cosine:.1f}",
+                              f"{total:.1f}", f"{up(100 * total / LIMIT_MS):.1f}"])
+    print(path)
+
+
 def report():
     """The slowest attempt of each source and kind of extractor, against the limit."""
     result = {"limit_ms": LIMIT_MS, "bases": {}, "too_slow": []}
@@ -221,9 +306,10 @@ def report():
         after = network["max_ms"] + cosine["max_ms"]  # what follows the vector, at its slowest
         extractors = {s: [r for name in (f"{short}_{s}", f"{short}_{s}_autoencoders") for r in tables.get(name, ()) if r["stage"] == "extractor"]
                       for s in SOURCES}
-        # Neither fusion was offered the new autoencoders: the voice and the EEG together, an upper value for both.
+        # Neither fusion was offered the deeper autoencoders: the voice and the EEG together, an upper value for both.
         joined = [{**v, "max_ms": v["max_ms"] + e["max_ms"], "median_ms": v["median_ms"] + e["median_ms"]}
-                  for v, e in zip(*(tables[f"{short}_{s}_autoencoders"][:-1] for s in ("voice", "eegpron")), strict=True)]
+                  for v, e in zip(*(tables[f"{short}_{s}_autoencoders"][:-1] for s in ("voice", "eegpron")), strict=True)
+                  if v["description"].count("linear:") > 2]
         if any(v["description"] != e["description"] for v, e in
                zip(*(tables[f"{short}_{s}_autoencoders"][:-1] for s in ("voice", "eegpron")), strict=True)):
             fail(f"the voice and the EEG of {base} list different autoencoders; measure them again.")
@@ -247,12 +333,18 @@ def report():
     missing = {r[0] for r in RUNS} - set(device["runs"])
     if missing:
         fail(f"device.json has no record of {', '.join(sorted(missing))}; measure them (--device).")
-    # Bits 0-3 of the warning: low voltage, clock capped, slowed down, too hot, at that moment.
-    slowed = sorted(n for n, s in device["runs"].items() if any(int(s[w]["throttled"], 16) & 0xF for w in s))
+    outdated = [name for name, state in states().items() if state == "old"]
+    if outdated:
+        fail(f"{', '.join(outdated)}: measured with another program or another list of candidates; measure again (--measure --missing).")
+    slowed = sorted(n for n, s in device["runs"].items() if any(raspberry_pi.slowed(s[w]["throttled"]) for w in ("before", "after")))
     result["device"] = device["model"]
     result["slowed_down_by_the_power_supply_or_heat"] = slowed
     path = OUT / "response_time.json"
+    result["repeats"], result["cores_used"] = device["repeats"], device["cores_used"]
+    result["counted"] = {**{s: sum(r["stage"] == "extractor" for r in table(f"coretto_{s}")) for s in ("voice", "eegpron")},
+                         "networks": sum(r["stage"] == "network" for t in ("latepron", "dsnn_t32", "ann") for r in table(f"coretto_{t}"))}
     path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    write_table(result)
     print(f"\nconfigurations over the limit: {len(result['too_slow'])}")
     if slowed:
         print(f"WARNING: the device was slowed down (low voltage or heat) in {len(slowed)} of {len(RUNS)} runs: these times are upper values.")
@@ -263,12 +355,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Measure the response time of the thesis models on a Raspberry Pi 3 and compare it with 2 s.")
     parser.add_argument("--build", action="store_true", help="compile the program for the device first (docker)")
     parser.add_argument("--jobs", type=int, default=2, help="files compiled at the same time (default 2)")
-    parser.add_argument("--device", help="<user>@<address> of the Raspberry Pi, reached by ssh with a key")
+    parser.add_argument("--measure", action="store_true", help="measure on the Raspberry Pi of the settings")
+    parser.add_argument("--device", help="<user>@<address> of another Raspberry Pi, reached with this account's ssh key")
+    parser.add_argument("--missing", action="store_true", help="measure only the tables that are missing or out of date")
     parser.add_argument("--only", nargs="*", choices=[r[0] for r in RUNS], help="measure only these tables")
     a = parser.parse_args()
-    if a.build:
-        build(a.jobs)
-    if a.device:
-        measure(a.device, a.only)
-    if not a.build or a.device:
+    try:
+        if a.build:
+            build(a.jobs)
+        if a.measure or a.device:
+            wanted = {n for n, state in states().items() if state != "done"} if a.missing else set(a.only or [r[0] for r in RUNS])
+            measure(a.device, wanted)
+    except raspberry_pi.PiError as error:
+        fail(error)
+    if not a.build or a.measure or a.device:
         report()

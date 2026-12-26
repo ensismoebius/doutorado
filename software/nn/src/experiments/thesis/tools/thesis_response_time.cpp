@@ -20,6 +20,8 @@
  *       --eeg <channels>x<samples>@<Hz> --speakers <n> --repeats <n> --out <file.csv>
  * With --dims <n> the extractors are skipped and the networks read a vector of n values (a second
  * network of the same extractors).
+ * After each row it prints "<rows done> <rows in all>" to the standard output, so that whoever
+ * started it can follow without another connection to the device (which would disturb the times).
  * One row per stage and configuration: stage (extractor | network | cosine), index in the
  * profile's list, description, size of the feature vector, median_ms, max_ms.
  */
@@ -388,15 +390,23 @@ void run(const Arguments& a)
     std::ofstream out(a.out);
     if (!out) throw std::runtime_error("cannot write " + a.out);
     out << "stage,index,description,dims,median_ms,max_ms\n";
+    const std::size_t extractors = a.dims == 0 ? cfg.selection.extractor_candidates.size() : 0;
+    const bool has_network = cfg.classifier.type != "cosine";
+    const std::size_t rows =
+        extractors + 1 +
+        (has_network ? cfg.selection.hidden_widths->size() * cfg.selection.residual_blocks->size()
+                     : 0);
+    std::size_t done = 0;
     const auto write = [&](const char* stage, std::size_t index, const Measured& m)
     {
         char line[64];
         std::snprintf(line, sizeof line, "%zu,%.4f,%.4f", m.dims, m.time.median_ms, m.time.max_ms);
         out << stage << ',' << index << ',' << m.description << ',' << line << '\n';
         out.flush();
+        std::cout << ++done << ' ' << rows << '\n' << std::flush; // read while it runs
     };
     std::size_t longest = 0;
-    for (std::size_t i = 0; a.dims == 0 && i < cfg.selection.extractor_candidates.size(); ++i)
+    for (std::size_t i = 0; i < extractors; ++i)
     {
         const Measured m =
             time_extractor(cfg.candidate_config(i, cfg.dataset.modality), view, a.repeats);
@@ -404,7 +414,7 @@ void run(const Arguments& a)
         write("extractor", i, m);
     }
     const std::size_t dims = a.dims > 0 ? a.dims : longest;
-    if (cfg.classifier.type != "cosine")
+    if (has_network)
     {
         const auto networks = time_networks(cfg, dims, a.speakers, a.repeats);
         for (std::size_t i = 0; i < networks.size(); ++i) write("network", i, networks[i]);

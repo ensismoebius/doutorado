@@ -1,0 +1,647 @@
+{
+  "limit_ms": 2000.0,
+  "bases": {
+    "coretto2017": {
+      "network": {
+        "stage": "network",
+        "index": "8",
+        "description": "dsnn width 256 blocks 2 T 32",
+        "dims": "192",
+        "median_ms": 6.7158,
+        "max_ms": 6.8416
+      },
+      "cosine": {
+        "stage": "cosine",
+        "index": "0",
+        "description": "cosine",
+        "dims": "256",
+        "median_ms": 0.0157,
+        "max_ms": 0.0454
+      },
+      "attempts": {
+        "voice": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 bark cepstral level 4",
+            "extractor_ms": 273.8635,
+            "attempt_ms": 280.7505,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:16:leaky linear:8:identity",
+            "extractor_ms": 27.4161,
+            "attempt_ms": 34.3031,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 28.3903,
+            "attempt_ms": 35.2773,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 32",
+            "extractor_ms": 26.8389,
+            "attempt_ms": 33.725899999999996,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 27.1879,
+            "attempt_ms": 34.0749,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 28.5174,
+            "attempt_ms": 35.404399999999995,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 31.6668,
+            "attempt_ms": 38.553799999999995,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 34.3781,
+            "attempt_ms": 41.265100000000004,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 31.8637,
+            "attempt_ms": 38.7507,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 34.265,
+            "attempt_ms": 41.152,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 31.9176,
+            "attempt_ms": 38.8046,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 34.4622,
+            "attempt_ms": 41.3492,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "eegpron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub44 lfcc cepstral level 2",
+            "extractor_ms": 21.2171,
+            "attempt_ms": 28.1041,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:32:leaky linear:16:identity",
+            "extractor_ms": 3.8527,
+            "attempt_ms": 10.7397,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 4.8624,
+            "attempt_ms": 11.7494,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 8",
+            "extractor_ms": 3.8642,
+            "attempt_ms": 10.751199999999999,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 4.5228,
+            "attempt_ms": 11.4098,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 5.3231,
+            "attempt_ms": 12.2101,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 4.2916,
+            "attempt_ms": 11.1786,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 6.7417,
+            "attempt_ms": 13.628699999999998,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 4.1887,
+            "attempt_ms": 11.0757,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 6.7392,
+            "attempt_ms": 13.6262,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 4.304,
+            "attempt_ms": 11.190999999999999,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 6.8381,
+            "attempt_ms": 13.7251,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "earlypron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 bark cepstral level 4",
+            "extractor_ms": 277.2563,
+            "attempt_ms": 284.1433,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:identity",
+            "extractor_ms": 31.0654,
+            "attempt_ms": 37.9524,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae latency linear:64:leaky linear:32:identity",
+            "extractor_ms": 32.1363,
+            "attempt_ms": 39.0233,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 16",
+            "extractor_ms": 30.9128,
+            "attempt_ms": 37.7998,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 31.6553,
+            "attempt_ms": 38.5423,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 33.8405,
+            "attempt_ms": 40.7275,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 35.9584,
+            "attempt_ms": 42.8454,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 40.7959,
+            "attempt_ms": 47.682900000000004,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 36.0524,
+            "attempt_ms": 42.9394,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 41.0042,
+            "attempt_ms": 47.8912,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 36.2216,
+            "attempt_ms": 43.1086,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 41.3003,
+            "attempt_ms": 48.1873,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "latepron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 bark cepstral level 4",
+            "extractor_ms": 306.01,
+            "attempt_ms": 312.897,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:identity",
+            "extractor_ms": 31.3861,
+            "attempt_ms": 38.2731,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 32.6947,
+            "attempt_ms": 39.5817,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 32",
+            "extractor_ms": 30.819,
+            "attempt_ms": 37.705999999999996,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 31.6553,
+            "attempt_ms": 38.5423,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 33.8405,
+            "attempt_ms": 40.7275,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 35.9584,
+            "attempt_ms": 42.8454,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 40.7959,
+            "attempt_ms": 47.682900000000004,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 36.0524,
+            "attempt_ms": 42.9394,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 41.0042,
+            "attempt_ms": 47.8912,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 36.2216,
+            "attempt_ms": 43.1086,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 41.3003,
+            "attempt_ms": 48.1873,
+            "kind": "snn-ae 6 layers"
+          }
+        }
+      }
+    },
+    "biomex2021": {
+      "network": {
+        "stage": "network",
+        "index": "8",
+        "description": "dsnn width 256 blocks 2 T 32",
+        "dims": "192",
+        "median_ms": 6.9088,
+        "max_ms": 6.9318
+      },
+      "cosine": {
+        "stage": "cosine",
+        "index": "0",
+        "description": "cosine",
+        "dims": "256",
+        "median_ms": 0.0157,
+        "max_ms": 0.0644
+      },
+      "attempts": {
+        "voice": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 bark energy level 4",
+            "extractor_ms": 68.3749,
+            "attempt_ms": 75.3711,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:32:leaky linear:16:identity",
+            "extractor_ms": 6.7525,
+            "attempt_ms": 13.7487,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 8.3121,
+            "attempt_ms": 15.3083,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 32",
+            "extractor_ms": 6.6515,
+            "attempt_ms": 13.6477,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 7.7217,
+            "attempt_ms": 14.7179,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 9.1096,
+            "attempt_ms": 16.105800000000002,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 7.9032,
+            "attempt_ms": 14.8994,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 9.4009,
+            "attempt_ms": 16.397100000000002,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 7.7182,
+            "attempt_ms": 14.714400000000001,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 9.5232,
+            "attempt_ms": 16.519399999999997,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 7.0249,
+            "attempt_ms": 14.0211,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 9.7453,
+            "attempt_ms": 16.741500000000002,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "eegpron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 lfcc cepstral level 2",
+            "extractor_ms": 21.8771,
+            "attempt_ms": 28.8733,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:identity",
+            "extractor_ms": 4.9936,
+            "attempt_ms": 11.989799999999999,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 5.9314,
+            "attempt_ms": 12.9276,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 32",
+            "extractor_ms": 4.3216,
+            "attempt_ms": 11.3178,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 5.073,
+            "attempt_ms": 12.0692,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 5.9483,
+            "attempt_ms": 12.9445,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 5.1664,
+            "attempt_ms": 12.162600000000001,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 7.1437,
+            "attempt_ms": 14.1399,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 4.7855,
+            "attempt_ms": 11.7817,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 7.2959,
+            "attempt_ms": 14.2921,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 4.947,
+            "attempt_ms": 11.943200000000001,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 7.3666,
+            "attempt_ms": 14.3628,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "earlypron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 bark cepstral level 4",
+            "extractor_ms": 133.2222,
+            "attempt_ms": 140.21839999999997,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:identity",
+            "extractor_ms": 10.9604,
+            "attempt_ms": 17.9566,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:64:leaky linear:32:identity",
+            "extractor_ms": 12.2486,
+            "attempt_ms": 19.244799999999998,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 32",
+            "extractor_ms": 10.796,
+            "attempt_ms": 17.7922,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 12.311900000000001,
+            "attempt_ms": 19.308100000000003,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 14.9394,
+            "attempt_ms": 21.9356,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 12.4683,
+            "attempt_ms": 19.4645,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 16.5446,
+            "attempt_ms": 23.540799999999997,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 12.3701,
+            "attempt_ms": 19.366300000000003,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 16.7673,
+            "attempt_ms": 23.7635,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 11.9719,
+            "attempt_ms": 18.9681,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 16.925,
+            "attempt_ms": 23.9212,
+            "kind": "snn-ae 6 layers"
+          }
+        },
+        "latepron": {
+          "handcrafted": {
+            "extractor": "handcrafted daub46 mel cepstral level 4",
+            "extractor_ms": 103.4336,
+            "attempt_ms": 110.4298,
+            "kind": "handcrafted"
+          },
+          "ann-ae 2 layers": {
+            "extractor": "ann-ae linear:64:leaky linear:32:identity",
+            "extractor_ms": 11.3609,
+            "attempt_ms": 18.357100000000003,
+            "kind": "ann-ae 2 layers"
+          },
+          "snn-ae 2 layers": {
+            "extractor": "snn-ae poisson linear:32:leaky linear:16:identity",
+            "extractor_ms": 12.7927,
+            "attempt_ms": 19.788899999999998,
+            "kind": "snn-ae 2 layers"
+          },
+          "pca": {
+            "extractor": "pca 16",
+            "extractor_ms": 10.7741,
+            "attempt_ms": 17.7703,
+            "kind": "pca"
+          },
+          "ann-ae 3 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 12.311900000000001,
+            "attempt_ms": 19.308100000000003,
+            "kind": "ann-ae 3 layers"
+          },
+          "snn-ae 3 layers": {
+            "extractor": "snn-ae poisson linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 14.9394,
+            "attempt_ms": 21.9356,
+            "kind": "snn-ae 3 layers"
+          },
+          "ann-ae 4 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 12.4683,
+            "attempt_ms": 19.4645,
+            "kind": "ann-ae 4 layers"
+          },
+          "snn-ae 4 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:identity",
+            "extractor_ms": 16.5446,
+            "attempt_ms": 23.540799999999997,
+            "kind": "snn-ae 4 layers"
+          },
+          "ann-ae 5 layers": {
+            "extractor": "ann-ae linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 12.3701,
+            "attempt_ms": 19.366300000000003,
+            "kind": "ann-ae 5 layers"
+          },
+          "snn-ae 5 layers": {
+            "extractor": "snn-ae poisson linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:identity",
+            "extractor_ms": 16.7673,
+            "attempt_ms": 23.7635,
+            "kind": "snn-ae 5 layers"
+          },
+          "ann-ae 6 layers": {
+            "extractor": "ann-ae linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 11.9719,
+            "attempt_ms": 18.9681,
+            "kind": "ann-ae 6 layers"
+          },
+          "snn-ae 6 layers": {
+            "extractor": "snn-ae latency linear:256:leaky linear:128:leaky linear:64:leaky linear:32:leaky linear:16:leaky linear:8:identity",
+            "extractor_ms": 16.925,
+            "attempt_ms": 23.9212,
+            "kind": "snn-ae 6 layers"
+          }
+        }
+      }
+    }
+  },
+  "too_slow": [],
+  "device": "Raspberry Pi 3 Model B Rev 1.2",
+  "slowed_down_by_the_power_supply_or_heat": [],
+  "repeats": 20,
+  "cores_used": 1,
+  "counted": {
+    "voice": 153,
+    "eegpron": 61,
+    "networks": 27
+  }
+}

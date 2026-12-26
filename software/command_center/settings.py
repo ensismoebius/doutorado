@@ -5,6 +5,8 @@
     run.sh config --set cluster=gridunesp  choose the grid; its login, folders and processors come with it
     run.sh config --login                  write the user and password of the chosen grid (asked here, never shown)
     run.sh config --test                   try the login once
+    run.sh config --raspberry              write the address, user and password of the Raspberry Pi (asked here, never shown)
+    run.sh config --test-raspberry         enter it once
     run.sh config --examine                ask the grid what it has, and compare it with its description
 
 The settings are in out/settings.json (not in git), some of them once for each grid (OF_CLUSTER). A login is
@@ -35,6 +37,9 @@ FOLDER = r"[\w-]+(/[\w-]+)*"
 
 sys.path.insert(0, str(REPO / "software/nn/scripts/pipeline/cluster"))
 import cluster_file  # noqa: E402  (the path insert must run first)
+
+sys.path.insert(0, str(REPO / "software/nn/scripts/pipeline/thesis"))
+import raspberry_pi  # noqa: E402  (the login of the Raspberry Pi: read, written and used there)
 
 CLUSTERS = cluster_file.FOLDER
 UNSAID = "access.grid.unesp.br"  # whose login a file that names no machine is (gridunesp_config.py)
@@ -271,6 +276,22 @@ def login_problem():
     return ""
 
 
+# ── The Raspberry Pi ──────────────────────────────────────────────────────────────────────────
+
+
+def write_raspberry(host, user, password="", key=False):
+    """Write the login of the Raspberry Pi. key: enter with this account's ssh key; an empty password keeps the one of that same device."""
+    now = raspberry_pi.read()
+    if not key and not password:
+        password = now["password"] if (host, user) == (now["host"], now["user"]) else ""
+        if not password:
+            raise SettingsError("Falta a senha do Raspberry Pi. Se ele entra sem senha, escolha a chave ssh.")
+    try:
+        raspberry_pi.write(host, user, "" if key else password)
+    except raspberry_pi.PiError as problem:
+        raise SettingsError(f"Raspberry Pi: {problem}") from problem
+
+
 # ── The bases ─────────────────────────────────────────────────────────────────────────────────
 
 BASES = (  # (name in the folder, what it is, what needs it, whether the thesis needs it on this machine)
@@ -309,6 +330,8 @@ def main():
     parser.add_argument("--set", action="append", default=[], metavar="nome=valor")
     parser.add_argument("--login", action="store_true", help="pede usuário e senha e grava no arquivo de acesso")
     parser.add_argument("--test", action="store_true", help="tenta entrar no grid uma vez")
+    parser.add_argument("--raspberry", action="store_true", help="pede o IP, o usuário e a senha do Raspberry Pi")
+    parser.add_argument("--test-raspberry", action="store_true", help="tenta entrar no Raspberry Pi uma vez")
     parser.add_argument("--examine", action="store_true", help="pergunta ao grid o que ele tem e compara com a descrição dele")
     a = parser.parse_args()
     if a.set:
@@ -320,10 +343,18 @@ def main():
         password = getpass.getpass("Senha (Enter mantém a atual; um traço usa uma chave ssh): ")
         write_login(path, user, "", "key", input(f"Arquivo da chave [{now['key'] or 'a que o ssh escolher'}]: ").strip() or now["key"]
                     ) if password == "-" else write_login(path, user, password)
+    if a.raspberry:
+        import getpass
+        now = raspberry_pi.read()
+        host = input(f"IP do Raspberry Pi [{now['host']}]: ").strip() or now["host"]
+        user = input(f"Usuário nele [{now['user']}]: ").strip() or now["user"]
+        password = getpass.getpass("Senha (Enter mantém a atual; um traço usa a chave ssh): ")
+        write_raspberry(host, user, "" if password == "-" else password, password == "-")
     apply()
     for name, value in load().items():
         print(f"{name:15} {value or '(automático)'}\n{'':15} {SETTINGS[name].help}")
     print(f"\n{cluster()['CLUSTER_NAME']} ({cluster()['CLUSTER_HOST']}): {login_problem() or 'acesso preenchido'}; grids descritos: {', '.join(clusters())}")
+    print(f"Raspberry Pi: {raspberry_pi.problem() or 'acesso preenchido'}")
     for name, label, use, needed in BASES:
         there = (DATABASES / name).exists()
         print(f"{'✓' if there else '✗' if needed else '-'} {label}: {'' if there else 'não está em ' + str(DATABASES) + '; serve para '}{use}")
@@ -331,6 +362,9 @@ def main():
         import grid
         grid.try_login()
         print("✓ o grid aceitou o acesso")
+    if a.test_raspberry:
+        import raspberry
+        print(f"✓ o Raspberry Pi aceitou o acesso: {raspberry.try_access()}")
     if a.examine:
         import grid
         for good, text in grid.examine():

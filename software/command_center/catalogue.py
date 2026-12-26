@@ -38,6 +38,7 @@ BIOMEX = DATABASES / "biomex.sqlite"
 PY = str(Path.home() / ".venv/bin/python")
 JOBS = str(os.cpu_count() or 1)
 BUILD = "out/build/max-performance"
+RESPONSE_TIME = "scripts/pipeline/thesis/15_thesis_response_time.py"
 
 
 @dataclass(frozen=True)
@@ -167,6 +168,9 @@ NEEDS = {
     "grid_programs": Need("Programas de acesso ao grid", _grid_programs, "sudo pacman -S sshpass openssh rsync"),
     "grid": Need("Acesso ao grid", _all(_grid_programs, lambda: (not settings.login_problem(), settings.login_problem() or "preenchido")),
                  "Configurações, aba Acesso ao grid (ou run.sh config --login)"),
+    "raspberry": Need("Acesso ao Raspberry Pi", lambda: (not settings.raspberry_pi.problem(), settings.raspberry_pi.problem() or "preenchido"),
+                      "Configurações, aba Raspberry Pi (ou run.sh config --raspberry)"),
+    "docker": Need("Docker", _programs("docker"), "sudo pacman -S docker"),
     "terminal": Need("Terminal", lambda: (terminal() is not None, terminal() or f"não encontrei {settings.load()['terminal'] or 'nenhum conhecido'}"),
                      "sudo pacman -S kitty"),
     "microscope": Need("Pacotes do microscópio", _packages("pyqtgraph", "pyvista", "pyvistaqt", "vtk", "pandas", "sklearn"),
@@ -490,6 +494,23 @@ def grid_group():
     })
 
 
+# ── The Raspberry Pi (its tab follows the measurement) ────────────────────────────────────────
+
+RESPONSE = (f"software/nn/{RES}/response_time/*", rel(MONO / "tables/response_time.csv"))
+QUIET = "Durante a medição, não entre no Raspberry Pi e não rode mais nada nele: qualquer outro uso aumenta os tempos medidos."
+RASPBERRY = Group("Raspberry Pi: tempo de resposta", {
+    "build": Target("Compilar o programa que mede", (nn(PY, RESPONSE_TIME, "--build"),), ("python", "cpp", "docker"), (),
+                    "Compila nesta máquina, com o nosso código C++, o programa que roda no Raspberry Pi. Refaça depois de mudar o C++.", "5 a 15 min", manual=True),
+    "missing": Target("Medir o que falta", (nn(PY, RESPONSE_TIME, "--measure", "--missing"),), ("python", "raspberry"), RESPONSE,
+                      "Mede no Raspberry Pi as tabelas de tempo que faltam ou ficaram desatualizadas e faz o relatório. " + QUIET, "até 1 hora", manual=True),
+    "all": Target("Medir tudo de novo", (nn(PY, RESPONSE_TIME, "--measure"),), ("python", "raspberry"), RESPONSE,
+                  "Repete todas as medidas no Raspberry Pi e faz o relatório. " + QUIET, "cerca de 1 hora",
+                  "Repete todas as medidas, e as de agora são trocadas pelas novas. " + QUIET, manual=True),
+    "report": Target("Fazer o relatório", (nn(PY, RESPONSE_TIME),), ("python",), RESPONSE,
+                     "Soma as partes de cada autenticação, compara com o limite de 2 s e escreve a tabela da tese. Não entra no Raspberry Pi.", "segundos", manual=True),
+})
+
+
 # ── The other programs of the repository ──────────────────────────────────────────────────────
 
 APPS = Group("Programas", {
@@ -506,7 +527,7 @@ APPS = Group("Programas", {
 
 GROUPS = {
     "thesis": THESIS, "figures": FIGURES, "tables": TABLES_GROUP, "code": CODE, "documents": DOCUMENTS,
-    "grid": grid_group(), "experiments": EXPERIMENTS, "bases": BASES, "apps": APPS,
+    "grid": grid_group(), "raspberry": RASPBERRY, "experiments": EXPERIMENTS, "bases": BASES, "apps": APPS,
 }
 
 

@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import grid_remote
+import settings
 import valid
 
 
@@ -32,3 +33,9 @@ def cluster(tmp_path, monkeypatch):
 def records_of_their_own(tmp_path, monkeypatch):
     """No test writes in the author's record of the last settings that worked."""
     monkeypatch.setattr(valid, "FILE", tmp_path / "valid_values.json")
+
+
+@pytest.fixture(autouse=True)
+def raspberry_login_of_its_own(tmp_path, monkeypatch):
+    """No test reads or writes the author's login of the Raspberry Pi."""
+    monkeypatch.setattr(settings.raspberry_pi, "LOGIN", tmp_path / "no-raspberry.env")
