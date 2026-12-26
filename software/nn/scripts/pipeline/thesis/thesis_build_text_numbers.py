@@ -79,6 +79,9 @@ The keys (printed with --list):
     lrs.*                                   the learning-rate-scale ablation of R, C and V_th
                                             (results/thesis/ablation_snn_lr_scale)
     tdbn.*                                  the tdBN ablation (results/thesis/pftdbn_report)
+    rt.*                                    the response time on a Raspberry Pi 3 (15_thesis_response_time.py):
+                                            rt.<co|bx>.<voice|eegpron|earlypron|latepron>.<hc|pca|ann|snn|
+                                            attempt|percent> in ms, rounded up; rt.worst.*, the slowest attempt
     layout.*                                what each directory of results/thesis/ holds
     prelim.*                                the preliminary study (meeting01 grid and its sequence-AE
                                             pre-validation), appendix apend:estudoPreliminar
@@ -119,6 +122,7 @@ Usage (thesis_check_text_numbers.sh runs this):
         --snn-lr-ablation results/thesis/ablation_snn_lr_scale/results.csv \\
         --tdbn-report results/thesis/pftdbn_report \\
         --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \\
+        --response-time results/thesis/response_time/response_time.json \\
         --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \\
         --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \\
         --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \\
@@ -1842,6 +1846,53 @@ def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
     n.num("tdbn.silent.max", 100 * max(float(r["max_silent_share"]) for r in layers), 1)
 
 
+def response_time(n: Numbers, path: pathlib.Path) -> None:
+    """rt.*: the slowest vector of each kind of extractor, the slowest network, the comparison and their sum, per base
+    and source. Every time is rounded UP to 0.1 ms, so the printed stages add up to the printed sum."""
+    rt = load("15_thesis_response_time")
+    d = json.loads(path.read_text(encoding="utf-8"))
+    if d["slowed_down_by_the_power_supply_or_heat"]:
+        fail(f"{path}: the device was slowed down in {d['slowed_down_by_the_power_supply_or_heat']}; measure those tables again.")
+    n.count("rt.limit.ms", int(d["limit_ms"]))
+    n.count("rt.limit.s", int(d["limit_ms"] / 1000))
+    n.count("rt.repeats", d["repeats"])
+    n.count("rt.toolong", len(d["too_slow"]))
+    n.count("rt.extractors.voice", d["counted"]["voice"])
+    n.count("rt.extractors.eeg", d["counted"]["eegpron"])
+    n.count("rt.networks", d["counted"]["networks"])
+    rows = []
+    for base, found in d["bases"].items():
+        p = {"coretto2017": "rt.co", "biomex2021": "rt.bx"}[base]
+        network, comparison = rt.up(found["network"]["max_ms"]), rt.up(found["cosine"]["max_ms"])
+        n.num(f"{p}.network", network, 1)
+        n.num(f"{p}.comparison", comparison, 1)
+        for source, attempts in found["attempts"].items():
+            vectors = {k: rt.up(attempts[kind]["extractor_ms"]) for k, kind in rt.IN_THE_TEXT.items()}
+            for k, v in vectors.items():
+                n.num(f"{p}.{source}.{k}", v, 1)
+            slowest = max(vectors, key=vectors.get)
+            total = vectors[slowest] + network + comparison
+            n.num(f"{p}.{source}.attempt", total, 1)
+            n.num(f"{p}.{source}.percent", rt.up(100 * total / d["limit_ms"]), 1)
+            rows.append((total, vectors[slowest], network, comparison, base, source, attempts[rt.IN_THE_TEXT[slowest]]["extractor"], slowest))
+    total, vector, network, comparison, base, source, extractor, kind = max(rows)
+    for key, v in (("attempt", total), ("vector", vector), ("network", network), ("comparison", comparison),
+                   ("percent", rt.up(100 * total / d["limit_ms"]))):
+        n.num(f"rt.worst.{key}", v, 1)
+    n.text("rt.worst.where", f"{base}/{source}/{kind}")
+    taps = re.search(r"daub(\d+)", extractor)
+    n.count("rt.worst.taps", int(taps[1]) if taps else 2)  # haar: 2
+    n.num("rt.learned.max", max(float(n.values[f"rt.{b}.{s}.{k}"][1]) for b in ("co", "bx") for s in rt.SOURCES for k in ("pca", "ann", "snn")), 1)
+    n.num("rt.network.max", max(float(n.values[f"rt.{b}.network"][1]) for b in ("co", "bx")), 1)
+    facts = {k: int(n.values[f"base.{k}"][1]) for b in ("coretto", "biomex")
+             for k in (f"{b}.voice.window.samples", f"{b}.eeg.channels", f"{b}.eeg.channel.samples")}
+    for p, b in (("co", "coretto"), ("bx", "biomex")):  # what the DTWPT filters: the signal padded to a power of two
+        voice, eeg = facts[f"{b}.voice.window.samples"], facts[f"{b}.eeg.channels"] * facts[f"{b}.eeg.channel.samples"]
+        for key, size in (("voice", voice), ("eeg", eeg), ("early", voice + eeg)):
+            n.count(f"rt.{p}.samples.{key}", size)
+            n.count(f"rt.{p}.padded.{key}", next_pow2(size))
+
+
 def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: str) -> None:
     """abl.*: the design of the neuron and embedding ablations (ch3 sec:ablacaoRedes), from the
     profiles and the C++ slopes: cells per arm, repetitions, SNN-AE configurations, and the value of
@@ -2626,6 +2677,18 @@ CLAIMS = [
      lambda v, t: 0 < v("pf01.text.mean.unseen") - v("pf01.text.mean.seen") < 0.01),
     ("pf ch9 bx: unlike Coretto, voice with seen phrases ranks ahead of part of the EEG/fusion cells",
      lambda v, t: v("pfbx.voice.first_rank") < v("pfbx.cells") - 1),
+    ("ch4 response time: every attempt is within the limit; in every row the handcrafted extractor is the slowest, and takes "
+     "longer than the network and the comparison together",
+     lambda v, t: v("rt.toolong") == 0 and v("rt.worst.percent") < 100
+     and all(v(f"rt.{b}.{s}.hc") > max(v(f"rt.{b}.{s}.{k}") for k in ("pca", "ann", "snn"))
+             and v(f"rt.{b}.{s}.hc") > v(f"rt.{b}.network") + v(f"rt.{b}.comparison")
+             for b in ("co", "bx") for s in ("voice", "eegpron", "earlypron", "latepron"))),
+    ("ch4 response time: on BIOMEX-DB the early fusion costs more than the late one, because the joined signal is padded to "
+     "twice the length of the voice; the longest filter has 46 taps; the voices last 4 s and 1 s",
+     lambda v, t: v("rt.bx.earlypron.hc") > v("rt.bx.latepron.hc") and v("rt.bx.padded.early") == 2 * v("rt.bx.padded.voice")
+     and v("rt.bx.padded.early") > v("rt.bx.padded.voice") + v("rt.bx.padded.eeg")
+     and max(int(w[4:]) for w in load("00_thesis_generate_profiles").WAVELETS if w.startswith("daub")) == 46
+     and v("rt.co.samples.voice") == 4 * 44100 and v("rt.bx.samples.voice") == 44100),
 ]
 
 
@@ -2655,7 +2718,7 @@ def main() -> int:
                 "--ae-input-reference", "--base-facts", "--dysphonia-calibration",
                 "--identity-pilot", "--identity-margin", "--world-analysis", "--profiles-manifest",
                 "--eeg-band-power", "--level-profiles", "--level-results",
-                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report", "--surrogates",
+                "--eeg-level-effect", "--snn-lr-ablation", "--tdbn-report", "--surrogates", "--response-time",
                 "--prelim-summary", "--prelim-profile", "--prelim-significance",
                 "--prelim-overview", "--prelim-config", "--out"):
         ap.add_argument(arg, required=True)
@@ -2697,6 +2760,7 @@ def main() -> int:
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
+    response_time(n, pathlib.Path(args.response_time))
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
            pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
            pathlib.Path(args.prelim_config))

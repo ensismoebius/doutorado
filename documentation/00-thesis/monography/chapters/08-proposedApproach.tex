@@ -963,6 +963,30 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\label{fig:energiaInferenciaFlow}
 				\end{figure}
 
+				\paragraph{Tempo de resposta no dispositivo portátil.}\label{sec:tempoResposta} Um sistema que acompanha o usuário no dia a dia precisa responder logo depois da fala, e o dispositivo portátil que o executa tem pouca capacidade de processamento. O dispositivo de referência é o Raspberry Pi~3 Model~B, com um processador de quatro núcleos a 1,2\,GHz e 1\,GB de memória \cite{raspberrypi3b}. O limite é de $\tn{rt.limit.s}$\,s por autenticação e foi fixado antes da medição. O tempo começa a contar no fim da gravação e termina na decisão de aceitar ou recusar a pessoa. Ele é a soma de três etapas:
+				\begin{equation}
+					\label{eq:tempoResposta}
+					t_{\text{total}} = t_{\text{vetor}} + t_{\text{rede}} + t_{\text{comp}}.
+				\end{equation}
+
+				\par O tempo $t_{\text{vetor}}$ é o da extração do vetor de características. Na fusão tardia, ele soma a extração da voz e a do \ac{EEG}. O tempo $t_{\text{rede}}$ é o da passagem desse vetor pela rede que autentica, a \ac{DSNN} ou a gêmea. O tempo $t_{\text{comp}}$ é o da comparação, pelo cosseno, entre o vetor de representação que a rede produz e o do cadastro.
+
+				\par \textbf{O que é medido.} O programa de medição executa, no próprio Raspberry Pi e em um único núcleo do processador, o mesmo código dos experimentos. Ele mede todos os extratores candidatos ($\tn{rt.extractors.voice}$ na voz e $\tn{rt.extractors.eeg}$ no \ac{EEG}) e $\tn{rt.networks}$ redes: os nove tamanhos da \autoref{tab:gradeHiperparametros} na \ac{DSNN} com $T = 16$, na \ac{DSNN} com $T = 32$ e na rede gêmea. Dos \textit{autoencoders}, só o codificador é executado, porque o decodificador serve apenas ao treino. Cada etapa é repetida $\tn{rt.repeats}$ vezes, e o valor registrado é o maior dos $\tn{rt.repeats}$ tempos, já que o limite vale para toda autenticação. Cada extrator é somado à rede mais lenta.
+
+				\par \textbf{Sinais e pesos.} O tempo das três etapas depende do tamanho do sinal, do vetor e da rede, e não dos valores que eles contêm: o programa calcula todos os neurônios em todos os passos de tempo, com ou sem disparo. Por isso, a medição usa sinais sintéticos com a duração das gravações de cada base e redes com os pesos iniciais. A carga do programa e dos pesos ocorre uma única vez, antes da primeira autenticação, e fica fora da conta. A aquisição dos sinais também fica fora, porque depende do equipamento de captação.
+
+				\par O \autoref{lst:tempoResposta} descreve a medição, e a \autoref{fig:tempoRespostaFlow} mostra as etapas de uma autenticação.
+
+				\input{listings/tempoResposta.c.tex}
+
+				\begin{figure}[H]
+					\centering
+					\caption[Etapas de uma autenticação no Raspberry Pi 3]{Etapas de uma autenticação no Raspberry Pi~3, do fim da gravação à decisão, e o limite de 2\,s para a sua soma}
+					\input{images/tempoRespostaFlow.tex}
+					\legend{Fonte: Elaborado pelo autor, 2026.}
+					\label{fig:tempoRespostaFlow}
+				\end{figure}
+
 				\paragraph{Protocolo de treino, de repetição e de comparação.} Todas as execuções usam o otimizador Adam, 50 épocas e lotes de 32 amostras; a taxa de aprendizado e o decaimento de peso são os que a busca de cada dobra escolhe. Na configuração fixa, eram $10^{-3}$ e zero, com parada antecipada apenas na validação cruzada aninhada, já que a plana não reserva conjunto de validação. Cada configuração é executada \textbf{três vezes}, com sementes distintas derivadas da semente base $42$; os valores reportados no \autoref{chap:testsResults} são as médias sobre essas três repetições, e o desvio padrão ali tabelado é calculado entre elas. Como cada repetição percorre $k=5$ dobras, cada configuração contribui com 15 medidas de \ac{EER}. Essas 15 medidas \textbf{não são independentes}: as dobras de uma repetição compartilham dados de treino, e as repetições reutilizam os mesmos locutores. Um teste que as trate como 15 amostras independentes produz $p$-valores otimistas. As comparações entre configurações usam, por isso, o teste $t$ corrigido para validação cruzada repetida \cite{nadeau2003inference}, que infla a variância pela razão entre os tamanhos de teste e de treino, com a correção de Holm \cite{holm1979simple} sobre a família de comparações, e com a configuração de referência fixada antes de olhar os resultados.
 
 				\par O \autoref{lst:significancia} descreve o teste e a correção, como o programa \texttt{thesis\_\allowbreak cross\_\allowbreak profile\_\allowbreak significance.py} os aplica, e a \autoref{fig:significanciaFlow} mostra o fluxo de uma família de comparações.

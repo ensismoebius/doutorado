@@ -509,6 +509,43 @@
 	}
 	\vspace{\TableGap}
 
+	\subsection{Tempo de resposta no Raspberry Pi 3}
+	\label{sec:resTempoResposta}
+
+	\par \textbf{Todas as configurações medidas respondem dentro do limite de $\tn{rt.limit.s}$\,s.} A \autoref{tab:tempoResposta} traz, para cada base e fonte, o tempo do extrator mais lento de cada tipo, o da rede mais lenta e o da comparação, medidos como descreve a \autoref{sec:tempoResposta}. As fontes com \ac{EEG} de fala imaginada não aparecem em linhas próprias: os seus sinais têm o mesmo tamanho dos da fala pronunciada e, por isso, o mesmo tempo.
+
+	% Colunas: base,source,hc_ms,pca_ms,ann_ms,snn_ms,network_ms,comparison_ms,attempt_ms,percent_of_limit
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{2.5pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}llrrrrrrrr@{}}
+		\caption[Tempo de resposta no Raspberry Pi 3]{Tempo de resposta no Raspberry Pi~3 Model~B, em milissegundos: o extrator mais lento de cada tipo, a rede mais lenta e a comparação. O total soma o extrator mais lento da linha, a rede e a comparação; a última coluna é a parte que ele ocupa do limite de 2\,s. Os tempos são arredondados para cima} \label{tab:tempoResposta} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{Rede}} & \hd{\textbf{Comp.}} & \hd{\textbf{Total}} & \hd{\textbf{\%}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{Rede}} & \hd{\textbf{Comp.}} & \hd{\textbf{Total}} & \hd{\textbf{\%}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader{tables/response_time.csv}{}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \dec{\csvcolviii} & \dec{\csvcolix} & \dec{\csvcolx} \\}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{15\_\allowbreak thesis\_\allowbreak response\_\allowbreak time.py}).}
+
+	\par A autenticação mais lenta é a da fusão tardia com o extrator manual, na base de \citeonline{10.1117/12.2255697}. A \autoref{eq:tempoResposta} dá, para ela:
+	\begin{equation*}
+		t_{\text{total}} = \tn{rt.worst.vector} + \tn{rt.worst.network} + \tn{rt.worst.comparison} = \tn{rt.worst.attempt}\ \text{ms},
+	\end{equation*}
+	que são $\tn{rt.worst.percent}\,\%$ dos $\tn{rt.limit.ms}$\,ms permitidos.
+
+	\par \textbf{O extrator manual ocupa a maior parte do tempo.} A rede que autentica leva no máximo $\tn{rt.network.max}$\,ms. Na voz da base de \citeonline{10.1117/12.2255697}, o extrator manual mais lento leva $\tn{rt.co.voice.hc}$\,ms, e o \ac{SNN}-AE mais lento, $\tn{rt.co.voice.snn}$\,ms. A diferença vem da conta que cada um faz. A \ac{DTWPT} filtra o sinal inteiro de novo a cada nível de decomposição, com filtros de até 46 coeficientes. Os \textit{autoencoders} e a \ac{PCA} leem o espectro de potência, calculado uma única vez, e depois só processam 256 valores.
+
+	\par \textbf{A fusão precoce custa mais que a tardia na BIOMEX-DB.} A \ac{DTWPT} completa o sinal com zeros até a próxima potência de dois. A voz dessa base tem $\tn{rt.bx.samples.voice}$ amostras e é completada até $\tn{rt.bx.padded.voice}$. Unida ao \ac{EEG}, ela passa a ter $\tn{rt.bx.samples.early}$ amostras e é completada até $\tn{rt.bx.padded.early}$, o dobro. Na fusão tardia, os dois sinais são filtrados separadamente, a voz com $\tn{rt.bx.padded.voice}$ amostras e o \ac{EEG} com $\tn{rt.bx.padded.eeg}$. O tempo do extrator manual é, assim, de $\tn{rt.bx.earlypron.hc}$\,ms na fusão precoce e de $\tn{rt.bx.latepron.hc}$\,ms na tardia.
+
+	\par \textbf{O que o resultado permite afirmar.} O tempo de resposta não impede o uso de nenhum dos extratores nem de nenhuma das redes avaliadas em um Raspberry Pi~3 Model~B. A conclusão vale para gravações com a duração das duas bases, de 4\,s e de 1\,s de voz, e não inclui a aquisição dos sinais.
+
 	\subsection{Disfonia simulada}
 
 	\par A Tabela~\ref{tab:perfoldDysphonia} mostra o \ac{EER} de cada fonte que

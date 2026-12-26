@@ -1,0 +1,20 @@
+% Tempo de resposta de uma autenticação no dispositivo. Estilo comum dos fluxogramas (visualStyle.tex).
+\begin{tikzpicture}[node distance=0.45cm and 1.0cm]
+\node[fstart] (start) {entrada: fim da gravação};
+\node[fproc, below=of start] (vec)
+    {\fttl{1. vetor de características} extrator manual, \ac{PCA} ou codificador do \textit{autoencoder}: $t_{\text{vetor}}$};
+\node[fproc, below=of vec] (net)
+    {\fttl{2. rede que autentica} uma passagem pela \ac{DSNN} ou pela rede gêmea: $t_{\text{rede}}$};
+\node[fproc, below=of net] (cmp)
+    {\fttl{3. comparação} cosseno com o vetor do cadastro: $t_{\text{comp}}$};
+\node[fdec, below=of cmp] (lim) {\fttl{4. a soma passa de 2\,s?}};
+\node[fout, right=of lim] (no) {\fttl{5. descarte} a configuração não pode ser usada};
+\node[fstart, below=of lim] (yes) {saída: configuração dentro do limite};
+
+\draw[farr] (start) -- (vec);
+\draw[farr] (vec) -- (net);
+\draw[farr] (net) -- (cmp);
+\draw[farr] (cmp) -- (lim);
+\draw[farr] (lim) -- node[flbl, above] {sim} (no);
+\draw[farr] (lim) -- node[flbl, right] {não} (yes);
+\end{tikzpicture}

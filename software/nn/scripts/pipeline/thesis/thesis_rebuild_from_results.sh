@@ -152,6 +152,9 @@ step "facts about the bases, the AE-input reference, the EEG band power"
 # phase01/biomex/perfold/pfbiomex results were extracted at DTWPT level 4 for the EEG.
 "$PY" $A/thesis_eeg_level_effect.py --ref 8f362c196 --results $RES --out $RES/eeg_level_effect.csv
 
+step "response time on the Raspberry Pi 3: the report and the table (the times were measured on the device)"
+"$PY" $T/15_thesis_response_time.py
+
 step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
 "$PY" $T/thesis_build_text_numbers.py \
   --phase00-profiles $PROF/phase00 --phase00-results $RES/phase00 \
@@ -170,6 +173,7 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --eeg-level-effect $RES/eeg_level_effect.csv \
   --snn-lr-ablation $RES/ablation_snn_lr_scale/results.csv --tdbn-report $RES/pftdbn_report \
   --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp \
+  --response-time $RES/response_time/response_time.json \
   --prelim-summary results/meeting01_prevalidation/prevalidation_summary.csv \
   --prelim-profile src/experiments/meeting01/profiles/meeting01-prevalidation.json \
   --prelim-significance ../../documentation/07-articlesProduced/meeting01/data/meeting01_loso_significance.json \

@@ -1,0 +1,34 @@
+\begin{lstlisting}[language=C, caption={Tempo de resposta de uma autenticação no Raspberry Pi 3: o maior tempo de cada etapa e a sua soma, contra o limite de 2\,s (programa \texttt{thesis\_response\_time} e relatório \texttt{15\_thesis\_response\_time.py}).}, label={lst:tempoResposta}]
+/* um nucleo do processador; sinais com a duracao das       */
+/* gravacoes da base; redes com os pesos iniciais           */
+
+double maior_tempo(Etapa etapa)          /* em milissegundos */
+{
+    executa(etapa);                      /* aquecimento: nao */
+    double maior = 0;                    /* conta            */
+    for (int i = 0; i < REPETICOES; i++) {
+        double inicio = relogio();
+        executa(etapa);
+        maior = max(maior, relogio() - inicio);
+    }
+    return maior;
+}
+
+bool dentro_do_limite(Base base)
+{
+    double t_rede = 0;                   /* a rede mais lenta */
+    for (Rede r : redes_da_busca(base))  /* DSNN e gemea      */
+        t_rede = max(t_rede, maior_tempo(passagem(r)));
+    double t_comp = maior_tempo(cosseno());
+
+    for (Fonte f : {VOZ, EEG, FUSAO_PRECOCE, FUSAO_TARDIA})
+        for (Extrator e : candidatos(f)) {
+            /* fusao precoce: um vetor dos dois sinais unidos */
+            /* fusao tardia: um vetor de cada sinal           */
+            double t_vetor = maior_tempo(extracao(e, f));
+            if (t_vetor + t_rede + t_comp > LIMITE_MS)
+                return false;            /* nao pode ser usado */
+        }
+    return true;
+}
+\end{lstlisting}
