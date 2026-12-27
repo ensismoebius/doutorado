@@ -20,9 +20,11 @@ import re
 import os
 import pathlib
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1604,6 +1606,73 @@ class AutoencoderQuality(unittest.TestCase):
         with self.assertRaises(SystemExit) as stop:
             self.q.neuron_arms(self.tmp)
         self.assertIn("1 of 3 repetitions", str(stop.exception))
+
+
+class GoingOnAfterAStop(unittest.TestCase):
+    """The job script (thesis_gridunesp.sbatch) with a small program in the place of the binary: it saves two folds as
+    FoldCheckpoint does, hangs until it is stopped, and on the second attempt ends if the two folds came back to it."""
+
+    PROGRAM = """#!/bin/bash
+tag=e05_tiny_rep1; res=results/thesis/pfae; folds="$THESIS_FOLD_CHECKPOINT/$tag"
+[[ "$THESIS_FOLD_CHECKPOINT_REVISION" == "abc/0123456789ab threads=1" ]] || exit 9
+if [[ -f "$folds/fold_1.json" ]]; then
+  [[ "$(<"$res/models/$tag/fold_1.bin")" == model1 ]] || exit 8
+  for kind in summary.json paraconsistent.csv selection_extractors.csv selection_grid.csv; do echo x > "$res/e05_${tag}_$kind"; done
+  rm -r "$folds"; exit 0
+fi
+mkdir -p "$folds" "$res/models/$tag"
+for i in 0 1; do echo "model$i" > "$res/models/$tag/fold_$i.bin"; echo "{}" > "$folds/fold_$i.json"; done
+touch "$READY"; sleep 60
+"""
+
+    def setUp(self):
+        self.tree = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tree, ignore_errors=True)
+        nn = pathlib.Path(__file__).resolve().parents[2]
+        shutil.copytree(nn / "scripts/pipeline", self.tree / "scripts/pipeline",
+                        ignore=shutil.ignore_patterns("__pycache__", ".env"))
+        shutil.copy(nn / "scripts/pipeline/cluster/local.env", self.tree / "CLUSTER.env")
+        build = self.tree / "out/build/max-performance"
+        binary = build / "src/experiments/thesis/thesis"
+        binary.parent.mkdir(parents=True)
+        binary.write_text(self.PROGRAM)
+        binary.chmod(0o755)
+        for name in (self.tree / "SOURCE_REVISION", build / "SOURCE_REVISION.thesis.built"):
+            name.write_text("commit=abc\ndirty=no\ntree_sha256=0123456789abcdef\n")
+        profiles = self.tree / "src/experiments/thesis/profiles/pfae"
+        profiles.mkdir(parents=True)
+        (profiles / "tiny.json").write_text(json.dumps({
+            "experiment": {"run_tag": "e05_tiny", "repeats": 2}, "dataset": {"results_dir": "results/thesis/pfae"},
+            "paraconsistent": {"enabled": False}, "selection": {"enabled": True}}))
+        self.results = self.tree / "results/thesis/pfae"
+
+    def job(self, number):
+        env = dict(os.environ, SLURM_JOB_ID=str(number), SLURM_CPUS_PER_TASK="1", SLURM_ARRAY_TASK_ID="0", SLURM_ARRAY_TASK_MIN="0",
+                   SLURM_ARRAY_TASK_MAX="0", SLURM_ARRAY_TASK_COUNT="1", THESIS_PHASE="pfae", THESIS_UNITS="tiny.rep1",
+                   READY=str(self.tree / "ready"))
+        return subprocess.Popen(["bash", "scripts/pipeline/thesis/thesis_gridunesp.sbatch"], cwd=self.tree, env=env, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+    def test_the_second_attempt_receives_the_folds_of_the_first(self):
+        first = self.job(990001)
+        for _ in range(300):
+            if (self.tree / "ready").exists() or first.poll() is not None:
+                break
+            time.sleep(0.1)
+        first.send_signal(signal.SIGUSR1)  # what Slurm sends 15 minutes before the limit
+        said, _ = first.communicate(timeout=60)
+        self.assertNotEqual(first.returncode, 0, said)
+        self.assertIn("STOPPED before the task finished", said)
+        self.assertEqual(sorted(p.name for p in (self.results / ".folds/e05_tiny_rep1").iterdir()), ["fold_0.json", "fold_1.json"], said)
+        self.assertFalse((self.results / ".done/tiny.rep1.done").exists())
+
+        second = self.job(990002)
+        said, _ = second.communicate(timeout=60)
+        self.assertEqual(second.returncode, 0, said)
+        self.assertIn("goes on from 2 fold(s)", said)
+        self.assertTrue((self.results / ".done/tiny.rep1.done").exists())
+        self.assertFalse((self.results / ".folds/e05_tiny_rep1").exists())  # the results hold them now
+        self.assertFalse((self.results / ".failed/tiny.rep1.failed").exists())
 
 
 if __name__ == "__main__":

@@ -91,7 +91,8 @@ struct FoldSelection
     double fold_ms = 0.0; // wall-clock of the whole fold: extraction, ranking, search, refit, test
 };
 
-// Per-fold classification result.
+// Per-fold classification result. A new field also goes into FoldCheckpoint.cpp, or a run that goes
+// on after a stop would lose it.
 struct FoldResult
 {
     int fold = 0;

@@ -14,6 +14,7 @@ set(THESIS_LIB_SOURCES
     lib/src/ParaconsistentSubsets.cpp
     lib/src/ThesisPerFold.cpp
     lib/src/FeatureDiskCache.cpp
+    lib/src/FoldCheckpoint.cpp
 )
 
 add_library(thesis_lib STATIC ${THESIS_LIB_SOURCES})

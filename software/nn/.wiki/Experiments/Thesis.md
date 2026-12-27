@@ -1441,7 +1441,7 @@ is skipped or worked around.
 | A `.done` marker made by another revision anywhere in the phase directory | The task is refused. One phase directory must never hold two binaries' results, and nothing downstream could tell them apart. Move the directory aside. |
 | The array is not `0..N-1` without gaps (`--array=3,7`) | The task is refused, because the profile-to-task mapping depends on `N`. Resubmit the whole array; finished tasks exit in seconds. |
 | The binary was not built from the sources on disk (`SOURCE_REVISION.thesis.built` ≠ `SOURCE_REVISION`) | The task is refused. Rerun the deploy. |
-| Time limit or `scancel --batch --signal=USR1` | The run is stopped and job-nanny copies the results back. The interrupted profile has no marker and reruns. |
+| Time limit or `scancel --batch --signal=USR1` | The run is stopped and job-nanny copies the results back. The interrupted unit has no marker and runs again; in the phases that choose inside each fold it goes on from its first unfinished fold ([Going on after a stop](Thesis-Per-Fold-Protocol.md#6-implementation-amendment-2026-11-18-route-chosen-by-the-author--inside-the-binary)). |
 
 The deploy stamps each binary separately and deletes every stamp before it builds, so a binary
 it did not rebuild ends up unstamped and refuses to run. It also refuses to deploy while a

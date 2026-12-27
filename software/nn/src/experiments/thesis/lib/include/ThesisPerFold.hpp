@@ -31,6 +31,7 @@
 
 #include "ClassificationResult.hpp"
 #include "FeatureDiskCache.hpp"
+#include "FoldCheckpoint.hpp"
 #include "FoldResult.hpp"
 #include "ThesisConfig.hpp"
 #include "ThesisDataset.hpp"
@@ -115,13 +116,15 @@ struct PerFoldDegradation
 
 /// One repetition of a selection.enabled profile: every outer fold as described above. The
 /// result carries every fold's choices (FoldResult::selection); its run-level param_count is
-/// nullopt (each fold's winner has its own).
+/// nullopt (each fold's winner has its own). With a `checkpoint`, every finished fold is saved,
+/// and a fold saved by an earlier process of the same run is read instead of run.
 auto run_per_fold(const ThesisDatasetView& view,
     const ThesisConfig& cfg,
     const statistics::IEERScorer& scorer,
     const PerFoldDegradation* degradation,
     CandidateFeatureCache& cache,
-    uint32_t global_bar_id = 0) -> ClassificationResult;
+    uint32_t global_bar_id = 0,
+    const FoldCheckpoint* checkpoint = nullptr) -> ClassificationResult;
 
 /// The warm step (thesis --warm-feature-cache): every handcrafted candidate of the ranked
 /// signal extracted from `view` into cache.disk, which must be in Write mode; no fold runs.

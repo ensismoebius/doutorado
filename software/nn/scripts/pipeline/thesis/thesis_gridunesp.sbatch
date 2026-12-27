@@ -110,6 +110,14 @@
 # is passed over. Fix the cause, redeploy if the code changed (then move the phase aside: see
 # above), and resubmit the array.
 #
+# ── Going on after a stop ────────────────────────────────────────────────────────────────────
+# In the phases that choose inside each fold (perfold, pf*), a finished outer fold is saved in
+# results/thesis/<phase>/.folds/<run_tag>/ as soon as it ends (FoldCheckpoint.hpp) and comes home
+# with the other results. A unit stopped by the time limit goes on from the next fold when it is
+# submitted again: nothing to ask for, and the numbers are those of a run that was never stopped.
+# At most one fold is lost. Folds of another revision or of a changed profile are refused by the
+# program, which names the folder to delete. A finished unit's folder is removed.
+#
 # After all tasks are done, bring the phase home and post-process it locally (the .wiki page
 # Experiments/Thesis.md, "Running on GridUnesp").
 #
@@ -223,6 +231,14 @@ case "$PHASE" in
              "scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch first (see its header)" ;;
 esac
 
+# The phases whose finished folds are saved (the header, "Going on after a stop"). The path is
+# relative: the program reads it from the job's own working copy, like its results.
+case "$PHASE" in
+  perfold|pfbiomex|pftdbn|pfneuron|pfae|pfworld|pfbxworld)
+    export THESIS_FOLD_CHECKPOINT="results/thesis/${PHASE}/.folds"
+    export THESIS_FOLD_CHECKPOINT_REVISION="$REVISION" ;;
+esac
+
 PROFILE_DIR="src/experiments/thesis/profiles/${PHASE}"
 mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sort)
 (( ${#ALL_PROFILES[@]} > 0 )) || refuse "no profiles in $PWD/$PROFILE_DIR"
@@ -253,6 +269,15 @@ unit_id() {
   local stem
   stem="$(basename "$1" .json)"
   if [[ "$2" == "-" ]]; then echo "$stem"; else echo "${stem}.rep$2"; fi
+}
+# The run tags of a unit, one line each: the names its saved folds and its models have.
+unit_tags() {
+  python3 - "$1" "$2" <<'PY'
+import json, sys
+e = json.load(open(sys.argv[1]))["experiment"]
+reps = range(e["repeats"]) if sys.argv[2] == "-" else [int(sys.argv[2])]
+print("\n".join([e["run_tag"]] if e["repeats"] == 1 else [f"{e['run_tag']}_rep{k}" for k in reps]))
+PY
 }
 # THESIS_UNITS (see the header): keep exactly the units it names; a name that is not a unit of
 # this phase is refused, not passed over.
@@ -318,6 +343,22 @@ cp -a SOURCE_REVISION "$STAGE/"
 cp -a "$BIN" "$STAGE/${BIN}"
 for u in "${MINE[@]}"; do cp -a "${u%%$'\t'*}" "$STAGE/${PROFILE_DIR}/"; done
 printf '%s\n' "${MINE[@]}" > "$STAGE/units.txt"
+# The folds that an earlier attempt of these units finished, with the models they belong to.
+if [[ -n "${THESIS_FOLD_CHECKPOINT:-}" ]]; then
+  mkdir -p "$STAGE/${THESIS_FOLD_CHECKPOINT}" "$STAGE/${RES}/models"
+  for u in "${MINE[@]}"; do
+    IFS=$'\t' read -r unit_profile unit_rep <<< "$u"
+    tags="$(unit_tags "$unit_profile" "$unit_rep")"
+    while IFS= read -r tag; do
+      [[ -d "${THESIS_FOLD_CHECKPOINT}/${tag}" ]] || continue
+      echo "[thesis-grid] $(unit_id "$unit_profile" "$unit_rep"): goes on from" \
+           "$(find "${THESIS_FOLD_CHECKPOINT}/${tag}" -name 'fold_*.json' | wc -l) fold(s) of ${tag}"
+      cp -a "${THESIS_FOLD_CHECKPOINT}/${tag}" "$STAGE/${THESIS_FOLD_CHECKPOINT}/"
+      # The cosine control has no network, so no models folder.
+      [[ ! -d "${RES}/models/${tag}" ]] || cp -a "${RES}/models/${tag}" "$STAGE/${RES}/models/"
+    done <<< "$tags"
+  done
+fi
 printf '%s\n' "$REVISION" > "$STAGE/revision.txt"
 
 # run.sh: runs this task's units in order, from WORK_DIR, stopping at the first failure.
@@ -397,8 +438,19 @@ while :; do
   kill -0 "$NANNY_PID" 2>/dev/null || break
 done
 
+# A finished unit's results hold what its saved folds held. (The copy back deletes nothing here.)
+if [[ -n "${THESIS_FOLD_CHECKPOINT:-}" ]]; then
+  for u in "${MINE[@]}"; do
+    IFS=$'\t' read -r unit_profile unit_rep <<< "$u"
+    [[ -f "${DONE_DIR}/$(unit_id "$unit_profile" "$unit_rep").done" ]] || continue
+    tags="$(unit_tags "$unit_profile" "$unit_rep")"
+    while IFS= read -r tag; do rm -rf -- "${THESIS_FOLD_CHECKPOINT:?}/${tag:?}"; done <<< "$tags"
+  done
+fi
+
 if [[ "$STOPPED" == "1" ]]; then
-  echo "[thesis-grid] STOPPED before the task finished (time limit or scancel; exit $RC). Profiles" \
-       "without a .done marker rerun on resubmission of the whole array." >&2
+  echo "[thesis-grid] STOPPED before the task finished (time limit or scancel; exit $RC). Units" \
+       "without a .done marker run again on resubmission, from their first unfinished fold when" \
+       "their phase saves its folds." >&2
 fi
 exit "$RC"

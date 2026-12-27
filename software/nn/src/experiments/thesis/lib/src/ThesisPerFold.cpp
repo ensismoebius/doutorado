@@ -459,7 +459,8 @@ auto run_per_fold(const ThesisDatasetView& view,
     const statistics::IEERScorer& scorer,
     const PerFoldDegradation* degradation,
     CandidateFeatureCache& cache,
-    uint32_t global_bar_id) -> ClassificationResult
+    uint32_t global_bar_id,
+    const FoldCheckpoint* checkpoint) -> ClassificationResult
 {
     if (!cfg.selection.enabled)
         throw std::logic_error("ThesisPerFold: the profile does not enable selection");
@@ -479,9 +480,20 @@ auto run_per_fold(const ThesisDatasetView& view,
     result.feature_set_label = per_fold_label(cfg);
     result.classifier_type = cfg.classifier.type;
     result.text_mode = cfg.classifier.text_mode;
+    const std::uint64_t fingerprint = checkpoint != nullptr ? view_fingerprint(view) : 0;
 
     for (std::size_t f = 0; f < folds.size(); ++f)
     {
+        if (checkpoint != nullptr)
+            if (auto saved = checkpoint->load(cfg, fingerprint, static_cast<int>(f)))
+            {
+                pm.log("[Thesis] per-fold " + std::to_string(f) +
+                       ": finished before the run was stopped, read from " +
+                       checkpoint->path_for(cfg, static_cast<int>(f)));
+                result.outer_folds.push_back(std::move(*saved));
+                if (global_bar_id != 0) pm.update_bar(global_bar_id, static_cast<float>(f + 1));
+                continue;
+            }
         const OuterFoldRows& rows = folds[f];
         const auto t0 = std::chrono::steady_clock::now();
         FoldSelection sel;
@@ -585,6 +597,7 @@ auto run_per_fold(const ThesisDatasetView& view,
             oss << ", test EER " << fr.eer;
             pm.log(oss.str());
         }
+        if (checkpoint != nullptr) checkpoint->save(cfg, fingerprint, fr);
         result.outer_folds.push_back(std::move(fr));
         if (global_bar_id != 0) pm.update_bar(global_bar_id, static_cast<float>(f + 1));
     }

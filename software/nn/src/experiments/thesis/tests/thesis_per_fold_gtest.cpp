@@ -16,8 +16,12 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
+#include <optional>
 #include <set>
+#include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "../lib/include/IndexIntersection.hpp"
@@ -696,4 +700,266 @@ TEST(FeatureDiskCache, PerFoldRunIsTheSameWithAndWithoutIt)
     miss.disk = &r;
     EXPECT_THROW((void) run_per_fold(other, cfg, scorer, nullptr, miss), std::runtime_error);
     std::filesystem::remove_all(dir);
+}
+
+// ── Going on after a stop (FoldCheckpoint.hpp) ─────────────────────────────────
+namespace
+{
+
+auto checkpoint_dir() -> std::string
+{
+    return (std::filesystem::temp_directory_path() / "thesis_fold_checkpoint_gtest").string();
+}
+
+auto read_json(const std::string& path) -> nlohmann::json
+{
+    std::ifstream is(path);
+    if (!is) throw std::runtime_error("not written: " + path);
+    return nlohmann::json::parse(is);
+}
+
+// Everything a saved fold holds except wall-clock times, the hash of its model included.
+auto without_times(nlohmann::json saved) -> nlohmann::json
+{
+    auto& r = saved.at("result");
+    r.erase("train_ms");
+    r.erase("infer_ms");
+    for (auto& e : r.at("history")) e.erase("epoch_ms");
+    r.at("selection").erase("fold_ms");
+    return saved;
+}
+
+// A profile whose folds exercise the network `type`, with a spiking autoencoder fitted in each
+// fold when asked: its Poisson frames are the random stream most sensitive to how it is seeded.
+auto checkpoint_cfg(const std::string& type, bool autoencoder) -> ThesisConfig
+{
+    ThesisConfig cfg = per_fold_cfg(type);
+    if (type != "cosine") cfg.selection.score_hidden_layer = true;
+    if (autoencoder)
+    {
+        ThesisConfig tmp = test::phase00("voice");
+        test::set_autoencoder(tmp,
+            "snn-ae",
+            {"linear:16:leaky", "linear:8:identity"},
+            {"linear:16:leaky", "linear:output:identity"},
+            "mse");
+        test::set_snn(tmp, "poisson", 8, 0.2f, 0.0f, 0.0f, 0.0f);
+        test::set_training(tmp, 2, 1e-3f, 8);
+        ThesisConfig::ExtractorCandidate ae;
+        ae.feature_extraction = tmp.feature_extraction;
+        ae.training = tmp.training;
+        cfg.selection.extractor_candidates = {ae};
+    }
+    cfg.validate();
+    return cfg;
+}
+
+} // namespace
+
+TEST(PerFoldCheckpoint, AStoppedRunEndsWithTheBitsOfAWholeOne)
+{
+    const auto view = make_view();
+    const statistics::GenuineImpostorEERScorer scorer(1);
+    for (const auto& [type, autoencoder] : std::vector<std::pair<std::string, bool>>{
+             {"ann", false}, {"dsnn", false}, {"dsnn", true}, {"cosine", true}})
+    {
+        SCOPED_TRACE(type + (autoencoder ? " with an autoencoder" : ""));
+        std::filesystem::remove_all(checkpoint_dir());
+        std::filesystem::remove_all(results_dir());
+        const auto cfg = checkpoint_cfg(type, autoencoder);
+
+        CandidateFeatureCache c0;
+        const auto whole = run_per_fold(view, cfg, scorer, nullptr, c0);
+        // The same run in a process that saves its folds.
+        const FoldCheckpoint checkpoint(checkpoint_dir(), "rev1");
+        CandidateFeatureCache c1;
+        (void) run_per_fold(view, cfg, scorer, nullptr, c1, 0, &checkpoint);
+        const auto first = read_json(checkpoint.path_for(cfg, 0));
+        const auto second = read_json(checkpoint.path_for(cfg, 1));
+
+        // Stopped inside the second fold: neither its record nor a whole model is there.
+        std::filesystem::remove(checkpoint.path_for(cfg, 1));
+        const auto model = second.at("result").at("model_path").get<std::string>();
+        if (!model.empty()) std::ofstream(model, std::ios::trunc) << "half a model";
+        CandidateFeatureCache c2;
+        const auto resumed = run_per_fold(view, cfg, scorer, nullptr, c2, 0, &checkpoint);
+
+        ASSERT_EQ(resumed.outer_folds.size(), whole.outer_folds.size());
+        // The first fold was read (its own clock came back), the second one was run.
+        const FoldSelection read = resumed.outer_folds[0].selection.value_or(FoldSelection{});
+        EXPECT_EQ(read.fold_ms, first.at("result").at("selection").at("fold_ms").get<double>());
+        EXPECT_EQ(without_times(read_json(checkpoint.path_for(cfg, 0))), without_times(first));
+        EXPECT_EQ(without_times(read_json(checkpoint.path_for(cfg, 1))), without_times(second));
+
+        // And both are the folds of the run that saved nothing.
+        const FoldCheckpoint other(checkpoint_dir() + "/whole", "rev1");
+        for (const auto& fold : whole.outer_folds)
+        {
+            other.save(cfg, view_fingerprint(view), fold);
+            EXPECT_EQ(without_times(read_json(other.path_for(cfg, fold.fold))),
+                without_times(read_json(checkpoint.path_for(cfg, fold.fold))));
+        }
+        EXPECT_EQ(resumed.mean_eer, whole.mean_eer);
+        EXPECT_EQ(resumed.std_eer, whole.std_eer);
+
+        checkpoint.discard(cfg);
+        EXPECT_FALSE(checkpoint.load(cfg, view_fingerprint(view), 0).has_value());
+    }
+    std::filesystem::remove_all(checkpoint_dir());
+    std::filesystem::remove_all(results_dir());
+}
+
+TEST(PerFoldCheckpoint, EveryNumberComesBackWithItsBits)
+{
+    const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double inf = std::numeric_limits<double>::infinity();
+    std::filesystem::remove_all(checkpoint_dir());
+    const auto cfg = per_fold_cfg("ann");
+    const FoldCheckpoint checkpoint(checkpoint_dir(), "rev1");
+    FoldResult f;
+    f.fold = 3;
+    f.accuracy = nan;
+    f.eer = 0.1 + 0.2;
+    f.loss = 1.0 / 3.0;
+    f.f1 = inf;
+    f.precision = -inf;
+    f.recall = 5e-324;
+    f.specificity = -0.0;
+    f.auc = 0.7;
+    f.train_ms = 1234.5678;
+    f.infer_ms = 0.1;
+    f.history = {{1, 0.1f, 1.0f / 3.0f, 12.5f, std::numeric_limits<float>::quiet_NaN(), 0},
+        {2, 0.01f, 3e-39f, 7.0f, 0.3f, 9007199254740993LL}};
+    f.energy = InferenceEnergy{0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.1, 1.2};
+    f.test_layers = {{0.1, 0.2}, {0.3, 1.0}};
+    f.hidden = HiddenLayerScore{std::nullopt, 0.3, 4};
+    FoldSelection s;
+    s.extractors = {{"a", 0.1}, {"b \"quoted\" ção", nan}};
+    s.extractor_index = 1;
+    GridPoint p;
+    p.hidden_width = 8;
+    p.residual_blocks = 2;
+    p.learning_rate = 1e-3f;
+    p.weight_decay = 1e-4f;
+    p.param_count = 99;
+    p.inner_eer = {0.1, 0.3};
+    p.mean_inner_eer = 0.2;
+    p.inner_eer_hidden = {std::nullopt, 0.4};
+    p.mean_inner_eer_hidden = 0.45;
+    s.grid = {p};
+    s.grid_index = 0;
+    s.param_count = 99;
+    s.hidden_grid_index = 0;
+    s.fold_ms = 1e7 / 3.0;
+    f.selection = s;
+
+    checkpoint.save(cfg, 7, f);
+    const FoldResult g = checkpoint.load(cfg, 7, 3).value_or(FoldResult{});
+    EXPECT_TRUE(std::isnan(g.accuracy));
+    EXPECT_EQ(g.eer, f.eer);
+    EXPECT_EQ(g.loss, f.loss);
+    EXPECT_EQ(g.f1, inf);
+    EXPECT_EQ(g.precision, -inf);
+    EXPECT_EQ(g.recall, f.recall);
+    EXPECT_TRUE(std::signbit(g.specificity));
+    EXPECT_EQ(g.auc, f.auc);
+    EXPECT_EQ(g.train_ms, f.train_ms);
+    EXPECT_EQ(g.infer_ms, f.infer_ms);
+    ASSERT_EQ(g.history.size(), 2u);
+    EXPECT_TRUE(std::isnan(g.history[0].mean_spike_rate));
+    EXPECT_EQ(g.history[0].val_loss, f.history[0].val_loss);
+    EXPECT_EQ(g.history[0].train_loss, 0.1f);
+    EXPECT_EQ(g.history[0].epoch_ms, 12.5f);
+    EXPECT_EQ(g.history[1].epoch, 2);
+    EXPECT_EQ(g.history[1].val_loss, 3e-39f);
+    EXPECT_EQ(g.history[1].mean_spike_rate, 0.3f);
+    EXPECT_EQ(g.history[1].sops, 9007199254740993LL);
+    const InferenceEnergy e = g.energy.value_or(InferenceEnergy{});
+    EXPECT_EQ(e.nj, 0.1);
+    EXPECT_EQ(e.ops_nj, 0.2);
+    EXPECT_EQ(e.mem_nj, 0.3);
+    EXPECT_EQ(e.nj_as_executed, 0.4);
+    EXPECT_EQ(e.nj_sram8k, 0.5);
+    EXPECT_EQ(e.nj_sram32k, 0.6);
+    EXPECT_EQ(e.nj_sram1m, 0.7);
+    EXPECT_EQ(e.fp_macs, 0.8);
+    EXPECT_EQ(e.fp_adds, 0.9);
+    EXPECT_EQ(e.accesses, 1.1);
+    EXPECT_EQ(e.spikes, 1.2);
+    ASSERT_EQ(g.test_layers.size(), 2u);
+    EXPECT_EQ(g.test_layers[0].rate, 0.1);
+    EXPECT_EQ(g.test_layers[1].silent_share, 1.0);
+    const HiddenLayerScore h = g.hidden.value_or(HiddenLayerScore{});
+    EXPECT_FALSE(h.eer.has_value());
+    EXPECT_EQ(h.auc, std::optional<double>(0.3));
+    EXPECT_EQ(h.zero_embeddings, 4u);
+    const FoldSelection t = g.selection.value_or(FoldSelection{});
+    ASSERT_EQ(t.extractors.size(), 2u);
+    EXPECT_EQ(t.extractors[1].label, s.extractors[1].label);
+    EXPECT_EQ(t.extractors[0].d_penalized, 0.1);
+    EXPECT_TRUE(std::isnan(t.extractors[1].d_penalized));
+    EXPECT_EQ(t.extractor_index, 1u);
+    EXPECT_EQ(t.param_count, 99u);
+    EXPECT_EQ(t.hidden_grid_index, std::optional<std::size_t>(0));
+    EXPECT_EQ(t.fold_ms, s.fold_ms);
+    ASSERT_EQ(t.grid.size(), 1u);
+    EXPECT_EQ(t.grid[0].hidden_width, 8);
+    EXPECT_EQ(t.grid[0].residual_blocks, 2);
+    EXPECT_EQ(t.grid[0].learning_rate, 1e-3f);
+    EXPECT_EQ(t.grid[0].weight_decay, 1e-4f);
+    EXPECT_EQ(t.grid[0].param_count, 99u);
+    EXPECT_EQ(t.grid[0].inner_eer, p.inner_eer);
+    EXPECT_EQ(t.grid[0].mean_inner_eer, 0.2);
+    EXPECT_EQ(t.grid[0].inner_eer_hidden, p.inner_eer_hidden);
+    EXPECT_EQ(t.grid[0].mean_inner_eer_hidden, p.mean_inner_eer_hidden);
+    std::filesystem::remove_all(checkpoint_dir());
+}
+
+TEST(PerFoldCheckpoint, RefusesTheFoldsOfAnotherRun)
+{
+    std::filesystem::remove_all(checkpoint_dir());
+    const auto view = make_view();
+    const auto cfg = per_fold_cfg("ann");
+    const statistics::GenuineImpostorEERScorer scorer(1);
+    const FoldCheckpoint checkpoint(checkpoint_dir(), "rev1");
+    CandidateFeatureCache cache;
+    (void) run_per_fold(view, cfg, scorer, nullptr, cache, 0, &checkpoint);
+    const auto print = view_fingerprint(view);
+    const FoldResult saved = checkpoint.load(cfg, print, 0).value_or(FoldResult{});
+    ASSERT_FALSE(saved.model_path.empty());
+
+    const FoldCheckpoint newer(checkpoint_dir(), "rev2");
+    EXPECT_THROW((void) newer.load(cfg, print, 0), std::runtime_error) << "another code version";
+    EXPECT_THROW((void) checkpoint.load(cfg, print + 1, 0), std::runtime_error) << "other data";
+    ThesisConfig seeded = cfg;
+    seeded.experiment.seed = cfg.experiment.seed + 1u;
+    EXPECT_THROW((void) checkpoint.load(seeded, print, 0), std::runtime_error) << "another seed";
+
+    // A record under another fold's name, a changed model, a torn record.
+    std::filesystem::copy_file(checkpoint.path_for(cfg, 0), checkpoint.path_for(cfg, 7));
+    EXPECT_THROW((void) checkpoint.load(cfg, print, 7), std::runtime_error);
+    std::ofstream(saved.model_path, std::ios::app) << "x";
+    EXPECT_THROW((void) checkpoint.load(cfg, print, 0), std::runtime_error);
+    // Without its model the record is a copy cut short: the fold runs again. Of another run it is
+    // still refused.
+    std::filesystem::remove(saved.model_path);
+    EXPECT_FALSE(checkpoint.load(cfg, print, 0).has_value());
+    EXPECT_THROW((void) newer.load(cfg, print, 0), std::runtime_error);
+    const auto path = checkpoint.path_for(cfg, 1);
+    std::filesystem::resize_file(path, std::filesystem::file_size(path) / 2);
+    EXPECT_THROW((void) checkpoint.load(cfg, print, 1), std::runtime_error);
+
+    EXPECT_THROW(FoldCheckpoint("", "rev1"), std::invalid_argument);
+    EXPECT_THROW(FoldCheckpoint(checkpoint_dir(), ""), std::invalid_argument);
+    ::unsetenv("THESIS_FOLD_CHECKPOINT_REVISION");
+    ::unsetenv("THESIS_FOLD_CHECKPOINT");
+    EXPECT_FALSE(FoldCheckpoint::from_env().has_value());
+    ::setenv("THESIS_FOLD_CHECKPOINT", checkpoint_dir().c_str(), 1);
+    EXPECT_THROW((void) FoldCheckpoint::from_env(), std::invalid_argument) << "no revision";
+    ::setenv("THESIS_FOLD_CHECKPOINT_REVISION", "rev1", 1);
+    EXPECT_TRUE(FoldCheckpoint::from_env().has_value());
+    ::unsetenv("THESIS_FOLD_CHECKPOINT_REVISION");
+    ::unsetenv("THESIS_FOLD_CHECKPOINT");
+    std::filesystem::remove_all(checkpoint_dir());
+    std::filesystem::remove_all(results_dir());
 }

@@ -18,9 +18,12 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "lib/include/DegradeVoices.hpp"
 #include "lib/include/FeatureDiskCache.hpp"
+#include "lib/include/FoldCheckpoint.hpp"
 #include "lib/include/ParaconsistentSubsets.hpp"
 #include "lib/include/ThesisClassifiers.hpp"
 #include "lib/include/ThesisCli.hpp"
@@ -194,11 +197,12 @@ void run_once(const thesis::ThesisConfig& cfg,
 
 // One repetition of the per-fold protocol (selection.enabled): extractor and hyperparameters
 // chosen inside each outer fold (ThesisPerFold.hpp). `degraded_view` is the same samples with
-// the degraded voice, or nullptr.
+// the degraded voice, or nullptr. `checkpoint` keeps the finished folds, or nullptr.
 void run_once_per_fold(const thesis::ThesisConfig& cfg,
     const thesis::ThesisDatasetView& view,
     const thesis::ThesisDatasetView* degraded_view,
-    thesis::CandidateFeatureCache& cache)
+    thesis::CandidateFeatureCache& cache,
+    const thesis::FoldCheckpoint* checkpoint)
 {
     auto& pm = nn::progress::ProgressManager::instance();
     const uint32_t bar = pm.create_bar(
@@ -213,8 +217,8 @@ void run_once_per_fold(const thesis::ThesisConfig& cfg,
         degradation = thesis::PerFoldDegradation{
             degraded_view, cfg.degradation.scope.get() == "probes", kEnrolUtterancesPerSpeaker};
     std::vector<thesis::ClassificationResult> results;
-    results.push_back(
-        thesis::run_per_fold(view, cfg, scorer, degradation ? &*degradation : nullptr, cache, bar));
+    results.push_back(thesis::run_per_fold(
+        view, cfg, scorer, degradation ? &*degradation : nullptr, cache, bar, checkpoint));
     pm.complete_bar(bar);
     write_outputs(cfg, view, results, {});
     thesis::write_selection_csvs(cfg.dataset.results_dir, cfg.experiment.run_tag, results);
@@ -262,6 +266,13 @@ auto main(int argc, char* argv[]) -> int
             throw std::invalid_argument(
                 "thesis: THESIS_FEATURE_CACHE is set, but this profile does not enable the "
                 "per-fold protocol (selection.enabled), the only run that reads it; unset it");
+        // The finished folds of a stopped run (FoldCheckpoint.hpp), likewise only per fold.
+        const std::optional<thesis::FoldCheckpoint> checkpoint = thesis::FoldCheckpoint::from_env();
+        if (checkpoint && !selects)
+            throw std::invalid_argument(
+                "thesis: THESIS_FOLD_CHECKPOINT is set, but this profile does not enable the "
+                "per-fold protocol (selection.enabled), the only run that can go on from it; unset "
+                "it");
         if (cli.warm_feature_cache && !selects)
             throw std::invalid_argument(
                 "thesis: --warm-feature-cache needs a per-fold profile (selection.enabled)");
@@ -319,6 +330,7 @@ auto main(int argc, char* argv[]) -> int
             thesis::degrade_voices(view, cfg.degradation);
             degraded_features = thesis::extract_features(view, cfg, /*on_model_trained=*/nullptr);
         }
+        std::vector<thesis::ThesisConfig> finished; // whose saved folds can go
         // ── Repeat loop ───────────────────────────────────────────────────────
         for (int rep = repeats.first; rep < repeats.last; ++rep)
         {
@@ -343,8 +355,12 @@ auto main(int argc, char* argv[]) -> int
 
             if (selects)
             {
-                run_once_per_fold(
-                    rep_cfg, view, degraded_view ? &*degraded_view : nullptr, candidate_cache);
+                run_once_per_fold(rep_cfg,
+                    view,
+                    degraded_view ? &*degraded_view : nullptr,
+                    candidate_cache,
+                    checkpoint ? &*checkpoint : nullptr);
+                finished.push_back(std::move(rep_cfg));
                 continue;
             }
             run_once(rep_cfg,
@@ -352,6 +368,11 @@ auto main(int argc, char* argv[]) -> int
                 features_seed_independent ? &shared_features : nullptr,
                 degraded_features ? &*degraded_features : nullptr);
         }
+
+        // Only now: a run of several repetitions stopped in the second would otherwise have lost
+        // the folds of the first.
+        if (checkpoint)
+            for (const auto& c : finished) checkpoint->discard(c);
 
         nn::progress::ProgressManager::instance().shutdown();
         flushProgressAsync();

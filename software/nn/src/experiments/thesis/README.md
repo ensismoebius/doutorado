@@ -77,6 +77,7 @@ Never write a profile by hand: they are generated (§ "Changing it" below).
 | `lib/include/ThesisCli.hpp` | the command line (`--config`, `--repeat`, `--warm-feature-cache`) |
 | `lib/*/ThesisPerFold.*` | the per-fold protocol: outer and inner fold rows, extractor ranking per fold, the hyperparameter grid and its winner, the refit; `run_per_fold`, `warm_feature_cache` |
 | `lib/*/FeatureDiskCache.*` | the on-disk cache of handcrafted candidate features shared by the per-fold processes (key = revision + data fingerprint + signal + extractor block; checksummed, atomic writes) |
+| `lib/*/FoldCheckpoint.*` | the finished folds of a per-fold run on disk, so a run stopped by the time limit goes on from the next fold |
 | `lib/*/ThesisDataset.*`, `ThesisSample.hpp`, `TextSplit.hpp` | loading the base into per-speaker samples (with the decoded-dataset binary cache), and the seen/unseen phrase split |
 | `lib/*/EegPairing.*` | which EEG trial goes with each voice trial (the same trial, or an imagined one) |
 | `lib/*/ThesisFeatureExtraction.*`, `ThesisHandcraftedFeatures.cpp`, `ThesisFeatureExtractionInternal.hpp` | the extractors: handcrafted DTWPT descriptors, ANN-AE, SNN-AE (spectral input) |

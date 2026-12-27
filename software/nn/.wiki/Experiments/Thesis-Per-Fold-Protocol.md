@@ -259,6 +259,31 @@ needs one extractor for every sample, and here each fold has its own.
 refusals; (c) the per-fold runner; (d) outputs; (e) the profile generator; (f) a timed debug
 profile per kind on GridUnesp, only with the author's confirmation, before any real run.
 
+**Going on after a stop** (2026-12-27; `lib/*/FoldCheckpoint.*`). A unit writes its results at
+the very end, and a BIOMEX-DB unit with 32 time steps takes about 18 h. Stopped by the queue's
+time limit in the fifth fold, it used to lose the other four. Now each outer fold is saved as soon
+as it ends, and a new attempt goes on from the first one that is missing:
+
+```
+attempt 1   fold 0 ✓ saved   fold 1 ✓ saved   fold 2 ✗ stopped
+attempt 2   fold 0   read    fold 1   read    fold 2   run    fold 3   run    fold 4   run  ──► results
+```
+
+- **The numbers are those of a run that was never stopped.** A fold reads nothing another fold
+  made: every random stream starts from the profile's seed. Tested bit by bit, model files
+  included, for the ANN, the DSNN and the spiking autoencoder
+  (`PerFoldCheckpoint.AStoppedRunEndsWithTheBitsOfAWholeOne`), and with the real binary under the
+  job script. Only the measured times differ.
+- **A saved fold serves only its own run.** The file holds the code revision with the thread
+  count, a fingerprint of the samples and every key of the profile, and a hash of the fold's
+  model. A difference stops the run with a message that names the folder to delete. A record that
+  came home without its model (a copy cut short) counts as an unfinished fold: the log says so and
+  the fold runs again.
+- **Who turns it on.** `thesis_gridunesp.sbatch`, in every phase that chooses inside each fold,
+  with `THESIS_FOLD_CHECKPOINT` (the folder) and `THESIS_FOLD_CHECKPOINT_REVISION`. Without them
+  the program saves nothing. The files are in `results/thesis/<phase>/.folds/<run_tag>/` until the
+  unit ends, and are then removed.
+
 ## 7. tdBN ablation (pre-registered 2026-12-17, before any run)
 
 **Why.** tdBN ([Threshold-Dependent Batch Normalization](../Concepts/Threshold-Dependent-Batch-Normalization.md))
