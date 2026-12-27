@@ -116,11 +116,23 @@ python3 scripts/data/import_mat_dataset_to_sqlite.py <folder with S01..S15> ~/Do
 
 Each `.mat` row is one trial: the six channels of 4096 samples each, concatenated, then three
 labels (modality 1 = imagined / 2 = pronounced, stimulus 1–11, blink). The importer stores each
-channel as a float32 BLOB.
+channel as a float32 BLOB. It refuses to write over an existing file, writes to `<db>.partial` and renames at the end, and
+stops at the first thing it cannot trust (a missing file, an unknown code).
 
-**Verify** against the Zenodo EEG copy (download it to `<databases>/coretto_zenodo` first):
+**Which EEG belongs to which voice.** Each recording carries the row of its EEG inside `SXX_EEG.mat`, and the dataset's
+description does not say whether rows count from 0 or from 1. Suppose the spoken trials of a volunteer are in rows
+{88, 89, 92}. Labels {88, 89, 92} count from 0; labels {89, 90, 93} count from 1; no other reading gives exactly the spoken
+rows. So the importer takes the count that does (at most one can) and refuses when neither does, or when the words of the
+two differ. A wrong count would be **silent**: every voice would get the EEG of the trial beside it, with the right shape.
+
+**Defect fixed on 2026-12-27.** The importer in the repository labelled every trial "Pronounced" (it tried codes 0/1 before 1/2).
+The base of record was not affected: the check below compares its labels with the public copy, 9315 / 9315 equal. After the fix,
+volunteer S01 imported again gives 688 / 688 trials equal to the base, voice included (`test_import_coretto.py` covers the rules).
+
+**Verify** against the Zenodo EEG copy (1.8 GB):
 
 ```bash
+python3 scripts/data/coretto_download_mirror.py      # -> <databases>/coretto_zenodo; MD5 checked
 python3 scripts/data/coretto_verify_mirror.py        # --db and --mirror default to <databases>
 ```
 

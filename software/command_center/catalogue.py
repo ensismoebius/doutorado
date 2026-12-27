@@ -167,6 +167,8 @@ NEEDS = {
     "analysis": Need("Análise estática", _programs("cppcheck", "clang-tidy"), "sudo pacman -S cppcheck clang"),
     "thesis_bin": Need("Programa da tese compilado", _files(NN / BUILD / "src/experiments/thesis/thesis"),
                        "rode code:thesis"),
+    "features_bin": Need("Programa que grava os vetores compilado", _files(NN / BUILD / "src/experiments/thesis/thesis_features"),
+                         "rode code:thesis_features"),
     "coretto": Need("Base de Coretto", _files(CORETTO), "software/nn/.wiki/Guides/Data-Bases.md"),
     "biomex": Need("Base BIOMEX-DB", _files(BIOMEX), "software/nn/.wiki/Guides/Data-Bases.md"),
     "grid_programs": Need("Programas de acesso ao grid", _grid_programs, "sudo pacman -S sshpass openssh rsync"),
@@ -428,6 +430,18 @@ DOCUMENTS = Group("Artigos e apresentações", {
 # ── Experiments on this machine ───────────────────────────────────────────────────────────────
 
 THESIS_BIN = f"{BUILD}/src/experiments/thesis/thesis"
+
+
+def _profiles(pattern):
+    """The profiles of the thesis that match, relative to software/nn."""
+    return tuple(sorted(str(p.relative_to(NN)) for p in (NN / PROF).glob(pattern)))
+
+
+def _features(profile, folder):
+    """A step that writes the feature vectors of a profile, without training a network."""
+    return nn(f"{THESIS_BIN}_features", "--config", profile, "--out-dir", f"{RES}/{folder}")
+
+
 EXPERIMENTS = Group("Experimentos nesta máquina", {
     "profile": Target("Rodar um experimento da tese…", (nn(THESIS_BIN, "--config", "{profile}"),), ("thesis_bin", "coretto"), (),
                       "minutos a horas", "Reescreve os resultados desse perfil em results/thesis.", manual=True,
@@ -443,6 +457,19 @@ EXPERIMENTS = Group("Experimentos nesta máquina", {
         PY, f"{T}/05_thesis_dysphonia_calibration.py", "--db", str(CORETTO), "--subjects", "S10", "S03", "--jobs", JOBS,
         "--out-dir", str(OUT / "calibration")),), ("python", "coretto"), (rel(OUT / "calibration") + "/*",), "cerca de 50 min",
         "Leva cerca de 50 min e ocupa todos os núcleos.", manual=True),
+    "calibration_results": Target("Calibrar a simulação de disfonia e usar o resultado", (nn(
+        PY, f"{T}/05_thesis_dysphonia_calibration.py", "--db", str(CORETTO), "--subjects", "S10", "S03", "--jobs", JOBS,
+        "--out-dir", f"{RES}/dysphonia_calibration"),), ("python", "coretto"), (f"software/nn/{RES}/dysphonia_calibration/*",), "cerca de 50 min",
+        "Leva cerca de 50 min, ocupa todos os núcleos e troca a calibração que a tese usa.", manual=True),
+    "pilot": Target("Rodar o teste piloto do WORLD", (
+        *(nn(THESIS_BIN, "--config", profile) for profile in _profiles("pilot/*.json")),
+        *(_features(f"{PROF}/{name}.json", "identity_margin") for name in ("pilot/pil_cosine_voice_control_probes", "phase01/p01_dysph_voice_probes_l25"))),
+        ("thesis_bin", "features_bin", "coretto"), (f"software/nn/{RES}/pilot/*", f"software/nn/{RES}/identity_margin/*"), "cerca de 1 h",
+        "Leva cerca de 1 h e troca os resultados deste teste.", manual=True),
+    "world_margin": Target("Calcular os vetores da voz com disfonia simulada", tuple(
+        _features(profile, "world_margin") for profile in (*_profiles("world/p01w_voice_probes_*.json"), *_profiles("bxworld/bx01w_voice_probes_*.json"))),
+        ("features_bin", "coretto", "biomex"), (f"software/nn/{RES}/world_margin/*",), "horas",
+        "Leva horas e troca os vetores que a tese usa.", manual=True),
 })
 
 

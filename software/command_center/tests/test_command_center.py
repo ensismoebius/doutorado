@@ -370,6 +370,23 @@ def test_cancel_stops_accepted_tasks_and_forgets_waiting_ones(cluster):
     assert grid_remote.campaigns() == []
 
 
+def test_tasks_replaced_by_others_can_be_forgotten_but_not_those_with_results(cluster):
+    slurm = cluster(FakeSlurm())
+    grid_remote.submit(request("old", "good"))
+    grid_remote.loop()
+    with pytest.raises(RuntimeError, match="only such tasks"):
+        grid_remote.forget({"campaign": "c", "names": ["old"]})  # still in the cluster
+    grid_remote.cancel({"campaign": "c", "names": ["old"]})
+    slurm.jobs["101"].update(state="COMPLETED")
+    with pytest.raises(RuntimeError, match="good"):
+        grid_remote.forget({"campaign": "c", "names": ["old", "good"]})
+    with pytest.raises(RuntimeError, match="no task other"):
+        grid_remote.forget({"campaign": "c", "names": ["other"]})
+    assert grid_remote.forget({"campaign": "c", "names": ["old"]}) == {"forgotten": 1}
+    assert set(grid_remote.refresh()["c"]["tasks"]) == {"good"}
+    assert os.path.exists(grid_remote.task_file("c", "old") + ".100.old")
+
+
 def test_a_campaign_can_pass_in_front_of_the_others(cluster):
     slurm = cluster(FakeSlurm())
     grid_remote.submit(request("a1", "a2"))
@@ -407,27 +424,42 @@ def test_window_tasks_match_the_sbatch_in_bash():
     text = (catalogue.NN / campaigns.WINDOW).read_text(encoding="utf-8")
     block = re.search(r'(t="\$SLURM_ARRAY_TASK_ID".*?else echo "REFUSED:.*?fi)', text, re.S)
     assert block, f"Could not find task-mapping block in {campaigns.WINDOW}"
-    snippet = block.group(1) + '\necho "$M $DS $F"\n'
-    tasks = campaigns.load()["window"].tasks
-    assert len(tasks) == 33
-    for t, task in enumerate(tasks):
+    snippet = block.group(1) + '\necho "$M $DS $F $REPEAT"\n'
+    tasks = {int(task.args[-1].rpartition("-")[2]): task for task in campaigns.load()["window"].tasks}
+    assert sorted(tasks) == [*range(16), *range(24, 73)]
+    for t, task in tasks.items():
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(t)},
                               capture_output=True, text=True, check=False)
         assert proc.returncode == 0, f"task {t} failed: {proc.stderr}"
-        m, ds, f = proc.stdout.strip().split()
-        assert task.name == f"M{m}_{ds}_dobra{f}", f"task {t}: {task.name} != M{m}_{ds}_dobra{f}"
-        assert f"--array={t}-{t}" in task.args
+        m, ds, f, k = proc.stdout.strip().split()
+        assert task.name == f"M{m}_{ds}_dobra{f}" + (f"_rep{k}" if k != "0" else ""), f"task {t}: {task.name} is M={m} {ds} fold {f} repetition {k}"
+        assert f"--array={t}-{t}" in task.args and "--partition=short" in task.args
+        tag = f"meeting01_window{m}_{ds}_fold{f}"
+        assert task.proofs == (f"results/meeting01_window{f'_parts/{tag}/run{k}' if k != '0' else ''}/{tag}_comparative_metrics.csv",)
     # Check specific invariants: tasks 25-32 are M=64 (fsdd 2-5, eegmmidb 2-5) and task 24 is M=256 fsdd fold 2.
     assert tasks[24].name == "M256_fsdd_dobra2"
-    assert [t.name for t in tasks[25:33]] == [
+    assert [tasks[t].name for t in range(25, 33)] == [
         f"M64_{ds}_dobra{f}" for ds in ("fsdd", "eegmmidb") for f in (2, 3, 4, 5)
     ]
-    for bad in (-1, 33):
+    assert [tasks[t].name for t in range(33, 73)] == [
+        f"M1024_{ds}_dobra{f}_rep{k}" for ds in ("fsdd", "eegmmidb") for f in (2, 3, 4, 5) for k in range(1, 6)
+    ]
+    repeats = json.loads((catalogue.NN / "src/experiments/meeting01/profiles/meeting01-window1024.json").read_text(encoding="utf-8"))["experiment"]["repeats"]
+    assert repeats == 5  # as many as the job script splits
+    for bad in (-1, 16, 23, 73):
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(bad)},
                               capture_output=True, text=True, check=False)
         assert proc.returncode != 0 and "REFUSED" in proc.stderr
+
+
+def test_the_repetitions_of_a_fold_are_joined_only_when_they_belong_together():
+    script = catalogue.NN / "scripts/pipeline/meeting01/11_meeting01_window_join.py"
+    done = subprocess.run([sys.executable, str(script), "--self-test"], capture_output=True, text=True, check=False)
+    assert done.returncode == 0 and "self-test OK" in done.stdout, done.stderr
+    import ast
+    ast.parse(script.read_text(encoding="utf-8"), feature_version=(3, 6))  # the cluster's own python3 runs it
 
 
 def test_windowval_tasks_match_the_sbatch_in_bash():

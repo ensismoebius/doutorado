@@ -1,0 +1,643 @@
+# The steps of the guide (guide.py says how they are read). Written for someone who has just downloaded the repository
+# and knows neither the project nor the terminal: short sentences, a technical word explained where it first appears,
+# no number typed here that comes from a result (the examples read it from the file).
+#
+# [[step]]
+#   key, chapter, title
+#   paths     in which ways it appears: "stored" (from the results in the repository), "scratch" (everything again)
+#   optional  in which of them it may be left out
+#   needs     steps that must be done first; "exp:<name>" is an experiment of the grid (run.sh jobs list)
+#   what, why, gives, time
+#   care      a warning
+#   check     a function of guide.py that says whether it is done; without it: `proof`, or that every command ended well
+#   proof     files that show it is done. {bases} is the folder of the data bases, {nn} is software/nn
+#   commands  "group:command", or ["group:command", "values for its box"]
+#   redo      steps whose new results make this one old: its commands have to run again after them
+#   stored    a folder or file of the repository with the author's result, which may be used instead of running it
+#   settings  the tab of the settings this step fills in (settings_dialog.TABS)
+#   confirm   the text of a button, when only the person can say that it is done
+#   ask       {name, label, kind = "folder", files = what must be in it, help}
+#   links     [[text, address], ...]
+#   experiment = "phase00", or rest = "fixa": every experiment of that map that no other step names
+# [[step.read]]  a result: file, title, what, columns = [[name, meaning], ...], row = {column = value}, example, care
+#   In an example {column} is the value of that row, {column:pct} a percentage, {column:n3} three decimals.
+
+welcome = "Este guia leva você do repositório recém-baixado até os resultados finais da tese, um passo de cada vez. Em cada passo ele diz o que vai ser feito, por quê, quanto demora e o que você recebe. Quando sai um resultado, ele mostra onde está o arquivo e como lê-lo. Você pode fechar tudo e desligar o computador: ao voltar, o guia continua do ponto em que parou."
+
+[ways.stored]
+title = "Refazer a partir dos resultados guardados"
+about = "Os resultados de todos os treinos já vêm no repositório. O guia refaz, a partir deles, as tabelas, os testes estatísticos, os números do texto e o PDF, e compara tudo com a versão publicada."
+answers = "As tabelas e o texto da tese saem mesmo dos resultados?"
+time = "Algumas horas, quase todas para baixar e conferir as bases de dados. Um computador comum basta."
+
+[ways.scratch]
+title = "Rodar todos os experimentos de novo"
+about = "O guia treina e testa todas as redes outra vez e, com os resultados novos, chega às tabelas e ao PDF."
+answers = "Os próprios experimentos dão o mesmo resultado?"
+time = "Semanas. São mais de 6 400 horas de processador, por isso é preciso ter conta em um grid: um conjunto de computadores que divide o trabalho por uma fila."
+
+# ── Prepare the computer ─────────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "programs"
+chapter = "Preparar o computador"
+title = "Programas e pacotes"
+paths = ["stored", "scratch"]
+what = "Confere se o computador tem tudo de que os experimentos precisam: o compilador, que transforma o código em programas, o Python com os pacotes de cálculo e o LaTeX, que gera o PDF."
+why = "Se faltar um deles, algum passo adiante para no meio, às vezes depois de horas."
+gives = "Nenhum arquivo de resultado. A lista abaixo mostra o que está instalado e o que falta."
+time = "Alguns segundos para conferir. Se faltar muita coisa, a instalação leva até cerca de 1 hora, conforme a internet."
+check = "programs"
+
+[[step]]
+key = "compile"
+chapter = "Preparar o computador"
+title = "Compilar os programas dos experimentos"
+paths = ["stored", "scratch"]
+needs = ["programs"]
+what = "Transforma o código C++ do repositório em três programas: o que roda os experimentos da tese, o que grava os vetores de características (os números que descrevem cada gravação) e o que roda o estudo preliminar."
+why = "O repositório traz só o código. Os programas são criados aqui, ajustados ao processador deste computador."
+gives = "Os três programas, em software/nn/out/build/max-performance/src/experiments."
+time = "Na primeira vez, de 10 a 40 minutos, porque as bibliotecas também são baixadas e compiladas. Depois, segundos."
+proof = ["{nn}/out/build/max-performance/src/experiments/thesis/thesis", "{nn}/out/build/max-performance/src/experiments/thesis/thesis_features", "{nn}/out/build/max-performance/src/experiments/meeting01/meeting01"]
+commands = ["code:configure", "code:thesis", "code:thesis_features", "code:meeting01"]
+
+[[step]]
+key = "tests"
+chapter = "Preparar o computador"
+title = "Testar os programas"
+paths = ["stored", "scratch"]
+optional = ["stored"]
+needs = ["compile"]
+what = "Compila e roda os testes do projeto. Cada teste faz uma conta cujo resultado certo é conhecido e compara."
+why = "Um programa pode compilar e mesmo assim calcular errado neste computador, por causa de uma biblioteca diferente. É melhor descobrir agora."
+gives = "Na aba Execução, uma linha por teste. No fim deve aparecer \"100% tests passed\"."
+time = "De 20 minutos a 1 hora."
+commands = ["code:all", "code:test"]
+
+# ── The bases ────────────────────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "coretto"
+chapter = "Bases de dados"
+title = "Base de Coretto: obter e importar"
+paths = ["stored", "scratch"]
+needs = ["programs"]
+what = "A base de Coretto tem as gravações de voz e de EEG (a atividade elétrica do cérebro) de 15 pessoas. Elas dizem e imaginam vogais e palavras em espanhol. O passo lê os arquivos originais e grava tudo em um arquivo só, o database.sqlite."
+why = "É a base principal da tese. A licença pede que cada pessoa a obtenha com os autores, por isso ela não vem no repositório."
+gives = "O arquivo database.sqlite, com cerca de 2,3 GB."
+time = "O pedido e o download dependem dos autores. A importação leva alguns minutos."
+proof = ["{bases}/database.sqlite"]
+commands = [["other_data:import_mat_dataset_to_sqlite", "{coretto_folder} {bases}/database.sqlite"]]
+ask = [{ name = "coretto_folder", label = "Pasta com os arquivos originais", kind = "folder", files = "S01/*_EEG.mat", help = "A pasta que tem as 15 pastas S01, S02, … S15, com o S maiúsculo. Dentro de cada uma ficam dois arquivos: S01_EEG.mat e S01_Audio.mat, por exemplo." }]
+links = [["Artigo que descreve a base, com o endereço dos arquivos", "https://doi.org/10.1117/12.2255697"]]
+care = "Se você já tem o database.sqlite em outra pasta, não importe de novo: use o botão \"Já tenho as bases em outra pasta\"."
+settings = "bases"
+
+[[step]]
+key = "coretto_check"
+chapter = "Bases de dados"
+title = "Base de Coretto: conferir"
+paths = ["stored", "scratch"]
+needs = ["coretto"]
+what = "Faz duas conferências. Primeiro baixa uma cópia pública do EEG e compara gravação por gravação. Depois conta as gravações de cada pessoa e compara com as tabelas do artigo."
+why = "Uma base incompleta ou com rótulos trocados não dá erro: os experimentos rodam e saem números errados. Aqui o problema aparece antes."
+gives = "Dois arquivos ao lado da base que registram que ela foi conferida. Sem eles, os programas que escrevem o texto recusam continuar."
+time = "De 10 a 40 minutos. O download tem 1,8 GB."
+proof = ["{bases}/database.sqlite.mirror-verified", "{bases}/database.sqlite.paper-verified"]
+commands = [["other_data:coretto_download_mirror", ""], ["other_data:coretto_verify_mirror", ""], "bases:coretto"]
+
+[[step]]
+key = "biomex"
+chapter = "Bases de dados"
+title = "BIOMEX-DB: baixar, converter e conferir"
+paths = ["stored", "scratch"]
+needs = ["compile"]
+what = "A BIOMEX-DB tem a voz e o EEG de 51 pessoas que dizem números em voz alta. O passo baixa os arquivos, junta cada número falado com o EEG do mesmo instante e confere o resultado por um segundo caminho."
+why = "É a segunda base da tese. Ela serve para ver se as conclusões se repetem com outras pessoas."
+gives = "O arquivo biomex.sqlite, com cerca de 2 GB, e o registro da conferência. Das 51 pessoas, 45 são usadas: as outras 6 têm arquivos que não dá para ligar a elas com certeza."
+time = "O download tem 8,1 GB. A conversão e a conferência levam cerca de 30 minutos."
+proof = ["{bases}/biomex.sqlite", "{bases}/biomex.sqlite.verified"]
+commands = [["other_data:biomex_download", ""], ["other_data:biomex_to_sqlite", ""], "bases:biomex"]
+care = "Se o download parar, rode de novo: o que já chegou é aproveitado. No fim, a pasta biomex, com os arquivos baixados, pode ser apagada."
+settings = "bases"
+
+[[step]]
+key = "facts"
+chapter = "Bases de dados"
+title = "Ler das bases os números que a tese cita"
+paths = ["stored", "scratch"]
+needs = ["coretto_check", "biomex"]
+redo = ["coretto_check", "biomex"]
+what = "Conta pessoas, gravações e tipos de fala nas duas bases e confere se elas são exatamente as que passaram pela conferência."
+why = "O capítulo da tese que descreve as bases cita esses números. Eles vêm daqui, e não da digitação."
+gives = "Uma tabela pequena com cada número e o seu nome."
+time = "Segundos."
+commands = ["bases:facts"]
+[[step.read]]
+file = "{nn}/results/thesis/base_facts.csv"
+title = "Números das bases"
+what = "Uma linha por número."
+columns = [["key", "o nome do número. O texto da tese o chama por esse nome"], ["value", "o valor"]]
+row = { key = "base.biomex.kept" }
+example = "a linha {key} tem o valor {value}: é quantas pessoas da BIOMEX-DB a tese usa."
+
+# ── From the stored results ──────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "rebuild_stored"
+chapter = "Refazer a partir dos resultados guardados"
+title = "Refazer tabelas, números e PDF"
+paths = ["stored", "scratch"]
+optional = ["scratch"]
+needs = ["facts"]
+redo = ["facts"]
+what = "Lê os resultados guardados no repositório e refaz tudo o que a tese tira deles: a escolha dos extratores, as tabelas, os testes estatísticos, os números do texto e o PDF. Nenhuma rede é treinada."
+why = "Mostra que o texto corresponde aos resultados. Para quem vai rodar tudo de novo, é também um bom ensaio: em minutos se descobre se este computador está pronto."
+gives = "Todas as tabelas e o PDF da tese refeitos. No fim da aba Execução deve aparecer \"REPRODUCED\", que quer dizer: tudo saiu igual ao publicado."
+time = "Cerca de 5 minutos."
+commands = ["thesis:rebuild"]
+
+[[step]]
+key = "calibration_check"
+chapter = "Refazer a partir dos resultados guardados"
+title = "Conferir também a calibração da disfonia"
+paths = ["stored"]
+optional = ["stored"]
+needs = ["rebuild_stored"]
+what = "Repete o passo anterior e recalcula a calibração da disfonia simulada. Disfonia é uma alteração da voz, como a rouquidão. A tese a imita por programa, e a calibração descobre que valor pedir a esse programa para a voz sair com a alteração desejada."
+why = "É a única parte demorada que o passo anterior deixou de fora."
+gives = "A mesma conclusão do passo anterior, agora com a calibração incluída."
+time = "Cerca de 1 hora, com o computador ocupado."
+commands = ["thesis:rebuild_all"]
+
+# ── The grid ─────────────────────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "grid"
+chapter = "Ligar o grid"
+title = "Dizer qual grid você vai usar"
+paths = ["scratch"]
+needs = ["compile"]
+what = "Você informa o endereço do grid e os nomes das filas dele. O da tese foi o GridUnesp, que já está descrito aqui. Qualquer grid que use o programa Slurm serve."
+why = "Cada grid tem endereço, filas e regras próprias. O guia usa essa descrição para instalar os programas e enviar os trabalhos."
+gives = "Um arquivo pequeno com a descrição do grid. Nada é enviado neste passo."
+time = "De 5 a 15 minutos. O suporte do seu grid sabe responder o que você não souber."
+settings = "grid"
+confirm = "É este o grid que vou usar"
+check = "cluster"
+care = "Se você não tem acesso a um grid, pare aqui e escolha a outra opção do guia: refazer a partir dos resultados guardados."
+
+[[step]]
+key = "login"
+chapter = "Ligar o grid"
+title = "Informar o seu acesso ao grid"
+paths = ["scratch"]
+needs = ["grid"]
+what = "Você informa o seu usuário e a sua senha no grid, ou a chave ssh se ele não usa senha. O botão \"Salvar e testar o acesso\" entra uma vez para conferir."
+why = "É com esse acesso que a central instala os programas, envia os trabalhos e traz os resultados."
+gives = "Um arquivo que só você pode ler. A senha não aparece em nenhuma tela e não vai para o git."
+time = "Um minuto."
+settings = "login"
+check = "login"
+
+# ── Phase 00 and the calibration ─────────────────────────────────────────────────────────────
+
+[[step]]
+key = "calibration"
+chapter = "Calibrar a disfonia e escolher o extrator"
+title = "Calibrar a disfonia simulada"
+paths = ["scratch"]
+needs = ["coretto_check", "compile"]
+stored = "{nn}/results/thesis/dysphonia_calibration"
+what = "Altera vogais reais de duas pessoas da base, mede cada voz alterada com o Praat (um programa que mede a voz) e ajusta o pedido até a medida bater com o alvo."
+why = "Pedir ao programa \"1 % de variação no tom\" não faz a voz sair com 1 %. Os experimentos com voz alterada precisam do pedido certo."
+gives = "Dois arquivos: um com os pedidos calibrados e outro com todas as medidas."
+time = "Cerca de 50 minutos, com o computador ocupado."
+commands = ["experiments:calibration_results"]
+[[step.read]]
+file = "{nn}/results/thesis/dysphonia_calibration/calibration.json"
+title = "Pedidos calibrados"
+what = "Em \"levels\", cada grau de alteração traz o alvo (targets) e o pedido que chega nele (request)."
+columns = [["jitter_pct", "quanto o tom varia de um ciclo da voz para o seguinte, em %"], ["shimmer_db", "quanto o volume varia, em dB"], ["mean", "a média medida nas vozes de cada pessoa. Deve ficar perto do alvo"]]
+example = "para a voz sair com {levels.1.targets.jitter_pct:n1} % de variação no tom, é preciso pedir {levels.1.request.jitter_pct:n2} %. Na pessoa S10, a média medida foi {levels.1.jitter_pct.S10.mean:n2} %."
+
+[[step]]
+experiment = "p00lvl"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+time = "Cerca de 35 horas de processador, divididas entre as tarefas."
+
+[[step]]
+experiment = "p00lvle"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+
+[[step]]
+experiment = "p00frm"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+
+[[step]]
+experiment = "phase00"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+time = "Minutos por configuração."
+
+[[step]]
+key = "winners"
+chapter = "Calibrar a disfonia e escolher o extrator"
+title = "Escolher o melhor extrator de cada sinal"
+paths = ["scratch"]
+needs = ["exp:phase00", "calibration"]
+redo = ["exp:phase00", "calibration"]
+what = "Ordena os extratores, isto é, as formas de montar o vetor de características, pela distância penalizada. Depois escreve as configurações dos experimentos seguintes com o vencedor de cada sinal e com a disfonia calibrada."
+why = "Os experimentos com configuração fixa usam o vencedor. Por isso eles só podem ser enviados depois deste passo."
+gives = "A lista de vencedores, as tabelas da Fase 00 e as configurações dos próximos experimentos."
+time = "Segundos."
+commands = ["tables:ranking", ["other_pipeline_thesis:00_thesis_generate_profiles", "--winners results/thesis/phase00/winners.json --fused voice --calibration results/thesis/dysphonia_calibration/calibration.json"], "tables:phase00"]
+care = "As configurações mudaram, então o programa que está no grid ficou antigo. Nos próximos experimentos, a etapa Instalar vai pedir uma instalação nova."
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/phase00_hc_voice.csv"
+title = "Extratores clássicos da voz, do melhor para o pior"
+what = "Uma linha por extrator. Há uma tabela dessas para cada tipo de extrator (hc: contas clássicas; ae: redes; pca) e para cada sinal (voice: voz; eegpron: EEG da fala em voz alta; eegimag: EEG da fala imaginada)."
+columns = [["mean_d_penalized", "a distância penalizada, de 0 a 2. Quanto menor, melhor o vetor separa as pessoas"], ["mean_alpha", "quanto as gravações de uma mesma pessoa se parecem, de 0 a 1. Maior é melhor"], ["mean_beta", "quanto as gravações de pessoas diferentes se misturam, de 0 a 1. Menor é melhor"], ["fold_wins", "em quantas divisões das pessoas esse extrator ficou em primeiro"]]
+example = "o primeiro da lista é {configuration}, com distância penalizada {mean_d_penalized} e {fold_wins} divisões vencidas."
+care = "Compare só linhas do mesmo sinal: a distância da voz não serve para dizer se a voz é melhor do que o EEG."
+[[step.read]]
+file = "{nn}/results/thesis/phase00/winners.json"
+title = "Vencedor de cada sinal"
+what = "Os três blocos são voice, eegpron e eegimag. Em cada um, label é o nome do vencedor e feature_extraction é a configuração completa dele."
+example = "na voz venceu {voice.label}, com distância {voice.d_penalized:n4}. O melhor autoencoder da voz foi {voice.by_family.ae.label}, com {voice.by_family.ae.d_penalized:n4}."
+
+# ── Fixed configuration ──────────────────────────────────────────────────────────────────────
+
+[[step]]
+experiment = "phase01"
+chapter = "Autenticação com configuração fixa"
+needs = ["winners"]
+
+[[step]]
+experiment = "biomex"
+chapter = "Autenticação com configuração fixa"
+needs = ["winners", "biomex"]
+
+[[step]]
+rest = "fixa"
+chapter = "Autenticação com configuração fixa"
+needs = ["winners", "biomex"]
+
+[[step]]
+key = "tables_fixed"
+chapter = "Autenticação com configuração fixa"
+title = "Montar as tabelas da configuração fixa"
+paths = ["scratch"]
+needs = ["exp:phase01", "exp:biomex"]
+redo = ["exp:phase01", "exp:biomex"]
+what = "Junta os resultados de todas as repetições e calcula a média do erro de cada configuração, nas duas bases."
+why = "Cada tarefa do grid deixa os seus próprios arquivos. A tabela resume todos em uma linha por configuração."
+gives = "As tabelas phase01 e biomex da pasta de tabelas da tese."
+time = "Segundos."
+commands = ["tables:fixed"]
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/phase01_auth.csv"
+title = "Autenticação com configuração fixa, base de Coretto"
+what = "Uma linha por configuração, da menor taxa de erro para a maior."
+columns = [["mean_eer", "a taxa de erro igual (EER): o ponto em que o sistema aceita impostores e recusa a pessoa certa na mesma proporção. 0 é perfeito; 0,5 é o mesmo que sortear"], ["std_eer", "quanto o erro varia de uma repetição para outra"], ["mean_auc", "a área sob a curva ROC. 1 é perfeito; 0,5 é o mesmo que sortear"]]
+example = "na primeira linha, o EER é {mean_eer:pct}. De cada 100 impostores, cerca de {mean_eer:of100} são aceitos, e de cada 100 tentativas da própria pessoa, cerca de {mean_eer:of100} são recusadas."
+
+[[step]]
+key = "pilot"
+chapter = "Autenticação com configuração fixa"
+title = "Ver se o simulador, sozinho, já muda a voz"
+paths = ["scratch"]
+needs = ["winners"]
+redo = ["winners"]
+stored = "{nn}/results/thesis/pilot"
+what = "O WORLD, o programa que simula a disfonia, desmonta a voz e a monta de novo. Este teste passa a voz por ele sem pedir nenhuma alteração e mede se o reconhecimento piora."
+why = "Se só passar pelo programa já mudar a voz, o efeito da disfonia tem de ser medido contra essa voz, e não contra a gravação original."
+gives = "Dois arquivos com a conclusão do teste."
+time = "Cerca de 1 hora neste computador."
+commands = ["experiments:pilot", ["other_pipeline_thesis:06_thesis_identity_pilot", "--results results/thesis/pilot --out results/thesis/pilot/pilot_verdict.json"], ["other_pipeline_thesis:07_thesis_identity_margin", "--control results/thesis/identity_margin/e05_pil_cosine_voice_control_probes --whisper results/thesis/identity_margin/e05_p01_dysph_voice_probes_l25 --out results/thesis/identity_margin/identity_margin_verdict.json"]]
+[[step.read]]
+file = "{nn}/results/thesis/identity_margin/identity_margin_verdict.json"
+title = "Quanto o programa afasta a voz da pessoa"
+what = "A margem é a semelhança com a própria pessoa menos a semelhança com a pessoa mais parecida entre as outras. Se ela cai, a voz se afastou do dono."
+columns = [["control", "a mudança da margem quando a voz só passa pelo programa. ci95 é a faixa em que a média verdadeira deve estar"], ["whisper_l25", "a mudança causada por um pouco de sussurro, para comparar"]]
+example = "só passar pelo programa muda a margem em {control.mean:n4}, em média, e ela cai em {control.speakers_below_zero} das {speakers} pessoas."
+
+[[step]]
+key = "world_margin"
+chapter = "Autenticação com configuração fixa"
+title = "Calcular os vetores da voz alterada"
+paths = ["scratch"]
+needs = ["winners", "biomex"]
+redo = ["winners"]
+stored = "{nn}/results/thesis/world_margin"
+what = "Calcula o vetor de características de cada gravação, com a voz normal e com a voz alterada em cada grau. Nenhuma rede é treinada."
+why = "A análise da disfonia mede quanto a voz alterada se afasta da pessoa. Para isso ela precisa dos dois vetores."
+gives = "Duas tabelas por grau de alteração: features_clean, da voz normal, e features_degraded, da voz alterada."
+time = "Algumas horas neste computador."
+commands = ["experiments:world_margin"]
+
+# ── Choice inside each fold ──────────────────────────────────────────────────────────────────
+
+[[step]]
+experiment = "warm"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["login", "coretto_check", "biomex"]
+time = "De 8 minutos a 4 horas por tarefa. Rodam ao mesmo tempo."
+
+[[step]]
+experiment = "perfold"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["exp:warm"]
+time = "Cerca de 710 horas de processador, divididas entre as tarefas."
+
+[[step]]
+experiment = "pfbiomex"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["exp:warm"]
+time = "Cerca de 1 040 horas de processador, divididas entre as tarefas."
+
+[[step]]
+experiment = "pfneuron"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["exp:warm"]
+
+[[step]]
+experiment = "p00neuron"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["login", "coretto_check"]
+
+[[step]]
+experiment = "pfae"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["exp:warm"]
+
+[[step]]
+key = "choices"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Conferir se os testes escolheram outros valores"
+paths = ["scratch"]
+needs = ["exp:perfold", "exp:pfbiomex", "exp:pfneuron", "exp:pfae"]
+redo = ["exp:perfold", "exp:pfbiomex", "exp:pfneuron", "exp:pfae"]
+what = "Lê os testes que comparam redes e autoencoders, registra o que cada dobra escolheu e compara com o que os outros experimentos usaram."
+why = "Se um teste escolhe um valor e os resultados foram obtidos com outro, a tese diria uma coisa e mostraria outra. Por isso, quando a escolha muda, os experimentos que dependem dela são feitos de novo."
+gives = "Na aba Execução, uma linha por experimento. \"ok\" quer dizer que ele usou o valor escolhido. \"rerun\" quer dizer que ele precisa rodar de novo."
+time = "Segundos."
+commands = [["other_pipeline_thesis:14_thesis_autoencoder_choice", ""], ["other_pipeline:parameter_decisions", ""]]
+care = "Se algum experimento precisar rodar de novo, ele volta a aparecer neste guia como \"precisa de atenção\"."
+
+[[step]]
+rest = "dobra"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["choices"]
+
+[[step]]
+key = "tables_perfold"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Montar as tabelas do resultado principal"
+paths = ["scratch"]
+needs = ["exp:perfold", "exp:pfbiomex", "tables_fixed", "choices"]
+redo = ["exp:perfold", "exp:pfbiomex"]
+what = "Calcula a média do erro de cada fonte (voz, EEG e as fusões dos dois) e compara a rede de pulsos com a mesma rede sem pulsos. Depois faz os testes de significância, que dizem se uma diferença é maior do que o acaso explicaria."
+why = "É daqui que saem as respostas às perguntas da tese."
+gives = "As tabelas perfold e pfbiomex da pasta de tabelas da tese, e os testes ao lado dos resultados."
+time = "Cerca de 3 minutos."
+commands = ["tables:perfold", "tables:significance"]
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/perfold_auth.csv"
+title = "Resultado principal: o erro de cada fonte"
+what = "Uma linha por fonte, da menor taxa de erro para a maior. \"Estímulos vistos\" quer dizer que a palavra do teste também estava no treino."
+columns = [["mean_eer", "a taxa de erro igual (EER): o ponto em que o sistema aceita impostores e recusa a pessoa certa na mesma proporção. 0 é perfeito; 0,5 é o mesmo que sortear"], ["std_eer", "quanto o erro varia de uma repetição para outra"], ["mean_auc", "a área sob a curva ROC. 1 é perfeito; 0,5 é o mesmo que sortear"]]
+example = "a menor taxa de erro é a de {configuration}, com {mean_eer:pct}. De cada 100 impostores, cerca de {mean_eer:of100} são aceitos, e de cada 100 tentativas da própria pessoa, cerca de {mean_eer:of100} são recusadas."
+care = "Uma linha acima da outra não prova que uma fonte é melhor. Quem diz isso é o teste de significância, abaixo."
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/perfold_controls.csv"
+title = "Rede de pulsos, rede sem pulsos e conta simples"
+what = "Cada linha é uma fonte."
+columns = [["dsnn_eer", "o erro da rede de pulsos"], ["ann_eer", "o erro da mesma rede sem pulsos"], ["cosine_eer", "o erro de uma conta simples, sem rede"], ["dsnn_over_ann", "quantas vezes a energia estimada da rede de pulsos é a da rede sem pulsos"]]
+example = "em {source}, {text}, a rede de pulsos erra {dsnn_eer:pct} e a rede sem pulsos erra {ann_eer:pct}. A rede de pulsos gasta {dsnn_over_ann:n1} vezes a energia da outra."
+[[step.read]]
+file = "{nn}/results/thesis/perfold/significance_cmp_voice_dep.csv"
+title = "Um teste de significância"
+what = "Cada arquivo significance compara configurações duas a duas. Este compara extratores na voz."
+columns = [["delta_mean", "o erro da segunda configuração menos o da primeira. Negativo: a segunda errou menos"], ["p_holm", "a chance de o acaso, sozinho, produzir uma diferença desse tamanho ou maior, já corrigida pelo número de comparações do arquivo (quanto mais se compara, mais fácil é achar uma diferença por acaso). Abaixo de 0,05 a tese chama de significativa"], ["significant_0.05", "1 se foi significativa, 0 se não foi"]]
+example = "a diferença é de {delta_mean:n4} e o valor de p corrigido é {p_holm:n3}."
+care = "\"Não significativo\" não quer dizer \"igual\": quer dizer que estes dados não bastam para afirmar que há diferença."
+
+[[step]]
+key = "tables_tdbn"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Comparar a rede com e sem a normalização tdBN"
+paths = ["scratch"]
+needs = ["exp:pftdbn", "tables_perfold"]
+redo = ["exp:pftdbn", "exp:perfold", "exp:pfbiomex"]
+what = "Compara o erro da rede de pulsos com e sem a tdBN, um ajuste que mantém os valores que chegam aos neurônios em uma faixa em que eles disparam."
+why = "Muitos trabalhos usam esse ajuste. A tese mostra se ele faz diferença aqui."
+gives = "Uma tabela com os dois erros e o teste de significância de cada fonte."
+time = "Menos de 1 minuto."
+commands = ["tables:tdbn"]
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/tdbn_ablation.csv"
+title = "Rede com e sem tdBN"
+what = "Cada linha é uma base e uma fonte."
+columns = [["eer_none", "o erro sem a tdBN"], ["eer_tdbn", "o erro com a tdBN"], ["delta", "o segundo menos o primeiro. Negativo: a tdBN diminuiu o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
+example = "em {base}, {source}, o erro passou de {eer_none:pct} para {eer_tdbn:pct}, com valor de p corrigido de {p_holm}."
+
+[[step]]
+key = "tables_world"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Analisar o efeito da disfonia simulada"
+paths = ["scratch"]
+needs = ["exp:world", "exp:bxworld", "exp:pfworld", "exp:pfbxworld", "world_margin"]
+redo = ["exp:world", "exp:bxworld", "exp:pfworld", "exp:pfbxworld", "world_margin"]
+what = "Compara o erro com a voz alterada e o erro com a voz que só passou pelo simulador, em cada grau de alteração e nas duas bases."
+why = "É a pergunta que dá nome à tese: o reconhecimento continua funcionando quando a voz muda?"
+gives = "Uma tabela com o erro em cada grau e os testes de significância."
+time = "Cerca de 2 minutos."
+commands = ["tables:world"]
+[[step.read]]
+file = "{nn}/results/thesis/world_analysis/world_eer_perfold.csv"
+title = "Erro em cada grau de disfonia simulada"
+what = "Uma linha por base, fonte, situação e grau. rough é a voz áspera, tremor é a trêmula, jump são saltos de tom e aphonic são falhas em que a voz some."
+columns = [["scope", "a situação. probes: a pessoa se cadastrou com a voz normal e tenta entrar com a voz alterada. test: a voz já estava alterada no cadastro"], ["eer_control", "o erro com a voz que só passou pelo simulador"], ["eer_level", "o erro com a voz alterada"], ["delta", "o segundo menos o primeiro. Positivo: a alteração aumentou o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da mesma base e da mesma fonte. Abaixo de 0,05, diferença significativa"]]
+example = "na alteração {level}, o erro passou de {eer_control:pct} para {eer_level:pct}, com valor de p corrigido de {p_holm:n3}."
+
+# ── The preliminary study ────────────────────────────────────────────────────────────────────
+
+[[step]]
+experiment = "window"
+chapter = "Estudo preliminar"
+needs = ["login"]
+check = "study_paths"
+
+[[step]]
+experiment = "windowval"
+chapter = "Estudo preliminar"
+needs = ["exp:window"]
+
+[[step]]
+key = "window_choice"
+chapter = "Estudo preliminar"
+title = "Escolher o tamanho da janela"
+paths = ["scratch"]
+needs = ["exp:windowval"]
+redo = ["exp:windowval"]
+what = "Para cada dobra, escolhe o tamanho do trecho de sinal com o menor erro médio das duas redes. O erro é medido em pessoas que não estão nem no treino nem no teste."
+why = "O tamanho tem de ser escolhido sem olhar o teste. Se fosse escolhido por ele, o resultado sairia melhor do que é."
+gives = "Um arquivo com o tamanho escolhido em cada dobra."
+time = "Segundos."
+commands = [["other_pipeline_meeting01:12_meeting01_window_choice", ""]]
+care = "Se algum tamanho diferente de 256 vencer, a comparação principal precisa rodar com ele."
+[[step.read]]
+file = "{nn}/results/decisions/window.json"
+title = "Tamanho escolhido"
+what = "Em \"cells\", cada linha é uma base e uma dobra. window_size é o tamanho escolhido, em amostras."
+example = "na dobra 2 da base FSDD, o tamanho escolhido foi {cells.fsdd/fold2.window_size} amostras."
+
+[[step]]
+experiment = "00_meeting01_prevalidate_gridunesp"
+chapter = "Estudo preliminar"
+needs = ["login"]
+check = "study_paths"
+
+[[step]]
+experiment = "loso"
+chapter = "Estudo preliminar"
+needs = ["window_choice"]
+
+[[step]]
+rest = "preliminar"
+chapter = "Estudo preliminar"
+needs = ["login"]
+
+[[step]]
+key = "study_bases"
+chapter = "Estudo preliminar"
+title = "Baixar as bases do estudo para este computador"
+paths = ["scratch"]
+optional = ["scratch"]
+needs = ["programs"]
+what = "Baixa as quatro bases públicas do estudo preliminar: duas de voz falada (FSDD e AudioMNIST) e duas de EEG (EEGMMIDB e Siena)."
+why = "O grid baixa a sua própria cópia. Neste computador elas só são precisas para os testes de apoio do próximo passo."
+gives = "Quatro pastas, ao lado das outras bases."
+time = "De 1 a várias horas. São cerca de 24 GB; durante a conversão, até 33 GB."
+proof = ["{bases}/fsdDataset", "{bases}/audioMNIST_8k", "{bases}/eegmmidb", "{bases}/siena"]
+commands = [["other_pipeline_meeting01:ensure_datasets", ""]]
+
+[[step]]
+key = "study_support"
+chapter = "Estudo preliminar"
+title = "Repetir os testes de apoio do artigo"
+paths = ["scratch"]
+optional = ["scratch"]
+needs = ["study_bases", "exp:00_meeting01_prevalidate_gridunesp"]
+check = "study_paths"
+stored = "{nn}/results/meeting01_design"
+what = "Treina três conjuntos de redes pequenas: o Transformer com outra forma de começar o treino, o SNN-AE com uma peça trocada de cada vez e o SNN-AE com mais épocas e mais neurônios."
+why = "O artigo do estudo usa esses testes para mostrar que o resultado não depende de um detalhe da montagem."
+gives = "As pastas meeting01_t1, meeting01_design e meeting01_budget, dentro de software/nn/results."
+time = "De 3 a 5 horas, com o computador ocupado."
+commands = [["other_pipeline_meeting01:05_meeting01_t1_transformer.sh", ""], ["other_pipeline_meeting01:07_meeting01_design_study.sh", ""], ["other_pipeline_meeting01:08_meeting01_budget_test.sh", ""]]
+care = "Cada teste recusa começar se a pasta dele já tiver resultados. Para repetir, mude antes o nome da pasta antiga."
+[[step.read]]
+file = "{nn}/results/meeting01_design/design_contrasts.csv"
+title = "O que muda quando se troca uma peça do SNN-AE"
+what = "Cada linha compara duas versões da rede, treinadas com os mesmos sorteios. A coluna contrast diz quais, na forma \"A - B\"."
+columns = [["winner", "a base e a repetição de onde veio a rede"], ["contrast", "o que foi comparado"], ["n", "quantos treinos de cada versão"], ["mean", "o erro de A menos o erro de B. Positivo: a versão A erra mais"], ["lo, hi", "o intervalo de confiança de 95%. Se o zero está entre os dois, o teste não mostrou diferença"]]
+example = "na primeira linha, \"{contrast}\", a diferença média é {mean:n3}, com intervalo de {lo:n3} a {hi:n3}."
+
+[[step]]
+key = "article"
+chapter = "Estudo preliminar"
+title = "Montar as tabelas e o PDF do artigo do estudo"
+paths = ["scratch"]
+needs = ["exp:loso"]
+redo = ["exp:loso"]
+what = "Junta os resultados do estudo, faz os testes estatísticos, escreve as tabelas e gera o PDF do artigo."
+why = "A tese cita números deste estudo. Eles são lidos dos arquivos que saem daqui."
+gives = "As tabelas do estudo e o arquivo paper.pdf."
+time = "Cerca de 3 minutos."
+commands = ["documents:paper_data", "documents:paper"]
+[[step.read]]
+file = "{repo}/documentation/07-articlesProduced/meeting01/data/paper_loso_overview.csv"
+title = "Erro e energia de cada rede"
+what = "Uma linha por método. Mean é responder sempre a média do trecho, e PCA é o método sem rede neural; os dois servem de comparação. Para cada base há duas colunas: mse, o erro ao reconstruir o sinal, e energy, a energia estimada."
+columns = [["…mse", "0 é uma reconstrução perfeita. 1 é o erro de quem responde sempre a média do trecho"], ["…energy", "a energia de uma reconstrução, em nanojoules"]]
+care = "Este arquivo é lido pelo LaTeX: as colunas são separadas por ponto e vírgula, e o que está em \\textbf{…} sai em negrito no artigo."
+[[step.read]]
+file = "{repo}/documentation/07-articlesProduced/meeting01/paper.pdf"
+title = "Artigo do estudo preliminar"
+what = "O texto completo, com a explicação de cada tabela."
+
+# ── The Raspberry Pi ─────────────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "pi_login"
+chapter = "Tempo de resposta no Raspberry Pi"
+title = "Informar o acesso ao Raspberry Pi"
+paths = ["scratch"]
+optional = ["scratch"]
+needs = ["compile"]
+what = "Você informa o endereço, o usuário e a senha de um Raspberry Pi 3 ligado à mesma rede. Ele é um computador do tamanho de um cartão."
+why = "A tese mede se uma autenticação termina em até 2 segundos em um aparelho simples."
+gives = "Um arquivo que só você pode ler, com o acesso ao aparelho."
+time = "Alguns minutos."
+settings = "raspberry"
+check = "raspberry"
+care = "Se você não tem o aparelho, pule os dois passos: os tempos medidos pelo autor vêm no repositório."
+
+[[step]]
+key = "pi_measure"
+chapter = "Tempo de resposta no Raspberry Pi"
+title = "Medir o tempo de uma autenticação"
+paths = ["scratch"]
+optional = ["scratch"]
+needs = ["pi_login", "biomex"]
+stored = "{nn}/results/thesis/response_time"
+what = "Compila o programa de medida para o aparelho, envia, roda lá e compara os tempos com o limite."
+why = "Uma rede pode acertar mais e demorar demais. Aqui se vê se alguma passa do limite."
+gives = "A tabela de tempos e o relatório com o caso mais lento de cada fonte."
+time = "Cerca de 1 hora e 15 minutos. Não use o aparelho enquanto ele mede: isso aumenta os tempos."
+commands = ["raspberry:build", "raspberry:all", "raspberry:report"]
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/response_time.csv"
+title = "Tempo de uma autenticação no Raspberry Pi 3"
+what = "Cada linha é uma base e uma fonte. Os tempos estão em milésimos de segundo."
+columns = [["hc_ms, pca_ms, ann_ms, snn_ms", "o tempo para montar o vetor de características com cada tipo de extrator"], ["network_ms", "o tempo da rede que reconhece a pessoa"], ["attempt_ms", "o total da autenticação no pior caso"], ["percent_of_limit", "a parte do limite de 2 segundos que ela usa"]]
+example = "em {base}, {source}, a autenticação mais lenta levou {attempt_ms} milésimos de segundo, {percent_of_limit} % do limite."
+
+# ── The end ──────────────────────────────────────────────────────────────────────────────────
+
+[[step]]
+key = "rebuild_final"
+chapter = "Resultado final"
+title = "Refazer tabelas, números e PDF com os resultados novos"
+paths = ["scratch"]
+needs = ["tables_perfold", "tables_tdbn", "tables_world", "pilot", "article", "facts"]
+redo = ["tables_perfold", "tables_tdbn", "tables_world", "pilot", "article", "facts", "winners"]
+what = "Refaz, de uma vez e na ordem certa, tudo o que a tese tira dos resultados. Depois confere as frases do texto que dependem deles e gera o PDF."
+why = "Garante que tabelas, números e texto saíram todos do mesmo conjunto de resultados."
+gives = "O PDF da tese com os seus resultados, e uma lista do que ficou diferente da versão publicada."
+time = "Cerca de 5 minutos."
+commands = ["thesis:rebuild"]
+care = "Em outro processador é normal que os números mudem na terceira ou na quarta casa decimal. Se um resultado novo contradisser uma frase da tese, o programa para e mostra a frase: é ela que precisa ser revista."
+
+[[step]]
+key = "read"
+chapter = "Resultado final"
+title = "Ler os resultados finais"
+paths = ["stored", "scratch"]
+needs = ["rebuild_stored|rebuild_final"]
+what = "Os arquivos principais estão listados abaixo, com a explicação de cada coluna e um exemplo tirado do próprio arquivo."
+why = "Um número só ajuda quando se sabe o que ele mede e com o que comparar."
+gives = "O PDF da tese traz os mesmos números, com o texto que explica cada um."
+time = "O tempo que você quiser."
+confirm = "Terminei de ler"
+reads_of = ["tables_perfold", "tables_tdbn", "tables_world", "winners", "pi_measure", "article"]
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/monografia.pdf"
+title = "A tese"
+what = "O texto completo. O capítulo de testes e resultados discute cada tabela desta lista."

@@ -6,6 +6,10 @@ Speech*, `documentation/00-thesis/monography/monografia.pdf`), step by step, and
 script and file on the way. You need no knowledge of the code. Commands run from
 `software/nn/` unless a `cd` is shown.
 
+**Prefer to be led?** `software/command_center/run.sh` installs what is missing and opens the **Guia**, which walks through this
+same page: it asks for what each step needs, runs it, says where the results are and how to read them, and goes on from
+where you stopped (`run.sh guide` in a terminal; [README](../../../command_center/README.md)). This page is the reference behind it.
+
 ## 1. What "reproducing" means here
 
 Every number in the thesis was produced by a chain of files, and every link of that chain is in
@@ -44,11 +48,13 @@ not run again for this page, which would take months of CPU.
 
 ## 2. Prerequisites (both paths)
 
+`software/command_center/run.sh deps --install` installs all of these (Arch, Debian/Ubuntu, Fedora). By hand:
+
 | Need | How | Checked by |
 |---|---|---|
 | this repository | `git clone https://github.com/ensismoebius/doutorado` | — |
 | Python 3, **one** shared env at `~/.venv` | the CMake configure step creates or updates it from `scripts/requirements.txt` (numpy, scipy, torch CPU, praat-parselmouth, …); never create a second env | `~/.venv/bin/python -c "import numpy, scipy, torch, parselmouth"` |
-| `python3` of the system with numpy and scipy | the `*_significance.sh` scripts call `python3` | `python3 -c "import scipy"` |
+| numpy and scipy in that environment | the analysis scripts run with `~/.venv/bin/python` | the line above |
 | LaTeX | `latexmk`, `pdflatex`, `bibtex`, the `abntex2` class | `latexmk -v` |
 | a C++20 toolchain, CMake ≥ 3.28, Ninja (path B only) | [Build System](../Guides/Build-System.md) | `cmake --preset=max-performance` succeeds |
 
@@ -74,6 +80,7 @@ Build and verify them with [Data Bases](../Guides/Data-Bases.md). In short:
 
 ```bash
 python3 scripts/data/import_mat_dataset_to_sqlite.py <folder with S01..S15> <databases>/database.sqlite
+python3 scripts/data/coretto_download_mirror.py      # the public EEG copy, 1.8 GB
 python3 scripts/data/coretto_verify_mirror.py        # EEG against the Zenodo copy -> stamp
 python3 scripts/data/coretto_verify_paper.py         # trial counts against the paper -> stamp
 python3 scripts/data/biomex_download.py              # 51 archives, SHA-256 checked

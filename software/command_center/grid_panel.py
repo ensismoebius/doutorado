@@ -126,6 +126,7 @@ class GridPanel(QWidget):
 
     wanted = Signal(list)  # commands (group:target) for the main window to run
     access = Signal()  # the login has to be looked at in the settings
+    moved = Signal()  # it learned something of the grid, or began or ended a request (the guide shows it too)
     explained = Signal(str, str)  # a title and a text, for the window to show under the commands ("" closes it)
 
     def __init__(self):
@@ -278,6 +279,9 @@ class GridPanel(QWidget):
             "some": QPushButton("Enviar selecionadas…", clicked=lambda: self.send("some"), toolTip="Envia só as tarefas selecionadas na lista"),
             "retry": QPushButton("Reenviar falhas…", clicked=self.retry,
                                  toolTip="Envia outra vez as tarefas que falharam (só as selecionadas, se houver seleção)"),
+            "forget": QPushButton("Esquecer…", clicked=self.forget,
+                                  toolTip="Tira da lista as tarefas selecionadas que foram canceladas ou falharam e não vão ser refeitas,\n"
+                                          "por exemplo porque foram trocadas por outras menores. O registro delas fica guardado no grid."),
             "pause": QPushButton("Pausar o envio", clicked=self.pause,
                                  toolTip="Para de oferecer ao grid as tarefas que esperam vaga. As que já entraram continuam."),
             "first": QPushButton("Enviar este primeiro…", clicked=self.first,
@@ -553,7 +557,12 @@ class GridPanel(QWidget):
         self.fit()
 
     def refresh(self):
-        """Draw everything below the top from the facts and the choice."""
+        """Draw everything below the top from the facts and the choice, and say that something moved."""
+        self.redraw()
+        self.moved.emit()
+
+    def redraw(self):
+        """The drawing itself."""
         free = not self.worker.busy
         self.update_button.setEnabled(free)
         if not self.snap:
@@ -666,6 +675,7 @@ class GridPanel(QWidget):
             enabled = {
                 "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and bool(set(names) - set(tasks)),
                 # sending needs a whole program in the grid; a half-installed one would fail the task again
+                "forget": bool(names) and all(tasks.get(n, {}).get("state") in grid.FAILED for n in names),
                 "retry": bool(self.failed()) and self.answer["installs"][campaign.folder]["state"] == "ready", "pause": bool(waiting),
                 "first": bool(waiting) and not facts["paused"] and bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
                 "reset": bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
@@ -749,6 +759,14 @@ class GridPanel(QWidget):
         if self.sure(f"Cancelar {len(alive)} tarefa(s) de \"{self.campaigns[key].label}\"?"
                      + (f"\n\n{running} estão rodando agora, e o trabalho delas até aqui pode se perder." if running else "")):
             self.ask("Cancelando…", lambda: grid.call("cancel", campaign=key, names=alive))
+
+    def forget(self):
+        """Take the selected tasks, cancelled or failed, out of the experiment."""
+        key, names = self.key, self.selected()
+        if self.sure(f"Tirar {len(names)} tarefa(s) da lista de \"{self.campaigns[key].label}\"?\n\nElas não contam mais para o experimento terminar. "
+                     "Nenhum resultado é apagado."):
+            self.tree.clearSelection()
+            self.ask("Tirando da lista…", lambda: grid.call("forget", campaign=key, names=names))
 
     def show_output(self):
         """Show the end of the selected task's output."""

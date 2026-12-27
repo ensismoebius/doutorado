@@ -185,7 +185,7 @@ if [[ "${SKIP_POSTPROCESS:-0}" == "1" ]]; then
   exit 0
 fi
 
-PAPER_DATA="/home/ensismoebius/Repos/doutorado/documentation/07-articlesProduced/meeting01/data"
+PAPER_DATA="$ROOT_DIR/../../documentation/07-articlesProduced/meeting01/data"
 
 # Order matters: 03_ writes the pca/mean rows that 02_ and 04_ then read (it replaces
 # any it wrote before, so a RESUME=1 re-run does not duplicate them). PCA's k is each

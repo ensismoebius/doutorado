@@ -171,7 +171,7 @@ def test_each_grid_has_its_own_login_folders_and_queues(home):
     assert "ainda não existe" in settings.login_problem()
     known = campaigns.load()
     assert all("--partition=dia" in t.args and "--account=tese" in t.args for t in known["perfold"].tasks)
-    assert any("--partition=semana" in t.args for t in known["window"].tasks) and "--partition=semana" in known["00_meeting01_prevalidate_gridunesp"].tasks[0].args
+    assert all("--partition=dia" in t.args for t in known["window"].tasks) and "--partition=semana" in known["00_meeting01_prevalidate_gridunesp"].tasks[0].args
     settings.write_login(now["login_file"], "jose", "do outro")
     assert "sshpass -e ssh -p 2222 jose@login.outro.br" in connect_from_the_shell(home)
     config = grid.gridunesp_config.load_config()

@@ -45,7 +45,7 @@ commands = [
 label = "Escolher parâmetros"
 about = "Decidir, a partir dos testes, o tamanho da janela e o autoencoder de cada dobra, e saber o que precisa rodar de novo."
 commands = [
-    "other_pipeline:parameter_decisions", "other_pipeline_meeting01:11_meeting01_window_profiles", "other_pipeline_meeting01:12_meeting01_window_choice",
+    "other_pipeline:parameter_decisions", "other_pipeline_meeting01:11_meeting01_window_profiles", "other_pipeline_meeting01:11_meeting01_window_join", "other_pipeline_meeting01:12_meeting01_window_choice",
     "other_pipeline_thesis:14_thesis_autoencoder_choice",
 ]
 
@@ -54,7 +54,8 @@ label = "Rodar experimentos da tese neste computador"
 about = "Escrever as configurações dos experimentos e rodá-los aqui. Os experimentos longos vão para o grid, pela aba dele."
 commands = [
     "other_pipeline_thesis:00_thesis_generate_profiles", "experiments:profile", "experiments:profiles",
-    "other_testing:thesis_make_smoke_profiles", "experiments:smoke", "experiments:calibration",
+    "other_testing:thesis_make_smoke_profiles", "experiments:smoke", "experiments:calibration", "experiments:calibration_results",
+    "experiments:pilot", "experiments:world_margin",
     "other_pipeline_paraconsistentGA:01_paraconsistentGA_run_all_profiles",
 ]
 
@@ -79,7 +80,7 @@ label = "Bases de dados"
 about = "Baixar, converter e conferir as gravações de voz e de EEG."
 commands = [
     "other_data:import_mat_dataset_to_sqlite", "other_data:verify_sqlite_roundtrip", "other_data:verify_sqlite_full",
-    "bases:coretto", "other_data:coretto_verify_mirror",
+    "bases:coretto", "other_data:coretto_download_mirror", "other_data:coretto_verify_mirror",
     "other_data:biomex_download", "other_data:biomex_inventory", "other_data:biomex_to_sqlite", "bases:biomex", "other_data:world_voicing",
     "bases:facts", "other_pipeline_meeting01:ensure_datasets",
 ]

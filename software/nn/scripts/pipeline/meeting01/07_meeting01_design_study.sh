@@ -27,7 +27,7 @@ cd "$ROOT_DIR"
 SCRIPTS="scripts/pipeline/meeting01"
 OUT_ROOT="${DESIGN_DIR:-results/meeting01_design}"
 PRE="${PREVALIDATION:-results/meeting01_prevalidation}"
-PAPER_DATA="${PAPER_DATA:-/home/ensismoebius/Repos/doutorado/documentation/07-articlesProduced/meeting01/data}"
+PAPER_DATA="${PAPER_DATA:-$ROOT_DIR/../../documentation/07-articlesProduced/meeting01/data}"
 JOBS="${JOBS:-$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))}"
 RESUME="${RESUME:-0}"
 

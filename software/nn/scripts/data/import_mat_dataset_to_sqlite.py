@@ -17,6 +17,7 @@ Notes:
 - Stores per-channel arrays as raw float32 BLOBs (the .mat holds float64; C++ reads `float`), no compression.
 """
 import os
+import re
 import sys
 import sqlite3
 from scipy.io import loadmat
@@ -38,6 +39,7 @@ AUDIO_SAMPLES = AUDIO_SR * AUDIO_DURATION_S  # 176400
 
 # Allowed names (from include/nn/dataLoaders/10.1117/schema/NAMES.hpp)
 ALLOWED_MODALITIES = {"Imagined", "Pronounced"}
+MODALITY_CODE_MAP = {1: "Imagined", 2: "Pronounced"}
 # stimulus code -> name map (1-based codes)
 STIMULUS_CODE_MAP = {
     1: "A",
@@ -190,102 +192,14 @@ def _find_subject_mat_files(subject_path):
     return eeg_file, audio_file
 
 
-def _make_list(obj):
-    if obj is None:
-        return None
-    try:
-        arr = np.asarray(obj)
-    except Exception:
-        return None
-    # flatten and coerce to str list when possible
-    try:
-        flattened = arr.tolist()
-    except Exception:
-        return None
-    # Ensure list of strings
-    out = []
-    if isinstance(flattened, (list, tuple)):
-        for v in flattened:
-            if v is None:
-                out.append(None)
-            else:
-                out.append(str(v))
-        return out
-    return None
+def _named(codes, code, what, where):
+    """The name of a code, read from the paper's table (Pressel Coretto et al. 2017, sec. 2.3), which counts from 1."""
+    if code not in codes:
+        raise ValueError(f"unknown {what} code {code} ({where})")
+    return codes[code]
 
 
-def map_code(mapping, code, prefix):
-    if mapping is None:
-        return None
-    try:
-        code_i = int(code)
-    except Exception:
-        return None
-    # try zero-based then one-based indexing
-    if 0 <= code_i < len(mapping):
-        return mapping[code_i]
-    if 1 <= code_i <= len(mapping):
-        return mapping[code_i - 1]
-    return None
-
-
-def _resolve_name_maps(eeg_mat):
-    # Try to extract human-readable modality/stimulus names from the .mat file if present.
-    modality_map = None
-    stimulus_map = None
-    # common variable names used in matlab exports / dataset descriptions
-    cand_mod_keys = ['modality_names', 'mode_names', 'modes', 'Mode', 'ModeNames', 'modality']
-    cand_stim_keys = ['stimulus_names', 'stimulus_name', 'Stimulus_names', 'StimulusNames', 'stimuli', 'Stimuli', 'words', 'WordList']
-    for k in cand_mod_keys:
-        if k in eeg_mat:
-            modality_map = _make_list(eeg_mat[k])
-            break
-    for k in cand_stim_keys:
-        if k in eeg_mat:
-            stimulus_map = _make_list(eeg_mat[k])
-            break
-    return modality_map, stimulus_map
-
-
-def _resolve_eeg_modality_name(modality_map, mode_code, subject_name, row_idx):
-    # determine modality name (prefer .mat mapping; otherwise accept common codes)
-    mod_name_from_mat = map_code(modality_map, mode_code, 'mode')
-    if mod_name_from_mat:
-        modality_name = mod_name_from_mat
-    else:
-        # support either 0/1 or 1/2 conventions, map to allowed names
-        if mode_code == 0 or mode_code == 1:
-            modality_name = "Imagined" if mode_code == 0 else "Pronounced"
-        elif mode_code == 1 or mode_code == 2:
-            modality_name = "Imagined" if mode_code == 1 else "Pronounced"
-        else:
-            raise ValueError(f"Unrecognized modality code {mode_code} for subject {subject_name} row {row_idx}")
-
-    if modality_name not in ALLOWED_MODALITIES:
-        raise ValueError(f"Modality '{modality_name}' is not allowed (subject {subject_name} row {row_idx})")
-    return modality_name
-
-
-def _resolve_eeg_stimulus_name(stimulus_map, stim_code, subject_name, row_idx):
-    stim_name_from_mat = map_code(stimulus_map, stim_code, 'stimulus')
-    if stim_name_from_mat:
-        stimulus_name = stim_name_from_mat
-    else:
-        try:
-            stim_int = int(stim_code)
-        except Exception:
-            raise ValueError(f"Invalid stimulus code {stim_code} (subject {subject_name} row {row_idx})")
-        if stim_int in STIMULUS_CODE_MAP:
-            stimulus_name = STIMULUS_CODE_MAP[stim_int]
-        else:
-            raise ValueError(f"Unrecognized stimulus code {stim_code} for subject {subject_name} row {row_idx}")
-
-    if stimulus_name not in ALLOWED_STIMULI:
-        raise ValueError(f"Stimulus '{stimulus_name}' is not allowed (subject {subject_name} row {row_idx})")
-    return stimulus_name
-
-
-def _insert_trial_rows(conn, cur, eeg_arr, n_eeg_rows, modality_map, stimulus_map, subj_id, subject_name):
+def _insert_trial_rows(conn, cur, eeg_arr, n_eeg_rows, subj_id, subject_name):
     # First pass: insert trial rows only (map row_idx -> trial_id)
     eeg_row_to_trial = {}
     for row_idx in range(n_eeg_rows):
@@ -293,8 +207,8 @@ def _insert_trial_rows(conn, cur, eeg_arr, n_eeg_rows, modality_map, stimulus_ma
         mode_code = int(row[EEG_SIGNAL_COLUMNS])
         stim_code = int(row[EEG_SIGNAL_COLUMNS + 1])
 
-        modality_name = _resolve_eeg_modality_name(modality_map, mode_code, subject_name, row_idx)
-        stimulus_name = _resolve_eeg_stimulus_name(stimulus_map, stim_code, subject_name, row_idx)
+        modality_name = _named(MODALITY_CODE_MAP, mode_code, "modality", f"{subject_name}, EEG row {row_idx}")
+        stimulus_name = _named(STIMULUS_CODE_MAP, stim_code, "stimulus", f"{subject_name}, EEG row {row_idx}")
 
         modality_id = get_or_create_modality(conn, modality_name)
         stimulus_id = get_or_create_stimulus(conn, stimulus_name)
@@ -342,61 +256,39 @@ def _insert_eeg_sample_rows(conn, cur, eeg_arr, n_eeg_rows, eeg_row_to_trial):
     conn.commit()
 
 
-def _resolve_audio_stimulus_name(stimulus_map, stim_code, subject_name, arow_idx):
-    # prefer stimulus mapping from EEG .mat if available
-    stim_name_from_mat = map_code(stimulus_map, stim_code, 'stimulus')
-    if stim_name_from_mat:
-        stimulus_name = stim_name_from_mat
-    else:
-        try:
-            stim_int = int(stim_code)
-        except Exception:
-            raise ValueError(f"Invalid audio stimulus code {stim_code} (subject {subject_name} audio row {arow_idx})")
-        if stim_int in STIMULUS_CODE_MAP:
-            stimulus_name = STIMULUS_CODE_MAP[stim_int]
-        else:
-            raise ValueError(f"Unrecognized audio stimulus code {stim_code} (subject {subject_name} audio row {arow_idx})")
+def _first_eeg_row(refs, modes, subject_name):
+    """Whether the recordings' EEG rows are counted from 0 or from 1.
 
-    if stimulus_name not in ALLOWED_STIMULI:
-        raise ValueError(f"Stimulus '{stimulus_name}' is not allowed (subject {subject_name} audio row {arow_idx})")
-    return stimulus_name
+    The dataset's description says only "the row inside SXX_EEG.mat". A wrong guess would give each voice the EEG of the
+    trial beside it, with nothing to show for it. The data settle it: every spoken trial has one recording, and a set of
+    rows cannot be equal to itself moved by one, so at most one of the two counts fits.
+    """
+    spoken = {i for i, mode in enumerate(modes) if MODALITY_CODE_MAP[mode] == "Pronounced"}
+    for first in (0, 1):
+        if len(set(refs)) == len(refs) and {r - first for r in refs} == spoken:
+            return first
+    raise ValueError(f"{subject_name}: the {len(refs)} recordings do not name exactly the {len(spoken)} spoken EEG rows")
 
 
-def _process_audio_if_present(conn, cur, audio_file, subject_name, subj_id, stimulus_map, eeg_row_to_trial):
-    if not (audio_file and os.path.exists(audio_file)):
-        return
-    audio_mat = loadmat(audio_file, squeeze_me=True)
-    audio_arr = audio_mat.get('Audio')
+def _insert_audio_rows(conn, cur, audio_file, subject_name, eeg_arr, eeg_row_to_trial):
+    """Each recording belongs to the EEG row it names: a spoken trial with the same word."""
+    audio_arr = loadmat(audio_file).get('Audio')
     if audio_arr is None:
-        print(f"Warning: Audio variable not found in {audio_file}")
-        return
-    n_audio_rows = audio_arr.shape[0]
-    for arow_idx in range(n_audio_rows):
-        arow = audio_arr[arow_idx]
-        samples = arow[:AUDIO_SAMPLES]
-        stim_code = int(arow[AUDIO_SAMPLES])
-        eeg_ref = int(arow[AUDIO_SAMPLES + 1])
-
-        stimulus_name = _resolve_audio_stimulus_name(stimulus_map, stim_code, subject_name, arow_idx)
-        stimulus_id = get_or_create_stimulus(conn, stimulus_name)
-
-        # find corresponding EEG trial if referenced
-        trial_id = eeg_row_to_trial.get(eeg_ref)
-        if trial_id is None:
-            # create a new trial row linked to subject
-            cur.execute(
-                "INSERT INTO trial(subject_id, modality_id, stimulus_id, eeg_sample_count, audio_sample_count, original_row) VALUES (?, ?, ?, ?, ?, ?)",
-                (subj_id, None, stimulus_id, None, AUDIO_SAMPLES, None),
-            )
-            trial_id = cur.lastrowid
-        else:
-            # update audio_sample_count on existing trial
-            cur.execute("UPDATE trial SET audio_sample_count=? WHERE id=?", (AUDIO_SAMPLES, trial_id))
-
-        # insert audio blob and record audio row index
+        raise ValueError(f"Audio variable not found in {audio_file}")
+    refs = [int(r) for r in audio_arr[:, AUDIO_SAMPLES + 1]]
+    first = _first_eeg_row(refs, [int(m) for m in eeg_arr[:, EEG_SIGNAL_COLUMNS]], subject_name)
+    for arow_idx, arow in enumerate(audio_arr):
+        where = f"{subject_name}, audio row {arow_idx}"
+        eeg_row = refs[arow_idx] - first
+        said = _named(STIMULUS_CODE_MAP, int(arow[AUDIO_SAMPLES]), "stimulus", where)
+        asked = STIMULUS_CODE_MAP[int(eeg_arr[eeg_row][EEG_SIGNAL_COLUMNS + 1])]
+        if said != asked:
+            raise ValueError(f"{where} says {said} and its EEG row {eeg_row} says {asked}")
+        trial_id = eeg_row_to_trial[eeg_row]
+        cur.execute("UPDATE trial SET audio_sample_count=? WHERE id=?", (AUDIO_SAMPLES, trial_id))
         cur.execute(
             "INSERT INTO audio_samples(trial_id, samples, audio_row) VALUES (?, ?, ?)",
-            (trial_id, serialize_array(samples), arow_idx),
+            (trial_id, serialize_array(arow[:AUDIO_SAMPLES]), arow_idx),
         )
     conn.commit()
 
@@ -405,15 +297,14 @@ def process_subject(conn, subject_path, subject_name):
     # Load EEG and Audio .mat files
     eeg_file, audio_file = _find_subject_mat_files(subject_path)
     if not eeg_file:
-        print(f"Skipping {subject_name}: no EEG file")
-        return 0
+        raise ValueError(f"no {subject_name}_EEG.mat in {subject_path}")
+    if not audio_file:
+        raise ValueError(f"no {subject_name}_Audio.mat in {subject_path}")
     # load
-    eeg_mat = loadmat(eeg_file, squeeze_me=True)
+    eeg_mat = loadmat(eeg_file)
     eeg_arr = eeg_mat.get('EEG')
     if eeg_arr is None:
         raise ValueError(f"EEG variable not found in {eeg_file}")
-
-    modality_map, stimulus_map = _resolve_name_maps(eeg_mat)
 
     # eeg_arr expected shape (n_rows, eegTotalColumns)
     n_eeg_rows = eeg_arr.shape[0]
@@ -422,10 +313,9 @@ def process_subject(conn, subject_path, subject_name):
     cur = conn.cursor()
 
     eeg_row_to_trial = _insert_trial_rows(
-        conn, cur, eeg_arr, n_eeg_rows, modality_map, stimulus_map, subj_id, subject_name)
+        conn, cur, eeg_arr, n_eeg_rows, subj_id, subject_name)
     _insert_eeg_sample_rows(conn, cur, eeg_arr, n_eeg_rows, eeg_row_to_trial)
-    _process_audio_if_present(
-        conn, cur, audio_file, subject_name, subj_id, stimulus_map, eeg_row_to_trial)
+    _insert_audio_rows(conn, cur, audio_file, subject_name, eeg_arr, eeg_row_to_trial)
 
     return n_eeg_rows
 
@@ -436,23 +326,30 @@ def main():
               file=sys.stderr)
         sys.exit(1)
     root, db_path = sys.argv[1:3]
-    conn = sqlite3.connect(db_path)
+    if os.path.exists(db_path):
+        sys.exit(f"REFUSED: {db_path} already exists; importing again would store every trial twice. "
+                 "Move it away first if you want to build it again.")
+    subject_dirs = sorted(d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d)) and re.fullmatch(r"S\d\d", d.upper()))
+    if not subject_dirs:
+        sys.exit(f"REFUSED: {root} has no folder S01, S02, ... with the .mat files")
+    # Written beside the final name and renamed at the end: an import that stops half way leaves no base that looks whole.
+    partial = f"{db_path}.partial"
+    if os.path.exists(partial):
+        os.remove(partial)
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    conn = sqlite3.connect(partial)
     create_schema(conn)
-
-    subject_dirs = sorted([d for d in os.listdir(root) if os.path.isdir(os.path.join(root, d)) and d.upper().startswith('S')])
     # Prepopulate subjects, modalities and stimulus tables to enforce ordering
     prepopulate_modalities_and_stimuli(conn, subject_dirs)
-    total_subjects = len(subject_dirs)
-    processed = 0
     for subj in tqdm(subject_dirs, desc='Subjects'):
-        subj_path = os.path.join(root, subj)
         try:
-            rows = process_subject(conn, subj_path, subj)
-            processed += 1
+            process_subject(conn, os.path.join(root, subj), subj)
         except Exception as e:
-            print(f"Error processing {subj}: {e}")
+            conn.close()
+            sys.exit(f"FAILED at {subj}: {e}. Nothing was written to {db_path}.")
     conn.close()
-    print(f"Finished. Processed {processed}/{total_subjects} subjects.")
+    os.replace(partial, db_path)
+    print(f"Finished: {len(subject_dirs)} subjects in {db_path}. Check it with coretto_verify_paper.py and coretto_verify_mirror.py.")
 
 
 if __name__ == '__main__':

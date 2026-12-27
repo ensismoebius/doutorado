@@ -93,6 +93,8 @@ The paper's experiment is the nested leave-one-group-out grid of `profiles/meeti
 | `08_meeting01_budget_test.{sh,py}` | does the training budget, not the model, decide two pre-validation results |
 | `09_meeting01_energy_breakeven.py` | the paper's energy break-even figure and numbers |
 | `10_meeting01_learning_curves.py` | the paper's learning-curve figure (fit gap vs generalization gap) |
+| `11_meeting01_window_profiles.py`, `11_meeting01_window_gridunesp.sbatch`, `11_meeting01_window_join.py` | the window-length test: its profiles, its jobs (at 1024 samples one per repetition), and the step that joins the repetitions of a fold |
+| `12_meeting01_window_validation_gridunesp.sbatch`, `12_meeting01_window_choice.py` | the validation errors of the finished folds, and the length each fold takes |
 
 **Shared modules and cluster tooling** (not numbered: used by the chain, or run by hand):
 
@@ -134,6 +136,7 @@ Full procedure: [Data Bases](../.wiki/Guides/Data-Bases.md).
 | Script | Role |
 |---|---|
 | `import_mat_dataset_to_sqlite.py <root> <db>` | Coretto `.mat` (S01..S15) → `~/Documentos/academico/UNESP/doutorado/databases/database.sqlite` |
+| `coretto_download_mirror.py [--dest]` | the public EEG copy (Zenodo record 19502780, 15 zips, MD5 checked, goes on after a stop) → `<databases>/coretto_zenodo` |
 | `coretto_verify_mirror.py --db --mirror` | the Coretto SQLite against the Zenodo EEG copy → stamp `<db>.mirror-verified` |
 | `coretto_verify_paper.py --db` | the Coretto trial counts against the paper's Tables 3-4 (330 cells, one declared difference) → stamp `<db>.paper-verified` |
 | `biomex_download.py --dest` | BIOMEX-DB from Mendeley Data (SHA-256 checked; EEG + voice only) |
@@ -162,6 +165,7 @@ Details on the ground-truth fixtures: [`testing/README.md`](testing/README.md) a
 | File | Tests | Runner | In CI |
 |---|---|---|---|
 | `test_thesis_phase_scripts.py` | the thesis pipeline scripts, and `GeneratedTree` (the tracked profiles are the generator's output) | `python3 <file>` (stdlib unittest) | yes |
+| `test_import_coretto.py` | `import_mat_dataset_to_sqlite.py` on small `.mat` files, `coretto_download_mirror.py` without the network | `~/.venv/bin/python <file>` | yes |
 | `test_biomex_convert.py` | `biomex_to_sqlite.py` on a synthetic volunteer | `python3 <file>` | yes |
 | `test_thesis_base_checks.py` | `coretto_verify_mirror.py`, `coretto_verify_paper.py`, `thesis_base_facts.py` | `python3 <file>` | yes |
 | `test_parameter_decisions.py` | every result ran with what its parameter test chose, and the autoencoder choice (`parameter_decisions.py`, `14_`) | `python3 scripts/testing/test_parameter_decisions.py` | yes |

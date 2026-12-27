@@ -1861,9 +1861,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--data-dir",
         type=pathlib.Path,
-        default=pathlib.Path(
-            "/home/ensismoebius/Repos/doutorado/documentation/07-articlesProduced/"
-            "meeting01/data"),
+        default=pathlib.Path(__file__).resolve().parents[5] / "documentation/07-articlesProduced/meeting01/data",
     )
     ap.add_argument("--placeholders", type=pathlib.Path, metavar="PRINTED_CONFIG",
                     help="write the paper's files with empty cells instead of reading results: "

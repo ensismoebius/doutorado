@@ -1,0 +1,815 @@
+# Dependencies of the thesis command centre and experiments.
+# Read by dependencies.py (Python >= 3.8 stdlib only; no third-party packages).
+#
+# Fields for each [[item]]:
+#   key        stable identifier
+#   label      plain Portuguese name shown during checks and installation
+#   why        one plain Portuguese sentence explaining what it is for
+#   essential  true = needed by the window, experiments, tables or PDF (auto-installed)
+#              false = listed only, never installed automatically
+#   kind       program | pkg_config | python_module | tex | file | python_version
+#   check      name/path/module/TeX file to check (for file: list of candidate paths separated by "|")
+#   min_version optional minimum version (e.g. "3.11", "3.28")
+#   pip        optional pip requirement spec for python_module items
+#   torch_cpu  optional true = install from https://download.pytorch.org/whl/cpu (never CUDA)
+#   [item.packages]
+#     arch, debian, fedora  package names for each distribution family
+
+# ── Base tools ────────────────────────────────────────────────────────────────
+
+[[item]]
+key = "python"
+label = "Python 3.11+"
+why = "Executa a janela, os scripts de análise e os experimentos."
+essential = true
+kind = "python_version"
+check = "python3"
+min_version = "3.11"
+[item.packages]
+arch = ["python"]
+debian = ["python3", "python3-venv", "python3-dev"]
+fedora = ["python3", "python3-devel"]
+
+[[item]]
+key = "git"
+label = "Git"
+why = "Identifica a versão exata do código usada em cada experimento."
+essential = true
+kind = "program"
+check = "git"
+[item.packages]
+arch = ["git"]
+debian = ["git"]
+fedora = ["git"]
+
+[[item]]
+key = "ssh"
+label = "SSH"
+why = "Conecta ao cluster e ao Raspberry Pi."
+essential = true
+kind = "program"
+check = "ssh"
+[item.packages]
+arch = ["openssh"]
+debian = ["openssh-client"]
+fedora = ["openssh-clients"]
+
+[[item]]
+key = "rsync"
+label = "rsync"
+why = "Envia o código e traz os resultados do cluster."
+essential = true
+kind = "program"
+check = "rsync"
+[item.packages]
+arch = ["rsync"]
+debian = ["rsync"]
+fedora = ["rsync"]
+
+[[item]]
+key = "sshpass"
+label = "sshpass"
+why = "Envia a senha do cluster quando não há chave SSH."
+essential = true
+kind = "program"
+check = "sshpass"
+[item.packages]
+arch = ["sshpass"]
+debian = ["sshpass"]
+fedora = ["sshpass"]
+
+[[item]]
+key = "wget"
+label = "wget"
+why = "Baixa as bases de dados públicas usadas no estudo preliminar."
+essential = true
+kind = "program"
+check = "wget"
+[item.packages]
+arch = ["wget"]
+debian = ["wget"]
+fedora = ["wget"]
+
+[[item]]
+key = "curl"
+label = "curl"
+why = "Baixa listas e arquivos das bases públicas de EEG."
+essential = true
+kind = "program"
+check = "curl"
+[item.packages]
+arch = ["curl"]
+debian = ["curl"]
+fedora = ["curl"]
+
+[[item]]
+key = "sox"
+label = "SoX"
+why = "Reamostra os áudios da base AudioMNIST para 8 kHz."
+essential = true
+kind = "program"
+check = "sox"
+[item.packages]
+arch = ["sox"]
+debian = ["sox"]
+fedora = ["sox"]
+
+[[item]]
+key = "bsdtar"
+label = "bsdtar (libarchive)"
+why = "Extrai os arquivos RAR da base BIOMEX-DB."
+essential = true
+kind = "program"
+check = "bsdtar"
+[item.packages]
+arch = ["libarchive"]
+debian = ["libarchive-tools"]
+fedora = ["bsdtar"]
+
+[[item]]
+key = "xdg_open"
+label = "xdg-open"
+why = "Abre PDFs e pastas nos aplicativos do sistema."
+essential = true
+kind = "program"
+check = "xdg-open"
+[item.packages]
+arch = ["xdg-utils"]
+debian = ["xdg-utils"]
+fedora = ["xdg-utils"]
+
+# ── C++ toolchain and libraries ───────────────────────────────────────────────
+
+[[item]]
+key = "clang"
+label = "Compilador Clang (C++)"
+why = "Compila o programa da tese e do estudo preliminar."
+essential = true
+kind = "program"
+check = "clang++"
+[item.packages]
+arch = ["clang"]
+debian = ["clang"]
+fedora = ["clang"]
+
+[[item]]
+key = "build_tools"
+label = "Ferramentas de compilação (make)"
+why = "Necessárias para compilar bibliotecas externas usadas pelo projeto."
+essential = true
+kind = "program"
+check = "make"
+[item.packages]
+arch = ["base-devel"]
+debian = ["build-essential"]
+fedora = ["gcc-c++", "make"]
+
+[[item]]
+key = "cmake"
+label = "CMake 3.28+"
+why = "Prepara a compilação do código C++."
+essential = true
+kind = "program"
+check = "cmake"
+min_version = "3.28"
+[item.packages]
+arch = ["cmake"]
+debian = ["cmake"]
+fedora = ["cmake"]
+
+[[item]]
+key = "ninja"
+label = "Ninja"
+why = "Acelera a compilação do código C++."
+essential = true
+kind = "program"
+check = "ninja"
+[item.packages]
+arch = ["ninja"]
+debian = ["ninja-build"]
+fedora = ["ninja-build"]
+
+[[item]]
+key = "ccache"
+label = "ccache"
+why = "Evita recompilar arquivos C++ que não mudaram."
+essential = true
+kind = "program"
+check = "ccache"
+[item.packages]
+arch = ["ccache"]
+debian = ["ccache"]
+fedora = ["ccache"]
+
+[[item]]
+key = "pkg_config"
+label = "pkg-config"
+why = "Ajuda o CMake a encontrar as bibliotecas instaladas no sistema."
+essential = true
+kind = "program"
+check = "pkg-config"
+[item.packages]
+arch = ["pkgconf"]
+debian = ["pkg-config"]
+fedora = ["pkgconf-pkg-config"]
+
+[[item]]
+key = "autoconf"
+label = "Autoconf"
+why = "Usado para compilar a biblioteca NFFT3 incluída no projeto."
+essential = true
+kind = "program"
+check = "autoconf"
+[item.packages]
+arch = ["autoconf"]
+debian = ["autoconf"]
+fedora = ["autoconf"]
+
+[[item]]
+key = "automake"
+label = "Automake"
+why = "Usado para compilar a biblioteca NFFT3 incluída no projeto."
+essential = true
+kind = "program"
+check = "automake"
+[item.packages]
+arch = ["automake"]
+debian = ["automake"]
+fedora = ["automake"]
+
+[[item]]
+key = "libtool"
+label = "Libtool"
+why = "Usado para compilar a biblioteca NFFT3 incluída no projeto."
+essential = true
+kind = "program"
+check = "libtoolize"
+[item.packages]
+arch = ["libtool"]
+debian = ["libtool"]
+fedora = ["libtool"]
+
+[[item]]
+key = "m4"
+label = "m4"
+why = "Usado pelo Autoconf na compilação das bibliotecas externas."
+essential = true
+kind = "program"
+check = "m4"
+[item.packages]
+arch = ["m4"]
+debian = ["m4"]
+fedora = ["m4"]
+
+[[item]]
+key = "openblas"
+label = "Biblioteca OpenBLAS"
+why = "Faz as contas de matrizes do programa C++."
+essential = true
+kind = "pkg_config"
+check = "openblas"
+[item.packages]
+arch = ["openblas"]
+debian = ["libopenblas-dev"]
+fedora = ["openblas-devel"]
+
+[[item]]
+key = "fftw"
+label = "Biblioteca FFTW3"
+why = "Calcula transformadas de Fourier rápidas no processamento dos sinais."
+essential = true
+kind = "pkg_config"
+check = "fftw3"
+[item.packages]
+arch = ["fftw"]
+debian = ["libfftw3-dev"]
+fedora = ["fftw-devel"]
+
+[[item]]
+key = "hdf5"
+label = "Biblioteca HDF5"
+why = "Necessária para ler arquivos de dados científicos (matio)."
+essential = true
+kind = "pkg_config"
+check = "hdf5"
+[item.packages]
+arch = ["hdf5"]
+debian = ["libhdf5-dev"]
+fedora = ["hdf5-devel"]
+
+[[item]]
+key = "eigen"
+label = "Biblioteca Eigen3"
+why = "Usada pelos leitores de áudio/EEG e pela análise PCA em C++."
+essential = true
+kind = "pkg_config"
+check = "eigen3"
+[item.packages]
+arch = ["eigen"]
+debian = ["libeigen3-dev"]
+fedora = ["eigen3-devel"]
+
+[[item]]
+key = "sqlite"
+label = "Biblioteca SQLite3"
+why = "Lê as bases de dados de voz e EEG da tese."
+essential = true
+kind = "pkg_config"
+check = "sqlite3"
+[item.packages]
+arch = ["sqlite"]
+debian = ["libsqlite3-dev"]
+fedora = ["sqlite-devel"]
+
+[[item]]
+key = "zlib"
+label = "Biblioteca zlib"
+why = "Lê arquivos compactados pelos carregadores de dados."
+essential = true
+kind = "pkg_config"
+check = "zlib"
+[item.packages]
+arch = ["zlib"]
+debian = ["zlib1g-dev"]
+fedora = ["zlib-devel"]
+
+[[item]]
+key = "openmp"
+label = "Biblioteca OpenMP"
+why = "Permite usar vários núcleos ao compilar e rodar o C++ com Clang."
+essential = true
+kind = "file"
+check = "/usr/lib/libomp.so*|/usr/lib/x86_64-linux-gnu/libomp.so*|/usr/lib/aarch64-linux-gnu/libomp.so*|/usr/lib64/libomp.so*|/usr/lib/llvm-*/lib/libomp.so*|/usr/include/omp.h"
+[item.packages]
+arch = ["openmp"]
+debian = ["libomp-dev"]
+fedora = ["libomp-devel"]
+
+# ── Qt runtime libraries (for PySide6 window) ─────────────────────────────────
+
+[[item]]
+key = "qt_runtime"
+label = "Bibliotecas gráficas do Qt"
+why = "Permitem que a janela da central abra neste sistema Linux."
+essential = true
+kind = "file"
+check = "/usr/lib/libxcb-cursor.so*|/usr/lib/*/libxcb-cursor.so*|/usr/lib64/libxcb-cursor.so*"
+[item.packages]
+arch = ["libxkbcommon-x11", "xcb-util-cursor", "libegl", "fontconfig", "dbus"]
+debian = ["libxkbcommon-x11-0", "libxcb-cursor0", "libegl1", "libgl1", "libfontconfig1", "libdbus-1-3"]
+fedora = ["libxkbcommon-x11", "xcb-util-cursor", "mesa-libEGL", "fontconfig", "dbus-libs"]
+
+# ── LaTeX ─────────────────────────────────────────────────────────────────────
+
+[[item]]
+key = "latexmk"
+label = "LaTeX (latexmk)"
+why = "Coordena as passadas do LaTeX e da bibliografia para gerar os PDFs."
+essential = true
+kind = "program"
+check = "latexmk"
+[item.packages]
+arch = ["texlive-binextra"]
+debian = ["latexmk"]
+fedora = ["texlive-latexmk"]
+
+[[item]]
+key = "pdflatex"
+label = "LaTeX (pdflatex)"
+why = "Compila o texto da tese e do artigo para PDF."
+essential = true
+kind = "program"
+check = "pdflatex"
+[item.packages]
+arch = ["texlive-basic", "texlive-latex", "texlive-latexrecommended", "texlive-latexextra", "texlive-fontsrecommended"]
+debian = ["texlive-latex-base", "texlive-latex-recommended", "texlive-latex-extra", "texlive-fonts-recommended"]
+fedora = ["texlive-scheme-medium"]
+
+[[item]]
+key = "bibtex"
+label = "LaTeX (bibtex)"
+why = "Monta as citações e referências bibliográficas."
+essential = true
+kind = "program"
+check = "bibtex"
+[item.packages]
+arch = ["texlive-basic"]
+debian = ["texlive-bibtex-extra"]
+fedora = ["texlive-scheme-medium"]
+
+[[item]]
+key = "tex_abntex2"
+label = "LaTeX (abntex2)"
+why = "Formata a tese nas normas da ABNT."
+essential = true
+kind = "tex"
+check = "abntex2.cls"
+[item.packages]
+arch = ["texlive-publishers"]
+debian = ["texlive-publishers"]
+fedora = ["texlive-abntex2"]
+
+[[item]]
+key = "tex_acronym"
+label = "LaTeX (acronym)"
+why = "Gerencia a lista de siglas da tese."
+essential = true
+kind = "tex"
+check = "acronym.sty"
+[item.packages]
+arch = ["texlive-latexextra"]
+debian = ["texlive-latex-extra"]
+fedora = ["texlive-acronym"]
+
+[[item]]
+key = "tex_dirtree"
+label = "LaTeX (dirtree)"
+why = "Desenha a árvore de pastas no apêndice da tese."
+essential = true
+kind = "tex"
+check = "dirtree.sty"
+[item.packages]
+arch = ["texlive-plaingeneric"]
+debian = ["texlive-plain-generic"]
+fedora = ["texlive-dirtree"]
+
+[[item]]
+key = "tex_csvsimple"
+label = "LaTeX (csvsimple)"
+why = "Importa tabelas CSV diretamente no texto da tese."
+essential = true
+kind = "tex"
+check = "csvsimple.sty"
+[item.packages]
+arch = ["texlive-latexextra"]
+debian = ["texlive-latex-extra"]
+fedora = ["texlive-csvsimple"]
+
+[[item]]
+key = "tex_pgfplots"
+label = "LaTeX (pgfplots)"
+why = "Desenha gráficos vetoriais dentro da tese."
+essential = true
+kind = "tex"
+check = "pgfplots.sty"
+[item.packages]
+arch = ["texlive-pictures"]
+debian = ["texlive-pictures"]
+fedora = ["texlive-pgfplots"]
+
+[[item]]
+key = "tex_pgfgantt"
+label = "LaTeX (pgfgantt)"
+why = "Desenha o cronograma da tese."
+essential = true
+kind = "tex"
+check = "pgfgantt.sty"
+[item.packages]
+arch = ["texlive-pictures"]
+debian = ["texlive-pictures"]
+fedora = ["texlive-pgfgantt"]
+
+[[item]]
+key = "tex_cancel"
+label = "LaTeX (cancel)"
+why = "Exibe termos simplificados nas equações."
+essential = true
+kind = "tex"
+check = "cancel.sty"
+[item.packages]
+arch = ["texlive-mathscience"]
+debian = ["texlive-science"]
+fedora = ["texlive-cancel"]
+
+[[item]]
+key = "tex_placeins"
+label = "LaTeX (placeins)"
+why = "Mantém figuras e tabelas dentro da seção correta."
+essential = true
+kind = "tex"
+check = "placeins.sty"
+[item.packages]
+arch = ["texlive-latexextra"]
+debian = ["texlive-latex-extra"]
+fedora = ["texlive-placeins"]
+
+[[item]]
+key = "tex_babel_ptbr"
+label = "LaTeX (português do Brasil)"
+why = "Hifeniza e traduz títulos automáticos da tese em português."
+essential = true
+kind = "tex"
+check = "brazilian.ldf"
+[item.packages]
+arch = ["texlive-langportuguese"]
+debian = ["texlive-lang-portuguese"]
+fedora = ["texlive-babel-portuges"]
+
+[[item]]
+key = "tex_babel_fr"
+label = "LaTeX (francês)"
+why = "Hifeniza trechos em francês carregados pelo preâmbulo."
+essential = true
+kind = "tex"
+check = "french.ldf"
+[item.packages]
+arch = ["texlive-langfrench"]
+debian = ["texlive-lang-french"]
+fedora = ["texlive-babel-french"]
+
+[[item]]
+key = "tex_babel_es"
+label = "LaTeX (espanhol)"
+why = "Hifeniza trechos em espanhol carregados pelo preâmbulo."
+essential = true
+kind = "tex"
+check = "spanish.ldf"
+[item.packages]
+arch = ["texlive-langspanish"]
+debian = ["texlive-lang-spanish"]
+fedora = ["texlive-babel-spanish"]
+
+# ── Shared Python environment (~/.venv) ───────────────────────────────────────
+
+[[item]]
+key = "py_numpy"
+label = "Python: numpy"
+why = "Base numérica para os scripts, tabelas e figuras."
+essential = true
+kind = "python_module"
+check = "numpy"
+pip = "numpy>=1.25"
+
+[[item]]
+key = "py_scipy"
+label = "Python: scipy"
+why = "Testes estatísticos e processamento de sinais."
+essential = true
+kind = "python_module"
+check = "scipy"
+pip = "scipy>=1.11"
+
+[[item]]
+key = "py_sympy"
+label = "Python: sympy"
+why = "Calcula áreas exatas das funções substitutas nas tabelas."
+essential = true
+kind = "python_module"
+check = "sympy"
+pip = "sympy>=1.12"
+
+[[item]]
+key = "py_tqdm"
+label = "Python: tqdm"
+why = "Mostra barras de progresso nos scripts de análise."
+essential = true
+kind = "python_module"
+check = "tqdm"
+pip = "tqdm"
+
+[[item]]
+key = "py_parselmouth"
+label = "Python: praat-parselmouth"
+why = "Mede jitter, shimmer, HNR e pitch (Praat) na calibração da disfonia."
+essential = true
+kind = "python_module"
+check = "parselmouth"
+pip = "praat-parselmouth>=0.4.7"
+
+[[item]]
+key = "py_rich"
+label = "Python: rich"
+why = "Exibe o painel de acompanhamento no terminal."
+essential = true
+kind = "python_module"
+check = "rich"
+pip = "rich>=13.0"
+
+[[item]]
+key = "py_textual"
+label = "Python: textual"
+why = "Exibe a interface de terminal para o GridUnesp."
+essential = true
+kind = "python_module"
+check = "textual"
+pip = "textual>=0.80"
+
+[[item]]
+key = "py_fastapi"
+label = "Python: fastapi"
+why = "Serve o painel web do estudo preliminar."
+essential = true
+kind = "python_module"
+check = "fastapi"
+pip = "fastapi"
+
+[[item]]
+key = "py_uvicorn"
+label = "Python: uvicorn"
+why = "Executa o servidor do painel web do estudo preliminar."
+essential = true
+kind = "python_module"
+check = "uvicorn"
+pip = "uvicorn"
+
+[[item]]
+key = "py_torch"
+label = "Python: PyTorch (CPU)"
+why = "Referência para conferir as redes neurais sem GPU NVIDIA."
+essential = true
+kind = "python_module"
+check = "torch"
+pip = "torch"
+torch_cpu = true
+
+[[item]]
+key = "py_torchvision"
+label = "Python: torchvision (CPU)"
+why = "Exigida pelo spikingjelly, instalada junto com o PyTorch (CPU)."
+essential = true
+kind = "python_module"
+check = "torchvision"
+pip = "torchvision"
+torch_cpu = true
+
+[[item]]
+key = "py_snntorch"
+label = "Python: snntorch"
+why = "Referência de redes de pulsos para os testes."
+essential = true
+kind = "python_module"
+check = "snntorch"
+pip = "snntorch"
+
+[[item]]
+key = "py_lion"
+label = "Python: lion-pytorch"
+why = "Referência do otimizador Lion nos testes."
+essential = true
+kind = "python_module"
+check = "lion_pytorch"
+pip = "lion-pytorch"
+
+[[item]]
+key = "py_schedulefree"
+label = "Python: schedulefree"
+why = "Referência de otimizadores sem agendador nos testes."
+essential = true
+kind = "python_module"
+check = "schedulefree"
+pip = "schedulefree"
+
+[[item]]
+key = "py_muon"
+label = "Python: muon-optimizer"
+why = "Referência do otimizador Muon nos testes."
+essential = true
+kind = "python_module"
+check = "muon"
+pip = "muon-optimizer"
+
+[[item]]
+key = "py_spikingjelly"
+label = "Python: spikingjelly"
+why = "Referência para a normalização tdBN nos testes."
+essential = true
+kind = "python_module"
+check = "spikingjelly"
+pip = "spikingjelly"
+
+[[item]]
+key = "py_pyside6"
+label = "Python: PySide6"
+why = "Exibe a janela gráfica da central da tese."
+essential = true
+kind = "python_module"
+check = "PySide6"
+pip = "PySide6"
+
+[[item]]
+key = "py_matplotlib"
+label = "Python: matplotlib"
+why = "Gera as figuras científicas da tese e do artigo."
+essential = true
+kind = "python_module"
+check = "matplotlib"
+pip = "matplotlib"
+
+[[item]]
+key = "py_pywavelets"
+label = "Python: PyWavelets"
+why = "Calcula wavelets nos scripts de figuras da tese."
+essential = true
+kind = "python_module"
+check = "pywt"
+pip = "PyWavelets"
+
+[[item]]
+key = "py_pytest"
+label = "Python: pytest"
+why = "Executa os testes automatizados em Python."
+essential = true
+kind = "python_module"
+check = "pytest"
+pip = "pytest"
+
+# ── Optional (listed, never installed automatically) ──────────────────────────
+
+[[item]]
+key = "docker"
+label = "Docker"
+why = "Compila o medidor de tempo de resposta para Raspberry Pi."
+essential = false
+kind = "program"
+check = "docker"
+[item.packages]
+arch = ["docker"]
+debian = ["docker.io"]
+fedora = ["docker"]
+
+[[item]]
+key = "cppcheck"
+label = "cppcheck"
+why = "Análise estática opcional do código C++."
+essential = false
+kind = "program"
+check = "cppcheck"
+[item.packages]
+arch = ["cppcheck"]
+debian = ["cppcheck"]
+fedora = ["cppcheck"]
+
+[[item]]
+key = "clang_tidy"
+label = "clang-tidy"
+why = "Análise estática opcional de boas práticas em C++."
+essential = false
+kind = "program"
+check = "clang-tidy"
+[item.packages]
+arch = ["clang"]
+debian = ["clang-tidy"]
+fedora = ["clang-tools-extra"]
+
+[[item]]
+key = "py_jupyterlab"
+label = "Python: JupyterLab"
+why = "Abre os cadernos interativos (opcional)."
+essential = false
+kind = "python_module"
+check = "jupyterlab"
+pip = "jupyterlab"
+
+[[item]]
+key = "py_pyqtgraph"
+label = "Python: pyqtgraph"
+why = "Usado pelo microscópio de experimentos (opcional)."
+essential = false
+kind = "python_module"
+check = "pyqtgraph"
+pip = "pyqtgraph"
+
+[[item]]
+key = "py_pyvista"
+label = "Python: pyvista"
+why = "Visualização 3D no microscópio de experimentos (opcional)."
+essential = false
+kind = "python_module"
+check = "pyvista"
+pip = "pyvista"
+
+[[item]]
+key = "py_pandas"
+label = "Python: pandas"
+why = "Usado pelo microscópio de experimentos (opcional)."
+essential = false
+kind = "python_module"
+check = "pandas"
+pip = "pandas"
+
+[[item]]
+key = "py_sklearn"
+label = "Python: scikit-learn"
+why = "Usado pelo microscópio de experimentos (opcional)."
+essential = false
+kind = "python_module"
+check = "sklearn"
+pip = "scikit-learn"
+
+[[item]]
+key = "py_sounddevice"
+label = "Python: sounddevice"
+why = "Usado pelo laboratório de redes eficientes (opcional)."
+essential = false
+kind = "python_module"
+check = "sounddevice"
+pip = "sounddevice"
+
+[[item]]
+key = "py_pymunk"
+label = "Python: pymunk"
+why = "Usado pelo laboratório de redes eficientes (opcional)."
+essential = false
+kind = "python_module"
+check = "pymunk"
+pip = "pymunk"

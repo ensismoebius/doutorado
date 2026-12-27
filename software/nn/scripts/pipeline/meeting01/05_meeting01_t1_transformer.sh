@@ -29,7 +29,7 @@ BIN="out/build/${BUILD}/src/experiments/meeting01/meeting01"
 SCRIPTS="scripts/pipeline/meeting01"
 BASE="src/experiments/meeting01/profiles/meeting01-prevalidation.json"
 OUT_ROOT="${T1_DIR:-results/meeting01_t1}"
-PAPER_DATA="${PAPER_DATA:-/home/ensismoebius/Repos/doutorado/documentation/07-articlesProduced/meeting01/data}"
+PAPER_DATA="${PAPER_DATA:-$ROOT_DIR/../../documentation/07-articlesProduced/meeting01/data}"
 JOBS="${JOBS:-12}"
 
 if [[ "${EXPERIMENT_CONFIRMED:-0}" != "1" ]]; then

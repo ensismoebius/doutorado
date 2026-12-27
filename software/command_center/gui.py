@@ -5,7 +5,7 @@
 - On the left: every command, by group, with a box to filter them. The list is read from the
   repository (discovery.py), again on F5 and whenever the window gets the focus, so a new script
   appears by itself, marked with ●. Choosing one opens, under the list, what it does, its values and "Rodar".
-- On the right, four tabs: the output of the run; the files (pictures, PDFs, tables) beside a
+- On the right, five tabs: the guide, from a downloaded repository to the final results; the output of the run; the files (pictures, PDFs, tables) beside a
   preview; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
 
 The window only shows and asks. engine.py runs the commands, in a process of its own, and grid.py
@@ -26,6 +26,7 @@ import catalogue
 import descriptions
 import discovery
 import engine
+import guide_state
 import menu
 import parameters
 import settings
@@ -848,7 +849,7 @@ class Window(QMainWindow):
         self.tabs = QTabWidget()
         self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=50000)
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
-        self.tabs.addTab(self.log, "Execução")
+        self.tabs.addTab(self.log, "Execução")  # the guide's tab is put before it, below: it needs the grid's
         self.tabs.addTab(self.build_files(), "Arquivos")
         self.grid = GridPanel()
         self.grid.wanted.connect(lambda names: [self.run_one(name) for name in names])
@@ -860,9 +861,34 @@ class Window(QMainWindow):
         self.pi.wanted.connect(lambda names: [self.run_one(name) for name in names])
         self.pi.access.connect(lambda: self.open_settings("raspberry"))
         self.tabs.addTab(self.pi, "Raspberry Pi")
+        from guide_panel import GuidePanel
+        self.guide = GuidePanel(self.grid)
+        self.guide.run.connect(lambda name, arguments: self.enqueue(name, arguments, False))
+        self.guide.settings_wanted.connect(self.open_settings)
+        self.guide.show_file.connect(self.show_result)
+        self.guide.see_output.connect(lambda: self.tabs.setCurrentWidget(self.log))
+        self.guide.see_grid.connect(lambda: self.tabs.setCurrentWidget(self.grid))
+        self.runner.line.connect(self.guide.take_line)
+        self.runner.ended.connect(self.guide.command_ended)
+        self.tabs.insertTab(0, self.guide, "Guia")
+        self.tabs.setCurrentWidget(self.guide if self.guide_first() else self.log)
         self.tabs.currentChanged.connect(self.tab_changed)
         self.tab_changed(0)
         return self.tabs
+
+    @staticmethod
+    def guide_first():
+        """Open at the guide for who never ran anything here, and for who is in the middle of it."""
+        try:
+            return bool(guide_state.load()["way"]) or not engine.read_history()
+        except guide_state.StateError:
+            return True  # the guide says what to do about it
+
+    def show_result(self, path):
+        """Show a file in the Arquivos tab, for the guide."""
+        self.tabs.setCurrentWidget(self.files_tab)
+        self.files.setCurrentItem(None)
+        self.preview.show_file(path)
 
     def tab_changed(self, _index):
         """Only the grid tab has explanations; while it is not shown its width must not widen the window."""
@@ -873,6 +899,8 @@ class Window(QMainWindow):
         else:
             self.description.hide()
         self.pi.shown() if self.tabs.currentWidget() is self.pi else self.pi.hidden()
+        if self.tabs.currentWidget() is self.guide:
+            self.guide.refresh()
 
     def build_files(self):
         """The files the commands wrote, beside a preview of the selected one."""
@@ -897,6 +925,7 @@ class Window(QMainWindow):
         files.addWidget(self.preview)
         files.setStretchFactor(1, 1)
         files.setSizes([500, 570])
+        self.files_tab = files
         return files
 
     def build_bottom(self):
@@ -1216,8 +1245,8 @@ class Window(QMainWindow):
         for name in names:
             self.run_one(name)
 
-    def enqueue(self, name, arguments):
-        """Put a command in the queue and show the output."""
+    def enqueue(self, name, arguments, show=True):
+        """Put a command in the queue and show the output (the guide stays where it is and shows the last line)."""
         if name in self.new:  # it has been used: no longer new
             write_json(SEEN, sorted({*read_json(SEEN, []), name}))
         if not self.runner.running() and not self.runner.queue:
@@ -1231,7 +1260,8 @@ class Window(QMainWindow):
         self.progress.setMaximum(self.total)
         self.progress.setValue(self.finished)
         self.stop_button.setEnabled(True)
-        self.tabs.setCurrentIndex(0)
+        if show:
+            self.tabs.setCurrentWidget(self.log)
         self.runner.add(name, arguments)
         self.command_started(self.runner.current)  # again: there may be one more waiting now
 
@@ -1314,6 +1344,7 @@ class Window(QMainWindow):
         settings_dialog.SettingsDialog(self, tab or next((t for t, n in missing.items() if n), "login")).exec()
         self.grid.settings_changed()
         self.pi.refresh()
+        self.guide.refresh()
         self.tabs.setTabText(self.tabs.indexOf(self.grid), settings.cluster()["CLUSTER_NAME"])
         self.scan()
 

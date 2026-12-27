@@ -377,6 +377,21 @@ what = "Descobre que valor pedir ao simulador de disfonia para a voz sair com a 
 when = "Para conferir a calibração usada na tese, ou depois de mudar o código que simula a disfonia."
 gives = "Uma calibração nova em uma pasta da central. A que a tese usa não muda."
 
+["experiments:calibration_results"]
+what = "Faz a calibração da disfonia simulada e guarda o resultado no lugar que a tese usa. Ele degrada vogais reais, mede cada voz com o Praat (programa que mede a voz) e ajusta o pedido."
+when = "Quando você quer refazer todos os experimentos desde o começo. Para só conferir a calibração, use \"Calibrar a simulação de disfonia (Praat)\"."
+gives = "A calibração e todas as medidas, por cima das anteriores. Os experimentos com voz alterada passam a depender dela."
+
+["experiments:pilot"]
+what = "Passa a voz pelo WORLD, o programa que simula a disfonia, sem pedir nenhuma alteração. Depois roda a autenticação com essa voz e com a voz original, e grava os vetores de características das duas."
+when = "Ao refazer todos os experimentos, depois de escolher o melhor extrator de cada sinal. A conclusão sai dos comandos \"Ver se o WORLD muda o erro (teste piloto)\" e \"Ver se o WORLD afasta a voz do seu locutor\"."
+gives = "Os resultados do teste, por cima dos anteriores."
+
+["experiments:world_margin"]
+what = "Calcula o vetor de características de cada gravação, com a voz normal e com a voz alterada em cada grau de disfonia simulada, nas duas bases. Nenhuma rede é treinada."
+when = "Ao refazer todos os experimentos, antes de analisar o efeito da disfonia."
+gives = "Duas tabelas de vetores para cada grau de alteração, por cima das anteriores."
+
 ["bases:coretto"]
 what = "Conta as gravações da base de Coretto por locutor, tipo de fala e palavra, e compara cada contagem com as tabelas do artigo que publicou a base."
 when = "Depois de importar a base de novo, para saber se alguma gravação se perdeu ou trocou de lugar."
@@ -498,6 +513,12 @@ what = "Converte a BIOMEX-DB para o formato que os experimentos leem. Para cada 
 when = "Depois de baixar a base, ou se a regra de conversão mudar. Em seguida, use \"Conferir a BIOMEX-DB com os originais\"."
 gives = "O arquivo da base (biomex.sqlite). O comando para se não conseguir juntar um par com certeza."
 confirm = "Escreve de novo o arquivo da base que os experimentos com a BIOMEX-DB leem."
+
+["other_data:coretto_download_mirror"]
+label = "Baixar a cópia pública do EEG de Coretto"
+what = "Baixa da internet uma cópia do EEG da base de Coretto, publicada por outra pessoa, e confere se cada arquivo chegou inteiro. São 1,8 GB."
+when = "Antes de conferir a base de Coretto com essa cópia. Se o download parar, rode de novo: o que já chegou é aproveitado."
+gives = "Uma pasta com um arquivo por pessoa, ao lado da base."
 
 ["other_data:coretto_verify_mirror"]
 label = "Conferir o EEG de Coretto com outra cópia"
@@ -670,6 +691,13 @@ label = "Escrever as configurações do teste de janela"
 what = "Escreve as configurações do teste do tamanho da janela, que é o número de amostras de sinal que a rede recebe de cada vez. Há uma configuração para cada tamanho testado."
 when = "Depois de mudar a configuração do estudo preliminar ou de incluir outro tamanho no teste."
 gives = "Os arquivos de configuração dos tamanhos que mudaram. Nada é treinado."
+confirm = ""
+
+["other_pipeline_meeting01:11_meeting01_window_join"]
+label = "Juntar as repetições de uma dobra"
+what = "Junta as repetições de uma dobra do teste de janela que rodaram em trabalhos separados. O resultado são os mesmos arquivos que um trabalho só deixaria. Recusa partes que não combinam: repetição faltando, versões diferentes do programa ou dados diferentes."
+when = "Quase nunca: no grid, o último trabalho de cada dobra já faz isso sozinho. Serve para refazer a junção nesta máquina."
+gives = "Os arquivos da dobra completa em results/meeting01_window. As partes não são apagadas."
 confirm = ""
 
 ["other_pipeline_meeting01:12_meeting01_window_choice"]

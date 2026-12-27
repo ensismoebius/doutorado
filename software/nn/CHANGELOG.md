@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 2026-12-27 — a guide from the fresh clone to the final results, and dependencies installed by `run.sh`
+
+- Command centre: the tab "Guia" and `run.sh guide` (`guide.toml`, `guide.py`): two ways, from the committed results or running
+  everything again; each step explained, its results read out from the real files, state kept between sessions.
+- `run.sh` checks what the thesis needs and installs what is missing, with the progress in % (`dependencies.toml`).
+- **Fixed:** `import_mat_dataset_to_sqlite.py` labelled every trial "Pronounced", accepted a missing audio file, and assumed how the
+  audio's EEG rows are counted. The base of record is right (9315 / 9315 labels equal to the public copy).
+- `coretto_download_mirror.py`: the public EEG copy, MD5 checked. Meeting01 scripts no longer name one person's home folder.
+
 ## 2026-12-25 — any Slurm cluster, and the last settings that worked
 
 - `scripts/pipeline/cluster/`: one description per cluster (address, queues, modules, conda, file copier), read by the

@@ -7,15 +7,22 @@ Everything it does is also a command in a terminal.
 ```bash
 software/command_center/run.sh                 # the window
 software/command_center/run.sh shortcut        # adds "Central da tese" to the desktop's menu
+software/command_center/run.sh guide           # the guide, in the terminal
+software/command_center/run.sh deps            # what is installed and what is missing
 ```
 
-It uses the machine's one Python environment (`~/.venv`; the window needs `PySide6`). The button
+**Just cloned the repository?** Run the first line. It checks what the thesis needs, installs what is missing (it shows the
+system packages first, asks for your password through `sudo`, and prints how far it is in %), and opens the window at the **Guia**,
+which goes with you from the empty machine to the PDF of the thesis.
+
+It uses the machine's one Python environment (`~/.venv`). The button
 **Configurações…** says how many things are missing and opens where they are set (below).
 
 ## The window
 
 | Part | What it does |
 |---|---|
+| Guia | the way from a machine with nothing on it to the final results, one step at a time (below). It is the first tab for who has not run anything yet, or has chosen a way in it |
 | list on the left | every command, by what it is for; type a word of its name or of its description to find it; a click on a category says what it is for; a click opens its panel, a double click runs it; tick several, or a category's box to tick all of its commands, and "Rodar marcados" runs them in order |
 | under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, when to use it and what it leaves, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well. "Só para experimentar" is beside **Rodar** when the command says which files it writes. A legend of the signs ✓ ✗ ✎ ● is under the list |
 | Execução | the output, as it comes; the first step that fails stops the command |
@@ -23,6 +30,49 @@ It uses the machine's one Python environment (`~/.venv`; the window needs `PySid
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
 | Raspberry Pi | the response time measured on the device: what to do next, how far the measurement is, and the slowest authentication of each case (below) |
 | Configurações… | which grid and what it is like, its login, the folders and processors there, the login of the Raspberry Pi, the data bases, the installed programs |
+
+## The guide
+
+Two ways, chosen on the first page (and changed there at any time):
+
+| | "stored": from the results in the repository | "scratch": run everything again |
+|---|---|---|
+| Runs | the tables, the numbers of the text, the figures and the PDF | the same, after every experiment |
+| Needs | this machine | this machine, a Slurm cluster and the Raspberry Pi |
+| Time | a few hours, most of them downloading and checking the data bases | weeks |
+
+Each step says what will be done and why, how long it takes, what comes out, and asks for what it needs (a folder, a login). When its
+results arrive, the page says where each file is, how to read it, what each column means, and reads one line of the **real** file as an
+example. "Rodar este passo" runs its commands in order; an experiment of the grid is worked through with the same steps as in the
+grid's tab.
+
+**It goes on from where it stopped.** Whether a step is done is never written down: it is found again each time, from the files, from the
+record of what ended well (`out/history.json`) and from the grid. `out/guide.json` keeps only the choices: the way, the page, the
+answers, what was left out, and the experiments whose committed results the person chose to keep. In "scratch", committed results do not
+count as done until they are made again or kept on purpose; with no way chosen, the rest of the window works as before.
+
+```bash
+run.sh guide                     # the steps and the next one
+run.sh guide --way stored        # or scratch
+run.sh guide <step>              # its page
+run.sh guide --do <step>
+run.sh guide --help
+```
+
+The steps and their texts are in `guide.toml`. A test walks both ways from an empty machine to the end, and fails when a step names a
+command, a file or a column that does not exist.
+
+## What the thesis needs
+
+`run.sh` checks the programs, libraries, LaTeX packages and Python packages of `dependencies.toml` each time it starts (under a
+second), and installs only when something essential is missing: Arch, Debian/Ubuntu and Fedora families; on any other system it
+lists what to install. It never deletes or remakes `~/.venv`, and refuses an installation that would change the version of a Python
+package that is already there. All that the installers printed is in `out/logs/install.log`.
+
+```bash
+run.sh deps                      # the list
+run.sh deps --install            # install what is missing
+```
 
 ## It follows the repository
 
@@ -196,11 +246,22 @@ in the crontab of the login node (marked `# thesis-grid watch`) starts the proce
 removes that line when it ends. A thesis task that chooses inside each fold goes on
 from its first unfinished fold, when the installed program is of 2026-12-27 or later; before that it starts from zero.
 
+**Replacing tasks.** When tasks still in the queue are cut into smaller ones, the old names no longer exist here, and
+their cancelled records would keep the experiment from ever counting as complete. Cancel them, take them out, and
+send the new ones (`forget` refuses a task that has results or is still in the cluster, and keeps its record):
+
+```bash
+run.sh jobs cancel window --tasks OLD_1,OLD_2
+run.sh jobs forget window --tasks OLD_1,OLD_2
+run.sh jobs submit window
+```
+
 - **Fetching** refuses to mix new results with committed ones; the window then offers to keep the old folder under another name.
 - **Installing** is not offered while jobs of that copy are in the cluster: their program would change under them.
 - **Tables made outside the window** count too: the step is done when what its commands write is newer than the results that arrived
   and the PDFs were made from the tables of now (`rebuilt` in `workflow.py`).
 - **After a new install**, "Começar de novo" (`reset`) forgets the campaign so it can be sent again.
+- The button "Esquecer…" does the same as `forget`, for the tasks replaced by others.
 - The records live in `~/.thesis_grid` on the cluster. Jobs sent some other way can be followed with `adopt`.
 - One connection is shared for ten minutes, because the cluster locks out an address that logs in too often. A
   refused login is not tried again by itself.
@@ -240,8 +301,9 @@ writes to it.
 `catalogue.py` the everyday commands · `discovery.py` what is found on disk · `parameters.py`,
 `with_constants.py` changed values · `valid.py` the last values that worked · `engine.py` runs commands · `latex_report.py`, `tikz_previews.py`
 helpers · `campaigns.py`, `workflow.py`, `grid.py`, `grid_remote.py` the cluster · `settings.py` the settings ·
-`raspberry.py` the Raspberry Pi ·
-`gui.py`, `grid_panel.py`, `pi_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·
+`raspberry.py` the Raspberry Pi · `guide.py`, `guide_state.py`, `guide.toml` the guide ·
+`dependencies.py`, `dependencies.toml` what has to be installed ·
+`gui.py`, `guide_panel.py`, `grid_panel.py`, `pi_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·
 `out/` logs, history, previews and trials (not in git).
 
 ```bash

@@ -50,6 +50,8 @@ STEPS = {
         ("O que é", "O grid fazendo as contas."),
         ("O que faz", "Cada tarefa aceita entra na fila e começa quando um processador fica livre. Várias rodam ao mesmo tempo."),
         ("Esta máquina", "Pode ficar desligada. Os resultados ficam guardados no grid."),
+        ("Se passar do tempo", "O próprio grid confere as tarefas a cada 10 minutos. A que para por falta de tempo é reenviada uma vez, sozinha, para a fila de vários "
+                               "dias. Nos experimentos com escolha em cada dobra, ela continua da dobra em que parou."),
         ("Se uma falhar", "As outras continuam. Depois, dá para reenviar só a que falhou."),
     ),
     "fetch": (
@@ -182,6 +184,8 @@ EXPERIMENTS = {
         ("Pergunta", "Qual é o melhor tamanho do trecho de sinal para o estudo preliminar?"),
         ("O que é a janela", "O trecho que a rede lê de cada vez. No estudo preliminar ele tem 256 amostras."),
         ("O que faz", "Repete a comparação com trechos de 64, 128, 512 e 1024 amostras, em uma base de voz e uma de EEG."),
+        ("Como é dividido", "Cada tarefa treina uma dobra inteira, com todas as repetições. Com 1024 amostras isso passaria de um dia; por isso, cada repetição é uma "
+                            "tarefa, e a última a terminar junta os resultados da dobra. O resultado é o mesmo: as repetições não dependem umas das outras."),
         ("Como escolhe", "Em cada dobra, fica o tamanho com o menor erro médio das duas redes, medido em pessoas que não estão nem no treino nem no teste."),
         ("Se outro tamanho vencer", "Ele substitui as 256 amostras, e tudo o que foi medido com elas é refeito: a pré-validação, a comparação principal e os "
                                     "estudos de apoio do artigo, que rodam nesta máquina. Até lá, os programas que escrevem as tabelas e os números do texto "

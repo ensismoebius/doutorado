@@ -28,11 +28,12 @@ fi
 PROFILES="$1"
 RESULTS="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+PY="$HOME/.venv/bin/python"  # the shared environment: the system Python may have no scipy
 
 rm -f "$RESULTS"/significance_*.csv
 
 run() { # name reference select pairing
-  python3 "$HERE/thesis_cross_profile_significance.py" \
+  "$PY" "$HERE/thesis_cross_profile_significance.py" \
     --profiles-dir "$PROFILES" --results-dir "$RESULTS" --metric eer \
     --reference "$2" --select "$3" --pairing "$4" \
     --out "$RESULTS/significance_$1.csv" > /dev/null

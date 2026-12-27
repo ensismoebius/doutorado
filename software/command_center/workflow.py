@@ -33,6 +33,7 @@ import discovery
 import engine
 import explain
 import grid
+import guide_state
 import parameter_decisions
 from campaigns import TRACKS
 from catalogue import NN, REPO
@@ -73,7 +74,7 @@ class Snapshot:
 
     answer     what the cluster said (grid.status)
     known      {key: Campaign}
-    committed  the keys of the experiments whose results are in git
+    committed  the keys of the experiments whose results are in git (none for who chose, in the guide, to run them again)
     fetched    grid.fetched()
     history    engine.read_history()
     rebuilt    {key: when its tables were made again after its results arrived, whoever ran the commands}
@@ -144,7 +145,7 @@ def snapshot(known, answer):
         chosen = tuple(parameter_decisions.states())
     except parameter_decisions.DecisionError as e:
         unread = str(e)
-    return Snapshot(answer, known, committed_results(known), fetched, history, {k: at for k, at in outside.items() if at}, chosen, unread)
+    return Snapshot(answer, known, guide_state.trusted(committed_results(known)), fetched, history, {k: at for k, at in outside.items() if at}, chosen, unread)
 
 
 # ── The facts of one experiment ───────────────────────────────────────────────────────────────
@@ -360,10 +361,16 @@ def _run(campaign, snap):
     if bad and snap.answer["installs"][campaign.folder]["state"] != "ready":
         return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
                     f"{text} {bad} não terminaram bem. Antes de reenviar, instale o programa: a cópia que está no grid não está inteira.", share=good / total)
+    replaced = [n for n, t in tasks.items() if t["state"] in grid.FAILED and n not in {t.name for t in campaign.tasks}]
+    if bad and len(replaced) == bad:
+        return Step("run", "Rodar", "failed", f"{bad} trocadas por outras",
+                    f"{text} {bad} tarefa(s) canceladas ou com falha não existem mais neste experimento: ele foi dividido de outro jeito. Selecione-as na lista e "
+                    "use \"Esquecer…\", para o experimento poder terminar.", share=good / total)
     if bad:
+        late = ("As que pararam por falta de tempo já foram reenviadas sozinhas, uma vez, para a fila de vários dias." if
+                snap.answer["campaigns"][campaign.key].get("watched") else "Se passou do tempo, reenvie com um tempo limite maior.")
         return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
-                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa que falhou mostram a saída dela. Se passou do tempo, "
-                    "reenvie com um tempo limite maior.", "retry", "Reenviar as que falharam…", share=good / total)
+                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa que falhou mostram a saída dela. {late}", "retry", "Reenviar as que falharam…", share=good / total)
     if good >= total:
         return Step("run", "Rodar", "done", f"{good} de {total} prontas", text, share=1.0)
     if active:

@@ -30,7 +30,7 @@
 # while AudioMNIST's raw clone and its resampled copy briefly coexist.
 set -euo pipefail
 
-DATASETS_ROOT="${DATASETS_ROOT:-/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases}"
+DATASETS_ROOT="${DATASETS_ROOT:-$HOME/Documentos/academico/UNESP/doutorado/databases}"
 mkdir -p "$DATASETS_ROOT"
 
 for cmd in git wget sox curl; do

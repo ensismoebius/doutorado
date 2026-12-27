@@ -19,11 +19,12 @@ fi
 PROFILES="$1"
 RESULTS="$2"
 HERE="$(cd "$(dirname "$0")" && pwd)"
+PY="$HOME/.venv/bin/python"  # the shared environment: the system Python may have no scipy
 
 rm -f "$RESULTS"/significance_tdbn_*.csv
 
 run() { # prefix source text
-  python3 "$HERE/thesis_cross_profile_significance.py" \
+  "$PY" "$HERE/thesis_cross_profile_significance.py" \
     --profiles-dir "$PROFILES" --results-dir "$RESULTS" --metric eer \
     --reference "e05_$1_none_$2_$3" --select "^e05_$1_(none|tdbn)_$2_$3\$" --pairing corrected \
     --out "$RESULTS/significance_tdbn_$1_$2_$3.csv" > /dev/null
