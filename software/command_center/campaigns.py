@@ -98,6 +98,7 @@ class Task:
     name: str
     args: tuple
     env: dict
+    proofs: tuple = ()  # the files it leaves when it ends well, relative to the program's folder: the watch on the cluster looks for them
 
 
 @dataclass(frozen=True)
@@ -225,17 +226,23 @@ def forgotten(known):
     return found
 
 
+def _done(phase, unit):
+    """The mark the thesis job script writes after it finds every file of the unit."""
+    return f"results/thesis/{phase}/.done/{unit}.done"
+
+
 def _thesis_campaign(phase, split):
     profiles = read_profiles(phase)
     track, needs = place_of(profiles)
     # BIOMEX-DB with 32 time steps can pass the one-day limit (the header of the job script).
     short, long = day(), days()
     tasks = tuple(Task(unit, (*(long if unit.startswith("pfbxn_t32_") else short), "--array=0-0"),
-                       {"THESIS_PHASE": phase, "THESIS_UNITS": unit}) for unit in thesis_units(profiles, split))
+                       {"THESIS_PHASE": phase, "THESIS_UNITS": unit}, (_done(phase, unit),)) for unit in thesis_units(profiles, split))
     smoke = tuple(t.name for t in tasks if re.fullmatch(r"pfn_\w+_eegpron_dep\.rep0", t.name)) if phase in PHASE_LABELS else _short_trial(tasks)
     note = ""
     if phase == "p00neuron":  # its candidates are ranked against each other: one kind of machine for all
-        tasks = (Task("todos", (*short, "--array=0-0"), {"THESIS_PHASE": phase, "THESIS_UNITS": None}),)
+        tasks = (Task("todos", (*short, "--array=0-0"), {"THESIS_PHASE": phase, "THESIS_UNITS": None},
+                      tuple(_done(phase, unit) for unit in thesis_units(profiles, split))),)
         note = "Vai num trabalho só, para todas as redes rodarem no mesmo tipo de máquina."
         track = "dobra"  # beside pfneuron, whose question it shares
     elif "warm" in needs:
@@ -313,7 +320,8 @@ def _paper_campaigns():
     loso = tuple(Task(f"{d}_dobra{f}", (*day(), "--cpus-per-task=1", f"--array={t}-{t}"), {"RESUME": None})
                  for t, (d, f) in enumerate(folds))
     cells = _window_cells()
-    window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {})
+    window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {},
+                        (f"results/meeting01_window/meeting01_window{m}_{d}_fold{f}_comparative_metrics.csv",))
                    for t, (m, d, f) in enumerate(cells))
     val_cells = _windowval_cells()
     profiles = list((NN / "src/experiments/meeting01/profiles").glob("meeting01-window*.json"))

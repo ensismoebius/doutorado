@@ -175,8 +175,26 @@ run.sh jobs submit pfneuron --smoke      # the short trial first
 run.sh jobs submit pfneuron              # the rest; nothing is sent twice
 run.sh jobs status pfneuron
 run.sh jobs retry pfneuron --time 2-00:00:00
+run.sh jobs watch pfneuron
 run.sh jobs fetch pfneuron
 ```
+
+**Who checks.** The same process on the login node watches what was sent, so this machine can be off. Every ten
+minutes it asks Slurm how the tasks ended (`check` in `grid_remote.py`), and:
+
+| How the task ended | What the watch does |
+|---|---|
+| finished, and its results are in the folder | nothing |
+| finished, but the results are missing or older than the job | marks it as failed |
+| stopped by the time limit (or by the warning 15 min before it) | sends it again, once, to the queue for jobs of several days |
+| stopped by the limit of that longer queue | leaves it for a person |
+| any other failure, or cancelled | leaves it for a person |
+
+What it found and did appears in `run.sh jobs status`. Tasks sent from the window or with `submit` are watched by
+themselves; `run.sh jobs watch <experiment>` turns it on for older ones. While there is something to watch, one line
+in the crontab of the login node (marked `# thesis-grid watch`) starts the process again after a restart; the process
+removes that line when it ends. A thesis task that chooses inside each fold goes on
+from its first unfinished fold, when the installed program is of 2026-12-27 or later; before that it starts from zero.
 
 - **Fetching** refuses to mix new results with committed ones; the window then offers to keep the old folder under another name.
 - **Installing** is not offered while jobs of that copy are in the cluster: their program would change under them.

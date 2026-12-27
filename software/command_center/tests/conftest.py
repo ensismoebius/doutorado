@@ -21,6 +21,7 @@ def cluster(tmp_path, monkeypatch):
     monkeypatch.setattr(grid_remote, "ROOT", str(tmp_path / "state"))
     monkeypatch.setattr(grid_remote, "start_loop", lambda: None)
     monkeypatch.setattr(grid_remote.time, "sleep", lambda s: None)
+    monkeypatch.setattr(grid_remote, "alive", lambda: [])  # the loop ends when everything is in, without waiting for the jobs
     (tmp_path / "state").mkdir()
 
     def install(slurm):

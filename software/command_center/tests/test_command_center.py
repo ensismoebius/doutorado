@@ -15,11 +15,13 @@ import campaigns
 import catalogue
 import discovery
 import engine
+import grid
 import grid_remote
 import latex_report
 import parameters
 from fake_slurm import FakeSlurm
 
+REAL_ALIVE = grid_remote.alive  # the fixture `cluster` replaces it
 GROUPS = discovery.groups()
 TARGETS = {f"{g}:{t}": target for g, group in GROUPS.items() for t, target in group.targets.items()}
 
@@ -217,6 +219,143 @@ def test_failed_tasks_are_sent_again_and_the_finished_ones_are_not(cluster):
     grid_remote.loop()
     assert answer == {"again": 1} and len(slurm.jobs) == 3
     assert slurm.jobs["102"]["env"]["RESUME"] == "1" and "--time=2-00:00:00" in slurm.jobs["102"]["args"]
+
+
+GUARD = {"later": ["--time=3-00:00:00", "--partition=medium"], "later_seconds": 3 * 86400, "retry_env": None,
+         "proofs": {n: [f"results/{n}.done"] for n in "abcdef"}}
+LONG_AGO = "2020-01-02T00:00:00"
+
+
+def watched(cluster, tmp_path, monkeypatch, **jobs):
+    """A campaign whose tasks ended as told ({task: what Slurm says}); only the first job of each is told."""
+    slurm = cluster(FakeSlurm())
+    monkeypatch.setattr(grid_remote, "alive", REAL_ALIVE)
+    grid_remote.submit(request(*jobs, guard=GUARD))
+    for name, job in zip(jobs, jobs.values()):
+        grid_remote.offer("c", grid_remote.read(grid_remote.place("c", "queue.json")), {"name": name, "args": ["--array=0-0"], "env": {}})
+        slurm.jobs[str(99 + len(slurm.jobs))].update({"end": LONG_AGO, **job})
+    return slurm
+
+
+def test_the_watch_sends_again_only_what_the_time_limit_stopped(cluster, tmp_path, monkeypatch):
+    slurm = watched(cluster, tmp_path, monkeypatch, a=dict(state="TIMEOUT", elapsed="1-00:00:10"),
+                    b=dict(state="FAILED", elapsed="23:46:00"), c=dict(state="FAILED", elapsed="00:10:00"),
+                    d=dict(state="CANCELLED by 1", elapsed="23:46:00"), e=dict(state="TIMEOUT", elapsed="3-00:00:10", limit=3 * 1440))
+    grid_remote.check()
+    waiting = [t["name"] for t in grid_remote.waiting("c")]
+    assert waiting == ["a", "b"] and all(t["args"][-2:] == GUARD["later"] for t in grid_remote.waiting("c"))
+    events = grid_remote.status({})["campaigns"]["c"]["events"]
+    assert len(events) == 4 and "falhou" in events[0] and "já era o maior" in events[1] and all("reenviado" in e for e in events[2:])
+    grid_remote.check()
+    assert len(grid_remote.status({})["campaigns"]["c"]["events"]) == 4  # said once
+    monkeypatch.setattr(grid_remote, "alive", lambda: [])
+    grid_remote.loop()
+    assert ["--partition=medium" in v["args"] for v in slurm.jobs.values()] == [False] * 5 + [True] * 2
+
+
+def test_the_watch_wants_the_results_of_a_finished_task(cluster, tmp_path, monkeypatch):
+    began = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 7200))
+    ended = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 3600))
+    now = time.strftime("%Y-%m-%dT%H:%M:%S")
+    done = dict(state="COMPLETED", start=began)
+    watched(cluster, tmp_path, monkeypatch, a=done | dict(end=ended), b=done | dict(end=ended), c=done | dict(end=ended), d=done | dict(end=now))
+    # The files: a has its own, b none, c one of an older run; d ended a moment ago, and its files may be on their way.
+    (tmp_path / "work/results").mkdir()
+    for name in "ac":
+        (tmp_path / f"work/results/{name}.done").write_text("x")
+    os.utime(tmp_path / "work/results/c.done", (time.time() - 90000,) * 2)
+    grid_remote.check()
+    tasks = grid_remote.refresh()["c"]["tasks"]
+    assert [tasks[n]["state"] for n in "abcd"] == ["COMPLETED", "FAILED", "FAILED", "COMPLETED"]
+    assert tasks["b"]["why"] and "checked" not in tasks["d"] and not grid_remote.waiting("c")
+
+
+def test_the_loop_stays_until_the_tasks_end_and_leaves_the_crontab_as_it_was(cluster, tmp_path, monkeypatch):
+    slurm = cluster(FakeSlurm())
+    slurm.cron = "0 5 * * * mine\n"
+    monkeypatch.setattr(grid_remote, "alive", REAL_ALIVE)
+    grid_remote.submit(request("a", guard=GUARD))
+    seen, clock = [], [time.time()]
+    monkeypatch.setattr(grid_remote.time, "time", lambda: clock[0])
+
+    def pass_time(length):
+        seen.append(slurm.cron)
+        clock[0] += grid_remote.CHECK
+        if len(seen) == 3:  # it ends well a moment before a look: the watch must not leave before it sees the results
+            slurm.jobs["100"].update(state="COMPLETED", end=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(clock[0] - 5)))
+            (tmp_path / "work/results").mkdir()
+            (tmp_path / "work/results/a.done").write_text("x")
+    monkeypatch.setattr(grid_remote.time, "sleep", pass_time)
+    grid_remote.loop()
+    assert len(seen) >= 3 and "0 5 * * * mine" in seen[1] and grid_remote.CRON in seen[1]
+    assert slurm.cron == "0 5 * * * mine\n" and grid_remote.refresh()["c"]["tasks"]["a"]["checked"]
+    assert grid_remote.refresh()["c"]["tasks"]["a"]["state"] == "COMPLETED"
+
+
+def test_the_watch_leaves_to_a_person_what_time_did_not_stop(cluster, tmp_path, monkeypatch):
+    late = dict(elapsed="23:46:00")
+    slurm = watched(cluster, tmp_path, monkeypatch, a=dict(state="COMPLETED", **late), b=dict(state="FAILED", **late),
+                    c=dict(state="TIMEOUT", limit="UNLIMITED"), d=dict(state="COMPLETED", end="Unknown"), e=dict(state="TIMEOUT"))
+    grid_remote.save(grid_remote.task_file("c", "b"), {"job": "101", "state": "RUNNING", "asked_to_stop": True})
+    (tmp_path / "state/c/paused").touch()
+    grid_remote.check()
+    # a ended well near the limit but left no results; b was stopped by a person; c has no known limit; d waits for Slurm's dates.
+    tasks = grid_remote.refresh()["c"]["tasks"]
+    assert [t["name"] for t in grid_remote.waiting("c")] == ["e"]
+    assert "why" in tasks["a"] and tasks["b"]["checked"] and tasks["c"]["checked"] and "checked" not in tasks["d"]
+    assert (tmp_path / "state/c/paused").exists()  # what a person paused stays so
+    assert "em pausa" in grid_remote.status({})["campaigns"]["c"]["events"][-1]
+    grid_remote.save(grid_remote.task_file("c", "d"), dict(tasks["d"], state="COMPLETED"))  # as an older version wrote it
+    grid_remote.check()
+    slurm.jobs["103"].update(end=LONG_AGO)
+    grid_remote.check()
+    assert grid_remote.refresh()["c"]["tasks"]["d"]["checked"]
+
+
+def test_a_task_cancelled_while_slurm_answers_does_not_stay_in_the_cluster(cluster, tmp_path):
+    slurm = cluster(FakeSlurm())
+    grid_remote.submit(request("a", "b"))
+    queue = grid_remote.read(grid_remote.place("c", "queue.json"))
+    grid_remote.cancel({"campaign": "c", "names": ["a"]})  # between reading the queue and the answer of sbatch
+    assert grid_remote.offer("c", queue, queue["tasks"][0]) == "gone" and slurm.jobs["100"]["state"].startswith("CANCELLED")
+    (tmp_path / "state/c").rename(tmp_path / "state/c.20260101-000000")
+    assert grid_remote.offer("c", queue, queue["tasks"][1]) == "gone"
+
+
+def test_a_task_sent_while_the_loop_leaves_is_not_forgotten(cluster, monkeypatch):
+    """Whoever submits after the loop decided to leave has to find its lock free."""
+    cluster(FakeSlurm())
+    seen = []
+    monkeypatch.setattr(grid_remote, "keep_alive", lambda wanted: wanted or seen.append("leaving"))
+    real = grid_remote.only_one.__exit__
+
+    def leave(self, *error):
+        if seen == ["leaving"] * 2:
+            seen.append(grid_remote.loop_running())
+        real(self, *error)
+    monkeypatch.setattr(grid_remote.only_one, "__exit__", leave)
+    grid_remote.loop()
+    assert seen == ["leaving", "leaving", False]
+
+
+def test_a_slurm_that_does_not_answer_does_not_end_the_watch(cluster, monkeypatch, capsys):
+    slurm = cluster(FakeSlurm())
+    grid_remote.submit(request("a", guard=GUARD))
+    monkeypatch.setattr(grid_remote, "check", lambda: (_ for _ in ()).throw(RuntimeError("sacct failed")))
+    grid_remote.loop()
+    assert len(slurm.jobs) == 1 and "sacct failed" in capsys.readouterr().out
+
+
+def test_the_program_on_the_cluster_can_be_read_by_its_old_python():
+    import ast
+    ast.parse((catalogue.HERE / "grid_remote.py").read_text(encoding="utf-8"), feature_version=(3, 6))
+
+
+def test_every_thesis_task_says_what_it_leaves():
+    known = campaigns.load()
+    assert all(t.proofs for key in ("pfneuron", "p00neuron", "pfae", "window") for t in known[key].tasks)
+    found = grid._guard(known["pfneuron"])
+    assert found["later_seconds"] == 3 * 86400 and "--partition=medium" in found["later"] and len(found["proofs"]) == 660
 
 
 def test_cancel_stops_accepted_tasks_and_forgets_waiting_ones(cluster):

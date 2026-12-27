@@ -359,12 +359,13 @@ def test_the_line_at_the_top_agrees_with_the_steps(tab):
     panel, _, _ = tab
 
     def said(loop=True, **campaign):
-        panel.answer = {"loop": loop, "campaigns": {"main": {"tasks": {"a": {"state": "WAITING"}}, "paused": False, "error": ""} | campaign}}
+        panel.answer = {"loop": loop, "campaigns": {"main": {"tasks": {"a": {"state": "WAITING"}}, "paused": False, "error": "", "watched": False} | campaign}}
         return panel.sender_text()
     assert "1 tarefa(s) esperam vaga" in said() and "parou" in said(loop=False)
     assert "em pausa" in said(paused=True) and "não tem tarefas esperando" not in said(paused=True, loop=False)
     assert "recusou" in said(paused=True, error="invalid partition")
-    assert "não tem tarefas esperando" in said(tasks={"a": {"state": "RUNNING"}})
+    assert "não tem tarefas esperando" in said(tasks={"a": {"state": "RUNNING"}}) and "confere" not in said()
+    assert "confere como elas terminam" in said(watched=True)
 
 
 def test_a_fact_that_does_not_fit_loses_its_last_word_before_it_is_cut():

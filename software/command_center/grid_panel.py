@@ -440,7 +440,10 @@ class GridPanel(QWidget):
             said.append(f"Programa de envio ligado no grid: {waiting} tarefa(s) esperam vaga.")
         if held:
             said.append(f"{held} tarefa(s) com o envio em pausa.")
-        return " ".join(said) or "O programa de envio não tem tarefas esperando: as que recebeu já estão no grid."
+        said = said or ["O programa de envio não tem tarefas esperando: as que recebeu já estão no grid."]
+        if any(c["watched"] for c in every):
+            said.append("O próprio grid confere como elas terminam e reenvia as que passarem do tempo.")
+        return " ".join(said)
 
     def most_urgent(self, keys):
         """The experiment that most needs the author, or the first."""

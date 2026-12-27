@@ -13,6 +13,7 @@
     run.sh jobs log pfneuron <task>
     run.sh jobs fetch pfneuron                bring the results to software/nn/results
     run.sh jobs reset pfneuron                forget it, to run it again after a new install
+    run.sh jobs watch pfneuron                have the cluster itself check the tasks (those sent from now on are watched anyway)
     run.sh jobs adopt pfneuron task=jobid ... follow jobs that were sent some other way
 
 The work on the cluster is done by grid_remote.py (read its docstring: a small loop there keeps
@@ -211,13 +212,27 @@ def _tasks(campaign, names):
     return [{"name": t.name, "args": list(t.args), "env": t.env} for t in campaign.tasks if names is None or t.name in names]
 
 
+def _guard(campaign):
+    """How the cluster watches the campaign: where a task out of time goes, and what a finished one leaves (grid_remote.check)."""
+    later = list(campaigns.days())
+    limits = [a.partition("=")[2] for a in later if a.startswith("--time=")]
+    return {"later": later, "later_seconds": seconds(limits[-1]), "retry_env": campaign.retry_env,
+            "proofs": {t.name: list(t.proofs) for t in campaign.tasks if t.proofs}}
+
+
+def watch(campaign):
+    """Have the program on the login node check the tasks of a campaign that was sent before, and resend those out of time."""
+    return call("guard", campaign=campaign.key, guard=_guard(campaign))
+
+
 def submit(campaign, names=None, extra=()):
     """Queue tasks to be sent (all when names is None); those already sent are left alone.
 
     extra holds sbatch arguments that win over the campaign's own (sbatch uses the last of each).
     """
     tasks = [dict(t, args=[*t["args"], *extra]) for t in _tasks(campaign, names)]
-    return call("submit", campaign=campaign.key, folder=campaign.folder, script=campaign.script, job_name=campaign.job_name, tasks=tasks)
+    return call("submit", campaign=campaign.key, folder=campaign.folder, script=campaign.script, job_name=campaign.job_name, tasks=tasks,
+                guard=_guard(campaign))
 
 
 def adopt(campaign, jobs):
@@ -322,13 +337,17 @@ def tally(tasks):
 def show_status(answer, only=None):
     """Print the state of the campaigns."""
     print(f"grid: {answer['in_system']} de {answer['limit']} trabalhos no sistema; "
-          f"programa de envio (roda no grid) {'ligado' if answer['loop'] else 'desligado'}")
+          f"programa de envio e vigia (roda no grid) {'ligado' if answer['loop'] else 'desligado'}")
     for key, found in answer["campaigns"].items():
         if only and key != only:
             continue
         print(f"\n{key}: {tally(found['tasks'])}{' (envio pausado)' if found['paused'] else ''}")
         if found["error"]:
             print(f"  o envio parou: {found['error']}")
+        if found["watched"]:
+            print("  vigiada no grid: quem passar do tempo é reenviado para a fila de vários dias")
+        for event in found["events"]:
+            print(f"  {event}")
         for name, task in sorted(found["tasks"].items()):
             if only or task["state"] == "RUNNING" or task["state"] in FAILED:
                 print(f"  {name:44} {STATES.get(task['state'], task['state']):16} {task.get('job', ''):9} "
@@ -342,7 +361,7 @@ def show_status(answer, only=None):
 def main():
     """The command line."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, prog="run.sh jobs")
-    parser.add_argument("do", choices=["guide", "status", "list", "submit", "pause", "resume", "first", "cancel", "retry", "log", "fetch", "reset", "adopt"])
+    parser.add_argument("do", choices=["guide", "status", "list", "submit", "pause", "resume", "first", "cancel", "retry", "log", "fetch", "reset", "watch", "adopt"])
     parser.add_argument("campaign", nargs="?")
     parser.add_argument("rest", nargs="*", help="log: the task; adopt: task=jobid ...")
     parser.add_argument("--tasks", help="only these, separated by commas")
@@ -374,6 +393,8 @@ def main():
         if why:
             sys.exit(f"Nada foi enviado. {why}")
         print(submit(campaign, list(campaign.smoke) if a.smoke else names, extra))
+    elif a.do == "watch":
+        print(watch(campaign))
     elif a.do in ("pause", "resume", "first", "reset"):
         print(call(a.do, campaign=campaign.key))
     elif a.do in ("cancel", "retry"):

@@ -8,6 +8,12 @@ times. `submit` only writes down what to send; a small process on the login node
 the tasks one at a time until each is accepted. It keeps going after the window is closed, and
 sleeps between offers.
 
+The same process watches what was sent (check): every ten minutes it asks Slurm how the tasks ended,
+confirms that each finished task left its results, and sends again, to the queue for jobs of several
+days, a task stopped by its time limit. Everything else that fails waits for a person. The process
+ends when nothing is left to send or to watch. While it has work, a line in the user's crontab starts
+it again if the login node restarts; it takes the line out when it ends.
+
 Everything it knows is in ~/.thesis_grid, outside the installed copies (a deploy deletes files it
 does not know):
 
@@ -15,7 +21,11 @@ does not know):
     <campaign>/tasks/<t>.json    the job of a task: {"job", "state", "elapsed", ...}
     <campaign>/paused            present: the loop passes over this campaign
     <campaign>/error             why the loop paused it (sbatch refused the job for good)
+    <campaign>/guard.json        how to watch it: {"later": sbatch arguments of the longer queue, "later_seconds",
+                                 "proofs": {task: files it leaves when it ends well}, "retry_env"}
+    <campaign>/events.log        what the watch found and did, one line each
     loop.lock                    held by the loop while it runs
+    state.lock                   held while one process reads and rewrites the files above
 """
 import fcntl
 import glob
@@ -29,7 +39,12 @@ import urllib.request
 
 ROOT = os.path.expanduser("~/.thesis_grid")
 WAIT = 20  # seconds between offers while the cluster is full
+CHECK = 600  # seconds between two looks at the tasks already sent
+IDLE = 60  # seconds between two looks for new tasks to offer, while it only watches
+SLACK = 120  # seconds of difference accepted between Slurm's times and ours
+CRON = "# thesis-grid watch"
 FULL = re.compile(r"temporarily|timed out|Unable to contact|Connection refused|MaxSubmitJob|try again", re.I)
+TROUBLE = (RuntimeError, OSError, ValueError, KeyError, IndexError)  # Slurm did not answer, or a file changed under us: try again
 ENDED = ("COMPLETED", "FAILED", "TIMEOUT", "CANCELLED", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL", "DEADLINE", "PREEMPTED")
 
 
@@ -108,6 +123,49 @@ def loop_running():
         return False
 
 
+class only_one:
+    """`with only_one():` keeps the loop and a request from rewriting the same files at the same time."""
+
+    def __enter__(self):
+        os.makedirs(ROOT, exist_ok=True)
+        self.lock = open(os.path.join(ROOT, "state.lock"), "a")
+        fcntl.flock(self.lock, fcntl.LOCK_EX)
+
+    def __exit__(self, *_):
+        self.lock.close()
+
+
+def alive():
+    """The watched campaigns with a task in the cluster, or one that ended and was not looked at yet (check)."""
+    return [c for c in campaigns() if os.path.exists(place(c, "guard.json")) and any(
+        os.path.exists(f) and not read(f).get("checked") for f in (task_file(c, t["name"]) for t in read(place(c, "queue.json"))["tasks"]))]
+
+
+def to_offer():
+    """The campaigns with tasks to offer now."""
+    return [c for c in campaigns() if not os.path.exists(place(c, "paused")) and waiting(c)]
+
+
+def keep_alive(wanted):
+    """Have cron start the loop again after a restart of the login node, or stop doing so. Other lines are left as they are."""
+    code, out, err = run(["crontab", "-l"])
+    if code and "no crontab" not in err:
+        raise RuntimeError("crontab -l failed ({}): {}".format(code, err.strip()))
+    lines = out.splitlines() if code == 0 else []
+    others = [line for line in lines if not line.endswith(CRON)]
+    line = "*/30 * * * * bash -lc 'python3 {} loop >> {}/loop.log 2>&1' {}".format(os.path.abspath(__file__), ROOT, CRON)
+    new = others + [line] if wanted else others
+    if new == lines:
+        return
+    if new:
+        path = os.path.join(ROOT, "crontab.new")
+        with open(path, "w") as file:
+            file.write("\n".join(new) + "\n")
+        must(["crontab", path])
+    else:
+        must(["crontab", "-r"])
+
+
 def start_loop():
     """Start the loop, detached from this ssh session, unless it is running."""
     if loop_running():
@@ -128,7 +186,7 @@ def accepted_before(mark):
 
 
 def offer(campaign, queue, task):
-    """Offer one task to Slurm. Returns "in", "full" (try later) or the reason it was refused for good."""
+    """Offer one task to Slurm. Returns "in", "gone" (cancelled meanwhile), "full" (try later) or why it was refused for good."""
     mark = "grid:{}/{}".format(campaign, task["name"])
     env = dict(os.environ)
     for key, value in task["env"].items():
@@ -145,32 +203,158 @@ def offer(campaign, queue, task):
     code, out, err = run(command + task["args"] + [queue["script"]], env, folder, 300)
     job = out.strip().split(";")[0] if code == 0 else accepted_before(mark)
     if job:
-        save(task_file(campaign, task["name"]), {"job": job, "sent": time.time()})
-        return "in"
+        with only_one():  # sbatch may take minutes: the task can have been cancelled, or its campaign forgotten, in between
+            path = place(campaign, "queue.json")
+            if os.path.exists(path) and task["name"] in {t["name"] for t in read(path)["tasks"]}:
+                save(task_file(campaign, task["name"]), {"job": job, "sent": time.time()})
+                return "in"
+        must(["scancel", job])
+        return "gone"
     return "full" if FULL.search(err) or code == 124 else err.strip() or "sbatch exit {}".format(code)
 
 
 def loop():
-    """Offer every waiting task until all are in. One loop at a time."""
+    """Offer every waiting task until all are in, and watch the watched campaigns until they end. One loop at a time."""
+    with open(os.path.abspath(__file__), encoding="utf-8") as file:
+        source = file.read()
     with open(os.path.join(ROOT, "loop.lock"), "a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             return
+        checked, watching = 0, []
         while True:
-            active = [c for c in campaigns() if not os.path.exists(place(c, "paused")) and waiting(c)]
-            if not active:
-                return
-            campaign = active[0]
-            task = waiting(campaign)[0]
-            result = offer(campaign, read(place(campaign, "queue.json")), task)
-            print(time.strftime("%F %T"), campaign, task["name"], result, flush=True)
-            if result == "full":
-                time.sleep(WAIT)
-            elif result != "in":
-                with open(place(campaign, "error"), "w") as file:
-                    file.write("{}: {}".format(task["name"], result))
-                open(place(campaign, "paused"), "w").close()
+            with open(os.path.abspath(__file__), encoding="utf-8") as file:
+                if file.read() != source:  # a newer version arrived: go on with it (exec lets go of the lock)
+                    os.execv(sys.executable, [sys.executable, os.path.abspath(__file__), "loop"])
+            try:
+                if time.time() - checked >= CHECK:
+                    checked = time.time()
+                    keep_alive(bool(alive() or to_offer()))
+                    with only_one():
+                        check()
+                        watching = alive()
+                with only_one():
+                    active = to_offer()
+                    if active:
+                        campaign, queue = active[0], read(place(active[0], "queue.json"))
+                        task = waiting(campaign)[0]
+                    elif not watching and not alive():
+                        keep_alive(False)
+                        fcntl.flock(lock, fcntl.LOCK_UN)  # before state.lock: who sends a task next has to see that nobody is here
+                        return
+                if not active:
+                    time.sleep(IDLE)
+                    continue
+                result = offer(campaign, queue, task)
+                print(time.strftime("%F %T"), campaign, task["name"], result, flush=True)
+                if result == "full":
+                    time.sleep(WAIT)
+                elif result not in ("in", "gone"):
+                    with only_one():
+                        with open(place(campaign, "error"), "w") as file:
+                            file.write("{}: {}".format(task["name"], result))
+                        open(place(campaign, "paused"), "w").close()
+            except TROUBLE as error:
+                print(time.strftime("%F %T"), "{}: {}".format(type(error).__name__, error), flush=True)
+                time.sleep(IDLE)
+
+
+# The watch
+
+
+def seconds(elapsed):
+    """Slurm's elapsed time ("1-02:03:04", "02:03:04", "03:04") in seconds."""
+    days, _, rest = elapsed.rpartition("-")
+    total = 0
+    for part in rest.split(":"):
+        total = total * 60 + int(part)
+    return int(days or 0) * 86400 + total
+
+
+def moment(text):
+    """A time written by Slurm, in seconds since 1970; None for its words ("Unknown", "None")."""
+    try:
+        return time.mktime(time.strptime(text, "%Y-%m-%dT%H:%M:%S"))
+    except ValueError:
+        return None
+
+
+def warning_time(campaign):
+    """How many seconds before the limit the job is told to stop (#SBATCH --signal=...@<seconds>); 0 when it is not told."""
+    queue = read(place(campaign, "queue.json"))
+    with open(os.path.join(os.path.expanduser("~/" + queue["folder"]), queue["script"])) as script:
+        found = re.search(r"^#SBATCH --signal=\S+@(\d+)", script.read(), re.M)
+    return int(found.group(1)) if found else 0
+
+
+def out_of_time(entry, warning):
+    """Whether the time limit stopped the job: Slurm says so, or it ended badly after the warning that comes before the limit."""
+    if entry["state"] == "TIMEOUT":
+        return True
+    if entry["state"] != "FAILED" or "why" in entry or entry.get("asked_to_stop"):  # it ended well without results, or a person stopped it
+        return False
+    return "limit" in entry and seconds(entry["elapsed"]) >= entry["limit"] - warning - SLACK
+
+
+def left_results(folder, patterns, began):
+    """Whether every file a task leaves when it ends well is there, and is not older than the job."""
+    for pattern in patterns:
+        files = glob.glob(os.path.join(folder, pattern))
+        if not any(os.path.getmtime(f) >= began - SLACK for f in files):
+            return False
+    return True
+
+
+def note(campaign, text):
+    """Write down what the watch found or did."""
+    with open(place(campaign, "events.log"), "a", encoding="utf-8") as file:
+        file.write("{} {}\n".format(time.strftime("%F %T"), text))
+
+
+def check():
+    """Look at the tasks that ended since the last look, in every watched campaign; trouble in one does not keep the others waiting."""
+    found = refresh()
+    for campaign in found:
+        if os.path.exists(place(campaign, "guard.json")):
+            try:
+                look_at(campaign, found[campaign])
+            except TROUBLE as error:
+                print(time.strftime("%F %T"), campaign, "{}: {}".format(type(error).__name__, error), flush=True)
+
+
+def look_at(campaign, found):
+    """Confirm the results of the finished tasks of a campaign and send again those out of time. Each task is looked at once."""
+    guard, folder = read(place(campaign, "guard.json")), os.path.expanduser("~/" + found["folder"])
+    warning, late = warning_time(campaign), {}
+    for name, entry in sorted(found["tasks"].items()):
+        if entry.get("state") not in ENDED or entry.get("checked"):
+            continue
+        if entry["state"] == "COMPLETED":
+            began, ended = moment(entry["start"]), moment(entry["end"])
+            if began is None or ended is None:  # a record of before refresh() kept such a task open: ask Slurm again
+                entry["state"] = "UNKNOWN"
+                save(task_file(campaign, name), entry)
+                continue
+            if time.time() - ended < CHECK:
+                continue  # its files may still be on their way
+            if not left_results(folder, guard["proofs"].get(name, []), began):
+                entry.update(state="FAILED", why="terminou sem deixar os resultados")
+        if out_of_time(entry, warning) and entry.get("limit", guard["later_seconds"]) < guard["later_seconds"]:
+            late[name] = entry["job"]
+            continue
+        entry["checked"] = True
+        save(task_file(campaign, name), entry)
+        if out_of_time(entry, warning):
+            note(campaign, "{}: o trabalho {} passou do limite de tempo, que já era o maior; precisa de uma decisão".format(name, entry["job"]))
+        elif entry["state"] not in ("COMPLETED", "CANCELLED") and not entry.get("asked_to_stop"):
+            note(campaign, "{}: o trabalho {} falhou ({}{}); precisa de uma decisão".format(
+                name, entry["job"], entry["state"], ", " + entry["why"] if "why" in entry else ""))
+    if late:
+        send_again(campaign, late, guard["later"], guard.get("retry_env"))
+        held = "; o envio está em pausa, então ele espera você continuar" if os.path.exists(place(campaign, "paused")) else ""
+        for name, job in sorted(late.items()):
+            note(campaign, "{}: o trabalho {} passou do limite de tempo; reenviado com {}{}".format(name, job, " ".join(guard["later"]), held))
 
 
 # Requests
@@ -187,8 +371,19 @@ def submit(request):
     queue = {k: request[k] for k in ("folder", "script", "job_name")}
     queue.update(asked=time.time(), tasks=old + new)
     save(path, queue)
+    if "guard" in request:
+        save(place(campaign, "guard.json"), request["guard"])
     resume(request)
     return {"added": len(new), "already": len(request["tasks"]) - len(new)}
+
+
+def guard(request):
+    """Watch a campaign that was sent before: request["guard"] is what guard.json holds."""
+    if request["campaign"] not in campaigns():
+        raise RuntimeError("{} was not sent".format(request["campaign"]))
+    save(place(request["campaign"], "guard.json"), request["guard"])
+    start_loop()
+    return {"watching": alive()}
 
 
 def resume(request):
@@ -247,14 +442,22 @@ def cancel(request):
             continue
         softly = ["--batch", "--signal=USR1"] if polite and entry.get("state") == "RUNNING" else []
         must(["scancel"] + softly + [entry["job"]])
+        save(task_file(campaign, name), dict(entry, asked_to_stop=True))  # stopped softly it ends as FAILED: not a failure, and not late
         cancelled.append(name)
     return {"cancelled": len(cancelled), "removed": len(left)}
 
 
 def retry(request):
-    """Send failed tasks again; the record of the failed job is kept beside the new one."""
-    campaign, chosen = request["campaign"], set(request["names"])
+    """Send failed tasks again."""
     refresh()
+    again = send_again(request["campaign"], request["names"], request.get("extra"), request.get("retry_env"))
+    resume(request)
+    return {"again": again}
+
+
+def send_again(campaign, names, extra=None, environment=None):
+    """Put the failed ones among these tasks back in the queue; the record of the failed job is kept beside the new one."""
+    chosen = set(names)
     path = place(campaign, "queue.json")
     queue = read(path)
     again = []
@@ -266,13 +469,12 @@ def retry(request):
         if entry.get("state") not in ENDED or entry["state"] == "COMPLETED":
             continue
         os.replace(file, "{}.{}.old".format(file, entry["job"]))
-        task["env"].update(request.get("retry_env") or {})
-        task["args"] += request.get("extra") or []
+        task["env"].update(environment or {})
+        task["args"] += extra or []
         again.append(task["name"])
     queue["asked"] = time.time()
     save(path, queue)
-    resume(request)
-    return {"again": len(again)}
+    return len(again)
 
 
 def reset(request):
@@ -301,14 +503,18 @@ def refresh():
                             "error": open(error).read() if os.path.exists(error) else ""}
     jobs = sorted(open_jobs)
     for start in range(0, len(jobs), 400):
-        rows = must(["sacct", "-X", "-n", "-P", "-o", "JobID,State,Elapsed,Start,End,ExitCode,NodeList", "-j",
+        rows = must(["sacct", "-X", "-n", "-P", "-o", "JobID,State,Elapsed,Start,End,ExitCode,NodeList,TimelimitRaw", "-j",
                      ",".join(jobs[start:start + 400])])
         for row in rows.splitlines():
-            job, state, elapsed, began, ended, code, node = row.split("|")
+            job, state, elapsed, began, ended, code, node, limit = row.split("|")
             campaign, name = open_jobs.get(re.split(r"[_.]", job)[0], (None, None))
             if campaign:
                 result[campaign]["tasks"][name].update(state=state.split()[0], elapsed=elapsed, start=began, end=ended,
                                                        code=code, node=node)
+                if state.split()[0] == "COMPLETED" and (moment(began) is None or moment(ended) is None):
+                    result[campaign]["tasks"][name]["state"] = "UNKNOWN"  # Slurm has not written its dates yet: ask again
+                if limit.isdigit():  # minutes; a word when there is no limit
+                    result[campaign]["tasks"][name]["limit"] = int(limit) * 60
     for campaign, name in open_jobs.values():
         entry = result[campaign]["tasks"][name]
         entry.setdefault("state", "UNKNOWN")  # accepted a moment ago: not in the accounting yet
@@ -333,10 +539,10 @@ def installed(folder, stamp):
     return answer
 
 
-def older_than(moment, tasks):
+def older_than(date, tasks):
     """How many finished tasks began before a moment: another copy of the program ran them."""
-    begins = (time.mktime(time.strptime(t["start"], "%Y-%m-%dT%H:%M:%S")) for t in tasks.values() if t.get("state") == "COMPLETED")
-    return sum(b < moment for b in begins)
+    begins = (moment(t["start"]) for t in tasks.values() if t.get("state") == "COMPLETED")
+    return sum(b is not None and b < date for b in begins)
 
 
 def status(request):
@@ -359,6 +565,13 @@ def status(request):
     if not limit:
         raise RuntimeError("scontrol show config no longer prints MaxJobCount")
     partitions = dict(line.replace("*", "").split("|") for line in must(["sinfo", "-h", "-o", "%P|%l"]).splitlines())
+    watched = alive()
+    if watched:
+        start_loop()  # it is there already, unless the login node restarted
+    for name, campaign in found.items():
+        events = place(name, "events.log")
+        campaign["watched"] = name in watched
+        campaign["events"] = open(events, encoding="utf-8").read().splitlines()[-20:] if os.path.exists(events) else []
     return {"campaigns": found, "others": others, "loop": loop_running(), "now": time.time(), "installs": installs, "partitions": partitions,
             "in_system": len(must(["squeue", "-h", "-r", "-o", "%i"]).splitlines()), "limit": int(limit.group(1))}
 
@@ -409,7 +622,7 @@ def log(request):
     return {"text": "\n\n".join(parts) or "o trabalho {} ainda não escreveu nada".format(entry["job"])}
 
 
-REQUESTS = {f.__name__: f for f in (submit, resume, pause, first, adopt, cancel, retry, reset, status, examine, log)}
+REQUESTS = {f.__name__: f for f in (submit, guard, resume, pause, first, adopt, cancel, retry, reset, status, examine, log)}
 
 
 def main():
@@ -419,7 +632,8 @@ def main():
         return
     request = json.load(sys.stdin)
     try:
-        answer = {"ok": True, "answer": REQUESTS[request["do"]](request)}
+        with only_one():
+            answer = {"ok": True, "answer": REQUESTS[request["do"]](request)}
     except (RuntimeError, OSError, ValueError, KeyError) as error:
         answer = {"ok": False, "error": "{}: {}".format(type(error).__name__, error)}
     print("GRID-ANSWER " + json.dumps(answer))
