@@ -43,6 +43,8 @@ void print_usage(const char* prog)
            "index (0..cv_num_folds-1)\n"
         << "  --dataset <name>                 Run only this dataset from "
            "evaluation.datasets (fsdd|audiomnist|eegmmidb|siena)\n"
+        << "  --repeat <k>                     Run only repetition k (1..experiment.repeats), with "
+           "the seed it has in the whole run; 11_meeting01_window_join.py joins the parts\n"
         << "  --no-tui                          Disable the live progress TUI "
            "(auto-off when stdout is not a terminal)\n"
         << "  --print-resolved-config          Print the validated, resolved profile as "
@@ -101,6 +103,16 @@ auto parse_cli(int argc, char* argv[]) -> CliOptions
         {
             opts.dataset =
                 (arg == "--dataset") ? next() : arg.substr(std::string("--dataset=").size());
+        }
+        else if (arg == "--repeat" || arg.rfind("--repeat=", 0) == 0)
+        {
+            const std::string value =
+                (arg == "--repeat") ? next() : arg.substr(std::string("--repeat=").size());
+            std::size_t used = 0;
+            opts.repeat = std::stoi(value, &used);
+            if (used != value.size() || opts.repeat < 1)
+                throw std::runtime_error(
+                    "--repeat " + value + ": give one repetition, counted from 1.");
         }
         else if (arg == "--no-tui")
         {

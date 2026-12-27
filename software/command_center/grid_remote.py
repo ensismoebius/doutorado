@@ -477,6 +477,25 @@ def send_again(campaign, names, extra=None, environment=None):
     return len(again)
 
 
+def forget(request):
+    """Take tasks that ended without results out of a campaign (they were replaced by others); their records are kept, renamed."""
+    campaign, chosen = request["campaign"], set(request["names"])
+    tasks = refresh()[campaign]["tasks"]
+    unknown = sorted(chosen - set(tasks))
+    if unknown:
+        raise RuntimeError("this campaign has no task {}".format(", ".join(unknown)))
+    kept = sorted(n for n in chosen if tasks[n]["state"] not in ENDED or tasks[n]["state"] == "COMPLETED")
+    if kept:
+        raise RuntimeError("{} not cancelled and not failed; only such tasks can be forgotten".format(", ".join(kept)))
+    path = place(campaign, "queue.json")
+    queue = read(path)
+    queue["tasks"] = [t for t in queue["tasks"] if t["name"] not in chosen]
+    save(path, queue)
+    for name in chosen:
+        os.replace(task_file(campaign, name), "{}.{}.old".format(task_file(campaign, name), tasks[name]["job"]))
+    return {"forgotten": len(chosen)}
+
+
 def reset(request):
     """Forget a campaign (after a new install, to run it again); its records are renamed, not deleted."""
     states = [e.get("state") for e in refresh()[request["campaign"]]["tasks"].values()]
@@ -622,7 +641,7 @@ def log(request):
     return {"text": "\n\n".join(parts) or "o trabalho {} ainda não escreveu nada".format(entry["job"])}
 
 
-REQUESTS = {f.__name__: f for f in (submit, guard, resume, pause, first, adopt, cancel, retry, reset, status, examine, log)}
+REQUESTS = {f.__name__: f for f in (submit, guard, resume, pause, first, adopt, cancel, retry, forget, reset, status, examine, log)}
 
 
 def main():

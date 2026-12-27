@@ -281,7 +281,7 @@ def _shell_list(script, name):
 
 
 def _window_cells():
-    """(length, dataset, fold) for every array task of WINDOW, read from the sbatch."""
+    """{array task: (length, dataset, fold, repetition)} of WINDOW, read from the sbatch; repetition 0 = all of them in one job."""
     text = _script(WINDOW)
     lengths = [int(x) for x in _shell_list(WINDOW, "LENGTHS")]
     extra = [int(x) for x in _shell_list(WINDOW, "EXTRA_LENGTHS")]
@@ -290,6 +290,9 @@ def _window_cells():
     if not ref:
         raise ValueError(f"{WINDOW} no longer has its task 24 line (M=...; DS=...; F=...); restore it so campaigns.py can derive the window cells")
     bound = re.search(r"\belif \(\( t >= 25 && t < (\d+) \)\);", text)
+    split = re.search(r"\bSPLIT_LENGTH=(\d+); REPEATS=(\d+)", text)
+    if not split:
+        raise ValueError(f"{WINDOW} no longer has its SPLIT_LENGTH=...; REPEATS=... line; restore it so campaigns.py can derive the window cells")
     if not bound:
         raise ValueError(f"{WINDOW} no longer has its extra-task bound (t >= 25 && t < N); restore it so campaigns.py can derive the window cells")
     expected = int(bound[1])
@@ -299,7 +302,9 @@ def _window_cells():
     cells.extend((m, d, f) for m in extra for d in datasets for f in folds)
     if len(cells) != expected:
         raise ValueError(f"{WINDOW} parsed {len(cells)} window tasks, expected {expected} (0..{expected - 1}); check LENGTHS, EXTRA_LENGTHS, DATASETS, task 24 and the upper bound")
-    return cells
+    together = {t: (*cell, 0) for t, cell in enumerate(cells) if cell[0] != int(split[1])}
+    apart = [(int(split[1]), d, f, k) for d in datasets for f in folds for k in range(1, int(split[2]) + 1)]
+    return {**together, **dict(enumerate(apart, expected))}
 
 
 def _windowval_cells():
@@ -312,6 +317,14 @@ def _windowval_cells():
     return [(m, d, f) for m in lengths for d in datasets for f in folds]
 
 
+def _window_task(number, length, dataset, fold, repetition):
+    """One task of the window test; a repetition sent alone leaves its files in a folder of its own."""
+    tag, name = f"meeting01_window{length}_{dataset}_fold{fold}", f"M{length}_{dataset}_dobra{fold}"
+    folder = f"results/meeting01_window_parts/{tag}/run{repetition}" if repetition else "results/meeting01_window"
+    return Task(f"{name}_rep{repetition}" if repetition else name, (*day(), f"--array={number}-{number}"), {},
+                (f"{folder}/{tag}_comparative_metrics.csv",))
+
+
 def _paper_campaigns():
     count = re.search(r"^ARRAY_FOLDS=(\d+)", _script(LOSO), re.M)
     if not count:
@@ -320,9 +333,7 @@ def _paper_campaigns():
     loso = tuple(Task(f"{d}_dobra{f}", (*day(), "--cpus-per-task=1", f"--array={t}-{t}"), {"RESUME": None})
                  for t, (d, f) in enumerate(folds))
     cells = _window_cells()
-    window = tuple(Task(f"M{m}_{d}_dobra{f}", (*(days() if m == 1024 else day()), f"--array={t}-{t}"), {},
-                        (f"results/meeting01_window/meeting01_window{m}_{d}_fold{f}_comparative_metrics.csv",))
-                   for t, (m, d, f) in enumerate(cells))
+    window = tuple(_window_task(t, *cell) for t, cell in cells.items())
     val_cells = _windowval_cells()
     profiles = list((NN / "src/experiments/meeting01/profiles").glob("meeting01-window*.json"))
     changed = {script: max(p.stat().st_mtime for p in (NN / script, *profiles)) for script in (WINDOW, WINDOWVAL)}
@@ -332,7 +343,7 @@ def _paper_campaigns():
                      "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",
                      decided_by=DECIDED_BY["loso"], after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
-                     "results/meeting01_window", window, note=f"{len(window)} tarefas; as de 1024 amostras são as mais longas.",
+                     "results/meeting01_window", window, note=f"{len(window)} tarefas; com 1024 amostras, cada repetição é uma tarefa e o grid junta as 5 de cada dobra.",
                      track="preliminar", changed=changed[WINDOW]),
             Campaign("windowval", "Estudo preliminar: medida da janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),

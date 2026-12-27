@@ -178,7 +178,7 @@ rsync -avz --delete --info=progress2 -e "ssh -p ${CLUSTER_PORT} -o ControlPath=$
   --exclude out/ --exclude results/ --exclude '*.o' --exclude '__pycache__/' \
   --exclude '.venv/' --exclude /scripts/pipeline/meeting01/.env \
   --exclude '/meeting01_loso_*.out' --exclude '/meeting01_loso_*.err' --exclude '/.job-input-*/' \
-  --exclude '/thesis_run_*.out' --exclude '/thesis_run_*.err' \
+  --exclude '/thesis_run_*.out' --exclude '/thesis_run_*.err' --exclude '/*_logs/' \
   "$ROOT_DIR/" "${GRIDUNESP_USER}@${HOST}:${REMOTE_DIR}/"
 
 # The revision goes AFTER the tree on purpose: the --delete above removed any older copy (it

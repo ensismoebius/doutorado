@@ -934,6 +934,15 @@ TEST(Meeting01Cli, ParsesTheFoldAndDatasetTheRunScriptPasses)
     EXPECT_TRUE(opts.cv_fold_set);
 }
 
+TEST(Meeting01Cli, RepeatChoosesOneRepetitionCountedFromOne)
+{
+    EXPECT_EQ(parse_args({"--cv-fold", "2"}).repeat, 0); // all of them
+    EXPECT_EQ(parse_args({"--repeat", "3"}).repeat, 3);
+    EXPECT_EQ(parse_args({"--repeat=5"}).repeat, 5);
+    for (const char* bad : {"0", "-1", "2x", "all"})
+        EXPECT_ANY_THROW(parse_args({"--repeat", bad})) << bad;
+}
+
 TEST(Meeting01Cli, RefusesAnUnknownArgument)
 {
     // A misspelt option must not fall through to a full training run of the profile's own

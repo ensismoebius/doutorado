@@ -2720,6 +2720,9 @@ EXPERIMENT_CONFIRMED=1 ./scripts/pipeline/meeting01/01_meeting01_run_loso.sh
 
 Both `--comparative-config` and `--profile` are accepted as the flag name.
 
+`--repeat <k>` runs only repetition `k` of the fold (1 to `experiment.repeats`), with the seed and the
+file names it has in the whole run. See "One job per repetition".
+
 ### Outputs
 
 Results written to `results/` (or `dataset.results_dir` from profile):
@@ -3957,6 +3960,44 @@ always seeded.
 cannot forget it. `AnnTwin.TheSeedFixesTheStartingWeights` checks that one seed gives one network and
 two seeds give two. `kResultsFormat` is 15 and the readers refuse 14, so the two never mix in one
 table.
+
+## One job per repetition (`--repeat`, 2026-12-27)
+
+**The problem.** A fold is 5 repetitions, one after the other. With windows of 1024 samples that was
+estimated at 20 to 36 h, more than the one-day queue of GridUnesp allows, and the queue for longer
+jobs had started nothing for days.
+
+**Why a repetition can run alone.** No random sequence goes from one repetition to the next. Each one
+creates its generators again, from its own seed:
+
+| | one sequence for all (not what we do) | what the program does |
+|---|---|---|
+| repetition 1 | seed 42, from the start | seed 42, from the start |
+| repetition 2 | goes on where 1 stopped | seed 43, from the start |
+| repetition 3 | goes on where 2 stopped | seed 44, from the start |
+| repetition 3 alone | other numbers | the same numbers |
+
+**The trap.** The draw of the windows uses seed 42 (`experiment.seed`) in *every* repetition, so that all
+of them train and test on the same data. Running repetition 3 as "a run with seed 44" would therefore
+change the data too, silently. That is why there is an option: `--repeat 3` keeps 42 for the data and
+gives 44 to the rest.
+
+**The files.**
+
+```
+job of repetition k  ->  results/meeting01_window_parts/<fold>/run<k>/   whole, or absent
+last job of the fold ->  11_meeting01_window_join.py  ->  results/meeting01_window/<fold>_*
+```
+
+A part appears under its final name only when it is complete, so a job cut in the middle can be sent again.
+The joining script compares the windows and the split byte by byte, and refuses parts of two programs or
+two configurations. The joined fold has the files one job would have left. Two things are made again: the
+means of the publication table (from the exact values in the event logs) and the opening and closing lines
+of the event log.
+
+**Checked** on 2026-12-27 with fewer windows and trainings (1024 samples, fold 2 of FSDD and of EEGMMIDB):
+the program from before the change, the new one with the 5 repetitions together, and 5 runs of the real job
+script joined. The 27 files of each base are equal in every digit; only clock readings differ.
 
 ## The grid of record: jobs 5415096-5415119 (results_format 15, 2026-12-25)
 

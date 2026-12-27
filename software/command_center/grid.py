@@ -361,7 +361,7 @@ def show_status(answer, only=None):
 def main():
     """The command line."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, prog="run.sh jobs")
-    parser.add_argument("do", choices=["guide", "status", "list", "submit", "pause", "resume", "first", "cancel", "retry", "log", "fetch", "reset", "watch", "adopt"])
+    parser.add_argument("do", choices=["guide", "status", "list", "submit", "pause", "resume", "first", "cancel", "retry", "log", "fetch", "forget", "reset", "watch", "adopt"])
     parser.add_argument("campaign", nargs="?")
     parser.add_argument("rest", nargs="*", help="log: the task; adopt: task=jobid ...")
     parser.add_argument("--tasks", help="only these, separated by commas")
@@ -397,6 +397,10 @@ def main():
         print(watch(campaign))
     elif a.do in ("pause", "resume", "first", "reset"):
         print(call(a.do, campaign=campaign.key))
+    elif a.do == "forget":
+        if not names:
+            parser.error("forget precisa de --tasks: as tarefas canceladas ou que falharam e foram trocadas por outras")
+        print(call("forget", campaign=campaign.key, names=names))
     elif a.do in ("cancel", "retry"):
         chosen = names or list(call("status")["campaigns"][campaign.key]["tasks"])
         print(call("cancel", campaign=campaign.key, names=chosen) if a.do == "cancel" else retry(campaign, chosen, extra))

@@ -54,6 +54,10 @@ if [[ ! -x "$BIN" || ! -f "$PROFILE" ]]; then
   exit 1
 fi
 FINISHED="$RUN_DIR/${PREFIX}_comparative_metrics.csv"
+# Repetitions that ran as separate jobs: the last of them joined the fold, or it is done here.
+if [[ ! -f "$FINISHED" && -d "$ROOT/results/meeting01_window_parts/$PREFIX" ]]; then
+  ( cd "$ROOT" && python3 scripts/pipeline/meeting01/11_meeting01_window_join.py "$PREFIX" ) || exit 1
+fi
 if [[ ! -f "$FINISHED" ]]; then
   echo "REFUSED: fold $PREFIX did not finish ($FINISHED is missing); run it to the end first" >&2
   exit 1

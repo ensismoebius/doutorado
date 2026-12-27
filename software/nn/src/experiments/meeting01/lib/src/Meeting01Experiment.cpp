@@ -1760,6 +1760,21 @@ auto run_comparative_experiment(int argc, char* argv[]) -> int
             std::cout << out.dump(2) << '\n';
             return 0;
         }
+        if (cli.repeat > config.experiment.repeats)
+            throw std::invalid_argument(
+                "--repeat " + std::to_string(cli.repeat) + ": the profile has only " +
+                std::to_string(config.experiment.repeats) + " repetitions.");
+        if (cli.repeat > 0 && config.experiment.check_determinism)
+            throw std::invalid_argument(
+                "--repeat: experiment.check_determinism compares the repetitions with one another, "
+                "so it needs all of them in one run.");
+        if (cli.repeat > 0 && !cli.validate_selected_dir.empty())
+            throw std::invalid_argument(
+                "--repeat: --validate-selected measures every repetition of a finished fold; "
+                "leave one of the two options out.");
+        // The repetitions this process runs: all of them, or only the one asked for.
+        const int first_run = cli.repeat > 0 ? cli.repeat - 1 : 0;
+        const int end_run = cli.repeat > 0 ? cli.repeat : config.experiment.repeats;
         if (!cli.validate_selected_dir.empty())
         {
             validate_selected(config, cli.validate_selected_dir);
@@ -1796,8 +1811,7 @@ auto run_comparative_experiment(int argc, char* argv[]) -> int
                 evals_per_dataset_repeat +=
                     ga_evals(gc.transformer.population_size, gc.transformer.generations);
         }
-        const int total_outer_runs =
-            n_datasets * config.experiment.repeats * evals_per_dataset_repeat;
+        const int total_outer_runs = n_datasets * (end_run - first_run) * evals_per_dataset_repeat;
 
         const uint32_t run_bar = nn::progress::ProgressManager::instance().create_bar(
             "Profile: " + config.experiment.run_tag, static_cast<float>(total_outer_runs));
@@ -1915,7 +1929,11 @@ auto run_comparative_experiment(int argc, char* argv[]) -> int
             // (dataset, run_id), covering every encoding and architecture axis jointly
             // — encoding is a gene for all four families now, not an outer sweep
             // dimension for any of them, so there is no per-encoding loop left here.
-            for (int run_id = 0; run_id < resolved_config.experiment.repeats; ++run_id)
+            //
+            // A repetition takes nothing from the one before: every generator is created inside
+            // it, from run_seed, and the split above is only read. So `--repeat k` gives the
+            // numbers repetition k has in the whole run. Keep it so.
+            for (int run_id = first_run; run_id < end_run; ++run_id)
             {
                 const std::uint32_t run_seed =
                     resolved_config.experiment.seed_deterministic
