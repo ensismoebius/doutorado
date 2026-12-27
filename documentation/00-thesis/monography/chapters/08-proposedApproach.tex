@@ -951,7 +951,49 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\paragraph{Comparação de extratores pelo classificador.} Em cada dobra, o melhor membro de cada família (manual, \textit{autoencoder}, \ac{PCA}), pela ordenação sobre os locutores de treino da dobra, alimenta a mesma busca e a mesma \ac{DSNN}, para cada um dos três sinais e cada modo de texto. Cada candidato carrega o seu próprio orçamento de treino: um \textit{autoencoder} treina as 100 épocas com que a Fase~00 o ordenou, e o classificador, as 50 das demais execuções. Na configuração fixa, um único valor de épocas governava os dois treinos, e as execuções de comparação usavam, por isso, 100 épocas também na \ac{DSNN}.
 
-				\paragraph{Energia de inferência estimada.} A justificativa para uma rede de pulsos é o consumo de energia, e ele é estimado a partir da atividade observada, em vez de presumido. Na passagem de teste de cada dobra, contam-se os disparos de cada camada da \ac{DSNN}; a partir deles, e das operações de ponto flutuante e dos acessos à memória que cada camada executa, estima-se a energia por amostra pelo modelo analítico de \citeonline{lemaire2022analytical}, com os custos por operação de \citeonline{horowitz2014computing} (tecnologia de 45\,nm). A energia da rede gêmea não pulsante é estimada pelo mesmo modelo. O extrator de características fica fora da conta, por ser o mesmo para os dois classificadores. Como a estimativa depende de hipóteses de \textit{hardware}, a comparação é repetida sob cinco variações --- a primeira camada recalculada a cada passo, toda a memória em um único tamanho de SRAM (8\,KB, 32\,KB ou 1\,MB), e apenas a aritmética --- e o texto relata se a ordem entre as duas redes se mantém em todas. Sob o protocolo por dobra, as duas redes podem ter escolhido tamanhos diferentes; a comparação é então entre as redes que as dobras escolheram. A configuração fixa, em que as duas redes têm o mesmo tamanho, fornece a comparação no mesmo tamanho.
+				\paragraph{Energia de inferência estimada.} A justificativa para uma rede de pulsos é o consumo de energia, e ele é estimado a partir da atividade observada, em vez de presumido. Na passagem de teste de cada dobra, contam-se os disparos de cada camada da \ac{DSNN}; a partir deles, e das operações de ponto flutuante e dos acessos à memória que cada camada executa, estima-se a energia por amostra pelo modelo analítico de \citeonline{lemaire2022analytical}, com os custos por operação de \citeonline{horowitz2014computing} (tecnologia de 45\,nm). A energia da rede gêmea não pulsante é estimada pelo mesmo modelo. O extrator de características fica fora da conta, por ser o mesmo para os dois classificadores.
+
+				\par \textbf{O preço de um acesso à memória.} Antes de multiplicar uma entrada por um peso, o circuito busca o peso na memória. Cada busca é um \textbf{acesso} e gasta energia. Esse gasto cresce com o tamanho da memória. A \autoref{tab:precoMemoria} traz os valores de \citeonline{horowitz2014computing}, em picojoules ($1\,\text{pJ} = 10^{-12}\,\text{J}$). A SRAM é a memória rápida, que fica dentro do \textit{chip}. A DRAM é a memória principal do computador, que fica fora dele.
+
+				\begin{table}[ht]
+					\centering
+					\caption[Energia de um acesso à memória]{Energia de um acesso, conforme o tamanho da memória. Quanto maior a memória, mais caro é o acesso. Na memória fora do \textit{chip} (DRAM), ele custa pelo menos $\tn{memp.dram.ratio}$ vezes o da maior memória interna (SRAM) da tabela}
+					\label{tab:precoMemoria}
+					\tableZebraStripe
+					\small
+					\begin{tabular}{@{}lrr@{}}
+						\tableHeaderRow \textbf{Memória} & \hd{\textbf{Tamanho}} & \hd{\textbf{Energia por acesso (pJ)}} \\
+						SRAM, dentro do \textit{chip} & \tn{memp.small.kb}\,KB & \tn{memp.small.pj} \\
+						SRAM, dentro do \textit{chip} & \tn{memp.middle.kb}\,KB & \tn{memp.middle.pj} \\
+						SRAM, dentro do \textit{chip} & \tn{memp.large.kb}\,KB (1\,MB) & \tn{memp.large.pj} \\
+						DRAM, fora do \textit{chip} & --- & \tn{memp.dram.min} a \tn{memp.dram.max} \\
+						\bottomrule
+					\end{tabular}
+					\legend{Fonte: \cite{horowitz2014computing}.}
+				\end{table}
+
+				\par A estimativa supõe que os pesos e os \textit{bias} de cada camada ocupam uma SRAM do tamanho exato deles. As entradas, as saídas e os potenciais de membrana ocupam memórias próprias, com o preço calculado da mesma forma. Os valores da tabela são de acessos de 64 \textit{bits}, e cada número da rede tem 32 \textit{bits}. A estimativa cobra um acesso inteiro por número. Como um acesso traria dois números, o gasto com a memória fica estimado para cima, nas duas redes.
+
+				\par Até $\tn{memp.small.kb}$\,KB, vale o preço de $\tn{memp.small.kb}$\,KB. Entre dois tamanhos da tabela, o preço segue a reta que une os dois. De $\tn{memp.middle.kb}$ a $\tn{memp.large.kb}$\,KB, uma memória de $m$\,KB tem o preço $p(m)$, em pJ:
+				\begin{equation}
+					\label{eq:precoMemoria}
+					p(m) = \tn{memp.middle.pj} + (\tn{memp.large.pj} - \tn{memp.middle.pj}) \times \frac{m - \tn{memp.middle.kb}}{\tn{memp.large.kb} - \tn{memp.middle.kb}} \qquad.
+				\end{equation}
+
+				\par \textbf{Exemplo numérico.} O maior bloco residual da \autoref{tab:gradeHiperparametros} liga $\tn{memp.block.in}$ neurônios a outros $\tn{memp.block.out}$. Cada neurônio de chegada tem $\tn{memp.block.in}$ pesos e um \textit{bias}, e cada número ocupa $\tn{memp.word}$ \textit{bytes}. O tamanho da memória e o preço de cada acesso são:
+				\begin{align*}
+					m &= \frac{(\tn{memp.block.in} + 1) \times \tn{memp.block.out} \times \tn{memp.word}}{1024} = \frac{\tn{memp.block.numbers} \times \tn{memp.word}}{1024} = \tn{memp.block.kb}~\text{KB},\\
+					p(\tn{memp.block.kb}) &= \tn{memp.middle.pj} + \tn{memp.line.rise} \times \frac{\tn{memp.block.over}}{\tn{memp.line.span}} \approx \tn{memp.block.pj}~\text{pJ} \qquad.
+				\end{align*}
+
+				\par \textbf{A maior memória aceita.} Acima de $\tn{memp.large.kb}$\,KB, a tabela não tem medida para a SRAM, e a estimativa prolonga a reta da \autoref{eq:precoMemoria}. O prolongamento precisa ser curto, porque uma memória muito maior ficaria fora do \textit{chip} e teria o preço da DRAM. Ele termina na maior camada que os experimentos podem ter. Essa camada aparece no estudo preliminar (\autoref{apend:estudoPreliminar}), nas janelas de $\tn{memp.window.out}$ amostras, e liga $\tn{memp.window.in}$ neurônios às $\tn{memp.window.out}$ amostras reconstruídas:
+				\begin{align*}
+					m &= \frac{(\tn{memp.window.in} + 1) \times \tn{memp.window.out} \times \tn{memp.word}}{1024} = \frac{\tn{memp.window.numbers} \times \tn{memp.word}}{1024} = \tn{memp.window.kb}~\text{KB},\\
+					p(\tn{memp.window.kb}) &= \tn{memp.middle.pj} + \tn{memp.line.rise} \times \frac{\tn{memp.window.over}}{\tn{memp.line.span}} \approx \tn{memp.window.pj}~\text{pJ} \qquad.
+				\end{align*}
+				Diante de uma camada maior que $\tn{memp.limit.kb}$\,KB, o programa interrompe o experimento. Sem essa parada, um preço sem base entraria na energia estimada, e nada no resultado indicaria o erro. As redes que autenticam ficam longe do limite: a maior delas, com todas as camadas somadas, ocupa $\tn{memp.net.kb}$\,KB.
+
+				\par \textbf{As variações da estimativa.} Como a estimativa depende de hipóteses de \textit{hardware}, a comparação é repetida sob cinco variações --- a primeira camada recalculada a cada passo, toda a memória em um único tamanho de SRAM (8\,KB, 32\,KB ou 1\,MB), e apenas a aritmética --- e o texto relata se a ordem entre as duas redes se mantém em todas. Sob o protocolo por dobra, as duas redes podem ter escolhido tamanhos diferentes; a comparação é então entre as redes que as dobras escolheram. A configuração fixa, em que as duas redes têm o mesmo tamanho, fornece a comparação no mesmo tamanho.
 
 				\par O \autoref{lst:energiaInferencia} descreve a contagem e as variações, e a \autoref{fig:energiaInferenciaFlow} mostra o fluxo de uma dobra.
 

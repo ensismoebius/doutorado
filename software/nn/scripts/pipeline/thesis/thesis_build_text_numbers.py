@@ -42,6 +42,8 @@ The keys (printed with --list):
     p01.dysph.<source>.<scope>.<level>.eer  whisper level 25|50|75|100 (level 0 = the grid cell)
     p01.cmp.<signal>.<text>.<family>.<m>    the extractor families through the same DSNN
     p01.energy.<source>.<quantity>          nJ per test sample, and the DSNN/ANN ratios
+    memp.*                                  the price of a memory access: sizes measured, two example
+                                            layers, the largest memory accepted (Meeting01Energy.hpp)
     p01.best.*, p01.text.*, p01.std.*, p01.cv.*, p01.energy.ratio.*   summaries over the grid
     p01.n.<set>, p01.n.total                profile counts
     sig.<file stem>.<condition>.<col>       a row of a significance CSV: delta|d|p|pholm
@@ -1927,6 +1929,67 @@ def response_time(n: Numbers, path: pathlib.Path) -> None:
             n.count(f"rt.{p}.padded.{key}", next_pow2(size))
 
 
+ENERGY_HEADER = HERE.parents[2] / "src/experiments/meeting01/lib/include/Meeting01Energy.hpp"
+# Horowitz 2014, Fig. 1.1.9, pJ per 64-bit access. The model has no DRAM price: it refuses a memory that needs one.
+DRAM_PJ = (1300, 2600)
+
+
+def memory_price(n: Numbers, results_root: pathlib.Path) -> None:
+    """memp.*: what one memory access costs in the energy estimate (ch. 3, tab:precoMemoria), read from the C++ that
+    prices it: the three sizes Horowitz measured, two layers priced on the line between them, and the largest memory
+    accepted. The first layer is the widest residual block of the classifiers (256 -> 256), the second the output layer
+    of the widest autoencoder of the preliminary study's window test (512 -> 1024)."""
+    text = ENERGY_HEADER.read_text(encoding="utf-8")
+    block = re.search(r"kSramPoints\{\s*\{(.*?)\}\s*\};", text, re.S)
+    points = [(int(float(a) * float(b or 1)), float(pj)) for a, b, pj in
+              re.findall(r"\{\s*([\d.]+) \* ([\d.]+)(?: \* 1024\.0)?, ([\d.]+)\}", block.group(1))] if block else []
+    if points != [(8192, 10.0), (32768, 20.0), (1048576, 100.0)]:
+        fail(f"{ENERGY_HEADER}: the prices read are {points}; the thesis's table and equation describe three others")
+    limit = re.search(r"kMaxSramBytes = ([\d.]+) \* ([\d.]+) \* kWordBytes;", text)
+    word = re.search(r"kWordBytes = ([\d.]+);", text)
+    if not limit or not word:
+        fail(f"{ENERGY_HEADER}: no kMaxSramBytes or kWordBytes to read")
+    word_bytes = int(float(word.group(1)))
+    largest = int(float(limit.group(1)) * float(limit.group(2)) * word_bytes)
+    for (size, pj), name in zip(points, ("small", "middle", "large")):
+        n.count(f"memp.{name}.kb", size // 1024)
+        n.count(f"memp.{name}.pj", int(pj))
+    n.put("memp.dram.min", f"{DRAM_PJ[0]}")
+    n.put("memp.dram.max", f"{DRAM_PJ[1]}")
+    n.count("memp.dram.ratio", int(DRAM_PJ[0] / points[2][1]))
+    n.count("memp.word", word_bytes)
+    (_, p1), (b1, p2) = points[1], points[2]
+    b0 = points[1][0]
+    for key, inputs, outputs in (("block", 256, 256), ("window", 512, 1024)):
+        numbers = (inputs + 1) * outputs
+        size = numbers * word_bytes
+        if size % 1024:
+            fail(f"memp.{key}: {size} bytes is not a whole number of KB; the text prints it as one")
+        n.count(f"memp.{key}.in", inputs)
+        n.count(f"memp.{key}.out", outputs)
+        n.put(f"memp.{key}.numbers", f"{numbers // 1000}\\,{numbers % 1000:03d}", f"{numbers:,}")
+        n.count(f"memp.{key}.kb", size // 1024)
+        n.count(f"memp.{key}.over", (size - b0) // 1024)
+        n.num(f"memp.{key}.pj", p1 + (p2 - p1) * (size - b0) / (b1 - b0), 1)
+    n.count("memp.line.span", (b1 - b0) // 1024)
+    n.count("memp.line.rise", int(p2 - p1))
+    if size != largest:
+        fail(f"the largest memory accepted is {largest} bytes, and the layer the text gives as the reason has {size}")
+    n.count("memp.limit.kb", largest // 1024)
+    widest = 0
+    for phase in ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn"):
+        grids = sorted((results_root / phase).glob("*_selection_grid.csv"))
+        if not grids:
+            fail(f"{results_root / phase} has no selection grid")
+        for path in grids:
+            with path.open(newline="", encoding="utf-8") as fh:
+                sizes = [int(row["param_count"]) for row in csv.DictReader(fh)]
+            if not sizes and "_cosine_" not in path.name:  # the cosine control has no network to choose
+                fail(f"{path} has no network")
+            widest = max([widest, *sizes])
+    n.count("memp.net.kb", math.ceil(widest * word_bytes / 1024))
+
+
 def autoencoder_quality(n: Numbers) -> None:
     """aeq.*: which autoencoder builds the best feature vector (ch. 4, tab:aeQualidade and tab:aeDobras). The values are
     those of 16_thesis_autoencoder_quality.py, which writes the two tables: the best other neuron of the SNN-AE against
@@ -2769,6 +2832,10 @@ CLAIMS = [
 ]
 
 
+CLAIMS.append(("The whole authentication network, with all of its weights, fits in 1 MB (ch. 3, the price of an access)",
+               lambda v, t: v("memp.net.kb") <= v("memp.large.kb")))
+
+
 def check_claims(n: Numbers) -> None:
     def text(key: str) -> str:
         if key not in n.values:
@@ -2838,6 +2905,7 @@ def main() -> int:
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
     autoencoder_quality(n)
+    memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
     response_time(n, pathlib.Path(args.response_time))
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
