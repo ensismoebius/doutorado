@@ -9,7 +9,9 @@ the distributed database instead of assuming it (scipy only, none of the C++).
 
 WHAT. Welch spectrum (1 Hz bins) of every trial, mean over the six channels and over all
 trials; prints the level at chosen frequencies relative to the 8-12 Hz (alpha) level, the
-share of power per range, and the number of trials the database flags with a blink. The CSV
+share of power per range, the number of trials the database flags with a blink, and the median
+energy (sum of squares, compute_energy() of the C++) of an EEG and of a voice recording, which
+ch. 4 quotes to explain why features that are not standardised fail on the EEG. The CSV
 holds all of them, one row per quantity; thesis_build_text_numbers.py reads it (keys eegpow.*).
 
 Measured 2026-11-12 on the 9315 trials: -30 dB at 46 Hz, -58 dB at 50 Hz, -87 dB at 54 Hz
@@ -46,14 +48,20 @@ def main() -> None:
     if not rows:
         raise SystemExit("no EEG rows in %s" % args.db)
     total = None
+    energy = []
     for r in rows:
         x = np.stack([np.frombuffer(ch, dtype=np.float32) for ch in r])
         if x.shape != (6, 4096):
             raise SystemExit("unexpected EEG shape %s (expected 6 x 4096 float32)" % (x.shape,))
+        energy.append(float((x.astype(np.float64) ** 2).sum()))
         f, p = welch(x, fs=FS, nperseg=1024, axis=-1)
         total = p.mean(0) if total is None else total + p.mean(0)
     pm = total / len(rows)
     ref = pm[(f >= 8) & (f <= 12)].mean()
+    voice = [float((np.frombuffer(b, dtype=np.float32).astype(np.float64) ** 2).sum())
+             for (b,) in con.execute("select samples from audio_samples")]
+    if not voice:
+        raise SystemExit("no voice rows in %s" % args.db)
     blink = dict(con.execute("select blink, count(*) from eeg_samples group by blink").fetchall())
     if set(blink) != {1, 2}:
         raise SystemExit("unexpected blink flags %s (expected 1 = no blink, 2 = blink)" % blink)
@@ -73,6 +81,9 @@ def main() -> None:
             print("power %3d-%3d Hz: %5.1f%%" % (a, b, share))
         w.writerow(["trials", "", len(rows)])
         w.writerow(["blink_trials", "", blink[2]])
+        for name, values in (("eeg", energy), ("voice", voice)):
+            w.writerow(["signal_energy_median", name, "%.4f" % np.median(values)])
+            print("median energy of a recording, %s: %.4g" % (name, np.median(values)))
     print("trials:", len(rows), " blink flag counts (1 = no blink, 2 = blink):", blink)
 
 

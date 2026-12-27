@@ -123,7 +123,7 @@ The paper's experiment is the nested leave-one-group-out grid of `profiles/meeti
 |---|---|---|
 | `thesis_base_facts.py --biomex --coretto --out` | `results/thesis/base_facts.csv`: the base facts ch. 8 states, from the bases and their verification stamps | `thesis_build_text_numbers.py` (`base.*`) |
 | `thesis_ae_input_reference.py --db --out` | `results/thesis/ae_input_reference.csv`: does the AE/PCA input carry the speaker (needs torch) | `thesis_build_text_numbers.py` (`aeinput.*`) |
-| `thesis_eeg_band_power.py --db --out` | `results/thesis/eeg_band_power.csv`: where the EEG power lies relative to the DTWPT sub-bands (32 Hz at level 4, 64 Hz at level 3, 128 Hz at level 2; levels, shares, blink count) | `thesis_build_text_numbers.py` (`eegpow.*`: ch. 2 table and text, ch. 5) |
+| `thesis_eeg_band_power.py --db --out` | `results/thesis/eeg_band_power.csv`: where the EEG power lies relative to the DTWPT sub-bands (32 Hz at level 4, 64 Hz at level 3, 128 Hz at level 2; levels, shares, blink count, median energy of a recording) | `thesis_build_text_numbers.py` (`eegpow.*`: ch. 2 table and text, ch. 4, ch. 5) |
 | `thesis_eeg_level_effect.py --ref 8f362c196 --results --out` | `results/thesis/eeg_level_effect.csv`: the EER of every EEG grid/control cell at DTWPT level 4 (read from git at `--ref`) and at the per-signal level | `thesis_build_text_numbers.py` (`lvl.eer.*`: ch. 9 `sec:nivelEer`) |
 | `compare_ann_ae_torch.py`, `compare_lstm_ae_torch.py`, `snn_gap_ablation_torch.py` | Meeting01: PyTorch twins and ablations that explain the SNN-AE gap | the Meeting01 wiki page |
 

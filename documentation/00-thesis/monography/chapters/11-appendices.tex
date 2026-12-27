@@ -258,6 +258,7 @@
 			\texttt{p00lvle/} & Extensão da varredura do nível para os níveis baixos, só no \ac{EEG} (\autoref{sec:nivelDtwpt}) & \tn{layout.p00lvle.profiles} & \tn{layout.p00lvle.runs} & \tn{layout.p00lvle.models} & \texttt{\tn{layout.p00lvle.commit}\newline /\tn{layout.p00lvle.tree}} \\
 			\texttt{p00probe/} & Sonda dos níveis altos da \ac{DTWPT} numa só configuração (\autoref{sec:nivelDtwpt}) & \tn{layout.p00probe.profiles} & \tn{layout.p00probe.runs} & \tn{layout.p00probe.models} & \texttt{\tn{layout.p00probe.commit}} \\
 			\texttt{p00frm/} & Janela inteira contra quadros curtos (\autoref{sec:quadrosDtwpt}) & \tn{layout.p00frm.profiles} & \tn{layout.p00frm.runs} & \tn{layout.p00frm.models} & \texttt{\tn{layout.p00frm.commit}\newline /\tn{layout.p00frm.tree}} \\
+			\texttt{p00neuron/} & Outros neurônios no \ac{SNN}-AE, base inteira (\autoref{sec:aeQualidade}) & \tn{layout.p00neuron.profiles} & \tn{layout.p00neuron.runs} & \tn{layout.p00neuron.models} & \texttt{\tn{layout.p00neuron.commit}\newline /\tn{layout.p00neuron.tree}} \\
 			\texttt{perfold/} & Fase~01 pelo protocolo por dobra, resultado principal (\autoref{chap:testsResults:sec:Fase01}) & \tn{layout.perfold.profiles} & \tn{layout.perfold.runs} & \tn{layout.perfold.models} & \texttt{\tn{layout.perfold.commit}\newline /\tn{layout.perfold.tree}} \\
 			\texttt{phase01/} & Fase~01 na configuração fixa de comparação (\autoref{sec:perfoldVsFixed}) & \tn{layout.phase01.profiles} & \tn{layout.phase01.runs} & \tn{layout.phase01.models} & \texttt{\tn{layout.phase01.commit}\newline /\tn{layout.phase01.tree}} \\
 			\texttt{pfbiomex/} & Replicação na BIOMEX-DB, por dobra (\autoref{sec:resultadosBiomex}) & \tn{layout.pfbiomex.profiles} & \tn{layout.pfbiomex.runs} & \tn{layout.pfbiomex.models} & \texttt{\tn{layout.pfbiomex.commit}\newline /\tn{layout.pfbiomex.tree}} \\
@@ -722,6 +723,8 @@
 	\label{apend:estudoPreliminar:sec:protocolo}
 
 		\par Cada modelo recebe uma janela de \tn{prelim.pre.window} amostras consecutivas de um sinal. A janela é padronizada com a média e o desvio-padrão dela própria. O modelo comprime a janela em uma camada de código de $d$ valores e a reconstrói a partir desse código. O erro de reconstrução é o erro quadrático médio (EQM) entre a janela e a reconstrução. Como as janelas são padronizadas, um preditor que devolve sempre a janela média do treino tem EQM perto de 1 (\tn{prelim.main.fsdd.mean.mse} no FSDD).
+
+		\par \pendenteMarca{[PENDENTE: comparação de janelas de 64, 128, 256, 512 e 1024 amostras]}
 
 		\par O estudo usa quatro bases. O FSDD \cite{jackson2018fsdd} e o AudioMNIST \cite{becker2024audiomnist} trazem dígitos falados. O EEGMMIDB \cite{schalk2004bci2000,goldberger2000physiobank} e a base de Siena \cite{detti2020siena} trazem \ac{EEG} de escalpo, do qual o estudo lê o primeiro canal de cada registro. A camada de código tem $d = \tn{prelim.main.fsdd.latent}$ valores nas bases de fala e $d = \tn{prelim.main.eegmmidb.latent}$ nas bases de \ac{EEG}.
 

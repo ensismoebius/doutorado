@@ -2,6 +2,8 @@
 
 	\section{Síntese dos resultados}
 
+	\par \pendenteMarca{[PENDENTE: rever depois do teste das redes e dos autoencoders]}
+
 		\par Esta tese investigou a autenticação biométrica combinando voz e
 		\ac{EEG}, comparando extração manual de características (\ac{DTWPT} com
 		agrupamento energético) e extração automatizada (\textit{autoencoders}
@@ -44,10 +46,11 @@
 		pronunciada; no de fala imaginada, a \ac{PCA} com oito componentes fica à
 		frente e tem o menor \ac{EER} de todo o experimento
 		($\tn{pf01.cmp.eegimag.indep.pca.eer}$, com estímulos não vistos). Nenhuma
-		dessas diferenças é significativa. Duas consequências: a \ac{PCA}, sem
-		treino iterativo, acompanha ou supera os \textit{autoencoders}; e o critério
-		paraconsistente, útil para ordenar extratores de uma mesma família,
-		ordenou as famílias como o \ac{EER} em dois dos três sinais, mas não no
+		dessas diferenças é significativa. Duas consequências: a \ac{PCA} tem
+		\ac{EER} menor que o dos \textit{autoencoders} em
+		\tn{pf01.cmp.pca_better_ae} das \tn{pf01.cmp.cells} combinações, sem
+		diferença significativa; e o critério
+		paraconsistente ordenou as famílias como o \ac{EER} em dois dos três sinais, mas não no
 		\ac{EEG} de fala imaginada, onde levou as dobras a escolher o extrator
 		manual embora a \ac{PCA} desse \ac{EER} menor.
 
@@ -59,7 +62,9 @@
 		da voz ($\tn{pf01.grid.voice.dep.eer}$ na melhor configuração de voz),
 		com $d$ de Cohen de $\tn{pfsig.vsvoice_dep.d.max}$ a
 		$\tn{pfsig.vsvoice_indep.d.min}$, mas nenhuma dessas diferenças é
-		estatisticamente significativa com \tn{base.coretto.subjects} locutores. A fusão de voz e
+		estatisticamente significativa com \tn{base.coretto.subjects} locutores. Na
+		BIOMEX-DB, isso não vale para todas: a voz com estímulos vistos fica à
+		frente de parte das configurações de \ac{EEG} e de fusão. A fusão de voz e
 		\ac{EEG} não se distingue do \ac{EEG} sozinho, e o \ac{EEG} de fala
 		imaginada não se distingue do de fala pronunciada.
 
@@ -104,7 +109,9 @@
 		$\tn{pf01.energy.ratio.ops_nj.min}$ e
 		$\tn{pf01.energy.ratio.ops_nj.max}$. Com as duas redes no mesmo tamanho, na
 		configuração fixa, a rede de pulsos também gasta mais, sob todas as
-		hipóteses (\autoref{chap:testsResults}). Um
+		hipóteses (\autoref{chap:testsResults}). Quanto ao tempo, todas as
+		configurações medidas respondem em menos de $\tn{rt.limit.s}$\,s em um
+		Raspberry Pi~3 (\autoref{sec:resTempoResposta}). Um
 		classificador sem rede alguma --- o cosseno direto sobre as
 		características --- fica a poucos pontos percentuais das duas redes. A
 		diferença entre a \ac{DSNN} e o cosseno não é significativa na base de
@@ -113,11 +120,15 @@
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.
 
-		\par \textbf{Sob disfonia simulada, a voz piora e as fusões pioram menos},
-		que é o comportamento que motivou o trabalho. A evidência é fraca: a
-		piora da voz não é significativa, as fusões se mantêm melhor porque já
-		dependiam pouco da voz, e o sussurro sintético modela apenas a perda de
-		periodicidade. As edições da fonte pelo vocoder WORLD, que cobrem a
+		\par \textbf{Sob disfonia simulada, a voz piora e as fusões pioram menos,
+		mas na BIOMEX-DB a fusão tardia piora quase tanto quanto a voz.} A
+		evidência a favor das fusões é fraca: a piora da voz não é significativa,
+		e o sussurro sintético modela apenas a perda de periodicidade. Na base de
+		Pressel Coretto, as fusões se mantêm melhor porque já dependiam pouco da
+		voz. Na BIOMEX-DB, quando só as gravações de teste são degradadas, o
+		\ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ e o da fusão
+		tardia, $\tn{pfbx.dysph.latepron.probes.rise}$; só a fusão precoce quase
+		não muda ($\tn{pfbx.dysph.earlypron.probes.rise}$). As edições da fonte pelo vocoder WORLD, que cobrem a
 		rugosidade, o tremor e as quebras de sonoridade, mudam a margem de
 		verificação por locução na base de Pressel Coretto além do que a própria
 		ressíntese muda (a rugosidade a reduz, os trechos afônicos a aumentam),
@@ -133,18 +144,20 @@
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
-		é apoiada apenas na direção dos resultados: sob disfonia simulada, a voz
-		piora e as fusões pioram menos, mas nenhuma das diferenças é significativa.
+		é apoiada apenas na direção dos resultados, e não em todas as fusões: sob
+		disfonia simulada, a voz piora e as fusões pioram menos, mas nenhuma das
+		diferenças é significativa, e na BIOMEX-DB a fusão tardia piora quase
+		tanto quanto a voz.
 		Os dados também não mostram o mecanismo que a hipótese supõe, o \ac{EEG}
-		compensando a perda da voz: as fusões pioram menos porque já dependiam
-		pouco da voz, e nenhuma fusão se distingue do \ac{EEG} sozinho. No
+		compensando a perda da voz: na base de Pressel Coretto, as fusões pioram
+		menos porque já dependiam pouco da voz, e nenhuma fusão se distingue do \ac{EEG} sozinho. No
 		experimento com o WORLD, nem o \ac{EER} da voz muda: nesses perfis não há degradação que o
 		\ac{EEG} precise compensar, e a hipótese fica sem teste. A primeira
-		hipótese secundária não pôde ser confirmada: o critério paraconsistente
-		ordena extratores de uma mesma família, e a sua ordem entre famílias
-		coincidiu com a do \ac{EER} na voz e no \ac{EEG} de fala pronunciada,
-		mas não no de fala imaginada, e nenhuma dessas diferenças de \ac{EER} é
-		significativa. A segunda não se sustentou nesta tarefa: a rede de pulsos
+		hipótese secundária não pôde ser confirmada: a ordem do critério
+		paraconsistente entre famílias coincidiu com a do \ac{EER} na voz e no
+		\ac{EEG} de fala pronunciada, mas não no de fala imaginada, e nenhuma
+		dessas diferenças de \ac{EER} é significativa; dentro de uma mesma
+		família, a concordância quase não foi medida. A segunda não se sustentou nesta tarefa: a rede de pulsos
 		não se distingue da gêmea não pulsante no erro e gasta mais energia
 		estimada.
 
@@ -235,6 +248,17 @@
 			eletrodos, posição da touca, ruído do ambiente --- e não apenas do
 			locutor, e devem ser lidos como limite superior do desempenho entre
 			sessões (\autoref{sec:respostasQuestoes});
+			\item \textbf{O \ac{EEG} de fala pronunciada também registra
+			músculos.} Falar movimenta o rosto e os olhos, e os eletrodos captam
+			essa atividade junto com a do cérebro. Parte do que identifica o
+			locutor pode ser, portanto, movimento. Essa atividade não foi
+			removida: ela ocupa em parte as mesmas frequências do \ac{EEG}, e os
+			métodos que separam as duas precisam de mais eletrodos que os seis da
+			base principal, em especial perto dos músculos
+			\cite{goncharova2003emg}. O \ac{EEG} de fala imaginada é gravado sem a
+			articulação da fala, e o seu \ac{EER} não se distingue do da fala
+			pronunciada, mas esta tese não mediu quanto de cada um vem dos
+			músculos;
 			\item \textbf{O \ac{EEG} de fala imaginada não é simultâneo à voz.} Ele
 			vem de outra tentativa do mesmo locutor e do mesmo estímulo. A fusão
 			com fala imaginada combina, portanto, dois momentos distintos;
@@ -244,10 +268,19 @@
 			perceptivos: nenhum ouvinte os avaliou. A ressíntese do WORLD, sozinha,
 			já afasta a voz do seu locutor, e cada nível só pode ser lido contra
 			ela. Nenhum locutor disfônico foi avaliado;
+			\item \textbf{O \ac{EEG} não acompanha a disfonia simulada.} A
+			simulação altera só a voz, e não há como produzir, a partir das
+			gravações desta tese, o \ac{EEG} que a mesma pessoa teria com
+			disfonia. Quem fala com disfonia grave pode fazer outro esforço
+			muscular, e o \ac{EEG} de fala pronunciada carrega atividade muscular
+			(\autoref{sec:biomex}): ele também poderia mudar. Os resultados das
+			fusões sob disfonia supõem um \ac{EEG} igual ao da pessoa saudável e
+			podem ser melhores que os de um locutor disfônico real;
 			\item \textbf{A margem de verificação do experimento com o WORLD usa o extrator
-			escolhido na base inteira.} A margem é por locução e precisa de um
-			único extrator para todas as dobras, que uma configuração por dobra não
-			tem; a pergunta confirmatória desse experimento é, por isso, sobre a
+			escolhido na base inteira.} A margem, como calculada aqui,
+			compara as locuções da base inteira, cada uma com um só vetor de
+			características, e por isso precisa de um único extrator para todas as
+			dobras, que uma configuração por dobra não tem; a pergunta confirmatória desse experimento é, por isso, sobre a
 			representação vencedora, e o seu \ac{EER} é o que mede o sistema
 			montado em cada dobra;
 			\item \textbf{Algumas decisões de desenho viram a base inteira.} O
@@ -269,9 +302,12 @@
 			\ac{EEG};
 			\item \textbf{A energia é estimada}, por um modelo analítico em
 			tecnologia de 45\,nm, e cobre apenas o classificador. Nenhum
-			\textit{hardware} neuromórfico foi avaliado, e o custo do extrator de
-			características --- que, para a \ac{DTWPT} de um sinal de 176400
-			amostras, provavelmente domina o do classificador --- não foi medido;
+			\textit{hardware} neuromórfico foi avaliado, e a energia do extrator de
+			características não foi estimada. Ela provavelmente domina a do
+			classificador: no Raspberry Pi~3, o extrator manual mais lento leva
+			$\tn{rt.co.voice.hc}$\,ms na voz da base de
+			\citeonline{10.1117/12.2255697}, e a rede mais lenta,
+			$\tn{rt.network.max}$\,ms (\autoref{sec:resTempoResposta});
 			\item {\sloppy\textbf{As características manuais do \ac{EEG} têm resolução
 			espectral grossa.} Os níveis de decomposição que a varredura escolheu
 			para o \ac{EEG}, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$
@@ -308,7 +344,7 @@
 			\item \textbf{Ampliar o número de locutores}, antes do número de
 			amostras por locutor: é a contagem de identidades que limita tanto o
 			que o classificador aprende quanto o poder dos testes estatísticos. A
-			replicação confirmatória na BIOMEX-DB \cite{morenorodriguez2021biomex}
+			replicação confirmatória feita nesta tese na BIOMEX-DB \cite{morenorodriguez2021biomex}
 			(\autoref{sec:biomex}), com \tn{base.biomex.kept} locutores depois da
 			conferência da base, é um primeiro passo nessa direção, restrito à fala
 			pronunciada --- a base não tem fala imaginada ---, e as suas duas sessões,
@@ -323,15 +359,23 @@
 			parte de \ac{EEG}, para que a comparação entre a fusão e o \ac{EEG}
 			sozinho meça só o efeito de somar a voz;
 
-			\item \textbf{Avaliar locutores disfônicos reais}, ou, na falta deles,
-			validar com ouvintes os perfis de edição da fonte, cujos níveis são hoje
-			só acústicos, e explicar por que o efeito deles sobre a identidade, claro
-			na base de \citeonline{10.1117/12.2255697}, não aparece na BIOMEX-DB;
+			\item \textbf{Avaliar a autenticação de pessoas com disfonia, medindo a
+			voz e o \ac{EEG} delas.} As duas medidas, feitas ao mesmo tempo durante a
+			fala, mostrariam se o \ac{EEG} também muda com a disfonia, o que a
+			simulação desta tese não alcança, e se a fusão mantém a autenticação
+			quando as duas entradas vêm de quem tem a voz alterada;
+
+			\item \textbf{Validar com ouvintes os perfis de edição da fonte}, cujos
+			níveis são hoje só acústicos, e explicar por que o efeito deles sobre a
+			identidade, claro na base de \citeonline{10.1117/12.2255697}, não aparece
+			na BIOMEX-DB;
 
 			\item \textbf{Refinar a decomposição do \ac{EEG}}: reamostrá-lo para
-			128\,Hz antes da \ac{DTWPT}, o que o filtro de 2 a 40\,Hz da base permite sem perda,
-			daria sub-bandas de 4\,Hz que separam os ritmos $\delta$, $\theta$,
-			$\alpha$ e $\beta$; e medir o efeito da exclusão das tentativas com
+			128\,Hz antes da \ac{DTWPT} e decompô-lo até o nível 4 daria
+			sub-bandas de 4\,Hz, que separam os ritmos $\delta$, $\theta$,
+			$\alpha$ e $\beta$. O filtro de 2 a 40\,Hz da base permite essa
+			reamostragem, porque deixa praticamente toda a potência do sinal
+			abaixo de 64\,Hz. Falta também medir o efeito da exclusão das tentativas com
 			piscada sobre o \ac{EER};
 
 			\item \textbf{Testar a hipótese sobre as codificações temporais},

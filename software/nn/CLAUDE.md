@@ -353,6 +353,7 @@ When adding/changing any layer, loss, optimizer, or training feature:
 | Window-length test: profiles / jobs / choice by validation error | `scripts/pipeline/meeting01/11_meeting01_window_*`, `meeting01 --validate-selected <dir>`, `12_meeting01_window_choice.py` |
 | Which test decides which parameter, and whether its dependents ran with it (blocks the tables and the thesis numbers) | `scripts/pipeline/parameter_decisions.py`, `.wiki/Guides/Parameter-Choices.md` |
 | Autoencoder configuration (surrogate, reset, layers) chosen inside each fold | phase `pfae`, `scripts/pipeline/thesis/14_thesis_autoencoder_choice.py` |
+| Autoencoders compared with one another (ch. 4 tables) | `scripts/pipeline/thesis/16_thesis_autoencoder_quality.py` |
 | Response time on the Raspberry Pi 3 (limit: 2 s per authentication) | `scripts/pipeline/thesis/15_thesis_response_time.py`, target `thesis_response_time`, `.wiki/Guides/Response-Time.md` |
 | Band-limited resampling | `include/utility/Resample.hpp` |
 

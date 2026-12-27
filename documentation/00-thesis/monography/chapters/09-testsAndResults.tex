@@ -236,7 +236,64 @@
 		{tab:phase00hc_eegimag}%
 		{Características manuais (EEG de fala imaginada) por $D_{\text{penalizado}}$}
 
+	\subsection{Os \texorpdfstring{\textit{autoencoders}}{autoencoders} comparados entre si}
+	\label{sec:aeQualidade}
+
+	\par \textbf{Trocar o neurônio não leva o \ac{SNN}-AE à frente do \ac{ANN}-AE.} As \tn{aeq.alternatives} alternativas de neurônio do \ac{SNN}-AE trocam o gradiente substituto ou o reinício do potencial (\autoref{sec:ablacaoRedes}). A \autoref{tab:aeQualidade} põe lado a lado a melhor configuração de cada tipo de extrator. O \ac{SNN}-AE aparece em duas linhas: com o neurônio inicial, usado em todos os experimentos, e com a melhor das alternativas.
+
+	% Colunas: extractor,{voice,eegpron,eegimag}_{configuration,d_penalized}
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{3pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}Y{0.15\textwidth}Y{0.17\textwidth}rY{0.17\textwidth}rY{0.17\textwidth}r@{}}
+		\caption[Melhor configuração de cada tipo de extrator]{Menor $\bar{D}_{\text{penalizado}}$ de cada tipo de extrator na base inteira, e a configuração que o obteve (menor = melhor). Na tabela, $\bar{D}$ abrevia $\bar{D}_{\text{penalizado}}$} \label{tab:aeQualidade} \\
+		\tableHeaderRow \textbf{Extrator} & \hd{\textbf{Voz}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{EEG pronunciada}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{EEG imaginada}} & \hd{\textbf{$\bar{D}$}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Extrator} & \hd{\textbf{Voz}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{EEG pronunciada}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{EEG imaginada}} & \hd{\textbf{$\bar{D}$}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/ae_quality.csv}{}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \csvcoliv & \dec{\csvcolv} & \csvcolvi & \dec{\csvcolvii}}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
+
+	\par A melhor alternativa reduz a distância do \ac{SNN}-AE em $\tn{aeq.eegpron.gain}$ no \ac{EEG} de fala pronunciada, em $\tn{aeq.eegimag.gain}$ no de fala imaginada e em $\tn{aeq.voice.gain}$ na voz. A redução na voz é menor que o desvio padrão da própria alternativa entre as três repetições ($\tn{aeq.voice.gain.sd}$). Mesmo com ela, a distância do \ac{SNN}-AE fica acima da do \ac{ANN}-AE em $\tn{aeq.voice.gap}$ na voz, $\tn{aeq.eegpron.gap}$ no \ac{EEG} de fala pronunciada e $\tn{aeq.eegimag.gap}$ no de fala imaginada. Além disso, a menor de \tn{aeq.alternatives} medidas tende a parecer melhor do que é, o que favorece o \ac{SNN}-AE nesta comparação.
+
+	\par \textbf{A ordem se mantém quando só os locutores de treino são usados, e nas duas bases.} Cada uma das \tn{aeq.folds} dobras da Fase~01 calcula a distância dos \textit{autoencoders} com os seus locutores de treino (\autoref{sec:fase01}). A \autoref{tab:aeDobras} compara, nessas dobras, os \ac{ANN}-AE com os \ac{SNN}-AE de neurônio inicial.
+
+	% Colunas: base,signal,ann_configuration,ann_d,snn_configuration,snn_d,ann_wins
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{2.5pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}lllrlrr@{}}
+		\caption[ANN-AE e SNN-AE dentro de cada dobra]{\ac{ANN}-AE e \ac{SNN}-AE pela distância calculada em cada dobra, só com os locutores de treino. Para cada tipo, a configuração de menor média nas \tn{aeq.folds} dobras e essa média. A última coluna conta as dobras em que o melhor \ac{ANN}-AE teve distância menor que o melhor \ac{SNN}-AE. $\bar{D}$ abrevia $\bar{D}_{\text{penalizado}}$} \label{tab:aeDobras} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{Dobras}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{Dobras}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/ae_quality_folds.csv}{}%
+			{\csvcoli & \csvcolii & \csvcoliii & \dec{\csvcoliv} & \csvcolv & \dec{\csvcolvi} & \csvcolvii}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
+
+	\par Na base de \citeonline{10.1117/12.2255697}, o \ac{ANN}-AE tem a menor distância em \tn{aeq.co.voice.annwins} das \tn{aeq.folds} dobras na voz, em \tn{aeq.co.eegpron.annwins} no \ac{EEG} de fala pronunciada e em \tn{aeq.co.eegimag.annwins} no de fala imaginada. Na BIOMEX-DB, ele vence em todas as dobras, nos dois sinais. O melhor tamanho depende da base: o maior (\texttt{base}) tem a menor média na primeira, e o menor (\texttt{tiny}), na BIOMEX-DB. Entre os \ac{SNN}-AE, a menor média é sempre de uma configuração com a codificação por latência.
+
+	\par Todos esses \textit{autoencoders} têm duas camadas no codificador.
+
+	\par \pendenteMarca{[PENDENTE: a mesma distância para os codificadores de 3 a 6 camadas]}
+
 	\section{Fase 01 --- Autenticação}
+
+	\par \pendenteMarca{[PENDENTE: resultados com as redes e os autoencoders em teste]}
 	\label{chap:testsResults:sec:Fase01}
 
 	\par A Fase~01 mede \ac{EER} e \ac{AUC} por dobra de validação cruzada, com
@@ -301,8 +358,8 @@
 	todas as fontes, e nenhuma das \tn{pfsiggroup.cond.n} comparações entre as
 	duas condições é significativa ($p_{\text{Holm}} \ge
 	\tn{pfsiggroup.cond.pholm.min}$). Para a proposta deste trabalho o achado é
-	favorável --- o \ac{EEG} de fala imaginada, que não exige fonação, autentica
-	tão bem quanto o de fala pronunciada ---, mas ele também é o que se esperaria
+	favorável --- o \ac{EEG} de fala imaginada, que não exige fonação, tem
+	\ac{EER} próximo do da fala pronunciada ---, mas ele também é o que se esperaria
 	se o classificador estivesse reconhecendo características do registro de
 	\ac{EEG} que não dependem do que o locutor faz. A
 	\autoref{sec:respostasQuestoes} retoma esse ponto.
@@ -561,7 +618,7 @@
 	comportamento que motivou o trabalho: quando a voz se degrada, a fonte que
 	também tem \ac{EEG} se mantém melhor.
 
-	\par Três ressalvas limitam essa leitura. Primeiro, nenhuma das
+	\par Quatro ressalvas limitam essa leitura. Primeiro, nenhuma das
 	\tn{pfsiggroup.dysph.n} comparações entre a voz limpa e o sussurro puro é
 	significativa ($p_{\text{Holm}} \ge \tn{pfsiggroup.dysph.pholm.min}$): nem a
 	piora da voz está estabelecida. Segundo, a voz parte de um \ac{EER} já alto
@@ -574,7 +631,10 @@
 	dependência do sistema em relação à periodicidade da voz, o que não é o
 	mesmo que mostrar que ela não existe: não há margem de equivalência
 	declarada, e a voz já parte de um \ac{EER} alto. Ele também não mostra como
-	o sistema se comporta com locutores disfônicos reais.
+	o sistema se comporta com locutores disfônicos reais. Quarto, a simulação
+	altera só a voz: o \ac{EEG} das fusões continua o que foi gravado com a
+	pessoa saudável. Uma das duas entradas da fusão fica, assim, sempre intacta,
+	o que por si só já favorece uma piora menor que a da voz sozinha.
 
 	% Colunas: source,scope,eer_l0,eer_l25,eer_l50,eer_l75,eer_l100
 	\par\medskip
@@ -750,9 +810,12 @@
 	de fala imaginada escolheu sempre o manual
 	(\autoref{sec:perfoldEscolhas}), embora a \ac{PCA} dê \ac{EER} menor nessa
 	condição. A regra de escolha, fixada antes da execução, foi mantida; o que
-	os dados indicam para o método é que o critério paraconsistente serve para
-	escolher entre extratores de uma mesma família (as Questões~1 e~2), mas não
-	deve ser usado, sozinho, para comparar famílias diferentes.
+	os dados indicam para o método é que a ordem do critério paraconsistente não
+	pode ser tomada como a ordem do \ac{EER}. Entre famílias, as duas
+	discordaram em um dos três sinais. Dentro de uma mesma família, a
+	concordância não foi medida, a não ser para o nível de decomposição do
+	\ac{EEG} (\autoref{sec:nivelEer}): ali, elas discordaram na base de Pressel
+	Coretto e concordaram na BIOMEX-DB.
 
 	% Colunas: signal,text,hc_extractor,hc_eer,hc_std,ae_extractor,ae_eer,ae_std,
 	% pca_extractor,pca_eer,pca_std
@@ -929,10 +992,13 @@
 	$\tn{p01.std.eegfusion.raw.max}$, perto do acaso. A explicação mais simples
 	é de escala: os seis descritores têm unidades diferentes (a energia e a
 	energia de Teager crescem com o quadrado da amplitude, a taxa de cruzamentos
-	por zero fica entre 0 e 1, a entropia é medida em bits), as energias do
-	\ac{EEG}, em unidades do amplificador, têm ordens de grandeza muito
-	diferentes das da voz, e sem padronização as de maior valor dominam a
-	entrada da rede. Essa explicação não foi testada isoladamente. É por esse
+	por zero fica entre 0 e 1, a entropia é medida em bits). No \ac{EEG},
+	gravado em unidades do amplificador, as energias são várias ordens de
+	grandeza maiores que os outros descritores: a energia de uma gravação tem
+	mediana de $\tn{eegpow.energy.eeg.millions}$ milhões, e a entropia não passa
+	de \tn{eegpow.entropy.max} bits. Sem padronização, as energias dominam a
+	entrada da rede. Nas fusões, elas dominam também as características da voz,
+	cuja energia tem mediana de \tn{eegpow.energy.voice} por gravação. Essa explicação não foi testada isoladamente. É por esse
 	resultado que o protocolo por dobra sempre padroniza.
 
 	\par \emph{A validação plana dá \ac{EER} menor que a aninhada.} Isso ocorre
@@ -1212,7 +1278,7 @@
 	efeito significativo em fonte alguma. As duas leituras que mudam com o
 	protocolo são justamente as de menor margem estatística, e a tese adota a do
 	protocolo por dobra. A replicação não testa o que depende de fala
-	imaginada, nem a comparação de extratores, que não foi executada nela.
+	imaginada, nem a comparação de extratores pelo classificador, que não foi executada nela.
 
 	\section{Retomada das questões de pesquisa}
 	\label{sec:respostasQuestoes}
@@ -1309,10 +1375,10 @@
 	equivalente: nenhuma margem de equivalência foi declarada antes da execução,
 	e uma diferença menor que a que estes testes detectam continua possível.
 
-	\par Duas observações completam a resposta. Primeiro, a \ac{PCA} acompanha
-	ou supera os \textit{autoencoders}: tem \ac{EER} menor que o
-	\textit{autoencoder} em \tn{pf01.cmp.pca_better_ae} das \tn{pf01.cmp.cells}
-	combinações. O treino de um modelo não linear não se justificou diante de
+	\par Duas observações completam a resposta. Primeiro, a \ac{PCA} tem
+	\ac{EER} menor que o do \textit{autoencoder} em \tn{pf01.cmp.pca_better_ae}
+	das \tn{pf01.cmp.cells} combinações, mas nenhuma das diferenças é
+	significativa ($p_{\text{Holm}} \ge \tn{pfsens.pca_ae.pholm.min}$). O treino de um modelo não linear não se justificou diante de
 	uma projeção linear do mesmo espectro. Segundo, o \textit{autoencoder}
 	escolhido foi quase sempre o convencional: na base inteira, a Fase~00
 	escolheu o \tn{p00.voice.best.ae.label} nos três sinais, e nas dobras da
@@ -1334,11 +1400,14 @@
 	vistos dão \ac{EER} menor em \tn{pf01.text.seen_better} das
 	\tn{pf01.text.sources} fontes; a diferença vai de $\tn{pf01.text.delta.min}$
 	a $\tn{pf01.text.delta.max}$, e nenhuma das \tn{pfsiggroup.text.n}
-	comparações é significativa ($p \ge \tn{pfsiggroup.text.p.min}$). Como os
-	conjuntos de teste dos dois modos são diferentes, essas comparações não são
-	pareadas e usam o teste de Mann--Whitney, que trata as 15 dobras como
-	independentes e é, por isso, otimista: se nem ele encontra diferença, a
-	ausência de efeito detectável é robusta. Na BIOMEX-DB, os estímulos não vistos
+	comparações é significativa ($p \ge \tn{pfsiggroup.text.p.min}$). O teste
+	declarado para elas é o de Mann--Whitney, que não leva em conta duas coisas:
+	as dobras das três repetições não são independentes, e as dobras dos dois
+	modos com a mesma repetição e o mesmo índice têm os mesmos locutores de teste
+	e os mesmos estímulos de treino. O teste $t$ corrigido, com as dobras assim
+	pareadas, leva em conta as duas e dá a mesma resposta: nenhuma das
+	\tn{pfsens.text.paired.sources} diferenças é significativa ($p \ge
+	\tn{pfsens.text.paired.p.min}$, antes da correção de Holm). Na BIOMEX-DB, os estímulos não vistos
 	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz
 	e na fusão tardia (\autoref{sec:resultadosBiomex}). Essa diferença não
 	resiste à correção de Holm entre as fontes nem ao teste pareado por dobra
@@ -1354,8 +1423,10 @@
 
 	\subsection*{Uma ressalva sobre os resultados de EEG}
 
-	\par Na base de Pressel Coretto, o \ac{EEG} supera a voz em todas as configurações que
-	usam o extrator manual e as características padronizadas. A condição do
+	\par Na base de Pressel Coretto, o \ac{EEG} tem \ac{EER} menor que
+	o da voz em todas as configurações que usam o extrator manual e as
+	características padronizadas, e nenhuma das diferenças testadas é
+	significativa. A condição do
 	\ac{EEG}, fala pronunciada ou imaginada, quase não importa. Há duas situações em
 	que a voz fica à frente: sem a padronização, em todas as configurações
 	(Tabela~\ref{tab:phase01auth}); e com \textit{autoencoder} ou \ac{PCA} e estímulos
@@ -1374,9 +1445,9 @@
 	essa leitura: um classificador linear identifica o locutor a partir do
 	espectro bruto do \ac{EEG} com acurácia de $\tn{aeinput.eeg.new.all}$
 	(\autoref{tab:aeInput}; o acaso daria $\tn{aeinput.chance}$), sem nenhum aprendizado de representação; e o
-	\ac{EER} é praticamente o mesmo quer o locutor fale, quer imagine. Na voz, o
-	problema equivalente é menor, porque a gravação de áudio de um locutor
-	depende menos da montagem.
+	\ac{EER} é praticamente o mesmo quer o locutor fale, quer imagine. Na voz
+	existe um problema equivalente, o do microfone e do ambiente, e uma base com
+	uma única sessão por locutor também não permite medi-lo.
 
 	\par Distinguir as duas explicações exige gravações do mesmo locutor em dias
 	diferentes, que a base não tem. Os resultados de \ac{EEG} e de fusão deste

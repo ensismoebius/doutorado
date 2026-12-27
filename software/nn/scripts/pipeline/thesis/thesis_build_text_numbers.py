@@ -1197,6 +1197,50 @@ def _holm(pvals: dict) -> dict:
     return out
 
 
+def _paired_p(results: pathlib.Path, first: str, second: str) -> float:
+    """p of the EER of two configurations paired by (repetition, fold), which share the outer folds'
+    speakers: Nadeau-Bengio corrected t (n_test/n_train = 1/(k-1)), before Holm."""
+    from scipy import stats
+
+    folds = {}
+    for tag in (first, second):
+        files = sorted(results.glob(f"e05_e05_{tag}_rep*_metrics.csv"))
+        if not files:
+            fail(f"no metrics of {tag} in {results}")
+        vals = {}
+        for f in files:
+            rep = int(re.search(r"_rep(\d+)_metrics", f.name).group(1))
+            with f.open(newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    vals[(rep, int(r["fold"]))] = float(r["eer"])
+        folds[tag] = vals
+    if set(folds[first]) != set(folds[second]):
+        fail(f"{first} and {second} hold different (repetition, fold) sets")
+    keys = sorted(folds[first])
+    d = [folds[second][k] - folds[first][k] for k in keys]
+    k_folds = len({k[1] for k in keys})
+    t = statistics.mean(d) / math.sqrt((1.0 / len(d) + 1.0 / (k_folds - 1)) * statistics.variance(d))
+    return float(2.0 * stats.t.sf(abs(t), df=len(d) - 1))
+
+
+def perfold_paired(n: Numbers, results: pathlib.Path) -> None:
+    """Tests of the first base outside the declared families (pfsens.*): the text mode paired by fold, beside
+    its declared Mann-Whitney, and PCA against the autoencoders."""
+    declared = sorted(p.stem[len("significance_text_"):] for p in results.glob("significance_text_*.csv"))
+    if not declared:
+        fail(f"no significance_text_*.csv in {results}")
+    pv = {src: _paired_p(results, f"pf01_dsnn_{src}_dep", f"pf01_dsnn_{src}_indep") for src in declared}
+    n.count("pfsens.text.paired.sources", len(pv))
+    n.count("pfsens.text.paired.significant", sum(1 for p in _holm(pv).values() if p < 0.05))
+    n.pvalue("pfsens.text.paired.p.min", min(pv.values()))
+    # Question 3 also compares the two automated families, which no declared family of tests does.
+    auto = {(s, t): _paired_p(results, f"pf01_cmp-ae_{s}_{t}", f"pf01_cmp-pca_{s}_{t}")
+            for s in ("voice", "eegpron", "eegimag") for t in ("dep", "indep")}
+    n.count("pfsens.pca_ae.cells", len(auto))
+    n.count("pfsens.pca_ae.significant", sum(1 for p in _holm(auto).values() if p < 0.05))
+    n.pvalue("pfsens.pca_ae.pholm.min", min(_holm(auto).values()))
+
+
 def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
     """How the two BIOMEX-DB-only differences read under a wider correction (pfbxsens.*).
 
@@ -1207,8 +1251,6 @@ def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
     the sources; (3) the text mode paired by (repetition, fold) -- the two modes share the outer
     folds' speakers and the training set (outer_fold_rows) -- with the Nadeau-Bengio corrected t
     (n_test/n_train = 1/(k-1)), Holm over the sources."""
-    from scipy import stats
-
     cosine = {}
     for path in sorted(results.glob("significance_ctrl_*.csv")):
         with path.open(newline="", encoding="utf-8") as fh:
@@ -1230,25 +1272,7 @@ def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
         if len(rows) != 1:
             fail(f"{path}: {len(rows)} rows; a text family compares seen with unseen phrases once")
         mw[src] = float(rows[0]["p_value"])
-        folds = {}
-        for text in ("dep", "indep"):
-            files = sorted(results.glob(f"e05_e05_pfbx01_dsnn_{src}_{text}_rep*_metrics.csv"))
-            if not files:
-                fail(f"no metrics of pfbx01_dsnn_{src}_{text} in {results}")
-            vals = {}
-            for f in files:
-                rep = int(re.search(r"_rep(\d+)_metrics", f.name).group(1))
-                with f.open(newline="", encoding="utf-8") as fh:
-                    for r in csv.DictReader(fh):
-                        vals[(rep, int(r["fold"]))] = float(r["eer"])
-            folds[text] = vals
-        if set(folds["dep"]) != set(folds["indep"]):
-            fail(f"pfbx01_dsnn_{src}: the two text modes hold different (repetition, fold) sets")
-        keys = sorted(folds["dep"])
-        d = [folds["indep"][k] - folds["dep"][k] for k in keys]
-        k_folds = len({k[1] for k in keys})
-        t = statistics.mean(d) / math.sqrt((1.0 / len(d) + 1.0 / (k_folds - 1)) * statistics.variance(d))
-        paired[src] = float(2.0 * stats.t.sf(abs(t), df=len(d) - 1))
+        paired[src] = _paired_p(results, f"pfbx01_dsnn_{src}_dep", f"pfbx01_dsnn_{src}_indep")
     for name, pv in (("mw", mw), ("paired", paired)):
         a = _holm(pv)
         n.count(f"pfbxsens.text.{name}.sources", len(pv))
@@ -1312,6 +1336,9 @@ def base_facts(n: Numbers, path: pathlib.Path) -> None:
                 fail(f"{path}: unknown kind {r['kind']!r} for {r['key']}")
 
 
+EEG_PADDED = 2 ** 15  # 6 x 4096 samples, completed with zeros to the next power of two
+
+
 def eeg_band_power(n: Numbers, path: pathlib.Path) -> None:
     """Where the Coretto EEG power lies (scripts/analysis/thesis_eeg_band_power.py): ch. 2's
     table tab:potenciaEeg and the sentences around it, and the limitation in ch. 5."""
@@ -1332,6 +1359,13 @@ def eeg_band_power(n: Numbers, path: pathlib.Path) -> None:
             n.count("eegpow.trials", int(v))
         elif q == "blink_trials":
             n.count("eegpow.blink", int(v))
+        elif q == "signal_energy_median":
+            if at == "eeg":
+                n.num("eegpow.energy.eeg.millions", float(v) / 1e6, 1)
+                # Largest entropy a group of the zero-padded EEG can have: log2 of its samples.
+                n.count("eegpow.entropy.max", int(math.log2(EEG_PADDED)))
+            else:
+                n.count(f"eegpow.energy.{at}", int(round(float(v))))
         else:
             fail(f"{path}: unknown quantity {q!r}")
 
@@ -1573,7 +1607,7 @@ def manifest_counts(n: Numbers, manifest: pathlib.Path) -> None:
 RESULTS_LAYOUT = [
     ("phase00", "profiles/phase00", "done"), ("p00lvl", "profiles/p00lvl", "done"),
     ("p00lvle", "profiles/p00lvle", "done"), ("p00probe", "results/thesis/p00probe/profiles", "probe"),
-    ("p00frm", "profiles/p00frm", "done"), ("perfold", "profiles/perfold", "done"),
+    ("p00frm", "profiles/p00frm", "done"), ("p00neuron", "profiles/p00neuron", "done"), ("perfold", "profiles/perfold", "done"),
     ("phase01", "profiles/phase01", "done"), ("pfbiomex", "profiles/pfbiomex", "done"),
     ("biomex", "profiles/biomex", "done"), ("pilot", "profiles/pilot", ("commit", "71f09a5e")),
     ("pfworld", "profiles/pfworld", "done"), ("pfbxworld", "profiles/pfbxworld", "done"),
@@ -1891,6 +1925,26 @@ def response_time(n: Numbers, path: pathlib.Path) -> None:
         for key, size in (("voice", voice), ("eeg", eeg), ("early", voice + eeg)):
             n.count(f"rt.{p}.samples.{key}", size)
             n.count(f"rt.{p}.padded.{key}", next_pow2(size))
+
+
+def autoencoder_quality(n: Numbers) -> None:
+    """aeq.*: which autoencoder builds the best feature vector (ch. 4, tab:aeQualidade and tab:aeDobras). The values are
+    those of 16_thesis_autoencoder_quality.py, which writes the two tables: the best other neuron of the SNN-AE against
+    its initial one and against the ANN-AE, and the ANN-AE against the SNN-AE inside each fold."""
+    quality = load("16_thesis_autoencoder_quality")
+    n.count("aeq.alternatives", quality.alternatives())
+    n.count("aeq.folds", quality.FOLDS)
+    for s, best in quality.whole_base().items():
+        n.num(f"aeq.{s}.gain", best["snn"]["mean"] - best["other"]["mean"])
+        n.num(f"aeq.{s}.gain.sd", best["other"]["sd"])
+        n.num(f"aeq.{s}.gap", best["other"]["mean"] - best["ann"]["mean"])
+        n.text(f"aeq.{s}.other.neuron", best["other"]["neuron"])
+    for b, signals in quality.within_folds().items():
+        for s, r in signals.items():
+            n.count(f"aeq.{b}.{s}.annwins", r["ann_wins"])
+            n.num(f"aeq.{b}.{s}.gap", r["snn"]["mean"] - r["ann"]["mean"])
+            for kind in ("ann", "snn"):
+                n.text(f"aeq.{b}.{s}.{kind}.label", r[kind]["label"])
 
 
 def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: str) -> None:
@@ -2324,6 +2378,8 @@ CLAIMS = [
                       and t(f"lvl.probe.{s}.firstfail.why") == "jitter" for s in S3)),
     ("ch2/ch8: at the EEG's new levels all of its power (> 99.9 %) is in sub-band 0",
      lambda v, t: v("eegpow.share.0-64") > 99.9 and v("eegpow.share.0-128") > 99.9),
+    ("ch9 without standardisation: the EEG energies are orders of magnitude above the entropy and the voice energies",
+     lambda v, t: v("eegpow.energy.eeg.millions") * 1e6 > 1000 * max(v("eegpow.entropy.max"), v("eegpow.energy.voice"))),
     ("ch4: the DSNN fires in about a third of its spike slots, which the text calls not sparse",
      lambda v, t: 25 <= v("p01.energy.voice.spike.share") <= 45),
     ("ch2/ch5: almost all EEG power (> 95 %) lies in sub-band 0 (0-32 Hz), and practically none "
@@ -2663,6 +2719,16 @@ CLAIMS = [
      lambda v, t: v("pfbxsens.text.mw.significant") == 0
      and v("pfbxsens.text.paired.significant") == 0
      and v("pfbxsens.cosine.significant") == 1),
+    ("pf ch9 question 4: paired by fold with the corrected t, no source of the first base differs between "
+     "seen and unseen phrases either, before any Holm",
+     lambda v, t: v("pfsens.text.paired.significant") == 0 and v("pfsens.text.paired.p.min") >= 0.05
+     and v("pfsens.text.paired.sources") == v("pf01.text.sources")),
+    ("pf ch9/ch10 question 3: PCA has the lower EER in most cells, and no difference from the autoencoders is significant",
+     lambda v, t: v("pfsens.pca_ae.significant") == 0 and v("pfsens.pca_ae.cells") == v("pf01.cmp.cells")),
+    ("pf ch10/abstract BIOMEX-DB dysphonia: late fusion worsens nearly as much as voice (by more than 0.8 of it) "
+     "and early fusion hardly changes",
+     lambda v, t: all(0.8 < v(f"pfbx.dysph.latepron.{s}.rise") / v(f"pfbx.dysph.voice.{s}.rise") < 1
+                      and abs(v(f"pfbx.dysph.earlypron.{s}.rise")) < 0.005 for s in ("probes", "test"))),
     ("pf ch9 WORLD: under the per-fold protocol too no EER comparison is significant on either "
      "base, and none moves the EER by 0.02",
      lambda v, t: v("world.pf.eer.sig") == 0 and v("world.pf.eer.absmax") < 0.02),
@@ -2689,6 +2755,17 @@ CLAIMS = [
      and v("rt.bx.padded.early") > v("rt.bx.padded.voice") + v("rt.bx.padded.eeg")
      and max(int(w[4:]) for w in load("00_thesis_generate_profiles").WAVELETS if w.startswith("daub")) == 46
      and v("rt.co.samples.voice") == 4 * 44100 and v("rt.bx.samples.voice") == 44100),
+    ("ch4 autoencoders: another neuron lowers the SNN-AE's distance on the three signals, on the voice by less than the spread "
+     "of the repetitions, and the ANN-AE stays ahead on the three",
+     lambda v, t: all(v(f"aeq.{s}.gain") > 0 and v(f"aeq.{s}.gap") > 0 for s in S3)
+     and v("aeq.voice.gain") < v("aeq.voice.gain.sd") and all(v(f"aeq.{s}.gain") > v(f"aeq.{s}.gain.sd") for s in S3[1:])),
+    ("ch4 autoencoders: inside the folds the ANN-AE wins most of the 15 on every signal of both bases, all of them on BIOMEX-DB "
+     "and on imagined speech; the largest one has the lowest mean on Coretto, the smallest on BIOMEX-DB",
+     lambda v, t: all(v(f"aeq.co.{s}.annwins") > v("aeq.folds") / 2 and t(f"aeq.co.{s}.ann.label") == "ANN-AE (base)" for s in S3)
+     and v("aeq.co.eegimag.annwins") == v("aeq.folds")
+     and all(v(f"aeq.bx.{s}.annwins") == v("aeq.folds") and t(f"aeq.bx.{s}.ann.label") == "ANN-AE (tiny)" for s in S3[:2])),
+    ("ch4 autoencoders: inside the folds too the best SNN-AE of every signal uses the latency code",
+     lambda v, t: all("latency" in t(f"aeq.{b}.{s}.snn.label") for b, ss in (("co", S3), ("bx", S3[:2])) for s in ss)),
 ]
 
 
@@ -2744,6 +2821,7 @@ def main() -> int:
                  script="10_thesis_perfold_significance.sh")
     pfbiomex(n, pathlib.Path(args.pfbiomex_profiles), pathlib.Path(args.pfbiomex_results), co_perfold)
     pfbiomex_sensitivity(n, pathlib.Path(args.pfbiomex_results))
+    perfold_paired(n, pathlib.Path(args.perfold_results))
     dysphonia_calibration(n, pathlib.Path(args.dysphonia_calibration))
     identity_pilot(n, pathlib.Path(args.identity_pilot))
     identity_margin(n, pathlib.Path(args.identity_margin))
@@ -2759,6 +2837,7 @@ def main() -> int:
     results_layout(n, pathlib.Path(args.level_results).resolve())
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
+    autoencoder_quality(n)
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
     response_time(n, pathlib.Path(args.response_time))
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),

@@ -130,6 +130,9 @@ step "neuron and embedding ablations: the two design tables of ch. 3 (profiles +
 "$PY" $T/13_thesis_neuron_ablation_tables.py --profiles-root $PROF \
   --surrogates src/experiments/thesis/lib/include/ThesisSurrogate.hpp --tables-dir $TABLES
 
+step "the autoencoders compared with each other: the two tables of ch. 4"
+"$PY" $T/16_thesis_autoencoder_quality.py
+
 step "WORLD: identity pilot, identity margin, grid (both protocols), floor test"
 "$PY" $T/06_thesis_identity_pilot.py --results $RES/pilot --out $RES/pilot/pilot_verdict.json
 "$PY" $T/07_thesis_identity_margin.py \

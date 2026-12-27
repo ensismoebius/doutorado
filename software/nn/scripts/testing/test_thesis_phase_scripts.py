@@ -1576,5 +1576,35 @@ class TdbnAblationRule(unittest.TestCase):
                         .startswith("cells disagree"))
 
 
+class AutoencoderQuality(unittest.TestCase):
+    """The tables that compare the autoencoders with one another (16_thesis_autoencoder_quality.py)."""
+
+    def setUp(self):
+        self.q = _load(os.path.join(os.path.dirname(GEN.__file__), "16_thesis_autoencoder_quality.py"), "ae_quality")
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.q.TABLES = self.tmp
+
+    def test_a_comma_in_a_field_is_refused(self):
+        # csvsimple leaves such a row out of the PDF without an error: the two SNN-AE rows vanished this way.
+        with self.assertRaises(SystemExit) as stop:
+            self.q.write("t.csv", ["a", "b"], [["SNN-AE, other neuron", "1.0"]])
+        self.assertIn("comma", str(stop.exception))
+        self.assertFalse((self.tmp / "t.csv").exists())
+
+    def test_the_tables_in_the_thesis_are_the_ones_the_results_give(self):
+        committed = pathlib.Path(self.q.NN).parents[1] / "documentation/00-thesis/monography/tables"
+        self.q.main()
+        for name in ("ae_quality.csv", "ae_quality_folds.csv"):
+            self.assertEqual((self.tmp / name).read_text(encoding="utf-8"), (committed / name).read_text(encoding="utf-8"), name)
+
+    def test_an_arm_without_its_repetitions_is_refused(self):
+        source = next(iter(sorted((self.q.NN / "results/thesis/p00neuron").glob("*_rep1_summary.json"))))
+        shutil.copy(source, self.tmp / source.name)
+        with self.assertRaises(SystemExit) as stop:
+            self.q.neuron_arms(self.tmp)
+        self.assertIn("1 of 3 repetitions", str(stop.exception))
+
+
 if __name__ == "__main__":
     unittest.main()
