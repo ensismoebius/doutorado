@@ -81,3 +81,25 @@ def test_a_call_written_over_several_lines_is_read_whole():
     path = discovery.NN / "scripts/pipeline/thesis/thesis_build_text_numbers.py"
     (_, arguments, _), = discovery.usages(path)
     assert "--phase00-results results/thesis/phase00 " in arguments and arguments.endswith("thesis_numbers.tex")
+
+
+@pytest.mark.parametrize("header, expected", [
+    ("# tool.sh — what it does\n# Usage: ./tool.sh --once\n", ["--once"]),
+    ("# tool.sh -- what it does\n#   ./tool.sh   (what it shows without options)\n", [""]),
+])
+def test_the_title_and_the_comments_of_a_header_are_not_arguments(tmp_path, monkeypatch, header, expected):
+    monkeypatch.setattr(discovery, "REPO", tmp_path)
+    path = tmp_path / "tool.sh"
+    path.write_text("#!/usr/bin/env bash\n" + header, encoding="utf-8")
+    assert [arguments for _, arguments, _ in discovery.usages(path)] == expected
+
+
+def test_a_reading_that_outlives_a_change_of_file_writes_where_it_read(monkeypatch, tmp_path, command):
+    """The window seeds in a thread. A test that ended meanwhile once made it write an empty start over the author's record."""
+    groups = {"x": Group("X", {"draw": discovery.groups()["figures"].targets["lif_spikes_figure"]})}
+    mine, other = tmp_path / "mine.json", tmp_path / "other.json"
+    monkeypatch.setattr(valid, "FILE", mine)
+    original = valid.values_of
+    monkeypatch.setattr(valid, "values_of", lambda *a: monkeypatch.setattr(valid, "FILE", other) or original(*a))
+    valid.seed(groups)
+    assert mine.exists() and not other.exists()

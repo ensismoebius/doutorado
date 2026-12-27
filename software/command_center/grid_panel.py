@@ -61,10 +61,11 @@ class SendDialog(QDialog):
         for name, limit in partitions.items():
             if name != "gpu":  # the programs do not use one
                 self.partition.addItem(f"{name} ({limit_in_words(limit)})", name)
-        self.time = QLineEdit(placeholderText="o que o experimento já define; exemplo: 2-00:00:00 são 2 dias")
+        self.time = QLineEdit(placeholderText="por exemplo 2-00:00:00")
         self.time.textChanged.connect(self.check)
         layout.addRow("Fila", self.partition)
         layout.addRow("Tempo limite", self.time)
+        layout.addRow("", QLabel("Vazio: o que o experimento já define. 2-00:00:00 são 2 dias; 12:00:00 são 12 horas.", wordWrap=True))
         buttons = QDialogButtonBox()
         self.go = buttons.addButton("Enviar", QDialogButtonBox.ButtonRole.AcceptRole)
         buttons.addButton("Voltar", QDialogButtonBox.ButtonRole.RejectRole)
@@ -242,7 +243,7 @@ class GridPanel(QWidget):
                                 selectionMode=QTreeWidget.SelectionMode.ExtendedSelection)
         self.tree.setHeaderLabels(["Tarefa", "Situação", "Tempo", "Trabalho", "Observação"])
         self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        for column, width in enumerate((270, 120, 80, 80)):
+        for column, width in enumerate((225, 115, 70, 70)):
             self.tree.setColumnWidth(column, width)
         self.tree.itemSelectionChanged.connect(self.selection_changed)
         self.tree.itemDoubleClicked.connect(lambda *_: self.show_output())
@@ -262,7 +263,7 @@ class GridPanel(QWidget):
             lines.addWidget(widget)
         split.addWidget(right)
         split.setMinimumHeight(90)  # the heading and three tasks
-        split.setSizes([600, 400])
+        split.setSizes([720, 280])  # the last column says why a task waits
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
@@ -587,9 +588,11 @@ class GridPanel(QWidget):
         for name in names:
             task = tasks.get(name, {})
             state = task.get("state")
-            pending, begins = state == "PENDING", task.get("begins", "")
+            pending, begins = state == "PENDING", workflow.begins(task) if task else ""
             reason = task.get("reason", "") if pending else ""
-            note = "; ".join(filter(None, [REASONS.get(reason, reason), f"previsão {begins.replace('T', ' ')}" if pending and begins not in ("", "N/A") else ""]))
+            # When the grid says when, that it is behind others adds nothing, and the column has room for one of them.
+            note = "; ".join(filter(None, ["" if begins and reason in ("Priority", "Resources") else REASONS.get(reason, reason),
+                                           f"começa em {begins} (previsão)" if begins else ""]))
             row = QTreeWidgetItem(self.tree, [name, grid.STATES.get(state, state.lower()) if state else "não enviada",
                                               task.get("elapsed", ""), task.get("job", ""), note])
             row.setData(0, ROLE, name)

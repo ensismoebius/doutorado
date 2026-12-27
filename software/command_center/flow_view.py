@@ -7,6 +7,7 @@ them, and a screen reader reads their text.
 from __future__ import annotations
 
 import itertools
+import re
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF
@@ -153,7 +154,7 @@ class Box(QAbstractButton):
         painter.setPen(quiet)
         if self.step:
             left, y, width = 10, 26 if low else 30, self.width() - 18
-        for line in two_lines(self.fact, small, width) if self.step and not low else [small.elidedText(self.fact, Qt.TextElideMode.ElideRight, width)]:
+        for line in two_lines(self.fact, small, width) if self.step and not low else [short(self.fact, small, width)]:
             painter.drawText(QRectF(left, y, width, small.height()), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
             y += small.height()
         if self.share is not None and self.share < 1:
@@ -165,6 +166,13 @@ class Box(QAbstractButton):
             painter.drawRoundedRect(track, 1.5, 1.5)
             painter.setBrush(colour)
             painter.drawRoundedRect(QRectF(track.x(), track.y(), track.width() * self.share, track.height()), 1.5, 1.5)
+
+
+def short(text, measure, width):
+    """One line: without the word that adds least (the hour of a day, "prontas") when it does not fit, then with …."""
+    if measure.elidedText(text, Qt.TextElideMode.ElideRight, width) != text:  # its own rounding decides, not horizontalAdvance
+        text = re.sub(r" (?:prontas|\d\d:\d\d)$", "", text)
+    return measure.elidedText(text, Qt.TextElideMode.ElideRight, width)
 
 
 def two_lines(text, measure, width):

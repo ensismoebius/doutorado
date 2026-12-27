@@ -34,6 +34,7 @@ import time
 
 import catalogue
 import discovery
+import menu
 import parameters
 import settings
 import valid
@@ -184,6 +185,7 @@ def locate(target, given, pairs):
 def show_parameters(name):
     """Print the parameters of every step of a target."""
     target = find(name)
+    print(target.help + "\n")
     suggested = next((a.example for a in target.asks if a.name == "args"), "")
     for step in target.steps:
         print(f"$ {shlex.join(step.argv)}")
@@ -311,14 +313,15 @@ def run_target(name, given, confirmed, mode=None, changes=None, trial=False):
 
 
 def show_list():
-    """Print every target with its time and files."""
-    for key, group in discovery.groups().items():
-        print(f"\n{key}: {group.label}")
-        for name, target in group.targets.items():
+    """Print every target, by category, with its time and what it asks for."""
+    for category in menu.categories(discovery.groups()):
+        print(f"\n{category.label}\n{category.about}")
+        for name in category.commands:
+            target = find(name)
             extra = [target.cost] if target.cost else []
             extra += ["pede confirmação"] if target.confirm else []
             extra += [f"--set {a.name}=…" for a in target.asks]
-            print(f"  {f'{key}:{name}':42} {target.label}" + (f"  ({'; '.join(extra)})" if extra else ""))
+            print(f"  {name:42} {target.label}" + (f"  ({'; '.join(extra)})" if extra else ""))
 
 
 def show_needs():
@@ -358,6 +361,10 @@ def main():
         sys.exit(f"--set espera nome=valor, e não {bad[0]!r}")
     given = dict(s.split("=", 1) for s in arguments.set)
     names = expand(arguments.targets)
+    known = {a.name for name in names for a in find(name).asks}
+    if given.keys() - known:
+        sys.exit(f"--set: nenhum destes comandos pede {', '.join(sorted(given.keys() - known))}"
+                 + (f"; eles pedem {', '.join(sorted(known))}" if known else "; para mudar um parâmetro use --with (veja --params)"))
     if arguments.params:
         for name in names:
             show_parameters(name)

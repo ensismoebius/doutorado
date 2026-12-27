@@ -68,24 +68,24 @@ STEPS = {
 EXPERIMENTS = {
     "warm": (
         ("O que é", "Uma preparação, e não um experimento: ela não responde a nenhuma pergunta."),
-        ("O que faz", "Calcula uma vez as características da voz e do EEG, isto é, os números que resumem cada gravação, e guarda no grid."),
+        ("O que faz", "Calcula uma vez as características da voz e do EEG, isto é, os números que descrevem cada gravação, e guarda no grid."),
         ("Para que serve", "Todos os outros experimentos deste mapa leem essas características. Sem isso, cada tarefa repetiria horas da mesma conta."),
         ("Quando refazer", "Depois de cada instalação do programa."),
     ),
     "pfneuron": (
         ("Pergunta", "Existe uma configuração melhor para as redes que reconhecem a pessoa?"),
-        ("O que faz", "Parte da configuração atual e muda uma coisa por vez. Na rede com spikes: como o neurônio volta depois de disparar, a "
-                      "curva usada no treino e o número de passos de tempo. Na rede sem spikes: a função de ativação. Também compara de qual "
+        ("O que faz", "Parte da configuração atual e muda uma coisa por vez. Na rede de pulsos: como o neurônio volta depois de disparar, a "
+                      "curva usada no treino e o número de passos de tempo. Na rede sem pulsos: a função de ativação. Também compara de qual "
                       "camada da rede sai a resposta."),
         ("Como escolhe", "Em cada dobra, só com as pessoas do treino. " + FOLD),
         ("Para que serve", "Se outra configuração for melhor, a autenticação e a disfonia simulada são refeitas com ela."),
     ),
     "p00neuron": (
         ("Pergunta", "As mesmas mudanças no neurônio melhoram o SNN-AE?"),
-        ("O que é o SNN-AE", "Uma rede com spikes que aprende a montar o vetor de características da gravação. Ela não reconhece a pessoa."),
+        ("O que é o SNN-AE", "Uma rede de pulsos que aprende a montar o vetor de características da gravação. Ela não reconhece a pessoa."),
         ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e calcula a pontuação da engenharia paraconsistente de características."),
         ("Resposta", "Algumas mudanças pontuaram um pouco melhor. Por isso a escolha passou a ser feita também dentro de cada dobra, no experimento "
-                     "\"Escolha da configuração dos autoencoders\"."),
+                     "\"Escolha dos autoencoders\"."),
     ),
     "pfae": (
         ("Pergunta", "Em cada dobra, algum dos novos autoencoders monta um vetor de características melhor do que o usado hoje?"),
@@ -96,8 +96,8 @@ EXPERIMENTS = {
     ),
     "perfold": (
         ("Pergunta", "Dá para confirmar quem é a pessoa pela voz, pelo EEG ou pelos dois juntos?"),
-        ("O que faz", "Usa a base de Coretto, com 15 pessoas, e mede o erro sempre com pessoas que a rede não viu no treino. Compara a rede com "
-                      "spikes, a mesma rede sem spikes e uma conta simples, sem rede. Inclui ainda um teste com a voz misturada a um sussurro artificial."),
+        ("O que faz", "Usa a base de Coretto, com 15 pessoas, e mede o erro sempre com pessoas que a rede não viu no treino. Compara a rede "
+                      "de pulsos, a mesma rede sem pulsos e uma conta simples, sem rede. Inclui ainda um teste com a voz misturada a um sussurro artificial."),
         ("Como escolhe", INSIDE + " " + FOLD),
         ("Para que serve", "É o resultado principal da tese."),
     ),
@@ -108,7 +108,7 @@ EXPERIMENTS = {
         ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
     ),
     "pftdbn": (
-        ("Pergunta", "A normalização tdBN ajuda a rede com spikes?"),
+        ("Pergunta", "A normalização tdBN ajuda a rede de pulsos?"),
         ("O que é a tdBN", "Um ajuste que mantém os valores que chegam aos neurônios numa faixa em que eles conseguem disparar."),
         ("O que faz", "Treina a mesma rede com e sem a tdBN, nas duas bases, e compara o erro."),
         ("Resposta", "Nenhum efeito foi detectado."),
@@ -126,10 +126,10 @@ EXPERIMENTS = {
         ("Para que serve", "Um efeito que aparece nas duas bases é mais confiável do que um que aparece só em uma."),
     ),
     "phase00": (
-        ("Pergunta", "Qual forma de resumir a gravação separa melhor uma pessoa da outra?"),
-        ("O que faz", "Compara três tipos de resumo: contas clássicas sobre as frequências, redes que aprendem a resumir (com e sem spikes) e PCA, "
+        ("Pergunta", "Qual vetor de características separa melhor uma pessoa da outra?"),
+        ("O que faz", "Compara três formas de montar o vetor de características: contas clássicas sobre as frequências, redes que aprendem a montá-lo (com e sem pulsos) e PCA, "
                       "uma redução matemática. Faz isso para a voz, para o EEG da fala em voz alta e para o EEG da fala imaginada."),
-        ("Como compara", "Pela lógica paraconsistente: uma nota para o quanto as gravações de cada pessoa se parecem entre si e diferem das outras. "
+        ("Como compara", "Pela lógica paraconsistente: uma pontuação para o quanto as gravações de cada pessoa se parecem entre si e diferem das outras. "
                          "Nenhuma rede de reconhecimento é treinada."),
         ("Para que serve", "A forma vencedora vai para os outros experimentos deste mapa."),
     ),
@@ -156,7 +156,7 @@ EXPERIMENTS = {
     "p00lvl": (
         ("Pergunta", "Em quantas faixas de frequência vale a pena dividir o sinal?"),
         ("O que é o nível", "A DTWPT divide o sinal em faixas de frequência. O nível diz quantas vezes ela divide: cada nível a mais dobra o número de faixas."),
-        ("O que faz", "Repete as contas clássicas da \"Seleção de características\" em quatro níveis, para a voz e para o EEG, e compara as notas."),
+        ("O que faz", "Repete as contas clássicas da \"Seleção de características\" em quatro níveis, para a voz e para o EEG, e compara as pontuações."),
         ("Resposta", "O melhor nível da voz não é o do EEG. Para o EEG faltou testar níveis menores, o que virou o experimento \"Nível da DTWPT: EEG\"."),
     ),
     "p00lvle": (
@@ -169,14 +169,14 @@ EXPERIMENTS = {
         ("Pergunta", "É melhor ler a gravação inteira de uma vez ou em pedaços curtos?"),
         ("O que são os quadros", "Os pedaços curtos, de alguns centésimos de segundo. É assim que os sistemas de voz costumam trabalhar."),
         ("O que faz", "Calcula as características da voz de três jeitos: a gravação inteira, em quadros, e em quadros com a variação de um para o outro."),
-        ("Resposta", "A melhor nota foi a da gravação inteira, e por isso a tese lê assim."),
+        ("Resposta", "A melhor pontuação foi a da gravação inteira, e por isso a tese lê assim."),
     ),
     "loso": (
-        ("Pergunta", "Uma rede com spikes reconstrói um sinal tão bem quanto a mesma rede sem spikes?"),
-        ("O que faz", "Cada rede resume um trecho do sinal em poucos números e tenta reconstruí-lo. O erro é a diferença entre o original e o reconstruído. "
+        ("Pergunta", "Uma rede de pulsos reconstrói um sinal tão bem quanto a mesma rede sem pulsos?"),
+        ("O que faz", "Cada rede reduz um trecho do sinal a poucos números e tenta reconstruí-lo. O erro é a diferença entre o original e o reconstruído. "
                       "Usa duas bases de voz e duas de EEG."),
         ("Como testa", "Sempre com pessoas que ficaram fora do treino, em 6 divisões por base."),
-        ("Resposta", "A rede com spikes errou mais do que a rede sem spikes nas quatro bases."),
+        ("Resposta", "A rede de pulsos errou mais do que a rede sem pulsos nas quatro bases."),
     ),
     "window": (
         ("Pergunta", "Qual é o melhor tamanho do trecho de sinal para o estudo preliminar?"),
@@ -189,7 +189,7 @@ EXPERIMENTS = {
     ),
     "windowval": (
         ("Pergunta", "Qual é o erro de validação de cada tamanho de janela, sem olhar o teste?"),
-        ("O que faz", "Treina de novo as duas redes que cada dobra escolheu, o SNN-AE e a mesma rede sem spikes (ANN-AE), só com as pessoas de treino, "
+        ("O que faz", "Treina de novo as duas redes que cada dobra escolheu, o SNN-AE e a mesma rede sem pulsos (ANN-AE), só com as pessoas de treino, "
                       "e mede o erro de validação em pessoas que não estão nem no treino nem no teste."),
         ("Para que serve", "Gera os números que escolhem o tamanho da janela em cada dobra. Nenhum erro de teste é lido."),
     ),
@@ -205,8 +205,8 @@ EXPERIMENTS = {
 SIGNS = (
     ("Seta rosa", "Sua vez: há um botão para apertar."),
     ("Triângulo azul", "Em andamento: o grid está trabalhando."),
-    ("Relógio laranja", "Esperando: continua sozinho quando houver vaga."),
-    ("Exclamação vermelha", "Precisa de atenção: algo falhou, e a caixa da etapa diz o que fazer."),
+    ("Relógio laranja-claro", "Esperando: continua sozinho quando houver vaga."),
+    ("Exclamação laranja-escura", "Precisa de atenção: algo falhou, e a caixa da etapa diz o que fazer."),
     ("Cadeado cinza", "Ainda não: uma etapa anterior precisa terminar."),
     ("Círculo verde cheio", "Pronta."),
     ("Círculo verde vazado", "Feita antes: os resultados já estavam no repositório."),
@@ -230,14 +230,14 @@ SETTINGS = {
     "degradation.level": "grau da alteração", "degradation.profile": "tipo de alteração", "feature_extraction.strategy": "forma de extrair",
     "feature_extraction.handcrafted.wavelet": "wavelet", "feature_extraction.handcrafted.scale": "escala de frequência",
     "feature_extraction.handcrafted.cepstral": "versão cepstral", "feature_extraction.handcrafted.dtwpt_level": "nível da DTWPT",
-    "feature_extraction.handcrafted.transform": "forma de ler a gravação", "feature_extraction.autoencoder.encoding": "codificação em spikes",
+    "feature_extraction.handcrafted.transform": "forma de ler a gravação", "feature_extraction.autoencoder.encoding": "codificação em pulsos",
     "feature_extraction.autoencoder.surrogate": "curva usada no treino", "feature_extraction.autoencoder.membrane_reset": "volta do neurônio depois do disparo",
     "feature_extraction.autoencoder.encoder_layer_spec": "tamanho da rede", "feature_extraction.autoencoder.voltage_threshold": "limiar de disparo",
     "degradation.break_kind": "tipo de falha", "degradation.breaks_per_second": "falhas por segundo", "degradation.jitter_pct": "variação do tom (%)",
     "degradation.shimmer_db": "variação do volume (dB)", "degradation.f0_depth_pct": "força do tremor (%)"}
-VALUES = {"true": "com", "false": "sem", "dsnn": "rede com spikes", "ann": "rede sem spikes", "cosine": "conta simples, sem rede", "none": "nenhuma",
+VALUES = {"true": "com", "false": "sem", "dsnn": "rede de pulsos", "ann": "rede sem pulsos", "cosine": "conta simples, sem rede", "none": "nenhuma",
           "dependent": "a mesma do treino", "independent": "diferente da do treino", "threshold-dependent": "tdBN", "zero": "a zero",
-          "subtract": "subtrai o limiar", "handcrafted": "contas clássicas", "autoencoder": "rede que resume", "pca": "PCA",
+          "subtract": "subtrai o limiar", "handcrafted": "contas clássicas", "autoencoder": "rede que monta o vetor", "pca": "PCA",
           "probes": "só as do teste", "test": "todas as da pessoa testada", "resynthesis_control": "nenhuma, só passou pelo programa",
           "rough": "áspera", "tremor": "trêmula", "voice_breaks": "com falhas ou saltos", "whisper_mix": "misturada a um sussurro",
           "aphonic": "a voz some", "pitch_jump": "o tom salta"}

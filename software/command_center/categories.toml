@@ -1,0 +1,161 @@
+# The window's list: its categories, and the commands of each, both in the order they are shown.
+# A category answers "what do I want to do?", never "in which folder is the file?". Every command is in exactly one
+# (tests/test_descriptions.py). Commands are named as in descriptions.toml; the name does not change with the category.
+
+[write]
+label = "Escrever a tese"
+about = "Gerar o PDF, conferir os números do texto e refazer tudo antes de entregar uma versão."
+commands = ["thesis:pdf", "thesis:watch", "thesis:numbers", "figures:tikz", "thesis:rebuild", "thesis:rebuild_all", "thesis:clean"]
+
+[figures_networks]
+label = "Figuras: neurônios e redes de pulsos"
+about = "Desenhar de novo as figuras do capítulo 2 sobre o neurônio LIF, os disparos e o treino das redes."
+commands = [
+    "figures:membrane_figures", "figures:lif_implemented_figures", "figures:lif_spikes_figure", "figures:encoding_figure", "figures:sparsity_figure",
+    "figures:bptt_figure", "figures:bptt_sequence_figure", "figures:bptt_spike_sequence_figure", "figures:tdbn_figures", "figures:kaiming_figure",
+]
+
+[figures_signals]
+label = "Figuras: voz, EEG e wavelets"
+about = "Desenhar de novo as figuras sobre os sinais e sobre como eles são filtrados e divididos em bandas."
+commands = [
+    "figures:haar_wavelet_figure", "figures:wavelet_flatness_figure", "figures:wavelet_phase_figure", "figures:wavelet_mirroring_figure",
+    "figures:band_labels", "figures:scale_groups", "figures:scale_eeg_figure", "figures:preemphasis_figure", "figures:dysphonia_figure",
+]
+
+[figures_method]
+label = "Figuras: questões e método da tese"
+about = "Desenhar de novo as figuras das questões de pesquisa, da análise paraconsistente, das redes testadas e das fusões."
+commands = [
+    "figures:research_questions_figure", "figures:paraconsistent_figures", "figures:dpenalizado_figures",
+    "figures:network_architectures_figures", "figures:fusion_comparison_figure",
+]
+
+[results]
+label = "Tabelas e análises da tese"
+about = "Transformar os resultados que vieram do grid nas tabelas e nos testes que a tese mostra. Nada é treinado."
+commands = [
+    "tables:perfold", "tables:significance", "tables:ranking", "tables:phase00", "tables:autoencoders", "tables:fixed", "tables:networks", "tables:tdbn",
+    "tables:world", "other_pipeline_thesis:06_thesis_identity_pilot", "other_pipeline_thesis:07_thesis_identity_margin",
+    "tables:eeg_power", "other_analysis:thesis_eeg_level_effect", "other_analysis:thesis_ae_input_reference",
+    "other_pipeline_thesis:thesis_cross_profile_significance",
+]
+
+[parameters]
+label = "Escolher parâmetros"
+about = "Decidir, a partir dos testes, o tamanho da janela e o autoencoder de cada dobra, e saber o que precisa rodar de novo."
+commands = [
+    "other_pipeline:parameter_decisions", "other_pipeline_meeting01:11_meeting01_window_profiles", "other_pipeline_meeting01:12_meeting01_window_choice",
+    "other_pipeline_thesis:14_thesis_autoencoder_choice",
+]
+
+[experiments]
+label = "Rodar experimentos da tese neste computador"
+about = "Escrever as configurações dos experimentos e rodá-los aqui. Os experimentos longos vão para o grid, pela aba dele."
+commands = [
+    "other_pipeline_thesis:00_thesis_generate_profiles", "experiments:profile", "experiments:profiles",
+    "other_testing:thesis_make_smoke_profiles", "experiments:smoke", "experiments:calibration",
+    "other_pipeline_paraconsistentGA:01_paraconsistentGA_run_all_profiles",
+]
+
+[grid]
+label = "Grid: instalar e acompanhar"
+about = "Preparar o grid e ver o andamento pelo terminal. Para enviar experimentos e buscar resultados, use a aba do grid."
+commands = [
+    "grid:deploy_networks", "grid:deploy_paper", "grid:watch",
+    "other_pipeline_meeting01:remote_monitor", "other_pipeline_meeting01:gridunesp_tui", "other_pipeline_meeting01:pull_progress",
+    "other_pipeline_meeting01:collect_ga_local", "other_pipeline_meeting01:check_dataset_progress",
+    "other_pipeline_meeting01:gridunesp_setup_env", "other_pipeline_meeting01:run_gridunesp_docker_sim",
+    "other_pipeline_cluster:cluster_file", "other_pipeline_cluster:local_slurm",
+]
+
+[raspberry]
+label = "Raspberry Pi: tempo de resposta"
+about = "Medir no Raspberry Pi quanto tempo leva uma autenticação e comparar com o limite de 2 segundos."
+commands = ["raspberry:build", "raspberry:missing", "raspberry:all", "raspberry:report"]
+
+[bases]
+label = "Bases de dados"
+about = "Baixar, converter e conferir as gravações de voz e de EEG."
+commands = [
+    "other_data:import_mat_dataset_to_sqlite", "other_data:verify_sqlite_roundtrip", "other_data:verify_sqlite_full",
+    "bases:coretto", "other_data:coretto_verify_mirror",
+    "other_data:biomex_download", "other_data:biomex_inventory", "other_data:biomex_to_sqlite", "bases:biomex", "other_data:world_voicing",
+    "bases:facts", "other_pipeline_meeting01:ensure_datasets",
+]
+
+[preliminary]
+label = "Estudo preliminar: artigo e andamento"
+about = "O estudo que compara autoencoders com e sem pulsos: o PDF do artigo, os dados dele e o andamento dos treinos."
+commands = [
+    "documents:paper", "documents:paper_data", "other_documentation_07_articlesProduced_meeting01_scripts:check_pages",
+    "other_pipeline_meeting01:01_meeting01_run_loso", "other_pipeline_meeting01:monitor", "apps:dashboard",
+]
+
+[preliminary_tests]
+label = "Estudo preliminar: testes que o artigo cita"
+about = "Os testes extras que justificam as escolhas do estudo. Já foram feitos: use só para repetir um deles ou refazer o relatório."
+commands = [
+    "other_pipeline_meeting01:00_meeting01_prevalidate_baselines", "other_pipeline_meeting01:00_meeting01_prevalidation_report",
+    "other_pipeline_meeting01:05_meeting01_t1_transformer.sh", "other_pipeline_meeting01:05_meeting01_t1_transformer",
+    "other_pipeline_meeting01:07_meeting01_design_study.sh", "other_pipeline_meeting01:07_meeting01_design_study",
+    "other_pipeline_meeting01:08_meeting01_budget_test.sh", "other_pipeline_meeting01:08_meeting01_budget_test", "other_pipeline_meeting01:06_meeting01_stopping_calibration",
+    "other_analysis:compare_ann_ae_torch", "other_analysis:snn_gap_ablation_torch", "other_analysis:compare_lstm_ae_torch",
+]
+
+[documents]
+label = "Outros artigos, defesa e palestras"
+about = "Gerar os slides da defesa, os da palestra e os outros artigos."
+commands = [
+    "documents:defence", "documents:lecture", "documents:lecture_thesis", "other_documentation_08_lectures_fronteiras_bitnets_redes_pulso:abrir-demo",
+    "documents:article", "documents:spm_step1whitepaper_featurearticles_latex", "documents:spm_step2feature_latex",
+]
+
+[explore]
+label = "Explorar e ensinar"
+about = "Programas e cadernos para ver um experimento por dentro, estudar um assunto ou dar uma aula."
+commands = [
+    "apps:microscope", "apps:lab", "other_data:npz_to_pytorch",
+    "notebooks:tangent_lines_derivative_visualization", "notebooks:single_neuron_sigmoid_training",
+    "notebooks:sigmoid_weights_interactive_test", "notebooks:activation_functions_derivative_interactive",
+    "notebooks:lfcc_audio_preprocessing_pipeline", "notebooks:lfcc_mgdf_feature_extraction", "notebooks:mgdf_phase_voice_biometrics",
+]
+
+[code]
+label = "Compilar o C++"
+about = "Transformar o código C++ nos programas que rodam os experimentos, e descobrir por que uma compilação falhou."
+commands = [
+    "code:configure", "code:thesis", "code:meeting01", "code:all", "code:one",
+    "code:paraconsistentGA", "code:thesis_features", "code:thesis_response_time", "code:thesis_snn_lr_scale_ablation",
+    "other_ci:run_ci_docker", "other_ci:collect_external_logs",
+]
+
+[quality]
+label = "Testar e revisar o código"
+about = "Rodar os testes, procurar erros e arrumar o código antes de enviá-lo ao GitHub."
+commands = [
+    "code:test", "code:test_one", "code:python_tests", "code:cppcheck", "code:clang_tidy",
+    "other_dev:clang-format-changed", "other_dev:apply_header_style", "other_dev:check_core_coverage", "other_ci:check_core_coverage_gate",
+]
+
+[references]
+label = "Valores de referência dos testes"
+about = "Recalcular, com programas independentes, os valores certos que os testes de C++ usam. Só é preciso quando um teste ou uma fórmula muda."
+commands = [
+    "other_testing:gen_pytorch_refs", "other_testing:gen_micro_network_refs", "other_testing:gen_lstm_ae_refs",
+    "other_testing:gen_optimizer_refs", "other_testing:gen_independent_refs", "other_testing:gen_thesis_spectrum_refs",
+]
+
+[upkeep]
+label = "Wiki e agentes de IA"
+about = "Levar a wiki para o Anytype e manter iguais as instruções que os agentes de IA seguem."
+commands = ["other_dev:export_wiki_for_anytype", "other_scripts_dev:sync_skills", "other_dev:sync_cross_project_skills", "other_dev:dual_agent_consensus"]
+
+[automatic]
+label = "Não precisa rodar: usados por outros comandos"
+about = "Peças que os outros comandos chamam sozinhos, e ferramentas antigas. Estão aqui só para você saber o que são."
+commands = [
+    "other_pipeline_thesis:thesis_build_text_numbers", "other_pipeline_thesis:thesis_compare_rebuild", "other_pipeline_thesis:thesis_grid_status",
+    "other_pipeline_meeting01:gridunesp_status_remote", "other_pipeline_meeting01:source_revision", "other_pipeline_meeting01:submit_loso_array",
+    "other_pipeline_cluster_local:start", "other_data:sqlite_reader", "other_documentation_07_articlesProduced_meeting01_scripts:run_measurement",
+]

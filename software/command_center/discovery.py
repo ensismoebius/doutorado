@@ -3,16 +3,17 @@
 catalogue.py describes the commands used every day: a good label, the exact arguments, the files
 they write. Everything else is found here, each time the list is read:
 
-    a program        any *.py that runs on its own, any *.sh         -> "Outros scripts: <folder>"
+    a program        any *.py that runs on its own, any *.sh         -> group other_<folder>
                      (generate_*.py in the thesis's images/ goes to the figures)
-    a document       a root .tex (it has \\begin{document})           -> "Artigos e apresentações"
-    an experiment    src/experiments/<name> with add_executable      -> "Código C++"
-    a notebook       *.ipynb                                         -> "Cadernos"
+    a document       a root .tex (it has \\begin{document})           -> group documents
+    an experiment    src/experiments/<name> with add_executable      -> group code
+    a notebook       *.ipynb                                         -> group notebooks
     a cluster script *.sbatch                                        -> the grid tab (campaigns.py)
 
 Its arguments come from the script's own header: the usage lines the repository's scripts carry
 ("~/.venv/bin/python scripts/x.py --db D --out O"). They are offered, already filled in, and the
-author confirms or edits them before anything runs: nothing found here runs unseen.
+author confirms or edits them before anything runs: nothing found here runs unseen. What each one
+is, in Portuguese, is written in descriptions.toml, and where the window shows it in categories.toml.
 
 A script can also describe itself, on one comment line near its top, and is then shown like a
 catalogue entry:
@@ -35,9 +36,12 @@ from pathlib import Path
 
 import catalogue
 from catalogue import IMAGES, NN, PY, REPO, Ask, Group, Need, Step, Target
+from descriptions import describe
 
 SKIP_FOLDERS = {".claude", "tests", "src", "debug", "review", "listings", "results", "command_center", "lib", "build"}
 RISKY = re.compile(r"EXPERIMENT_CONFIRMED|\bsbatch\b|\bssh\b|\brsync\b|\brm -rf\b|\b(?:hours?|days?|weeks?|months?)\b", re.I)
+UNREAD = ("Este comando é novo aqui e ninguém escreveu ainda um aviso para ele. O início do arquivo fala em demora, em outro computador "
+          "ou em apagar algo. Leia-o antes de rodar.")  # until descriptions.toml says what is true
 # They create a Python environment of their own; "Programas" starts the same windows from ~/.venv.
 ELSEWHERE = {catalogue.MICROSCOPE / "run.sh", catalogue.LAB / "run.sh"}
 PLACEHOLDER = re.compile(r"[<>\[\]{}|…$]|\.\.\.|^[A-Z][A-Z_]*$")
@@ -78,7 +82,10 @@ def usages(path):
             continue
         environment, called, rest = match.groups()
         rest = re.sub(r"\s*\[[^\]]*\]", "", rest)  # optional parts are left out of the suggestion
-        rest = re.split(r"(?:^|\s+)#|\s{2,}|\s+(?:->|→|--\s|—)", rest.strip())[0]
+        if re.match(r"\s*(?:--|—|–|-|:)\s", rest):  # "name.sh — what it does" is the title of the header, not a call
+            continue
+        # What follows the call on its line is a comment; an unquoted "(" cannot be an argument in a shell.
+        rest = re.split(r"(?:^|\s+)[#(]|\s{2,}|\s+(?:->|→|--\s|—)", rest.strip())[0]
         folder = next((d for d in path.parents if (d / called.removeprefix("./")) == path and REPO in (d, *d.parents)), None)
         try:
             shlex.split(rest)
@@ -156,7 +163,7 @@ def script_target(path):
     fields = described(path)
     runner = [PY] if path.suffix == ".py" else ["bash"]
     need = packages(path)
-    common = {"needs": (need,) if need else (), "help": f"{path.relative_to(REPO)}\n{summary(path)}".strip(), "manual": True,
+    common = {"needs": (need,) if need else (), "source": catalogue.rel(path), "manual": True,
               "cost": fields.get("cost", ""), "makes": tuple(fields.get("makes", "").split()),
               "follows": tuple(fields.get("after", "").split())}
     if "args" in fields:
@@ -165,8 +172,7 @@ def script_target(path):
         return Target(fields.get("label", title(path)), (Step(argv, folder),), confirm=fields.get("confirm", ""), **common)
     shown = usages(path)
     folder, _, environment = shown[0] if shown else (default_folder(path), "", {})
-    risky = RISKY.search(head(path))
-    warning = fields.get("confirm", f"O cabeçalho deste script fala em \"{risky.group(0)}\"; leia-o antes de rodar." if risky else "")
+    warning = fields.get("confirm", UNREAD if RISKY.search(head(path)) else "")
     choices = tuple(rest for where, rest, _ in shown if where == folder)
     sure = len(choices) == 1 and certain(choices[0])
     ask = Ask("args", "Argumentos" + ("" if sure else " (o cabeçalho do script explica cada um)"), choices[0] if choices else "",
@@ -194,7 +200,7 @@ def _documents(used):
                    for other, text in texts.items() if other != path)
         if path.resolve() not in used and not part:
             found[path.stem.lower()] = Target(f"{path.stem} (PDF)", catalogue.latex(path.parent, path.stem), ("latex",),
-                                              (catalogue.rel(path.with_suffix(".pdf")),), catalogue.rel(path), manual=True)
+                                              (catalogue.rel(path.with_suffix(".pdf")),), source=catalogue.rel(path), manual=True)
     return found
 
 
@@ -203,7 +209,7 @@ def _experiments(known):
     for lists in sorted((NN / "src/experiments").glob("*/CMakeLists.txt")):
         for name in re.findall(r"^\s*add_executable\(\s*(\w+)", lists.read_text(encoding="utf-8"), re.M):
             if name not in known:
-                found[name] = Target(f"Compilar {name}", (catalogue.build(name),), ("cpp",), (), catalogue.rel(lists), manual=True)
+                found[name] = Target(f"Compilar {name}", (catalogue.build(name),), ("cpp",), (), source=catalogue.rel(lists), manual=True)
     return found
 
 
@@ -223,9 +229,12 @@ def groups():
     result["documents"].targets.update(_documents(used))
     result["code"].targets.update(_experiments(set(result["code"].targets)))
     notebooks = {p.stem: Target(title(p), (Step((PY, "-m", "jupyter", "lab", str(p)), p.parent),), ("jupyter",), (),
-                                catalogue.rel(p), mode="app", manual=True) for p in listed("*.ipynb")}
+                                source=catalogue.rel(p), mode="app", manual=True) for p in listed("*.ipynb")}
     if notebooks:
         result["notebooks"] = Group("Cadernos (Jupyter)", notebooks)
+    for key, group in result.items():
+        found = {name: t for name, t in group.targets.items() if t.source}
+        group.targets.update(describe(key, Group(group.label, found)).targets)
     return result
 
 

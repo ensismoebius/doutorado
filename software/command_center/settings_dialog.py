@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import catalogue
+import descriptions
 import flow_view
 import grid
 import gui
@@ -371,7 +372,7 @@ class SettingsDialog(QDialog):
             self.say(str(error), gui.RED)
             return False
         self.which.setItemText(self.which.currentIndex(), f"{described['CLUSTER_NAME']}  ({name}.env)")
-        catalogue.GROUPS["grid"] = catalogue.grid_group()  # its commands carry the folders and the processors
+        catalogue.GROUPS["grid"] = descriptions.describe("grid", catalogue.grid_group())  # its commands carry the folders and the processors
         self.show_login()
         self.show_raspberry()
         self.draw()

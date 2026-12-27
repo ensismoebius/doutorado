@@ -44,14 +44,14 @@ def days(limit="3-00:00:00"):
 
 
 PHASE_LABELS = {
-    "pfneuron": "Escolha da configuração das redes: autenticação",
+    "pfneuron": "Escolha das redes de autenticação",
     "p00neuron": "Configurações do SNN-AE, base inteira",
-    "pfae": "Escolha da configuração dos autoencoders",
+    "pfae": "Escolha dos autoencoders",
     "perfold": "Autenticação, base de Coretto",
     "pfbiomex": "Autenticação, BIOMEX-DB",
     "pftdbn": "Teste da normalização tdBN",
-    "pfworld": "Disfonia simulada (WORLD), base de Coretto",
-    "pfbxworld": "Disfonia simulada (WORLD), BIOMEX-DB",
+    "pfworld": "Disfonia simulada, base de Coretto",
+    "pfbxworld": "Disfonia simulada, BIOMEX-DB",
     "phase00": "Seleção de características",
     "phase01": "Autenticação com configuração fixa, base de Coretto",
     "biomex": "Autenticação com configuração fixa, BIOMEX-DB",
@@ -86,7 +86,7 @@ AFTER = {  # after phase00 the profiles of the other fixed phases are written ag
 # Job scripts that need no code of their own here, only a better name than their file's.
 DESCRIBED = {
     "00_meeting01_prevalidate_gridunesp.sbatch": {
-        "label": "Pré-validação das redes de sequência", "results": "results/meeting01_prevalidation",
+        "label": "Pré-validação de outras redes", "results": "results/meeting01_prevalidation",
         "note": "Um trabalho só, com 16 processadores: compara o tempo de treino das redes na mesma máquina."},
 }
 
@@ -326,7 +326,7 @@ def _paper_campaigns():
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
                      "results/meeting01_window", window, note=f"{len(window)} tarefas; as de 1024 amostras são as mais longas.",
                      track="preliminar", changed=changed[WINDOW]),
-            Campaign("windowval", "Estudo preliminar: medida para escolher a janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
+            Campaign("windowval", "Estudo preliminar: medida da janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
                      note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
                      track="preliminar", needs=("window",), changed=changed[WINDOWVAL]))

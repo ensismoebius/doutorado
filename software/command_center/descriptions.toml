@@ -1,0 +1,906 @@
+# The text the window shows for each command (descriptions.py says what each part is for).
+# Written for the author, in plain Portuguese: short sentences, no names of code, no numbers that can change.
+
+["thesis:pdf"]
+what = "Gera o PDF da tese a partir dos arquivos .tex. No fim, mostra o número de páginas, as referências sem destino e as linhas que passam da margem."
+when = "Depois de mudar o texto, uma figura ou uma tabela, para ver o resultado."
+gives = "O arquivo monografia.pdf, por cima do anterior. Falha se alguma referência ou citação aparecer como \"??\"."
+
+["thesis:numbers"]
+what = "Recalcula os números que o texto da tese cita, a partir dos resultados gravados dos experimentos. Depois confere se as frases que dependem desses números continuam verdadeiras. Não treina nada."
+when = "Depois de trazer resultados novos do grid ou de mudar uma frase que cita um resultado."
+gives = "O arquivo de números que o texto carrega, reescrito. Se uma frase deixou de ser verdadeira, o comando para e diz qual."
+
+["thesis:watch"]
+what = "Fica ligado e gera o PDF da tese de novo cada vez que você salva um arquivo .tex."
+when = "Enquanto você escreve, com o PDF aberto ao lado."
+gives = "O monografia.pdf sempre atualizado. O comando não termina sozinho: use o botão Parar."
+
+["thesis:clean"]
+what = "Apaga os arquivos de trabalho que o LaTeX deixa na pasta da tese, como .aux e .log."
+when = "Quando a compilação falha por um motivo estranho, que não está no texto. Compile de novo em seguida."
+gives = "A pasta sem os arquivos de trabalho. O PDF e os textos ficam como estão."
+
+["thesis:rebuild"]
+what = "Refaz tudo o que a tese deriva dos resultados gravados: configurações dos experimentos, tabelas, testes de significância, números do texto e PDF. Depois compara cada arquivo com a versão guardada no git. Não treina nada."
+when = "Antes de entregar uma versão, para ter certeza de que as tabelas e o texto correspondem aos resultados."
+gives = "Todos os arquivos refeitos e uma lista dos que ficaram diferentes. A calibração da disfonia fica de fora."
+
+["thesis:rebuild_all"]
+what = "Faz o mesmo que \"Refazer tudo a partir dos resultados\" e também recalcula a calibração da disfonia com o Praat, o programa que mede a voz."
+when = "Na conferência final da tese, quando o computador puder ficar ocupado."
+gives = "Todos os arquivos refeitos. Se algum sair diferente do que está no git, o comando termina com falha e mostra qual."
+
+["figures:band_labels"]
+what = "Escreve os rótulos em hertz das figuras de energia por banda do capítulo 2 (escalas linear, Mel e Bark). Antes, confere os limites das bandas com as listas impressas no texto."
+when = "Depois de mudar, no capítulo 2, a lista de bandas Mel ou Bark."
+gives = "O arquivo bandLabels.tex, usado por seis figuras. Ele não é uma figura: para ver o efeito, compile o PDF."
+
+["figures:bptt_figure"]
+what = "Desenha o exemplo do capítulo 2 em que um neurônio sem limiar é desdobrado em três passos de tempo. A figura mostra a ida (cálculo do potencial) e a volta (cálculo do gradiente)."
+when = "Depois de mudar o exemplo da retropropagação no tempo (BPTT)."
+gives = "O desenho bpttLif.tex, que a tese carrega, e um PDF dele para você olhar."
+
+["figures:bptt_sequence_figure"]
+what = "Desenha o mesmo exemplo de três passos em oito quadros, um para cada conta, na ordem em que o algoritmo as faz. Os valores são calculados e conferidos com os do texto."
+when = "Depois de mudar os valores do exemplo da retropropagação no tempo (BPTT) no capítulo 2."
+gives = "A figura bpttSequence.pdf."
+
+["figures:bptt_spike_sequence_figure"]
+what = "Desenha a retropropagação no tempo (BPTT) em um neurônio com limiar, que dispara. São nove quadros, na ordem das contas, com o gradiente substituto."
+when = "Depois de mudar o exemplo com pulsos do capítulo 2."
+gives = "A figura bpttSpikeSequence.pdf."
+
+["figures:dpenalizado_figures"]
+what = "Desenha as duas figuras que explicam a distância usada para ordenar os extratores. A primeira mostra como alfa e beta viram um ponto do plano paraconsistente. A segunda mostra o efeito do peso da penalização."
+when = "Depois de mudar a fórmula ou o exemplo da seção sobre D penalizado."
+gives = "As figuras alfaBetaPlano.pdf e dPenalizadoLambda.pdf."
+
+["figures:dysphonia_figure"]
+what = "Mostra uma gravação real da base de Coretto em três níveis de disfonia simulada: voz limpa, metade e sussurro. A degradação é feita pelo mesmo código dos experimentos."
+when = "Depois de mudar o código que simula a disfonia."
+gives = "A figura simulatedDysphonia.pdf."
+
+["figures:encoding_figure"]
+what = "Mostra o mesmo vetor de entrada nas três codificações do SNN-AE (autoencoder de pulsos): por taxa, por latência e direta."
+when = "Depois de mudar a regra de alguma das codificações."
+gives = "A figura spikeEncodings.pdf."
+
+["figures:fusion_comparison_figure"]
+what = "Desenha lado a lado a fusão precoce e a fusão tardia da voz com o EEG, como o capítulo 3 as descreve."
+when = "Depois de mudar a descrição das fusões."
+gives = "A figura fusionComparison.pdf."
+
+["figures:haar_wavelet_figure"]
+what = "Decompõe um sinal de 16 amostras com a wavelet de Haar, em quatro níveis, das duas formas: a transformada regular e a wavelet-packet."
+when = "Depois de mudar o exemplo da wavelet de Haar. A figura e as tabelas saem das mesmas contas, por isso são feitas juntas."
+gives = "A figura haarWaveletExamples.pdf e as tabelas desse exemplo no capítulo 2."
+
+["figures:kaiming_figure"]
+what = "Desenha de que intervalo saem os pesos iniciais de uma camada com 64 entradas, pela inicialização de Kaiming."
+when = "Depois de mudar esse exemplo no capítulo 2."
+gives = "O desenho kaimingDistribution.tex, que a tese carrega, e um PDF dele para você olhar."
+
+["figures:lif_implemented_figures"]
+what = "Mostra o neurônio LIF usado na tese em nove passos: a corrente que entra, o potencial que sobe e os disparos. Confere os valores com os impressos no texto."
+when = "Depois de mudar o exemplo do neurônio LIF no capítulo 2."
+gives = "A figura lifStepExample.pdf."
+
+["figures:lif_spikes_figure"]
+what = "Simula um neurônio LIF que recebe uma corrente com ruído e mostra a corrente, o potencial de membrana e os disparos."
+when = "Depois de mudar a explicação do neurônio LIF no capítulo 2."
+gives = "A figura neuronSpikes.pdf."
+
+["figures:membrane_figures"]
+what = "Desenha três situações do potencial de membrana: só decaindo, subindo com corrente constante e completo, com limiar e reinício. Os pontos seguem os códigos impressos ao lado das figuras."
+when = "Depois de mudar um desses códigos ou os valores do exemplo no capítulo 2."
+gives = "As figuras membranePotentialDecay.pdf, membranePotentialIncrease.pdf e membranePotentialFull.pdf."
+
+["figures:network_architectures_figures"]
+what = "Desenha as redes testadas na tese. Uma figura traz os dois autoencoders (ANN-AE e SNN-AE), e a outra traz os dois classificadores (a rede de pulsos e a rede gêmea sem pulsos)."
+when = "Depois de mudar a arquitetura das redes no capítulo 3."
+gives = "As figuras autoencoderArchitectures.pdf e classifierArchitectures.pdf."
+
+["figures:paraconsistent_figures"]
+what = "Desenha as três figuras da análise paraconsistente: o cálculo de alfa, o cálculo de beta e o plano com o ponto do exemplo. Todos os valores são calculados e conferidos antes do desenho."
+when = "Depois de mudar o exemplo numérico dessa seção no capítulo 2."
+gives = "As figuras calculoAlpha.pdf, betaCalculation.pdf e paraconsistentPlane.pdf."
+
+["figures:preemphasis_figure"]
+what = "Mostra por que a voz perde energia nos agudos e como o filtro de pré-ênfase compensa essa perda. Usa uma vogal real da base de Coretto."
+when = "Depois de mudar o filtro ou a explicação da pré-ênfase."
+gives = "A figura preemphasis.pdf."
+
+["figures:research_questions_figure"]
+what = "Desenha as figuras das quatro questões de pesquisa do capítulo 1, uma para cada questão."
+when = "Depois de mudar o enunciado de uma questão de pesquisa."
+gives = "As figuras researchQuestion1.pdf a researchQuestion4.pdf."
+
+["figures:scale_eeg_figure"]
+what = "Compara as escalas Bark e Mel nas frequências da voz e nas do EEG. A figura mostra que as sub-bandas agudas da voz caem no mesmo intervalo e que as do EEG caem em intervalos diferentes."
+when = "Depois de mudar as escalas ou os níveis de decomposição."
+gives = "A figura escalasEegVoz.pdf."
+
+["figures:sparsity_figure"]
+what = "Mostra a codificação por taxa em três neurônios de entrada: quanto maior o valor, mais disparos em 20 passos de tempo."
+when = "Depois de mudar esse exemplo no capítulo 2."
+gives = "A figura sparsity.pdf."
+
+["figures:tdbn_figures"]
+what = "Mostra o problema que a normalização tdBN resolve. O mesmo neurônio recebe uma corrente fraca, uma média e uma forte: com a fraca nunca dispara, e com a forte dispara em todo passo."
+when = "Depois de mudar a seção sobre a tdBN no capítulo 2."
+gives = "A figura tdbnScaleProblem.pdf."
+
+["figures:wavelet_flatness_figure"]
+what = "Compara a resposta em frequência de dois filtros de mesmo tamanho: um da família de Daubechies, que não ondula, e um de outra família, que ondula."
+when = "Depois de mudar a explicação sobre filtros maximamente planos."
+gives = "As figuras daubechies.pdf e noMaximallyFlat.pdf."
+
+["figures:wavelet_mirroring_figure"]
+what = "Mostra, com quatro pulsos de frequência crescente, por que a wavelet-packet troca a ordem das frequências e como a inversão dos filtros a corrige."
+when = "Depois de mudar a explicação do espelhamento no capítulo 2."
+gives = "A figura waveletMirroring.pdf."
+
+["figures:wavelet_phase_figure"]
+what = "Mostra dois pulsos que entram juntos em um filtro. Com fase linear eles saem juntos; com fase não linear eles se separam no tempo."
+when = "Depois de mudar a explicação sobre a fase das wavelets."
+gives = "A figura waveletPhaseResponse.pdf."
+
+["figures:scale_groups"]
+what = "Mostra em qual grupo das escalas Bark e Mel cai cada sub-banda da voz. A figura deixa ver que a maioria dos grupos fica vazia."
+when = "Depois de mudar as escalas ou o nível de decomposição da voz."
+gives = "O desenho gruposEscala.tex, que a tese carrega, e um PDF dele para você olhar."
+
+["figures:tikz"]
+what = "Gera um PDF separado de cada diagrama desenhado em LaTeX (TikZ), com as mesmas cores e fontes da tese."
+when = "Para revisar os diagramas um por um, sem procurar cada um na tese. Compile a tese antes, para as referências aparecerem certas."
+gives = "Um PDF por diagrama, em uma pasta da central. A tese não muda."
+
+["tables:ranking"]
+what = "Lê os resultados da Fase 00, ordena os extratores pela distância D penalizado e aponta o melhor de cada sinal. Repete a ordenação sem alguns locutores, para ver se o vencedor muda."
+when = "Depois de rodar a Fase 00 de novo. É o primeiro passo: os experimentos com configuração fixa usam o vencedor escolhido aqui."
+gives = "Dois arquivos na pasta de resultados da Fase 00: os vencedores de cada sinal e a estabilidade da escolha."
+
+["tables:phase00"]
+what = "Monta as tabelas do capítulo 4 que listam os extratores do melhor para o pior, uma para cada tipo (autoencoders, PCA e manuais) e cada sinal."
+when = "Depois de rodar a Fase 00 de novo, ou se uma dessas tabelas parecer desatualizada."
+gives = "As tabelas da Fase 00 que a tese carrega. Compile o PDF para vê-las."
+
+["tables:fixed"]
+what = "Monta as tabelas de autenticação dos experimentos que usaram o mesmo extrator em todas as dobras, na base de Coretto e na BIOMEX-DB."
+when = "Depois de trazer resultados novos desses experimentos. O resultado principal da tese vem de outro comando, \"Montar as tabelas do resultado principal\"."
+gives = "As tabelas de erro (EER), controles, disfonia, extratores e energia da configuração fixa."
+
+["tables:perfold"]
+what = "Monta as tabelas do resultado principal da tese: a autenticação em que cada dobra escolhe o extrator e os hiperparâmetros só com os seus locutores de treino. Vale para as duas bases."
+when = "Depois de trazer do grid resultados novos desses experimentos."
+gives = "As tabelas principais do capítulo 4 e as da replicação na BIOMEX-DB."
+
+["tables:significance"]
+what = "Faz todos os testes de significância que a tese cita: fusão contra um sinal só, rede de pulsos contra os controles, efeito da disfonia, extratores e frases não vistas. As comparações foram fixadas antes dos resultados."
+when = "Depois de trazer resultados novos do grid, nas duas bases. Em seguida, use \"Conferir os números do texto\"."
+gives = "Um arquivo por família de comparações, junto dos resultados de cada experimento."
+
+["tables:tdbn"]
+what = "Compara a rede de pulsos treinada com e sem a normalização tdBN e diz se a diferença de erro é significativa."
+when = "Depois de trazer resultados novos do experimento da tdBN."
+gives = "A tabela da tdBN no capítulo 4 e um relatório com a conclusão."
+
+["tables:networks"]
+what = "Monta as duas tabelas do capítulo 3 que explicam o teste de configuração das redes: o que cada variação muda e as fórmulas dos gradientes substitutos. As tabelas descrevem o teste e não trazem os resultados dele."
+when = "Depois de mudar as variações testadas ou um gradiente substituto."
+gives = "As duas tabelas que a tese carrega."
+
+["tables:autoencoders"]
+what = "Compara os autoencoders pela qualidade do vetor de características que produzem. Mostra o melhor de cada tipo na base inteira e quantas dobras o ANN-AE vence contra o SNN-AE."
+when = "Depois de trazer resultados novos de autoencoders."
+gives = "As duas tabelas da seção \"Os autoencoders comparados entre si\", no capítulo 4."
+
+["tables:world"]
+what = "Mede quanto a disfonia simulada com o WORLD (programa que desmonta e refaz a voz) atrapalha o reconhecimento do locutor. Desconta o efeito de refazer a voz sem alterar nada."
+when = "Depois de trazer resultados novos dos experimentos com o WORLD."
+gives = "Os arquivos dessa análise, na pasta de resultados. O texto da tese lê os números deles."
+
+["tables:eeg_power"]
+what = "Mede em que frequências está a energia do EEG da base de Coretto e quanto dela cai em cada faixa."
+when = "Só se a base de Coretto mudar. O texto cita esses números para explicar o que as sub-bandas do EEG podem conter."
+gives = "Um arquivo com uma linha por medida, que o texto da tese lê."
+
+["code:configure"]
+what = "Prepara a compilação do C++: encontra o compilador e as bibliotecas e cria a pasta onde os programas serão compilados."
+when = "Na primeira vez, e depois de mudar um arquivo CMakeLists.txt ou de criar um arquivo de código novo."
+gives = "A pasta de compilação pronta. Nenhum programa é compilado ainda."
+
+["code:thesis"]
+what = "Compila o programa que roda os experimentos da tese (Fases 00 e 01)."
+when = "Depois de mudar o código C++ e antes de rodar um experimento da tese nesta máquina. O programa do grid é outro e tem a sua própria instalação."
+gives = "O programa thesis atualizado."
+
+["code:meeting01"]
+what = "Compila o programa do estudo preliminar, que compara o SNN-AE com o ANN-AE na reconstrução de sinais."
+when = "Depois de mudar o código C++ e antes de rodar o estudo preliminar nesta máquina."
+gives = "O programa meeting01 atualizado."
+
+["code:all"]
+what = "Compila todos os programas e todos os testes do projeto."
+when = "Antes de rodar os testes de C++, que usam o que já estiver compilado."
+gives = "Todos os programas e testes atualizados."
+
+["code:one"]
+what = "Compila só o programa ou o teste que você escolher em uma lista."
+when = "Quando você mudou uma parte pequena do código e não quer esperar tudo compilar."
+gives = "O item escolhido, atualizado."
+
+["code:test"]
+what = "Roda os testes automáticos do C++, que verificam se as redes, os extratores e as contas dão os resultados esperados. Usa os testes já compilados."
+when = "Depois de mudar o código C++. Use \"Compilar tudo\" antes, senão os testes rodam com o código antigo."
+gives = "Na saída, quantos testes passaram e a mensagem de cada um que falhou."
+
+["code:test_one"]
+what = "Roda só os testes de C++ cujo nome contém o texto que você digitar."
+when = "Para conferir uma parte do código sem esperar todos os testes. Compile o teste antes."
+gives = "Na saída, o resultado de cada teste encontrado. Se nenhum nome combinar, o comando falha."
+
+["code:python_tests"]
+what = "Roda os testes automáticos dos scripts de Python e desta central. Eles conferem, por exemplo, se as tabelas são montadas certo e se cada script tem descrição."
+when = "Depois de mudar um script ou a central."
+gives = "Na saída, quantos testes passaram e a mensagem de cada um que falhou."
+
+["code:cppcheck"]
+what = "Procura erros no código C++ sem executá-lo, com o programa cppcheck. Encontra, por exemplo, variáveis sem valor inicial."
+when = "Antes de enviar mudanças de C++ para o GitHub, onde a mesma verificação é feita."
+gives = "A lista de problemas na saída. O código não é alterado."
+
+["code:clang_tidy"]
+what = "Examina o código C++ sem executá-lo, com o programa clang-tidy. É mais detalhado e mais demorado que o cppcheck, e também aponta más práticas."
+when = "Antes de enviar mudanças de C++ para o GitHub, onde a mesma verificação é feita."
+gives = "A lista de problemas na saída. O código não é alterado."
+
+["code:paraconsistentGA"]
+label = "Compilar a busca de arquitetura de autoencoder"
+what = "Compila o programa que procura, por algoritmo genético, a melhor arquitetura de autoencoder. Ele compara as arquiteturas pela engenharia paraconsistente de características e pelo tempo de resposta."
+when = "Depois de mudar o código dessa busca e antes de rodá-la."
+gives = "O programa paraconsistentGA atualizado. A busca não começa."
+
+["code:thesis_features"]
+label = "Compilar o programa que grava os vetores"
+what = "Compila o programa que calcula e grava os vetores de características de uma configuração, com a voz limpa e com a voz degradada."
+when = "Antes de testar se a disfonia simulada afasta uma gravação do seu próprio locutor. Esse teste lê os vetores gravados."
+gives = "O programa thesis_features atualizado. Nenhum vetor é calculado ainda."
+
+["code:thesis_response_time"]
+label = "Compilar a medição de tempo para este computador"
+what = "Compila, para este computador, o programa que mede quanto tempo leva uma autenticação."
+when = "Para ver se o programa compila depois de mudar o C++. A medição da tese usa outra versão, feita em \"Compilar o programa que mede\"."
+gives = "O programa thesis_response_time deste computador. Nada é medido."
+
+["code:thesis_snn_lr_scale_ablation"]
+label = "Compilar o teste da taxa de aprendizado"
+what = "Compila o programa que testa a taxa de aprendizado dos parâmetros biofísicos da rede de pulsos (resistência, capacitância e limiar). Ele treina a mesma rede com cinco escalas diferentes."
+when = "Só para repetir esse teste, que já está no capítulo 4."
+gives = "O programa do teste atualizado. Nenhum treino começa."
+
+["documents:paper_data"]
+what = "Lê os resultados do estudo preliminar e refaz tudo o que o artigo mostra: tabelas, figuras, testes de significância e os números citados nas frases."
+when = "Depois de trazer do grid resultados novos do estudo preliminar. Em seguida, compile o artigo."
+gives = "Os arquivos da pasta data do artigo, reescritos. O comando recusa resultados de uma versão antiga do programa."
+
+["documents:paper"]
+what = "Gera o PDF do artigo do estudo preliminar, em inglês, que compara autoencoders com e sem pulsos."
+when = "Depois de mudar o texto do artigo ou de refazer os dados dele."
+gives = "O arquivo paper.pdf, na pasta do artigo."
+
+["documents:article"]
+what = "Gera o PDF do artigo tutorial sobre o neurônio de pulsos LIF, em inglês: como ele funciona e como programá-lo."
+when = "Depois de mudar o texto desse artigo."
+gives = "O arquivo article.pdf, na pasta do artigo."
+
+["documents:defence"]
+what = "Gera os slides da defesa da tese em PDF."
+when = "Depois de mudar um slide ou uma figura usada nele."
+gives = "O arquivo apresentacao.pdf, na pasta da apresentação da tese."
+
+["documents:lecture"]
+what = "Gera os slides da palestra completa sobre as fronteiras das redes neurais, com as BitNets (redes de pesos muito simples) e as redes de pulso."
+when = "Depois de mudar o conteúdo da palestra. As duas versões usam o mesmo conteúdo, então gere também a outra."
+gives = "O arquivo apresentacao.pdf, na pasta da palestra."
+
+["documents:lecture_thesis"]
+what = "Gera a versão da palestra que fala só do tema da tese: redes de pulso e identificação de locutores. É o mesmo conteúdo da palestra completa, sem a parte das BitNets."
+when = "Depois de mudar o conteúdo da palestra."
+gives = "O arquivo apresentacao-tese.pdf, na pasta da palestra."
+
+["documents:spm_step1whitepaper_featurearticles_latex"]
+label = "Gerar a proposta de artigo para a revista SPM"
+what = "Gera o PDF da proposta de um artigo tutorial sobre o neurônio LIF, no formato que a revista IEEE Signal Processing Magazine pede na primeira etapa."
+when = "Se você for enviar ou mudar essa proposta."
+gives = "O PDF da proposta, na pasta do modelo da revista."
+
+["documents:spm_step2feature_latex"]
+label = "Gerar o modelo de artigo da revista SPM"
+what = "Gera o PDF do modelo da revista IEEE Signal Processing Magazine para a segunda etapa. O texto é o das instruções da própria revista aos autores."
+when = "Para consultar as regras, ou quando a proposta for aceita e você for escrever o artigo nesse modelo."
+gives = "O PDF do modelo, na mesma pasta da proposta."
+
+["grid:watch"]
+what = "Mostra em um terminal o andamento dos experimentos da tese no grid: em que ponto cada tarefa está, quantas dobras terminou e quanto falta."
+when = "Quando você quer mais detalhe do que a aba do grid mostra. Use uma janela só: o grid bloqueia quem se conecta muitas vezes."
+gives = "Uma tela que se atualiza sozinha. Nada muda no grid. Feche com Ctrl+C."
+
+["grid:deploy_networks"]
+what = "Envia o código da tese para o grid e compila o programa lá."
+when = "Depois de mudar o C++ ou as configurações dos experimentos da tese, e só quando nenhum trabalho da tese estiver no grid."
+gives = "O programa novo instalado no grid, no lugar do anterior. Os experimentos não começam: envie-os pela aba do grid."
+
+["grid:deploy_paper"]
+what = "Envia o código do estudo preliminar para o grid e compila o programa lá, em uma pasta separada da pasta da tese."
+when = "Depois de mudar o C++ ou as configurações do estudo preliminar, e só quando nenhum trabalho dele estiver no grid."
+gives = "O programa novo instalado no grid, no lugar do anterior. Os experimentos não começam: envie-os pela aba do grid."
+
+["raspberry:build"]
+what = "Compila, neste computador, o programa que roda no Raspberry Pi e mede o tempo de uma autenticação. O programa usa o mesmo código C++ dos experimentos."
+when = "Antes da primeira medição e depois de mudar o C++."
+gives = "O programa pronto para o Raspberry Pi. Ele é copiado para o aparelho quando a medição começa."
+
+["raspberry:missing"]
+what = "Mede no Raspberry Pi só os tempos que ainda faltam ou que foram medidos com uma versão antiga do programa. Depois refaz o relatório."
+when = "No dia a dia, depois de compilar o programa. Durante a medição, não entre no Raspberry Pi nem rode mais nada nele, porque isso aumenta os tempos medidos."
+gives = "Os tempos que faltavam, o relatório e a tabela de tempo de resposta da tese."
+
+["raspberry:all"]
+what = "Mede de novo todos os tempos no Raspberry Pi, inclusive os que já estavam prontos. Depois refaz o relatório."
+when = "Se você trocou o aparelho ou a fonte de energia, ou desconfia das medidas atuais. Durante a medição, não entre no Raspberry Pi nem rode mais nada nele."
+gives = "Todas as medidas novas, no lugar das atuais, com o relatório e a tabela da tese."
+
+["raspberry:report"]
+what = "Soma as etapas de cada autenticação (extração, rede e comparação) e verifica se o total cabe no limite de 2 segundos. Usa as medidas já gravadas e não se conecta ao Raspberry Pi."
+when = "Para refazer a tabela sem medir de novo."
+gives = "O relatório e a tabela de tempo de resposta da tese."
+
+["experiments:profile"]
+what = "Roda nesta máquina um experimento da tese, descrito pelo arquivo de configuração que você escolher."
+when = "Para testar uma configuração ou repetir um resultado isolado. Para muitos experimentos, use o grid."
+gives = "Os resultados desse experimento, por cima dos que estiverem gravados."
+
+["experiments:smoke"]
+what = "Roda uma versão muito curta de cada experimento da tese, com poucos dados e poucas épocas. Serve para achar erros do programa: os números que saem não valem como resultado."
+when = "Depois de uma mudança grande no C++, antes de instalar o programa no grid."
+gives = "Na tela, quais experimentos rodaram e quais falharam."
+
+["experiments:profiles"]
+what = "Roda nesta máquina os experimentos da tese com configuração fixa, com todos os dados. Pergunta qual fase você quer e continua de onde parou, se já tiver começado antes."
+when = "Quase nunca: o computador fica ocupado por muito tempo, e o grid faz o mesmo trabalho mais rápido."
+gives = "Os resultados da fase escolhida, por cima dos atuais. Depois da Fase 00, também reescreve os vencedores, as configurações da Fase 01 e da BIOMEX-DB, e as tabelas."
+
+["experiments:calibration"]
+what = "Descobre que valor pedir ao simulador de disfonia para a voz sair com a alteração desejada. Ele degrada vogais reais, mede o resultado com o Praat (programa que mede a voz) e ajusta o pedido."
+when = "Para conferir a calibração usada na tese, ou depois de mudar o código que simula a disfonia."
+gives = "Uma calibração nova em uma pasta da central. A que a tese usa não muda."
+
+["bases:coretto"]
+what = "Conta as gravações da base de Coretto por locutor, tipo de fala e palavra, e compara cada contagem com as tabelas do artigo que publicou a base."
+when = "Depois de importar a base de novo, para saber se alguma gravação se perdeu ou trocou de lugar."
+gives = "Um arquivo ao lado da base que registra a conferência. Se houver diferença, o comando falha e mostra onde. A única já conhecida e explicada não conta como erro."
+
+["bases:biomex"]
+what = "Confere a BIOMEX-DB convertida com os arquivos originais. Refaz cada par de voz e EEG por outro caminho e exige que os dois sejam iguais."
+when = "Depois de converter a base. O grid só recebe uma base que passou por esta conferência."
+gives = "Um arquivo ao lado da base que registra que ela foi conferida. Se houver diferença, o comando falha e mostra onde."
+
+["bases:facts"]
+what = "Lê das duas bases os fatos que a tese cita, como o número de voluntários, os excluídos e os pares de voz e EEG."
+when = "Depois de converter ou importar uma base. As bases precisam ter passado pelas conferências."
+gives = "Um arquivo com esses números, que o texto da tese lê."
+
+["apps:microscope"]
+what = "Abre um programa que mostra um experimento por dentro. Você escolhe um número e vê como ele foi calculado, desde o sinal original."
+when = "Quando um resultado parece estranho, ou para explicar a alguém de onde ele veio."
+gives = "Uma janela separada. Os resultados gravados não mudam."
+
+["apps:lab"]
+what = "Abre as demonstrações interativas da palestra: treino de uma rede, BitNets, neurônio LIF e gradiente substituto, passo a passo."
+when = "Durante a palestra ou para estudar um desses assuntos."
+gives = "Uma janela separada. Nada é gravado nos resultados."
+
+["apps:dashboard"]
+what = "Liga um painel que você abre no navegador para acompanhar os treinos do estudo preliminar gravados nesta máquina."
+when = "Para examinar as curvas de treino e a busca do algoritmo genético. O painel só lê os resultados."
+gives = "Um endereço, mostrado na saída, para abrir no navegador. O painel fica ligado até você usar o botão Parar."
+
+["other_documentation_07_articlesProduced_meeting01_scripts:check_pages"]
+label = "Contar as páginas do artigo"
+what = "Gera o PDF do artigo do estudo preliminar e conta as páginas, as figuras e as tabelas."
+when = "Depois de mudar o texto do artigo, para ver se ele ainda cabe no limite de páginas da conferência."
+gives = "O PDF atualizado e as contagens na saída."
+
+["other_documentation_07_articlesProduced_meeting01_scripts:run_measurement"]
+label = "Medir o tempo de um programa (antigo)"
+what = "Roda um programa que você indicar e mede quanto tempo ele levou, do início ao fim."
+when = "Quase nunca: é uma ferramenta antiga e simples. O tempo de resposta da tese é medido no grupo \"Raspberry Pi: tempo de resposta\"."
+gives = "O tempo medido, guardado na pasta measurements do artigo."
+
+["other_documentation_08_lectures_fronteiras_bitnets_redes_pulso:abrir-demo"]
+label = "Abrir uma demonstração da palestra"
+what = "Abre o laboratório de redes eficientes direto em uma demonstração. É o que acontece quando você clica em um link de demonstração nos slides da palestra."
+when = "Para testar esses links antes da palestra. Informe o nome da demonstração, por exemplo snn.lif."
+gives = "A janela do laboratório aberta. Nada é gravado."
+
+["other_scripts_dev:sync_skills"]
+label = "Trazer as instruções dos agentes de IA"
+what = "Copia para este projeto as instruções de trabalho dos agentes de IA (as skills) que ficam na sua pasta dotfiles."
+when = "Depois de mudar uma dessas instruções na pasta dotfiles."
+gives = "As instruções deste projeto atualizadas, por cima das que tiverem o mesmo nome."
+
+["other_analysis:compare_ann_ae_torch"]
+label = "Comparar autoencoders com e sem pulsos"
+what = "Treina um autoencoder sem pulsos com o mesmo tamanho do SNN-AE (autoencoder de pulsos) e nos mesmos sinais. Como só o neurônio muda, a diferença de erro mostra o custo dos pulsos. Também calcula o erro da PCA."
+when = "Para conferir, com um programa independente do C++, a comparação do estudo preliminar. O estudo já faz essa comparação sozinho."
+gives = "Os erros de cada modelo na saída. Nenhum arquivo é gravado."
+
+["other_analysis:compare_lstm_ae_torch"]
+label = "Conferir o autoencoder LSTM no PyTorch"
+what = "Treina em PyTorch uma cópia do autoencoder LSTM (rede com memória), com os mesmos sinais usados pelo programa em C++."
+when = "Quando o treino em C++ não melhora e você quer saber a causa. Se a cópia também não melhorar, o problema é a configuração, e não o código. Esse modelo já saiu do estudo preliminar."
+gives = "O erro de cada época na saída. Nenhum arquivo é gravado."
+
+["other_analysis:snn_gap_ablation_torch"]
+label = "Investigar por que o SNN-AE erra mais"
+what = "Investiga por que o SNN-AE (autoencoder de pulsos) erra mais do que a mesma rede sem pulsos. Troca uma parte da rede por vez e treina de novo, para achar a causa."
+when = "Para uma investigação rápida. O artigo usa outro teste, mais completo, que é \"Teste das partes do SNN-AE: treinar\", no grupo pipeline/meeting01."
+gives = "O erro de cada variação na saída. Nenhum arquivo é gravado."
+
+["other_analysis:thesis_ae_input_reference"]
+label = "Verificar se a entrada identifica o locutor"
+what = "Verifica se os sinais que entram nos autoencoders e na PCA permitem reconhecer o locutor. Um classificador simples tenta dizer quem falou, usando só essa entrada."
+when = "Quando os autoencoders erram muito e você quer saber se o problema está neles ou no que eles recebem. O texto da tese cita esse resultado."
+gives = "Uma tabela com os acertos por sinal e por tipo de entrada."
+
+["other_analysis:thesis_eeg_level_effect"]
+label = "Comparar o EEG antes e depois da mudança de nível"
+what = "Compara o erro de autenticação (EER) do EEG antes e depois da mudança do nível de decomposição da wavelet-packet."
+when = "Depois de rodar de novo os experimentos com EEG. O capítulo 4 cita essa comparação."
+gives = "Uma tabela com o erro antigo e o atual de cada experimento com EEG. O comando recusa se faltar um dos lados."
+
+["other_ci:check_core_coverage_gate"]
+label = "Conferir se os testes passam por todo o código"
+what = "Lê um relatório pronto e confere se os testes passam por todas as linhas do código principal em C++."
+when = "O GitHub roda esta verificação sozinho a cada envio. Aqui, só para entender por que ela falhou lá."
+gives = "Na saída, os arquivos com linhas que nenhum teste executa. Falha se houver algum."
+
+["other_ci:collect_external_logs"]
+label = "Mostrar os erros das bibliotecas externas"
+what = "Mostra as mensagens da compilação das bibliotecas de terceiros, que normalmente ficam escondidas em vários arquivos."
+when = "Quando a compilação falha em uma biblioteca externa e a mensagem na tela não explica o motivo."
+gives = "As mensagens reunidas na saída. Nada é alterado."
+
+["other_ci:run_ci_docker"]
+label = "Compilar em um sistema limpo, como o GitHub"
+what = "Compila o projeto dentro de um contêiner Docker (um sistema limpo, separado do seu), como o GitHub faz."
+when = "Quando a compilação funciona no seu computador e falha no GitHub."
+gives = "A pasta ci-output com as mensagens da compilação."
+
+["other_data:biomex_download"]
+label = "Baixar a BIOMEX-DB"
+what = "Baixa da internet a BIOMEX-DB, confere se cada arquivo chegou inteiro e guarda só a voz e o EEG. Os vídeos são descartados. Se for interrompido, continua de onde parou."
+when = "Só se a base precisar ser refeita do zero. É o primeiro passo: depois vêm o inventário e a conversão."
+gives = "Uma pasta por voluntário, com a voz e o EEG. São vários gigabytes de download, e os arquivos baixados são apagados depois de extraídos."
+
+["other_data:biomex_inventory"]
+label = "Listar os arquivos de cada voluntário da BIOMEX-DB"
+what = "Lista o que há na pasta de cada voluntário da BIOMEX-DB: gravações de EEG e de voz, sessões, durações e arquivos que faltam ou estão repetidos."
+when = "Depois de baixar a base e antes de convertê-la, para saber quais voluntários têm gravações completas."
+gives = "A lista na saída e, se você pedir, também em uma tabela."
+confirm = ""
+
+["other_data:biomex_to_sqlite"]
+label = "Converter a BIOMEX-DB"
+what = "Converte a BIOMEX-DB para o formato que os experimentos leem. Para cada dígito falado, junta a voz e o EEG gravado no mesmo momento."
+when = "Depois de baixar a base, ou se a regra de conversão mudar. Em seguida, use \"Conferir a BIOMEX-DB com os originais\"."
+gives = "O arquivo da base (biomex.sqlite). O comando para se não conseguir juntar um par com certeza."
+confirm = "Escreve de novo o arquivo da base que os experimentos com a BIOMEX-DB leem."
+
+["other_data:coretto_verify_mirror"]
+label = "Conferir o EEG de Coretto com outra cópia"
+what = "Compara o EEG da base de Coretto com uma cópia independente, publicada na internet por outra pessoa. A comparação é feita gravação por gravação."
+when = "Depois de importar a base de novo. A tese cita que as duas cópias são iguais."
+gives = "Um arquivo ao lado da base que registra a conferência. Falha se houver qualquer diferença."
+
+["other_data:import_mat_dataset_to_sqlite"]
+label = "Importar a base de Coretto"
+what = "Lê os arquivos originais da base de Coretto (formato MATLAB) e monta o arquivo único que os experimentos usam, com a voz e o EEG de cada gravação."
+when = "Só se a base precisar ser refeita. É preciso ter os arquivos originais (.mat). Depois, confira a base com o artigo."
+gives = "O arquivo da base, no caminho que você informar."
+
+["other_data:npz_to_pytorch"]
+label = "Converter modelos para o PyTorch"
+what = "Converte modelos treinados pelo programa em C++ para o formato do PyTorch, a biblioteca de redes neurais do Python."
+when = "Quando você quer abrir um modelo da tese em um programa em Python."
+gives = "Um arquivo .pt ao lado de cada modelo convertido. Os originais ficam como estão."
+
+["other_data:sqlite_reader"]
+label = "Funções para ler a base de Coretto"
+what = "Contém funções em Python para ler uma gravação da base de Coretto. Outros scripts as usam."
+when = "Não é para rodar: abra este arquivo se for escrever um script que lê a base."
+gives = "Nada, quando rodado sozinho."
+
+["other_data:verify_sqlite_full"]
+label = "Conferir toda a base de Coretto com os originais"
+what = "Compara todas as gravações da base de Coretto com os arquivos originais, uma por uma."
+when = "Depois de importar a base de novo. É preciso ter os arquivos originais (.mat)."
+gives = "O resultado de cada gravação na saída. A base não muda."
+
+["other_data:verify_sqlite_roundtrip"]
+label = "Conferir uma amostra da base de Coretto"
+what = "Sorteia algumas gravações da base de Coretto e as compara com os arquivos originais. É a versão rápida da conferência completa."
+when = "Logo depois de importar a base, para achar um erro grosseiro sem esperar a conferência completa. É preciso ter os arquivos originais (.mat)."
+gives = "O resultado de cada gravação sorteada na saída. A base não muda."
+
+["other_data:world_voicing"]
+label = "Achar vozes que o WORLD não analisa"
+what = "Procura as gravações de voz que o WORLD não consegue analisar. O WORLD é o programa que simula rouquidão e tremor, e ele precisa encontrar o tom da voz."
+when = "Depois de converter a BIOMEX-DB e antes dos experimentos com o WORLD, porque uma gravação dessas faz o experimento parar."
+gives = "A lista dessas gravações na saída. Falha se encontrar alguma."
+
+["other_dev:apply_header_style"]
+label = "Pôr o cabeçalho padrão nos arquivos de C++"
+what = "Acrescenta um cabeçalho padrão aos arquivos de C++ que ainda não têm um. Nos arquivos .hpp, também marca onde começa a parte pública."
+when = "Depois de criar arquivos de código. Guarde suas mudanças no git antes, porque ele altera muitos arquivos de uma vez."
+gives = "Os arquivos sem cabeçalho são alterados. A saída diz quantos foram."
+
+["other_dev:check_core_coverage"]
+label = "Medir quanto do C++ os testes exercitam"
+what = "Roda os testes e mede quanto do código principal em C++ eles exercitam."
+when = "Depois de criar código novo, para ver se falta teste. Exige uma compilação especial, preparada para essa medida."
+gives = "A porcentagem de cada arquivo na saída. Falha se algum ficar abaixo do limite."
+
+["other_dev:clang-format-changed"]
+label = "Arrumar o espaçamento do C++ antes do commit"
+what = "Arruma o espaçamento e as quebras de linha dos arquivos de C++ que já estão marcados para o próximo commit."
+when = "Antes de fazer um commit com mudanças em C++."
+gives = "Os arquivos formatados e já marcados de novo para o commit. Se não houver nenhum, nada acontece."
+
+["other_dev:dual_agent_consensus"]
+label = "Conferir o acordo entre dois agentes"
+what = "Confere se dois agentes de IA concordaram sobre a mesma solução, comparando os relatórios que cada um escreveu."
+when = "Só se você usar o método em que um agente propõe e outro critica. O trabalho atual com os agentes não usa isto."
+gives = "O resultado na saída. Falha se um deles discordar ou se as soluções forem diferentes."
+
+["other_dev:export_wiki_for_anytype"]
+label = "Exportar a wiki para o Anytype"
+what = "Prepara uma cópia da wiki do projeto para ser importada no Anytype, o aplicativo de notas."
+when = "Quando você quiser atualizar a wiki dentro do Anytype."
+gives = "A pasta out/anytype/wiki, pronta para importar. A wiki original não muda."
+confirm = ""
+
+["other_dev:sync_cross_project_skills"]
+label = "Levar as instruções dos agentes a outros projetos"
+what = "Copia as instruções dos agentes de IA (as skills) deste projeto para a sua conta, para que valham também nos outros projetos."
+when = "Depois de mudar uma instrução aqui e querer usá-la em outro projeto. A cópia contrária é feita por \"Trazer as instruções dos agentes de IA\"."
+gives = "As instruções da sua conta atualizadas, por cima das que tiverem o mesmo nome."
+
+["other_pipeline_cluster:cluster_file"]
+label = "Conferir a descrição de um grid"
+what = "Confere se a descrição de um grid está completa: endereço, filas, pastas e o que ele tem instalado. O arquivo não guarda usuário nem senha."
+when = "Depois de escrever à mão a descrição de um grid novo. A janela de Configurações faz isso por você."
+gives = "Na saída, os valores lidos ou o primeiro erro encontrado. O arquivo não muda."
+confirm = ""
+
+["other_pipeline_cluster:local_slurm"]
+label = "Criar ou apagar o grid de teste neste computador"
+what = "Cria neste computador um grid de mentira, dentro de um contêiner Docker. Ele aceita trabalhos como o grid de verdade."
+when = "Para treinar o caminho completo (instalar, enviar, acompanhar e buscar resultados) sem usar a sua conta no grid."
+gives = "O grid local ligado. Com stop ele para; com remove ele é apagado, junto com tudo o que estiver instalado nele."
+confirm = "Cria um contêiner Docker neste computador e registra o acesso a ele na pasta .ssh do seu usuário."
+
+["other_pipeline_cluster_local:start"]
+label = "Serviços do grid de teste (automático)"
+what = "Liga os serviços do grid local dentro do contêiner Docker."
+when = "Nunca à mão: o contêiner o chama sozinho quando você usa \"Criar ou apagar o grid de teste neste computador\"."
+gives = "Fora do contêiner, não serve para nada."
+confirm = "Feito para rodar só dentro do contêiner do grid de teste. Não rode neste computador."
+
+["other_pipeline_meeting01:00_meeting01_prevalidate_baselines"]
+label = "Comparar com LSTM, GRU e Transformer: treinar"
+what = "Compara o SNN-AE (autoencoder de pulsos) com três outros tipos de autoencoder: LSTM, GRU e Transformer. A busca é curta, e só entram as dobras reservadas para decisões."
+when = "Só para repetir essa comparação, que justifica no artigo a retirada dos três modelos do estudo preliminar. Leva de horas a dias."
+gives = "Os resultados de cada modelo em results/meeting01_prevalidation e o relatório da comparação."
+confirm = "Leva de horas a dias e ocupa este computador."
+
+["other_pipeline_meeting01:00_meeting01_prevalidation_report"]
+label = "Comparar com LSTM, GRU e Transformer: relatório"
+what = "Resume a comparação do SNN-AE com os autoencoders LSTM, GRU e Transformer: erro, tempo de treino e tamanho da busca. Não treina nada."
+when = "Depois que a comparação terminar, para refazer o relatório."
+gives = "As tabelas e os números que o artigo cita sobre os modelos retirados."
+
+["other_pipeline_meeting01:01_meeting01_run_loso"]
+label = "Rodar o estudo preliminar completo"
+what = "Roda nesta máquina o estudo preliminar completo. Em cada dobra, as pessoas do teste ficam fora do treino, e a melhor rede é procurada só com as outras."
+when = "Quase nunca aqui, porque pode levar meses. Envie o estudo pela aba do grid. Se parar no meio, ele continua de onde estava."
+gives = "Os resultados de cada base e dobra em results/meeting01 e, no fim, as tabelas do artigo."
+confirm = "Pode levar meses e ocupa este computador. Para isso existe a aba do grid."
+
+["other_pipeline_meeting01:05_meeting01_t1_transformer"]
+label = "Teste do Transformer: relatório"
+what = "Prepara e resume o teste que tenta fazer o autoencoder Transformer aprender. Nesse teste, a taxa de aprendizado sobe aos poucos ou a normalização muda de lugar."
+when = "Para refazer o relatório sem treinar de novo. Quem treina é \"Teste do Transformer: treinar\"."
+gives = "O resumo do teste e a tabela que o artigo usa."
+
+["other_pipeline_meeting01:05_meeting01_t1_transformer.sh"]
+label = "Teste do Transformer: treinar"
+what = "Treina o autoencoder Transformer de três formas: como no estudo, com a taxa de aprendizado subindo aos poucos e com a normalização em outro lugar. O teste mostra se ele falhou por causa da configuração."
+when = "Só para repetir esse teste, que o artigo já cita. Ocupa o computador por dezenas de minutos."
+gives = "Os treinos em results/meeting01_t1 e a tabela do artigo."
+confirm = "Treina 48 redes e ocupa este computador por dezenas de minutos."
+
+["other_pipeline_meeting01:06_meeting01_stopping_calibration"]
+label = "Medir quando o treino pode parar"
+what = "Mede quanto o erro de uma rede que não está aprendendo varia por acaso. Esse valor define quando o treino pode parar mais cedo sem confundir acaso com aprendizado."
+when = "Se os sinais de entrada do estudo preliminar mudarem. O valor em uso já foi medido."
+gives = "Uma tabela com os treinos medidos e, na saída, o valor recomendado."
+
+["other_pipeline_meeting01:07_meeting01_design_study"]
+label = "Teste das partes do SNN-AE: relatório"
+what = "Resume o teste que troca partes do SNN-AE (autoencoder de pulsos), como o decodificador, o neurônio e os pesos iniciais, para ver qual delas muda o erro."
+when = "Para refazer o relatório sem treinar de novo. Quem treina é \"Teste das partes do SNN-AE: treinar\"."
+gives = "As tabelas e as duas figuras dessa parte do artigo."
+
+["other_pipeline_meeting01:07_meeting01_design_study.sh"]
+label = "Teste das partes do SNN-AE: treinar"
+what = "Treina muitas variações do SNN-AE (autoencoder de pulsos) em uma cópia em PyTorch, trocando o decodificador, o neurônio, os pesos iniciais e a forma de ler a saída."
+when = "Só para repetir esse teste, que o artigo já cita. Ocupa quase todo o computador por algumas horas."
+gives = "Os treinos em results/meeting01_design e as tabelas do artigo."
+confirm = "Treina 208 redes e ocupa quase todo o computador por 2 a 3 horas."
+
+["other_pipeline_meeting01:08_meeting01_budget_test"]
+label = "Teste de mais épocas e neurônios: relatório"
+what = "Resume o teste que verifica se as redes erraram por falta de treino ou por terem poucos neurônios."
+when = "Para refazer o relatório sem treinar de novo. Quem treina é \"Teste de mais épocas e neurônios: treinar\"."
+gives = "Um relatório, as tabelas do teste e os números que o artigo cita."
+confirm = ""
+
+["other_pipeline_meeting01:08_meeting01_budget_test.sh"]
+label = "Teste de mais épocas e neurônios: treinar"
+what = "Treina de novo algumas redes do estudo preliminar com o dobro de épocas, e outras com mais neurônios, para ver se o erro diminui."
+when = "Só para repetir esse teste, que o artigo já cita. Ocupa quase todo o computador por menos de uma hora."
+gives = "Os treinos em results/meeting01_budget e os números do artigo."
+confirm = "Treina 36 redes e ocupa quase todo o computador por 30 a 45 minutos."
+
+["other_pipeline_meeting01:11_meeting01_window_profiles"]
+label = "Escrever as configurações do teste de janela"
+what = "Escreve as configurações do teste do tamanho da janela, que é o número de amostras de sinal que a rede recebe de cada vez. Há uma configuração para cada tamanho testado."
+when = "Depois de mudar a configuração do estudo preliminar ou de incluir outro tamanho no teste."
+gives = "Os arquivos de configuração dos tamanhos que mudaram. Nada é treinado."
+confirm = ""
+
+["other_pipeline_meeting01:12_meeting01_window_choice"]
+what = "Escolhe o tamanho da janela de cada dobra: o que dá o menor erro médio das duas redes (com e sem pulsos). Usa só o erro de validação e nunca olha o erro de teste."
+when = "Quando todas as tarefas do teste de janela tiverem terminado no grid e os resultados estiverem nesta máquina."
+gives = "O tamanho escolhido em cada dobra. Se não for o usado até agora, a central mostra quais experimentos precisam rodar de novo."
+
+["other_pipeline_meeting01:check_dataset_progress"]
+label = "Acompanhar o download das bases no grid"
+what = "Consulta no grid quantos arquivos de cada base do estudo preliminar já foram baixados e estima quanto falta."
+when = "Enquanto as bases estiverem sendo baixadas no grid pela primeira vez."
+gives = "A contagem na saída. Nada muda no grid."
+confirm = "Entra no grid uma vez. Muitas entradas seguidas bloqueiam o seu acesso."
+
+["other_pipeline_meeting01:collect_ga_local"]
+label = "Buscar no grid o andamento do algoritmo genético"
+what = "Busca no grid o andamento da procura pela melhor rede (o algoritmo genético), para o painel web mostrar."
+when = "Com o estudo preliminar rodando no grid, se você quiser ver essa busca no painel."
+gives = "Mais uma linha no arquivo que o painel lê. Nada muda no grid."
+confirm = "Entra no grid uma vez. Muitas entradas seguidas bloqueiam o seu acesso."
+
+["other_pipeline_meeting01:ensure_datasets"]
+label = "Baixar as bases do estudo preliminar"
+what = "Baixa as quatro bases públicas do estudo preliminar (duas de voz e duas de EEG) e as organiza nas pastas certas. O que já estiver completo não é baixado de novo."
+when = "Em uma máquina nova, ou depois de um download interrompido."
+gives = "As bases prontas para uso. São muitos gigabytes de download, e uma pasta de voz incompleta é apagada e baixada de novo."
+confirm = "Baixa muitos gigabytes. Uma pasta de voz incompleta é apagada e baixada de novo."
+
+["other_pipeline_meeting01:gridunesp_setup_env"]
+label = "Preparar uma conta nova do grid"
+what = "Instala no grid o compilador e as bibliotecas que o nosso programa precisa e que o grid não oferece."
+when = "Uma única vez, em uma conta nova do grid. Os comandos de instalar o programa já o chamam quando é preciso."
+gives = "O ambiente de compilação pronto no grid. Deve ser rodado lá, e não nesta máquina."
+confirm = "Feito para rodar no grid, e não neste computador: instala um compilador na conta em que roda."
+
+["other_pipeline_meeting01:gridunesp_status_remote"]
+label = "Dados para o painel do grid (automático)"
+what = "Roda no grid e informa, de tempos em tempos, a situação da fila e dos treinos do estudo preliminar."
+when = "Nunca à mão: o \"Abrir o painel antigo do estudo preliminar\" o chama sozinho."
+gives = "Linhas de dados para o painel, difíceis de ler diretamente. Nada muda no grid."
+confirm = ""
+
+["other_pipeline_meeting01:gridunesp_tui"]
+label = "Abrir o painel antigo do estudo preliminar"
+what = "Abre no terminal um painel do estudo preliminar no grid. Ele mostra downloads, compilação, fila e treinos, e tem teclas para instalar, enviar e buscar resultados."
+when = "Só se você preferir o terminal. A aba do grid desta central é mais nova e faz esse trabalho para todos os experimentos."
+gives = "O painel no terminal. As teclas de instalar e enviar mudam o que está no grid."
+confirm = "Entra no grid. As teclas de instalar e de enviar mudam o que está lá; a de buscar grava por cima dos resultados daqui."
+
+["other_pipeline_meeting01:monitor"]
+label = "Acompanhar o estudo preliminar nesta máquina"
+what = "Mostra no terminal o andamento do estudo preliminar: o que está treinando, o erro de cada época, os treinos que terminaram e o tempo que falta."
+when = "Com o estudo rodando nesta máquina, ou depois de copiar os resultados do grid."
+gives = "Uma tela que se atualiza sozinha. Os resultados não mudam."
+
+["other_pipeline_meeting01:pull_progress"]
+label = "Copiar do grid os resultados parciais"
+what = "Copia do grid para esta máquina os resultados parciais do estudo preliminar."
+when = "Para examinar os resultados antes do fim. A aba do grid tem um botão para buscar os resultados."
+gives = "A pasta results/meeting01 atualizada, com os arquivos do grid por cima dos daqui. Nada muda no grid."
+confirm = "Entra no grid uma vez. Muitas entradas seguidas bloqueiam o seu acesso. Os arquivos do grid ficam por cima dos que estão aqui."
+
+["other_pipeline_meeting01:remote_monitor"]
+label = "Acompanhar o estudo preliminar no grid"
+what = "Mostra no terminal o andamento do estudo preliminar que está rodando no grid, sem copiar os resultados para cá."
+when = "Para uma olhada rápida em um treino. Abra uma vez só: o grid bloqueia quem se conecta muitas vezes seguidas."
+gives = "Uma tela que se atualiza sozinha. Nada muda no grid."
+confirm = "Entra no grid uma vez. Muitas entradas seguidas bloqueiam o seu acesso."
+
+["other_pipeline_meeting01:run_gridunesp_docker_sim"]
+label = "Testar a instalação do grid (Docker)"
+what = "Testa neste computador, dentro de um contêiner Docker parecido com o grid, se o nosso programa instala e compila."
+when = "Depois de mudar as bibliotecas ou a forma de compilar, para achar um erro antes de instalar no grid."
+gives = "Na saída, se deu certo ou em que etapa falhou. A sua pasta de compilação não muda."
+confirm = "Compila o programa inteiro dentro de um contêiner Docker, o que ocupa este computador."
+
+["other_pipeline_meeting01:source_revision"]
+label = "Identificar a versão do código (automático)"
+what = "Identifica a versão exata do código: o commit do git, se havia mudanças não guardadas e uma assinatura do conteúdo dos arquivos."
+when = "Não é preciso rodar: a instalação no grid o chama sozinha, para que cada resultado registre o código que o produziu."
+gives = "A identificação na saída."
+confirm = ""
+
+["other_pipeline_meeting01:submit_loso_array"]
+label = "Enviar as dobras que faltam (dentro do grid)"
+what = "Envia ao grid as dobras do estudo preliminar que ainda não terminaram. As prontas não são repetidas."
+when = "Só dentro do grid. Nesta máquina, use o botão de enviar da aba do grid, que faz a mesma coisa e acompanha as tarefas."
+gives = "As tarefas na fila do grid."
+confirm = "Sem o argumento --dry-run, envia tarefas ao grid. Só funciona dentro do grid."
+
+["other_pipeline_paraconsistentGA:01_paraconsistentGA_run_all_profiles"]
+label = "Procurar a melhor arquitetura de autoencoder"
+what = "Procura a melhor arquitetura de autoencoder com um algoritmo genético: cria muitas redes, treina e mantém as melhores. A medida é a engenharia paraconsistente de características, junto com o tempo de resposta."
+when = "Só se você quiser explorar outras arquiteturas. É uma busca à parte, demorada, que não faz parte dos resultados da tese."
+gives = "As redes testadas e as melhores de cada busca, em results/paraconsistentGA."
+confirm = "É uma busca demorada, que ocupa este computador."
+
+["other_pipeline:parameter_decisions"]
+label = "Conferir os parâmetros escolhidos pelos testes"
+what = "Confere se cada experimento rodou com os parâmetros que os testes escolheram, como o tamanho da janela e a configuração da rede."
+when = "Depois que um teste de parâmetro terminar. Se ele escolheu um valor novo, este comando diz o que precisa rodar de novo."
+gives = "Uma lista na saída com a situação de cada experimento. Nada é alterado."
+
+["other_pipeline_thesis:00_thesis_generate_profiles"]
+label = "Escrever as configurações dos experimentos"
+what = "Escreve os arquivos de configuração de todos os experimentos da tese. Cada arquivo descreve um experimento: o sinal, o extrator, a rede e as dobras."
+when = "Depois de mudar o plano dos experimentos ou de criar uma fase nova. Não edite esses arquivos à mão: este comando desfaz a edição."
+gives = "Os arquivos de configuração, reescritos por cima dos atuais. Nenhum experimento começa."
+
+["other_pipeline_thesis:06_thesis_identity_pilot"]
+label = "Ver se o WORLD muda o erro (teste piloto)"
+what = "Verifica se desmontar e refazer a voz com o WORLD, sem simular doença nenhuma, já muda o erro de autenticação. Compara a voz original com a voz refeita."
+when = "Depois de rodar esse teste piloto de novo. O resultado já está no capítulo 4."
+gives = "A conclusão do teste, em um arquivo na pasta de resultados do piloto e na saída."
+
+["other_pipeline_thesis:07_thesis_identity_margin"]
+label = "Ver se o WORLD afasta a voz do seu locutor"
+what = "Mede, gravação por gravação, se refazer a voz com o WORLD a afasta do seu próprio locutor. É mais sensível que o teste piloto, que olha só o erro de cada dobra."
+when = "Depois de gravar de novo os vetores de características das vozes original e refeita."
+gives = "A conclusão e as medidas, que o capítulo 4 cita."
+
+["other_pipeline_thesis:14_thesis_autoencoder_choice"]
+what = "Escolhe o extrator de cada dobra depois de incluir os autoencoders novos, com outros neurônios e com 3 a 6 camadas. A dobra só troca se um deles tiver distância paraconsistente menor que a do extrator atual."
+when = "Depois que o grid avaliar esses autoencoders e o tempo de resposta deles estiver medido no Raspberry Pi."
+gives = "A escolha de cada dobra e, na saída, quantas dobras trocaram. Se alguma trocar, \"Conferir os parâmetros escolhidos pelos testes\" diz quais experimentos precisam rodar de novo."
+
+["other_pipeline_thesis:thesis_build_text_numbers"]
+label = "Calcular os números do texto (automático)"
+what = "É o programa que calcula os números citados no texto da tese e confere as frases que dependem deles."
+when = "Use \"Conferir os números do texto\", que chama este programa já com todas as pastas preenchidas."
+gives = "O arquivo de números que o texto da tese carrega, reescrito."
+
+["other_pipeline_thesis:thesis_compare_rebuild"]
+label = "Comparar dois arquivos de resultado (automático)"
+what = "Compara dois arquivos de resultado e diz se são iguais. Ignora o tempo de execução e diferenças na última casa decimal, que mudam de um computador para outro."
+when = "Não é preciso rodar: \"Refazer tudo a partir dos resultados\" o chama para cada arquivo."
+gives = "Na saída, se os dois são iguais ou quais são as primeiras diferenças. Os arquivos não mudam."
+
+["other_pipeline_thesis:thesis_cross_profile_significance"]
+label = "Testar a significância de uma comparação nova"
+what = "Faz um teste de significância entre um experimento de referência e outros que você indicar."
+when = "Para uma comparação nova. As comparações que a tese cita são feitas por \"Fazer os testes de significância\", que chama este programa."
+gives = "Uma tabela com a diferença e o valor de p de cada comparação."
+
+["other_pipeline_thesis:thesis_grid_status"]
+label = "Tabela de andamento da tese (automático)"
+what = "Monta a tabela com o andamento de cada tarefa da tese no grid: o que está rodando, há quanto tempo, a memória usada e a estimativa do fim."
+when = "Não é preciso rodar: \"Acompanhar os experimentos da tese (terminal)\" o envia ao grid e mostra o resultado."
+gives = "A tabela na saída. Só funciona dentro do grid."
+confirm = ""
+
+["other_testing:gen_independent_refs"]
+label = "Refazer a referência: perda e camada de pulsos"
+what = "Calcula em Python os valores corretos de duas contas da rede de pulsos: a perda pelo instante do disparo e a camada de Poisson. Os testes de C++ comparam o programa com esses valores."
+when = "Só se a fórmula de uma dessas contas mudar."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:gen_lstm_ae_refs"]
+label = "Refazer a referência: autoencoder LSTM"
+what = "Calcula com o PyTorch os valores corretos de um autoencoder LSTM (rede com memória) completo. Os testes de C++ comparam o programa com esses valores."
+when = "Só se a arquitetura desse autoencoder mudar."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:gen_micro_network_refs"]
+label = "Refazer a referência: redes pequenas completas"
+what = "Calcula os valores corretos de três redes pequenas e completas: uma comum, uma de pulsos e uma com memória. Os testes de C++ usam esses valores para ver se as camadas funcionam juntas."
+when = "Só se você mudar o que esses testes verificam."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:gen_optimizer_refs"]
+label = "Refazer a referência: otimizadores"
+what = "Calcula os valores corretos dos otimizadores, os métodos que ajustam os pesos durante o treino. Usa o PyTorch e os programas dos próprios autores."
+when = "Só se você acrescentar um otimizador ou mudar os testes deles."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:gen_pytorch_refs"]
+label = "Refazer a referência: camadas de rede"
+what = "Calcula com o PyTorch os valores corretos de cada camada de rede, uma por vez. Os testes de C++ comparam as nossas camadas com esses valores."
+when = "Só se você acrescentar uma camada ou mudar os testes delas."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:gen_thesis_spectrum_refs"]
+label = "Refazer a referência: espectro e PCA"
+what = "Calcula com programas independentes os valores corretos do espectro que entra nos autoencoders e da PCA. Os testes de C++ comparam o programa da tese com esses valores."
+when = "Só se a forma de calcular o espectro ou a PCA mudar."
+gives = "O arquivo de valores corretos, por cima do atual. Rode os testes de C++ em seguida."
+
+["other_testing:thesis_make_smoke_profiles"]
+label = "Escrever as configurações da versão curta"
+what = "Cria uma cópia muito curta de cada configuração de experimento da tese, com poucos dados e poucas épocas."
+when = "Depois de mudar as configurações e antes de usar \"Testar todos os experimentos (versão curta)\"."
+gives = "A pasta de configurações curtas, reescrita. Nenhum experimento começa."
+
+["notebooks:lfcc_audio_preprocessing_pipeline"]
+label = "Preparar um áudio até os coeficientes LFCC"
+what = "Caderno que prepara um áudio passo a passo até chegar aos coeficientes LFCC, um resumo do espectro do som, e calcula como eles variam no tempo."
+when = "Para estudar ou explicar esse cálculo. Os experimentos da tese usam o programa em C++."
+gives = "Um arquivo com os coeficientes calculados (lfcc_feats.npy)."
+
+["notebooks:lfcc_mgdf_feature_extraction"]
+label = "Calcular os coeficientes LFCC, etapa por etapa"
+what = "Caderno que calcula os coeficientes LFCC, um resumo do espectro do som, e uma variante que usa a fase do som. Mostra cada etapa: janelas, filtros e transformada."
+when = "Para estudar ou explicar esse cálculo. Os experimentos da tese usam o programa em C++."
+gives = "Os resultados aparecem no próprio caderno."
+
+["notebooks:mgdf_phase_voice_biometrics"]
+label = "O que a fase do som informa sobre a voz"
+what = "Caderno que mostra o que a fase do som informa sobre a voz, além da intensidade. Usa o atraso de grupo, que mede quanto cada frequência se atrasa."
+when = "Para estudar o uso da fase no reconhecimento de voz. Esse método não faz parte dos resultados da tese."
+gives = "Figuras e áudios de exemplo em uma pasta de saídas ao lado do caderno."
+
+["notebooks:activation_functions_derivative_interactive"]
+label = "Treinar um neurônio com dois pesos"
+what = "Apesar do nome, este caderno treina um neurônio com dois pesos até ele acertar um exemplo simples."
+when = "Em aula, ou para ver como os pesos mudam a cada passo do treino. Diminua o número de repetições antes: o valor escrito no caderno demora muito."
+gives = "Os pesos finais e a saída do neurônio, no próprio caderno."
+
+["notebooks:sigmoid_weights_interactive_test"]
+label = "Ver o efeito dos pesos em um neurônio"
+what = "Caderno que mostra como os pesos mudam a saída de um neurônio com ativação sigmoide. Você move os controles e vê o efeito."
+when = "Em aula, ou para estudar o papel dos pesos."
+gives = "Gráficos interativos no próprio caderno."
+
+["notebooks:single_neuron_sigmoid_training"]
+label = "Ver as funções de ativação e as derivadas"
+what = "Apesar do nome, este caderno não treina um neurônio. Ele desenha as funções de ativação e as suas derivadas, e você escolhe a função e o ponto."
+when = "Em aula, ou para estudar por que a derivada importa no treino de uma rede."
+gives = "Gráficos interativos no próprio caderno."
+
+["notebooks:tangent_lines_derivative_visualization"]
+label = "Ver a derivada como reta tangente"
+what = "Caderno que desenha várias retas tangentes sobre uma curva, para mostrar que a derivada é a inclinação em cada ponto."
+when = "Em aula, ou para rever o que é uma derivada."
+gives = "Os gráficos no próprio caderno."

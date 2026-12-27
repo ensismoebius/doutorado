@@ -23,16 +23,17 @@ from catalogue import OUT
 FILE = OUT / "valid_values.json"
 
 
-def load():
+def load(file=None):
     """{command: {"at", "from": "run" or "now", "steps": [[[kind, name, text or None], ...] of each step], "answers", "trial"}}."""
-    return json.loads(FILE.read_text(encoding="utf-8")) if FILE.exists() else {}
+    file = file or FILE
+    return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
 
 
-def _save(records):
-    FILE.parent.mkdir(exist_ok=True)
-    temporary = FILE.with_suffix(".tmp")
+def _save(records, file):
+    file.parent.mkdir(exist_ok=True)
+    temporary = file.with_suffix(".tmp")
     temporary.write_text(json.dumps(records, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
-    temporary.replace(FILE)
+    temporary.replace(file)
 
 
 def _suggested(target):
@@ -51,15 +52,17 @@ def values_of(target, changes=None, suggested=None):
 
 def record(name, target, given, changes, trial):
     """Remember the values of a run that ended well."""
-    records = load()
+    file = FILE
+    records = load(file)
     records[name] = {"at": int(time.time()), "from": "run", "steps": values_of(target, changes, given.get("args", "")),
                      "answers": {a.name: given[a.name] for a in target.asks if a.name != "args"}, "trial": trial}
-    _save(records)
+    _save(records, file)
 
 
 def seed(groups):
     """Give every command without a record one from the values it has now; return {command: why it got none}."""
-    records, left = load(), {}
+    file = FILE  # one file from the reading to the writing: the window does this in a thread, and a test changes FILE meanwhile
+    records, left = load(file), {}
     before = len(records)
     for key, group in groups.items():
         for short, target in group.targets.items():
@@ -78,7 +81,7 @@ def seed(groups):
             if problems:
                 left[name] = "; ".join(problems)
     if len(records) != before:
-        _save(records)
+        _save(records, file)
     return left
 
 

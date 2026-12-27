@@ -224,8 +224,8 @@ def test_a_wrong_time_limit_cannot_be_sent(tab):
 
 def test_long_titles_are_cut_at_a_word(tab):
     measure = flow_view.QFontMetrics(tab[0].font())
-    lines = flow_view.two_lines("Escolha da configuração das redes: autenticação", measure, measure.horizontalAdvance("Escolha da configuração das"))
-    assert lines[0] == "Escolha da configuração das" and lines[1].startswith("redes")
+    lines = flow_view.two_lines("Escolha das redes de autenticação", measure, measure.horizontalAdvance("Escolha das"))
+    assert lines[0] == "Escolha das" and lines[1].startswith("redes")
 
 
 def test_the_order_is_shown_before_it_changes(tab, tmp_path, monkeypatch):
@@ -365,3 +365,10 @@ def test_the_line_at_the_top_agrees_with_the_steps(tab):
     assert "em pausa" in said(paused=True) and "não tem tarefas esperando" not in said(paused=True, loop=False)
     assert "recusou" in said(paused=True, error="invalid partition")
     assert "não tem tarefas esperando" in said(tasks={"a": {"state": "RUNNING"}})
+
+
+def test_a_fact_that_does_not_fit_loses_its_last_word_before_it_is_cut():
+    measure = flow_view.QFontMetrics(flow_view.QFont())
+    for text, kept in (("10 de 33 prontas", "10 de 33"), ("desde 16/12 09:34", "desde 16/12")):
+        assert flow_view.short(text, measure, measure.horizontalAdvance(text) + 20) == text
+        assert flow_view.short(text, measure, measure.horizontalAdvance(kept) + 4) == kept

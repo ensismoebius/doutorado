@@ -319,6 +319,35 @@ def _send(campaign, snap):
                 "send_all", f"Enviar {rest}…", share=inside / total)
 
 
+def lasting(seconds):
+    """A duration in the unit a person would use."""
+    for size, one, many in ((86400, "dia", "dias"), (3600, "h", "h"), (60, "min", "min")):
+        if seconds >= (2 if size > 60 else 1) * size:
+            return f"{round(seconds / size)} {one if round(seconds / size) == 1 else many}"
+    return "menos de 1 min"
+
+
+def begins(task):
+    """When the cluster expects a waiting task to begin, as "day/month às hour:minute"; "" while it has not said."""
+    found = re.fullmatch(r"\d{4}-(\d\d)-(\d\d)T(\d\d:\d\d):\d\d", task.get("begins", "")) if task["state"] == "PENDING" else None
+    return f"{found[2]}/{found[1]} às {found[3]}" if found else ""
+
+
+def how_long(tasks):
+    """What can be said of the time left: how long the finished tasks took, and when the cluster expects to begin the next one."""
+    took = sorted(grid.seconds(t["elapsed"]) for t in tasks.values() if t["state"] == "COMPLETED" and t.get("elapsed"))
+    said = []
+    if took:
+        least, middle, most = (lasting(s) for s in (took[0], took[len(took) // 2], took[-1]))
+        said.append(f"Quanto tempo: as que já terminaram levaram {least} cada." if least == most else
+                    f"Quanto tempo: as que já terminaram levaram de {least} a {most}, em geral {middle}.")
+    if any(t["state"] == "PENDING" for t in tasks.values()):
+        first = min(((t["begins"], begins(t)) for t in tasks.values() if begins(t)), default=None)
+        said.append(f"O grid prevê começar a próxima em {first[1]}." if first else
+                    "O grid ainda não prevê quando começa a próxima: depende dos trabalhos das outras pessoas.")
+    return " ".join(said)
+
+
 def _run(campaign, snap):
     tasks, total = tasks_of(campaign, snap), len(campaign.tasks)
     good, bad = count(tasks, "COMPLETED"), count(tasks, *grid.FAILED)
@@ -333,15 +362,15 @@ def _run(campaign, snap):
                     f"{text} {bad} não terminaram bem. Antes de reenviar, instale o programa: a cópia que está no grid não está inteira.", share=good / total)
     if bad:
         return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
-                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa vermelha mostram a saída dela. Se passou do tempo, "
+                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa que falhou mostram a saída dela. Se passou do tempo, "
                     "reenvie com um tempo limite maior.", "retry", "Reenviar as que falharam…", share=good / total)
     if good >= total:
         return Step("run", "Rodar", "done", f"{good} de {total} prontas", text, share=1.0)
     if active:
-        return Step("run", "Rodar", "running", f"{good} de {total} prontas, {active} agora", f"{text} Não precisa fazer nada.", share=good / total)
+        return Step("run", "Rodar", "running", f"{good} de {total} prontas, {active} agora", f"{text} Não precisa fazer nada. {how_long(tasks)}".strip(), share=good / total)
     if queued:
         return Step("run", "Rodar", "waiting", f"{good} de {total} prontas, {queued} na fila",
-                    f"{text} As {queued} estão na fila do grid, atrás de trabalhos de outras pessoas. Não precisa fazer nada.", share=good / total)
+                    f"{text} As {queued} estão na fila do grid, atrás de trabalhos de outras pessoas. Não precisa fazer nada. {how_long(tasks)}".strip(), share=good / total)
     return Step("run", "Rodar", "locked", f"{good} de {total} prontas" if good else "depois do envio", text, share=good / total)
 
 
@@ -461,10 +490,11 @@ def overall(campaign, snap):
     if any(s.key == "run" and s.fact == "rodar de novo" for s in path):
         return "failed", "rodar de novo: outro valor foi escolhido", None
     if any(s.state == "before" for s in path):
-        return "before", "resultados no git", None
+        return "before", "já feita", None
     wrong = next((s for s in path if s.state == "failed" and s.key != "install"), None)  # a broken install must not hide failed tasks
     if wrong:
-        return "failed", wrong.fact, good / total
+        bad = count(tasks, *grid.FAILED)
+        return "failed", f"{bad} de {total} falharam" if bad else wrong.fact, good / total  # the box has one short line for it
     if ended_well(campaign, snap):
         left = [s for s in path if s.state in ("ready", "failed") and s.key in ("fetch", "tables")]
         return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{good} de {total} prontas", 1.0)

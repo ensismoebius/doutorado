@@ -23,8 +23,10 @@ import time
 from pathlib import Path
 
 import catalogue
+import descriptions
 import discovery
 import engine
+import menu
 import parameters
 import settings
 import valid
@@ -48,6 +50,7 @@ GREEN, RED, GREY, ORANGE, BLUE = "#009E73", "#D55E00", "#8c8c8c", "#E69F00", "#3
 ANIMATED, PICTURES = {".gif"}, {".png", ".jpg", ".jpeg", ".svg", ".webp"}
 TEXT_LIMIT = 1 << 20  # show at most 1 MiB of a text file
 ROLE = Qt.ItemDataRole.UserRole
+FOUND_BY = Qt.ItemDataRole.UserRole + 1  # what the search also reads: the first part of the description
 SEEN = OUT / "seen.json"
 CHECKED, UNCHECKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
 
@@ -55,6 +58,9 @@ CHECKED, UNCHECKED = Qt.CheckState.Checked, Qt.CheckState.Unchecked
 def size_text(size):
     """Write a file size the way the list shows it."""
     return f"{size / 1024:,.0f} kB".replace(",", ".") if size >= 1024 else f"{size} B"
+
+
+LEGEND = "✓ deu certo   ✗ falhou   ✎ valores mudados   ● novo na lista"
 
 
 def when(seconds):
@@ -153,20 +159,27 @@ class Runner(QObject):
     """Runs engine.py, one command after the other; the output arrives as signals."""
 
     line = Signal(str)
+    started = Signal(str)  # command
     ended = Signal(str, int)  # command, exit code
-    empty = Signal()
+    empty = Signal()  # after the `ended` of the last command
+    _exited = Signal(str, int)  # from the reading thread
 
     def __init__(self):
         """Start idle."""
         super().__init__()
         self.queue, self.process, self.current = [], None, ""
-        self.ended.connect(lambda *_: self.next())
+        self._exited.connect(self._after)
 
     def add(self, name, arguments):
         """Queue a command with its engine.py arguments."""
         self.queue.append((name, arguments))
         if not self.running():
             self.next()
+
+    def _after(self, name, code):
+        """Tell how a command ended, and only then go on: `empty` must find its failure already counted."""
+        self.ended.emit(name, code)
+        self.next()
 
     def next(self):
         """Start the next queued command."""
@@ -178,21 +191,22 @@ class Runner(QObject):
         command = [catalogue.PY, "-u", str(catalogue.HERE / "engine.py"), self.current, "--confirm", *arguments]
         self.process = subprocess.Popen(command, cwd=REPO, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
+        self.started.emit(self.current)
         threading.Thread(target=self._read, args=(self.process, self.current), daemon=True).start()
 
     def _read(self, process, name):
         for text in process.stdout:
             self.line.emit(text.rstrip("\n"))
-        self.ended.emit(name, process.wait())
+        self._exited.emit(name, process.wait())
 
     def running(self):
-        """Whether a command is running."""
-        return self.process is not None and self.process.poll() is None
+        """Whether a command is running, or ended and is still to be counted."""
+        return self.process is not None
 
     def stop(self):
         """Forget the queue and stop the running command with everything it started."""
         self.queue.clear()
-        if self.running():
+        if self.process is not None and self.process.poll() is None:
             os.killpg(self.process.pid, signal.SIGTERM)
 
 
@@ -264,16 +278,17 @@ class Preview(QWidget):
         self.title = QLabel(textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         layout.addWidget(self.title)
-        bar = QHBoxLayout()
         self.details = QLabel()
         self.details.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        bar.addWidget(self.details, 1)
+        layout.addWidget(self.details)
+        bar = QHBoxLayout()
         self.zoom = [QPushButton("−", clicked=lambda: self.scale(1 / 1.25)), QPushButton("+", clicked=lambda: self.scale(1.25)),
                      QPushButton("Largura", clicked=self.fit)]
         self.outside = [QPushButton("Abrir no programa", clicked=lambda: open_outside(self, self.path)),
                         QPushButton("Abrir a pasta", clicked=lambda: open_outside(self, self.path.parent))]
         for button in (*self.zoom, *self.outside):
             bar.addWidget(button)
+        bar.addStretch(1)
         layout.addLayout(bar)
         self.pages = QStackedWidget()
         layout.addWidget(self.pages, 1)
@@ -380,14 +395,17 @@ class ValuesForm(QWidget):
         self.add_questions()
         self.add_parameters()
         self.column.addStretch(1)
-        self.trial = QCheckBox("Só para experimentar" if narrow else "Só para experimentar: gravar numa pasta à parte e manter os arquivos da tese",
+        self.trial = QCheckBox("Só para experimentar, sem mudar a tese" if narrow else "Só para experimentar: gravar numa pasta à parte e manter os arquivos da tese",
                                enabled=bool(target.makes))
         self.trial.setToolTip("Grava numa pasta à parte e mantém os arquivos da tese.")
         if not target.makes:
             self.trial.setToolTip("Este comando não declara quais arquivos escreve, então não há como protegê-los.")
         self.terminal = QCheckBox("Abrir num terminal" if narrow else "Abrir num terminal (programas que redesenham a tela)", checked=target.mode == "terminal")
         self.terminal.setToolTip("Para os programas que redesenham a tela.")
-        layout.addWidget(self.trial)
+        if narrow:  # the panel keeps it beside "Rodar", always in sight; without a list of files there is nothing to offer
+            self.trial.setVisible(False)
+        else:
+            layout.addWidget(self.trial)
         layout.addWidget(self.terminal)
         self.command = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse)
         self.command.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
@@ -569,7 +587,7 @@ class ValuesDialog(QDialog):
         self.setWindowTitle(f"{target.label}: parâmetros")
         self.resize(820, 640)
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(target.help, wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse))
+        layout.addWidget(QLabel(descriptions.html(target.help), wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse))
         self.form = ValuesForm(name, target)
         layout.addWidget(self.form, 1)
         buttons = QDialogButtonBox()
@@ -645,6 +663,7 @@ class CommandPanel(SidePanel):
 
     run = Signal(str, list)  # the command and engine.py's arguments
     edited = Signal(str)  # the command whose values were touched, or put back
+    said = Signal(str)  # what a button just did
 
     def __init__(self):
         """Start hidden, with nothing chosen."""
@@ -652,12 +671,15 @@ class CommandPanel(SidePanel):
         self.form, self.kept = None, {}  # kept: {command: values} typed and not yet put back
         self.body.addStretch(1)
         row = QHBoxLayout()
-        self.original = QPushButton("Valores originais", clicked=self.put_back)
-        self.last = QPushButton("Última que funcionou", clicked=lambda: self.form.use_valid(),
+        self.original = QPushButton("Valores originais", clicked=self.put_back,
+                                    toolTip="Desfaz o que foi mudado aqui. Os arquivos já gerados não mudam")
+        self.last = QPushButton("Última que funcionou", clicked=self.put_last,
                                 toolTip="Os valores da última execução deste comando que terminou bem")
         for button in (self.original, self.last):
             row.addWidget(button)
         self.foot.addLayout(row)
+        self.safe = QVBoxLayout()  # the form's "Só para experimentar"
+        self.foot.addLayout(self.safe)
         self.go = QPushButton("▶  Rodar", clicked=self.start)
         self.go.setMinimumHeight(36)
         self.go.setStyleSheet(f"QPushButton:enabled {{ background: {GREEN}; color: white; font-weight: bold; border-radius: 4px; }}")
@@ -671,8 +693,9 @@ class CommandPanel(SidePanel):
         self.about.setText(about)
         if self.form is None or self.form.name != name or self.form.target != target:
             if self.form is not None:
-                self.form.hide()
-                self.form.deleteLater()
+                for old in (self.form.trial, self.form):
+                    old.hide()
+                    old.deleteLater()
             try:
                 self.form = ValuesForm(name, target, narrow=True)
             except (SyntaxError, ValueError) as error:  # a script that cannot be read cannot be filled in; its own run will say more
@@ -684,6 +707,8 @@ class CommandPanel(SidePanel):
                 self.form.use(self.kept[name])
             self.form.changed.connect(self.follow)
             self.body.insertWidget(1, self.form)
+            self.safe.addWidget(self.form.trial)
+            self.form.trial.setVisible(bool(target.makes))
             self.scroll.verticalScrollBar().setValue(0)
         self.follow()
 
@@ -705,7 +730,15 @@ class CommandPanel(SidePanel):
 
     def put_back(self):
         """The command's own values again."""
+        names = [name for step in self.form.changes().values() for _, name, _ in step]
+        names += [ask.label for ask, field in self.form.answers.values() if self.form.text_of(field) != ask.example]
         self.form.use_original()
+        self.said.emit((f"Voltou ao original: {', '.join(names)}." if names else "Tudo voltou ao original.") + " Os arquivos já gerados não mudaram.")
+
+    def put_last(self):
+        """The values of the last run that ended well."""
+        self.form.use_valid()
+        self.said.emit("Os valores da última vez que funcionou estão nos campos.")
 
     def start(self):
         """Run what is on the screen."""
@@ -746,6 +779,7 @@ class Window(QMainWindow):
         self.groups, self.history, self.new = {}, {}, set()
         self.runner, self.scanner = Runner(), Worker()
         self.runner.line.connect(self.take_line)
+        self.runner.started.connect(self.command_started)
         self.runner.ended.connect(self.command_ended)
         self.runner.empty.connect(self.queue_empty)
         self.scanner.done.connect(self.scanned)
@@ -763,6 +797,7 @@ class Window(QMainWindow):
         self.setCentralWidget(central)
         self.panel.run.connect(self.run_filled)
         self.panel.edited.connect(self.mark_edited)
+        self.panel.said.connect(lambda text: self.runner.running() or self.status.setText(text))
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self.close_boxes)
         QShortcut(QKeySequence.StandardKey.Refresh, self, self.scan)
         QShortcut(QKeySequence.StandardKey.Find, self, self.filter.setFocus)
@@ -780,6 +815,7 @@ class Window(QMainWindow):
         self.commands.header().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.commands.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.commands.currentItemChanged.connect(self.describe)
+        self.commands.itemClicked.connect(self.about_category)
         self.commands.itemClicked.connect(self.describe)  # also when the chosen one is clicked again after closing its panel
         self.commands.itemChanged.connect(self.box_changed)
         self.commands.itemDoubleClicked.connect(lambda item, _: item.data(0, ROLE) and self.start_chosen())
@@ -790,11 +826,15 @@ class Window(QMainWindow):
         column.addWidget(self.filter)
         column.addWidget(self.commands, 1)
         row = QHBoxLayout()
-        row.addWidget(QPushButton("Rodar marcados", clicked=self.run_ticked))
+        row.addWidget(QPushButton("Rodar marcados", clicked=self.run_ticked,
+                                  toolTip="Um depois do outro. Se um falhar, os seguintes rodam assim mesmo"))
         row.addWidget(QPushButton("Desmarcar", clicked=self.untick))
         row.addStretch(1)
         row.addWidget(QPushButton("Atualizar (F5)", clicked=self.scan))
         column.addLayout(row)
+        legend = QLabel(LEGEND, wordWrap=True)
+        legend.setStyleSheet(f"color: {GREY}")
+        column.addWidget(legend)
         self.panel, self.description = CommandPanel(), Description()
         self.column = SideColumn()
         for part in (top, self.panel, self.description):
@@ -856,17 +896,20 @@ class Window(QMainWindow):
         files.addWidget(left)
         files.addWidget(self.preview)
         files.setStretchFactor(1, 1)
-        files.setSizes([330, 670])
+        files.setSizes([500, 570])
         return files
 
     def build_bottom(self):
         """Progress, status, and the stop button."""
         row = QHBoxLayout()
-        self.progress = QProgressBar(maximum=1, value=0)
+        self.progress = QProgressBar(maximum=1, value=0, visible=False)  # only while something runs, and until the next look
+        self.progress.setFormat("%v de %m")
         self.progress.setMaximumWidth(220)
         self.status = QLabel("Lendo o repositório…")
         self.status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.stop_button = QPushButton("Parar", clicked=self.runner.stop, enabled=False)
+        self.stop_button = QPushButton("Parar", clicked=self.stop, enabled=False,
+                                       toolTip="Para o comando e esquece os que esperam a vez. Os arquivos que ele já gravou ficam, "
+                                               "mas o último pode estar incompleto")
         row.addWidget(self.progress)
         row.addWidget(self.status, 1)
         self.settings_button = QPushButton("Configurações…", clicked=self.open_settings)
@@ -915,7 +958,8 @@ class Window(QMainWindow):
         self.draw_history()
         self.draw_files(media)
         if self.new:
-            self.status.setText(f"{len(self.new)} comando(s) novo(s) no repositório: {', '.join(sorted(self.new))}")
+            self.status.setText("1 comando novo na lista, marcado com ●" if len(self.new) == 1 else
+                                f"{len(self.new)} comandos novos na lista, marcados com ●")
         elif first:
             self.status.setText("Pronto.")
 
@@ -927,14 +971,16 @@ class Window(QMainWindow):
                                                    if self.commands.topLevelItem(i).isExpanded()}
         first = self.commands.topLevelItemCount() == 0
         self.commands.clear()
-        for g, group in self.groups.items():
-            branch = QTreeWidgetItem(self.commands, [group.label])
-            branch.setExpanded(group.label in open_groups or (first and g == "thesis"))
-            for t, target in group.targets.items():
-                name = f"{g}:{t}"
+        for number, category in enumerate(menu.categories(self.groups)):
+            branch = QTreeWidgetItem(self.commands, [category.label])
+            branch.setToolTip(0, category.about)
+            branch.setExpanded(category.label in open_groups or (first and number == 0))
+            for name in category.commands:
+                target = self.target(name)
                 leaf = QTreeWidgetItem(branch, [self.name_in_list(name)])
                 leaf.setData(0, ROLE, name)
-                leaf.setToolTip(0, target.help or target.label)
+                leaf.setData(0, FOUND_BY, target.help.split("\n")[0])
+                leaf.setToolTip(0, descriptions.html(target.help))
                 if not target.endless:
                     leaf.setCheckState(0, CHECKED if name in ticked else UNCHECKED)
                 if name in self.new:
@@ -991,11 +1037,11 @@ class Window(QMainWindow):
 
     @staticmethod
     def filter_tree(tree, text):
-        """Show only the rows whose text, or whose group's, has every word typed."""
+        """Show only the rows whose text, description or category has every word typed."""
         words = text.lower().split()
 
         def visit(item, above):
-            line = f"{above} {item.text(0)} {item.data(0, ROLE) or ''}".lower()
+            line = f"{above} {item.text(0)} {item.data(0, ROLE) or ''} {item.data(0, FOUND_BY) or ''}".lower()
             below = [visit(item.child(i), line) for i in range(item.childCount())]
             shown = any(below) if item.childCount() else all(w in line for w in words)
             item.setHidden(not shown)
@@ -1021,6 +1067,13 @@ class Window(QMainWindow):
         group, _, key = name.partition(":")
         return self.groups[group].targets[key]
 
+    def about_category(self, item, *_):
+        """Say what a clicked category is for."""
+        if item.parent() is None:
+            self.description.show_text(item.text(0), item.toolTip(0))
+        else:
+            self.description.hide()
+
     def describe(self, *_):
         """Show the selected command in its panel: what it does, and its values."""
         name = self.chosen()
@@ -1028,7 +1081,7 @@ class Window(QMainWindow):
             self.panel.hide()
             return
         target, last = self.target(name), self.history.get(name)
-        lines = [target.help.replace("<", "&lt;").replace("\n", "<br>")]
+        lines = [descriptions.html(target.help)]
         lines += [f"Duração: {target.cost}"] if target.cost else []
         lines += [f"<span style='color:{ORANGE}'>Pede confirmação: {target.confirm}</span>"] if target.confirm else []
         for need in target.needs:
@@ -1039,6 +1092,7 @@ class Window(QMainWindow):
         if last:
             lines.append(f"Última vez: {when(last['at'])}, {last['seconds']:.0f} s, {'deu certo' if last['ok'] else 'falhou'}")
         lines.append(self.about_valid(name, target))
+        lines += [f"<span style='color:{GREY}'>Arquivo: {target.source}</span>"] if target.source else []
         lines.append(f"<span style='color:{GREY}'>No terminal: run.sh {name}</span>")
         self.panel.show_command(name, target, "<br>".join(line for line in lines if line))
         if self.panel.isVisible():
@@ -1064,14 +1118,17 @@ class Window(QMainWindow):
         entry = valid.load().get(name)
         if entry is None:
             return ""
-        what = f"Última configuração que funcionou: {when(entry['at'])}" if entry["from"] == "run" else "Configuração guardada: a atual, de " + when(entry["at"])
+        ran = entry["from"] == "run"
+        what = f"Valores da última vez que funcionou, em {when(entry['at'])}" if ran else f"Valores anotados em {when(entry['at'])}, antes de uma mudança no script"
         try:
             found = valid.differences(target, entry)
         except (SyntaxError, ValueError, OSError):  # the panel already says that the script cannot be read
-            return what
+            return ""
+        if not found:  # nothing to warn of
+            return f"{what}: iguais aos de agora" if ran else ""
         shown = [f"{n} era {then or 'vazio'}" + (" e não existe mais" if now is None else f", agora é {now or 'vazio'}") for n, then, now in found[:4]]
         text = "; ".join(shown) + (f"; e mais {len(found) - 4}" if len(found) > 4 else "")
-        return f"<span style='color:{ORANGE}'>{what}. {text.replace('<', '&lt;')}</span>" if found else f"{what} (igual à de agora)"
+        return f"<span style='color:{ORANGE}'>{what}: {text.replace('<', '&lt;')}</span>"
 
     def close_boxes(self):
         """Close what is under the list."""
@@ -1165,15 +1222,18 @@ class Window(QMainWindow):
             write_json(SEEN, sorted({*read_json(SEEN, []), name}))
         if not self.runner.running() and not self.runner.queue:
             self.log.clear()
-            self.total = self.finished = self.failed = 0
-            self.started = time.monotonic()
+            self.total = self.finished = self.failed = self.stopped = 0
+            self.wrong = []  # the names of those that failed
+            self.progress.setPalette(self.palette())
+            self.progress.show()
+            self.started, self.began = time.monotonic(), int(time.time())
         self.total += 1
         self.progress.setMaximum(self.total)
         self.progress.setValue(self.finished)
         self.stop_button.setEnabled(True)
         self.tabs.setCurrentIndex(0)
         self.runner.add(name, arguments)
-        self.status.setText(f"Rodando: {self.target(self.runner.current).label}…")
+        self.command_started(self.runner.current)  # again: there may be one more waiting now
 
     def take_line(self, line):
         """Show a line of output in the colour its beginning asks for."""
@@ -1200,22 +1260,49 @@ class Window(QMainWindow):
         if follow:
             bar.setValue(bar.maximum())
 
+    def command_started(self, name):
+        """Say what is running, and what a failure would do to the others."""
+        several = f" ({self.finished + 1} de {self.total}; se um falhar, os outros rodam assim mesmo)" if self.total > 1 else ""
+        self.status.setText(f"Rodando: {self.target(name).label}…{several}")
+
+    def stop(self):
+        """Stop what is running; after a minute there is something to lose, so ask."""
+        if time.monotonic() - self.started < 60 or QMessageBox.question(
+                self, "Parar", "Parar o comando e esquecer os que esperam a vez?\n\nOs arquivos que ele já gravou ficam, mas o último pode estar "
+                "incompleto.") == QMessageBox.StandardButton.Yes:
+            self.runner.stop()
+
     def command_ended(self, name, code):
         """Count a finished command."""
         self.finished += 1
-        self.failed += code != 0
+        self.failed += code > 0
+        self.wrong += [self.target(name).label] if code > 0 else []
+        self.stopped += code < 0
         self.progress.setValue(self.finished)
+        if code:
+            colours = self.progress.palette()
+            colours.setColor(QPalette.ColorRole.Highlight, QColor(RED))
+            self.progress.setPalette(colours)
         if code < 0:
-            self.write(f"{name}: parado a pedido", RED, True)
-        if self.runner.running():
-            self.status.setText(f"Rodando: {self.target(self.runner.current).label}…")
+            self.write(f"{name}: parado a pedido. Os arquivos que ele já gravou ficaram; o último pode estar incompleto.", RED, True)
+
+    def wrote_files(self):
+        """Whether a command of this queue wrote files. Only of the commands that declare theirs can this be known."""
+        return any(run["at"] >= self.began and run["files"] for run in engine.read_history().values())
 
     def queue_empty(self):
         """Everything asked for has ended."""
         self.stop_button.setEnabled(False)
         seconds = time.monotonic() - self.started
-        self.status.setText(f"{self.failed} de {self.finished} comando(s) não terminaram bem; veja a aba Execução." if self.failed
-                            else f"Concluído em {seconds:.0f} s. O que foi gerado está na aba Arquivos.")
+        if self.stopped:
+            text = "Parado a pedido."
+        elif self.failed:
+            text = ("O comando falhou. O motivo está nas últimas linhas da aba Execução." if self.finished == 1 else
+                    f"Falhou: {', '.join(self.wrong)} ({self.failed} de {self.finished}). O motivo está na aba Execução, antes da linha FALHOU.")
+        else:
+            text = f"Concluído em {seconds:.0f} s. " + ("O que foi gerado está na aba Arquivos." if self.wrote_files()
+                                                         else "A resposta está na aba Execução.")
+        self.status.setText(text)
         self.scan()
         if self.grid.answer:  # an install or new tables move the steps of the grid tab
             self.grid.update_status()
@@ -1242,9 +1329,10 @@ class Window(QMainWindow):
         recent = sorted(self.history.items(), key=lambda item: -item[1]["at"])[:15]
         latest = list(dict.fromkeys(REPO / f for _, h in recent for f in h.get("files", [])[:40]))
         self.add_files("Gerados por último", {"": [p for p in latest if p.is_file()]}, keep, first or "Gerados por último" in opened)
-        for group in self.groups.values():
-            made = {target.label: written(target) for target in group.targets.values() if target.makes}
-            self.add_files(group.label, made, keep, group.label in opened)
+        for category in menu.categories(self.groups):
+            targets = [self.target(name) for name in category.commands]
+            made = {target.label: written(target) for target in targets if target.makes}
+            self.add_files(category.label, made, keep, category.label in opened)
         for label, paths in media.items():
             self.add_files(label, {"": paths}, keep, label in opened)
         self.files.blockSignals(False)

@@ -288,3 +288,17 @@ def test_the_terminal_does_not_send_what_would_not_run():
     snap = facts((grown,), {"grown": {"a": "COMPLETED"}})
     assert "falta 1 tarefa nova" in workflow.cannot_send(grown, snap) and workflow.cannot_send(grown, snap, ["a"]) == ""
     assert "falta fazer" in workflow.cannot_send(MAIN, facts(EVERY)) and workflow.cannot_send(MAIN, facts(EVERY, PREPARED)) == ""
+
+
+def test_how_long_says_only_what_is_known():
+    done = {"state": "COMPLETED", "elapsed": "03:00:00"}
+    assert workflow.how_long({"a": done}) == "Quanto tempo: as que já terminaram levaram 3 h cada."
+    text = workflow.how_long({"a": done, "b": {"state": "COMPLETED", "elapsed": "1-12:00:00"}, "c": {"state": "COMPLETED", "elapsed": "00:40:00"},
+                              "d": {"state": "PENDING", "begins": "2026-12-28T04:05:06"}, "e": {"state": "PENDING", "begins": "2026-12-27T03:00:00"}})
+    assert "de 40 min a 36 h, em geral 3 h." in text and text.endswith("começar a próxima em 27/12 às 03:00.")
+    assert workflow.how_long({"d": {"state": "PENDING", "begins": "N/A"}}).startswith("O grid ainda não prevê")
+    assert workflow.how_long({"d": {"state": "RUNNING"}}) == ""
+
+
+def test_a_duration_is_told_in_the_unit_of_a_person():
+    assert [workflow.lasting(s) for s in (30, 60, 5400, 7200, 100000, 172800)] == ["menos de 1 min", "1 min", "90 min", "2 h", "28 h", "2 dias"]

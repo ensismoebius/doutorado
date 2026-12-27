@@ -16,8 +16,8 @@ It uses the machine's one Python environment (`~/.venv`; the window needs `PySid
 
 | Part | What it does |
 |---|---|
-| list on the left | every command by group; type to filter; a click opens its panel, a double click runs it; tick several, or a group's box to tick all of its commands, and "Rodar marcados" runs them in order |
-| under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well |
+| list on the left | every command, by what it is for; type a word of its name or of its description to find it; a click on a category says what it is for; a click opens its panel, a double click runs it; tick several, or a category's box to tick all of its commands, and "Rodar marcados" runs them in order |
+| under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, when to use it and what it leaves, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well. "Só para experimentar" is beside **Rodar** when the command says which files it writes. A legend of the signs ✓ ✗ ✎ ● is under the list |
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
@@ -31,14 +31,32 @@ It uses the machine's one Python environment (`~/.venv`; the window needs `PySid
 
 | Something new | Where it appears | What tells how to run it |
 |---|---|---|
-| a `*.py` that runs on its own, or a `*.sh` | "Outros scripts: folder" (`generate_*.py` of the thesis's `images/`: among the figures) | the usage line of its header, already filled in for you to confirm |
-| a root `.tex` | "Artigos e apresentações" | `latexmk` |
-| `src/experiments/<name>` with `add_executable` | "Código C++" | CMake |
-| a notebook | "Cadernos" | Jupyter |
+| a `*.py` that runs on its own, or a `*.sh` | "Novos, ainda sem categoria", until it is placed | the usage line of its header, already filled in for you to confirm |
+| a root `.tex` | the same | `latexmk` |
+| `src/experiments/<name>` with `add_executable` | the same | CMake |
+| a notebook | the same | Jupyter |
 | a thesis profile, or a phase of `thesis_gridunesp.sbatch` | the grid tab | the profiles and the job script |
 | another `*.sbatch` | the grid tab | the `sbatch` line of its header, with the chosen grid's queue |
 
-A script may describe itself, on one comment line near its top; it is then shown with that label and
+**Its category and its description** are the two things to write by hand. `categories.toml` is the whole list as it is shown: the
+categories, one sentence about each, and their commands in order. A category answers "what do I want to do?", not "in which folder
+is the file?"; a test fails while a command is in none, or a category has more than 15. A command keeps its name
+(`run.sh other_data:biomex_inventory`) in whatever category it is.
+
+`descriptions.toml` has the text of every command, in plain Portuguese,
+in three parts: what it does, when to use it, and what is there when it ends. A script or a notebook also gets its
+name in the list there (`label`), and what to accept before it runs (`confirm`, empty when it is safe): needed when
+its header speaks of days, of another computer or of deleting, because the words alone do not tell a warning from a story. A command without a text says so in the window,
+and `tests/test_descriptions.py` fails until it is written; it also refuses titles, very long sentences and the workshop's own words.
+
+```toml
+["other_data:biomex_inventory"]
+what = "Lista o que há na pasta de cada voluntário da BIOMEX-DB: ..."
+when = "Depois de baixar a base e antes de convertê-la, ..."
+gives = "A lista na saída e, se você pedir, também em uma tabela."
+```
+
+A script may give its own label, on one comment line near its top; it is then shown with that label and
 runs without asking for arguments:
 
 ```python
