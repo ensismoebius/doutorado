@@ -107,14 +107,25 @@ inline constexpr std::array<SramPoint, 3> kSramPoints{
     {{8.0 * 1024.0, 10.0}, {32.0 * 1024.0, 20.0}, {1024.0 * 1024.0, 100.0}}};
 // The 32 KB -> 1 MB line is extended to here and no further: past it a memory is not a
 // local SRAM any more, and Horowitz's next figure is DRAM (1.3-2.6 nJ per access).
-inline constexpr double kMaxSramBytes = 2.0 * 1024.0 * 1024.0;
+// 2 MB of weights and their biases: the output layer of the widest network of the window test,
+// 512 units into 1024 samples, (512 + 1) x 1024 words. Until 2026-12-27 the limit was 2 MB flat,
+// and that layer, 4 KB over it, stopped a task whose energy nothing reads. No layer priced before
+// was larger than 2 MB, so no published number depends on the difference.
+inline constexpr double kMaxSramBytes = 513.0 * 1024.0 * kWordBytes;
 } // namespace energy
 
 /// pJ of one access to a local SRAM of `bytes` bytes: 10 pJ up to 8 KB, then the straight lines
 /// through Horowitz's (8 KB, 10 pJ), (32 KB, 20 pJ), (1 MB, 100 pJ), the last one extended to
-/// 2 MB. Throws std::invalid_argument for a size that is not a positive finite number and
-/// std::out_of_range above 2 MB (a layer that big needs a DRAM term this model does not have).
+/// kMaxSramBytes. Throws std::invalid_argument for a size that is not a positive finite number and
+/// std::out_of_range above kMaxSramBytes (a layer that big needs a DRAM term this model does not
+/// have).
 auto sram_access_pj(double bytes) -> double;
+
+/// The parameter memory of a Linear, weights and biases, as add_dense_fc / add_spiking_fc price it.
+constexpr auto linear_parameter_bytes(double n_in, double n_out) -> double
+{
+    return (n_in + 1.0) * n_out * energy::kWordBytes;
+}
 
 /// What one inference costs, counted by kind. Each access is priced when it is added, at the
 /// size of the memory it hits, into mem_pj; the counts are kept so total_nj_at() can reprice

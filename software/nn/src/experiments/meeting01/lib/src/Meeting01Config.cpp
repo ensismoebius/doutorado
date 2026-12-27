@@ -5,6 +5,7 @@
 #include <stdexcept>
 
 #include "../include/Meeting01EegBand.hpp"
+#include "../include/Meeting01Energy.hpp"
 
 namespace meeting01
 {
@@ -128,6 +129,28 @@ void check_eeg_windows(const Meeting01Config& config, std::ostringstream& errors
                    << eeg_window_degrees_of_freedom(src.window_size, 160.0)
                    << " values), or a smaller latent_dim\n";
         }
+    }
+}
+
+/// The widest network the SNN search may draw must have a price: every trained network is priced,
+/// so one that cannot be stops the run wherever the search first draws it (2026-12-27: after 48
+/// min).
+void check_widest_layer_has_a_price(const Meeting01Config& config, std::ostringstream& errors)
+{
+    if (config.evaluation.snn_architectures.empty()) return; // no SNN search in this run
+    const double width = config.evaluation.ga.snn.max_width;
+    for (const auto& name : config.evaluation.datasets)
+    {
+        const double window = config.dataset.resolve(name).window_size;
+        if (width <= 0.0 || window <= 0.0) continue; // reported elsewhere
+        const double bytes =
+            std::max(linear_parameter_bytes(window, width), linear_parameter_bytes(width, window));
+        if (bytes > energy::kMaxSramBytes)
+            errors << "  - evaluation.ga.snn.max_width " << width << " with the " << window
+                   << "-sample windows of " << name << " makes a layer of " << bytes
+                   << " bytes, above the " << energy::kMaxSramBytes
+                   << " the energy model prices (Meeting01Energy.hpp). Remedy: a smaller "
+                      "max_width or window_size, or a DRAM term in the model\n";
     }
 }
 
@@ -511,6 +534,7 @@ void Meeting01Config::validate() const
     check_training(*this, errors);
     check_model(model, errors);
     check_evaluation(evaluation, errors);
+    check_widest_layer_has_a_price(*this, errors);
 
     // ann-ae is the SNN-AE with one neuron changed. With model.initializer empty each builder
     // keeps its own init (kaiming in the SNN one, xavier in the ANN one), so the control would

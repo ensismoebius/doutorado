@@ -2225,7 +2225,10 @@ layer a potential read + write; per spike: reset add, one event write.
 0.9, mul 3.7, int32 add 0.1, int32 mul 3.1 pJ; one 64-bit SRAM access 10 / 20 / 100 pJ at
 8 KB / 32 KB / 1 MB. Each layer's memories (weights, potentials, input/output buffers) are
 priced at their own size on the straight lines through those points; one access = one 32-bit
-word at the 64-bit price; above 2 MB the code throws (that is DRAM, 1.3-2.6 nJ, not modelled).
+word at the 64-bit price; above 2 MB of weights with their biases (2 101 248 bytes, `kMaxSramBytes`) the code throws (that is
+DRAM, 1.3-2.6 nJ, not modelled). The limit was 2 MB flat until 2026-12-27: the 1024-sample window test may draw a layer of 512
+units, 2 to 4 KB over it, and one such network stopped its task. `validate()` now refuses at the start a search whose widest
+network has no price. Nothing priced before was above 2 MB, so no earlier number changes.
 
 **Choices the paper leaves to us, each against the claim it could flatter:** below 8 KB =
 10 pJ (overprices the SNN's small potential memories); LIF threshold test = 1 add per

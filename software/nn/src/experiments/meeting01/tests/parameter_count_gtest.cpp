@@ -578,7 +578,8 @@ TEST(SnnCost, EnergyAndTransformCountsUseTheDeclaredConstants)
 // --- memory-aware energy (Meeting01Energy.hpp, results_format 7) -----------------------------
 
 // Horowitz 2014, Fig. 1.1.9: 10 / 20 / 100 pJ at 8 KB / 32 KB / 1 MB, straight lines between,
-// 10 pJ below 8 KB, the last line extended to 2 MB and refused past it.
+// 10 pJ below 8 KB, the last line extended to 2 MB of weights with their biases and refused past
+// it.
 TEST(MemoryAwareEnergy, SramPriceFollowsHorowitzsThreePoints)
 {
     EXPECT_DOUBLE_EQ(meeting01::sram_access_pj(8.0 * 1024.0), 10.0);
@@ -587,6 +588,13 @@ TEST(MemoryAwareEnergy, SramPriceFollowsHorowitzsThreePoints)
     EXPECT_DOUBLE_EQ(meeting01::sram_access_pj(20.0 * 1024.0), 15.0); // halfway 8 -> 32 KB
     EXPECT_DOUBLE_EQ(meeting01::sram_access_pj(64.0), 10.0);          // a 16-word memory
     EXPECT_GT(meeting01::sram_access_pj(1.5 * 1024.0 * 1024.0), 100.0);
+    // Both sides of the widest network of the window test: 1024 samples, 512 units.
+    EXPECT_DOUBLE_EQ(meeting01::linear_parameter_bytes(1024.0, 512.0), 2099200.0);
+    const double widest = meeting01::linear_parameter_bytes(512.0, 1024.0);
+    EXPECT_DOUBLE_EQ(widest, meeting01::energy::kMaxSramBytes);
+    EXPECT_NEAR(
+        meeting01::sram_access_pj(widest), 20.0 + 80.0 * (2101248.0 - 32768.0) / 1015808.0, 1e-9);
+    EXPECT_THROW((void) meeting01::sram_access_pj(widest + 1.0), std::out_of_range);
     EXPECT_THROW((void) meeting01::sram_access_pj(3.0 * 1024.0 * 1024.0), std::out_of_range);
     EXPECT_THROW((void) meeting01::sram_access_pj(0.0), std::invalid_argument);
 }

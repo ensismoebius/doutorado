@@ -743,6 +743,18 @@ TEST(Meeting01ConfigValidation, RequiresLegalGaBoundsOnceAnArchitectureIsAsked)
     EXPECT_NE(validation_error(cfg).find("population_size"), std::string::npos);
 }
 
+TEST(Meeting01ConfigValidation, RefusesASearchWhoseWidestNetworkHasNoPrice)
+{
+    // 512 units into 1024 samples is the largest layer the energy model prices.
+    auto cfg = valid_config();
+    cfg.evaluation.datasets = {"fsdd"};
+    cfg.dataset.window_size = 1024;
+    cfg.evaluation.ga.snn.max_width = 512;
+    EXPECT_EQ(validation_error(cfg).find("max_width 5"), std::string::npos);
+    cfg.evaluation.ga.snn.max_width = 513;
+    EXPECT_NE(validation_error(cfg).find("max_width 513"), std::string::npos);
+}
+
 TEST(Meeting01ConfigValidation, RejectsUnknownBaselineFamily)
 {
     auto cfg = valid_config();

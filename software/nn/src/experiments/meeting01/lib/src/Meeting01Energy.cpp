@@ -20,8 +20,9 @@ auto sram_access_pj(double bytes) -> double
                                     " bytes; a size must be a positive finite number");
     if (bytes > energy::kMaxSramBytes)
         throw std::out_of_range(
-            "sram_access_pj: a memory of " + std::to_string(bytes) +
-            " bytes is above the 2 MB this model prices as a local SRAM (Horowitz's largest SRAM "
+            "sram_access_pj: a memory of " + std::to_string(bytes) + " bytes is above the " +
+            std::to_string(energy::kMaxSramBytes) +
+            " this model prices as a local SRAM (Horowitz's largest SRAM "
             "point is 1 MB, his next figure DRAM at 1.3-2.6 nJ per access). Shrink the layer, or "
             "add a DRAM term to the model before pricing it.");
     if (bytes <= kSramPoints[0].bytes) return kSramPoints[0].pj;
