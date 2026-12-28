@@ -564,8 +564,47 @@ def older_than(date, tasks):
     return sum(b is not None and b < date for b in begins)
 
 
+def outputs(folder, campaign, task, job):
+    """The files a task writes its messages in."""
+    return sorted(glob.glob("{}/*{}*.out".format(folder, job)) + glob.glob("{}/*{}*.err".format(folder, job)) +
+                  glob.glob("{}/*_logs/{}*.out".format(folder, job)) +
+                  glob.glob("{}/results/thesis/{}/logs/{}.log".format(folder, campaign, task)))
+
+
+def progress(paths, began, counted=None):
+    """How many of its parts a running task finished: {"done", "total", "restored", "seconds", "word"}; None when it does not say.
+
+    A job says it with a line "[progress] 2026-12-28 01:23:45 3/5" after each part (" restored" at its end: read back from an earlier
+    run). For a program that has no such line, counted is {"pattern", "total", "word"}: a line that begins with the date and matches
+    the pattern is one finished part. seconds: from the task's start to its last finished part.
+    """
+    stamp, marks, matches, restored = r"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", [], [], 0
+    for path in paths:
+        with open(path, encoding="utf-8", errors="replace") as file:
+            for line in file:
+                mark = re.match(r"\[progress\] " + stamp + r" (\d+)/(\d+)( restored)?\s*$", line)
+                if mark:
+                    marks.append(mark)
+                    restored += bool(mark.group(4))
+                elif counted and re.match(stamp, line) and re.search(counted["pattern"], line):
+                    matches.append(line[:19])
+    if marks:
+        last, done, total, word = marks[-1].group(1), int(marks[-1].group(2)), int(marks[-1].group(3)), "partes"
+    elif matches:
+        last, done, total, word = matches[-1], len(matches), counted["total"], counted["word"]
+    else:
+        return None
+    start, end = moment(began or ""), moment(last.replace(" ", "T"))
+    if start is None or end is None:
+        return None
+    return {"done": done, "total": total, "restored": restored, "seconds": max(0, end - start), "word": word}
+
+
 def status(request):
-    """Everything the window shows, in one answer. request["installs"]: {folder: the stamp its build leaves}."""
+    """Everything the window shows, in one answer.
+
+    request["installs"]: {folder: the stamp its build leaves}; request["counted"]: {campaign: how to count its parts (progress)}.
+    """
     found = refresh()
     installs = {folder: installed(folder, stamp) for folder, stamp in request.get("installs", {}).items()}
     for campaign in found.values():
@@ -580,6 +619,14 @@ def status(request):
             found[campaign]["tasks"][task].update(state=state, elapsed=elapsed, reason=reason, partition=partition, begins=begins)
         else:
             others.append({"job": job, "name": name, "partition": partition, "state": state, "elapsed": elapsed, "reason": reason})
+    for name, campaign in found.items():
+        for task, entry in campaign["tasks"].items():
+            entry.pop("parts", None)
+            if entry["state"] == "RUNNING":
+                parts = progress(outputs(os.path.expanduser("~/" + campaign["folder"]), name, task, entry["job"]), entry.get("start"),
+                                 request.get("counted", {}).get(name))
+                if parts:
+                    entry["parts"] = parts
     limit = re.search(r"MaxJobCount\s*=\s*(\d+)", must(["scontrol", "show", "config"]))
     if not limit:
         raise RuntimeError("scontrol show config no longer prints MaxJobCount")
@@ -630,9 +677,7 @@ def log(request):
     """The end of a task's output files."""
     entry = read(task_file(request["campaign"], request["task"]))
     folder = os.path.expanduser("~/" + read(place(request["campaign"], "queue.json"))["folder"])
-    files = sorted(glob.glob("{}/*{}*.out".format(folder, entry["job"])) + glob.glob("{}/*{}*.err".format(folder, entry["job"])) +
-                   glob.glob("{}/*_logs/{}*.out".format(folder, entry["job"])) +
-                   glob.glob("{}/results/thesis/{}/logs/{}.log".format(folder, request["campaign"], request["task"])))
+    files = outputs(folder, request["campaign"], request["task"], entry["job"])
     parts = []
     for path in files:
         with open(path, "rb") as file:

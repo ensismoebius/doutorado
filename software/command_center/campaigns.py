@@ -24,6 +24,7 @@ import parameter_decisions  # noqa: E402
 
 THESIS = "scripts/pipeline/thesis/thesis_gridunesp.sbatch"
 WARM = "scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch"
+DEGRADED = "scripts/pipeline/thesis/thesis_warm_degraded_cache.sbatch"
 LOSO = "scripts/pipeline/meeting01/01_meeting01_run_loso_gridunesp.sbatch"
 WINDOW = "scripts/pipeline/meeting01/11_meeting01_window_gridunesp.sbatch"
 WINDOWVAL = "scripts/pipeline/meeting01/12_meeting01_window_validation_gridunesp.sbatch"
@@ -45,6 +46,7 @@ def days(limit="3-00:00:00"):
 
 PHASE_LABELS = {
     "pfneuron": "Escolha das redes de autenticação",
+    "pfskip": "Teste do atalho residual (sem tdBN)",
     "p00neuron": "Configurações do SNN-AE, base inteira",
     "pfae": "Escolha dos autoencoders",
     "perfold": "Autenticação, base de Coretto",
@@ -115,6 +117,7 @@ class Campaign:
     decided_by campaigns whose result says whether this one has to run again
     tied       what it leaves on the cluster serves only the copy of the program that made it
     after      the commands (group:target) that turn its results into tables, in order
+    counted    how to count the finished parts of a running task whose job writes no "[progress]" line (grid_remote.progress)
     changed    when the files that define it last changed on this machine: an older installed copy does not have them
     """
 
@@ -134,6 +137,7 @@ class Campaign:
     tied: bool = False
     after: tuple = ()
     changed: float = 0.0
+    counted: dict = None
 
     @property
     def folder(self):
@@ -234,6 +238,8 @@ def _done(phase, unit):
 def _thesis_campaign(phase, split):
     profiles = read_profiles(phase)
     track, needs = place_of(profiles)
+    if phase in reads_voices():
+        needs = (*needs, "warmdegraded")
     # BIOMEX-DB with 32 time steps can pass the one-day limit (the header of the job script).
     short, long = day(), days()
     tasks = tuple(Task(unit, (*(long if unit.startswith("pfbxn_t32_") else short), "--array=0-0"),
@@ -270,6 +276,28 @@ def _warm_campaign():
     return Campaign("warm", "Memória das características", "thesis", WARM, "thesis-warm", "", tasks, track="dobra", tied=True,
                     note="Calcula uma vez as características que todas as fases deste mapa leem. Fica no grid. "
                          "Precisa ser refeita depois de cada instalação do programa da tese. Leva cerca de 3 h.")
+
+
+def reads_voices():
+    """The phases that read the altered voices made by DEGRADED, from the job script."""
+    listed = re.search(r'case "\$PHASE" in\n\s*([\w|]+)\)\s*\n\s*export THESIS_DEGRADED_CACHE=', _script(THESIS))
+    if not listed:
+        sys.exit(f"{THESIS} no longer has its THESIS_DEGRADED_CACHE lines; campaigns.py reads the phases there")
+    return listed[1].split("|")
+
+
+def _degraded_campaign():
+    code = re.search(r"<<'PY' >.*?\n(.*?)\nPY\n", _script(DEGRADED), re.S)
+    if not code:
+        sys.exit(f"{DEGRADED} no longer has the Python block that lists its voices; campaigns.py runs it")
+    result = subprocess.run([sys.executable, "-"], input=code.group(1), capture_output=True, text=True, check=False, cwd=NN)
+    if result.returncode or not result.stdout.strip():
+        sys.exit(f"{DEGRADED}: could not list the voices: {result.stderr.strip()}")
+    names = [path.rsplit("/", 1)[1].removesuffix(".json") for path in result.stdout.split()]
+    return Campaign("warmdegraded", "Vozes com disfonia simulada", "thesis", DEGRADED, "thesis-warm-degraded", "",
+                    tuple(Task(name, (*day(), f"--array={i}-{i}"), {}) for i, name in enumerate(names)), track="dobra", tied=True,
+                    note="Altera uma vez cada voz, em cada grau, e guarda no grid. Os experimentos da disfonia só leem. Precisa ser refeita depois de "
+                         "cada instalação do programa da tese.")
 
 
 def _shell_list(script, name):
@@ -348,7 +376,9 @@ def _paper_campaigns():
             Campaign("windowval", "Estudo preliminar: medida da janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
                      note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
-                     track="preliminar", needs=("window",), changed=changed[WINDOWVAL]))
+                     track="preliminar", needs=("window",), changed=changed[WINDOWVAL],
+                     # the program writes one "DONE" line per training: 5 choices x 3 seeds x 2 networks
+                     counted={"pattern": r"\sDONE\s", "total": 30, "word": "treinos"}))
 
 
 def _only_folder(text):
@@ -381,7 +411,7 @@ def _new_campaigns():
     found = []
     for path in discovery.listed("*.sbatch"):
         script = str(path.relative_to(NN)) if NN in path.parents else ""
-        if not script or script in (THESIS, WARM, LOSO, WINDOW, WINDOWVAL) or set(path.relative_to(NN).parts[:-1]) & discovery.SKIP_FOLDERS:
+        if not script or script in (THESIS, WARM, DEGRADED, LOSO, WINDOW, WINDOWVAL) or set(path.relative_to(NN).parts[:-1]) & discovery.SKIP_FOLDERS:
             continue
         text = path.read_text(encoding="utf-8")
         usage = re.search(rf"^#\s+((?:[A-Z_]+=\S+\s+)*)sbatch\s+(.*?)\S*{re.escape(path.name)}", text, re.M)
@@ -408,8 +438,8 @@ def load():
     """{key: Campaign}, the current ones first."""
     phases = thesis_phases()
     order = [p for p in PHASE_LABELS if p in phases] + sorted(set(phases) - set(PHASE_LABELS))
-    found = [_warm_campaign(), *(_thesis_campaign(p, phases[p]) for p in order if (PROFILES / p).is_dir()), *_paper_campaigns(), *_new_campaigns()]
+    found = [_warm_campaign(), _degraded_campaign(), *(_thesis_campaign(p, phases[p]) for p in order if (PROFILES / p).is_dir()), *_paper_campaigns(), *_new_campaigns()]
     found = _with_their_tables(found)
-    first = ("warm", "pfneuron", "p00neuron", "loso", "window", "windowval")
+    first = ("warm", "pfneuron", "pfskip", "p00neuron", "loso", "window", "windowval")
     found.sort(key=lambda c: first.index(c.key) if c.key in first else len(first))
     return {c.key: c for c in found}

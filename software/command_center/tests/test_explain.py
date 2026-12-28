@@ -52,7 +52,7 @@ def new_phase(tmp_path, monkeypatch):
         for stem, content in profiles.items():
             (tmp_path / name / f"{stem}.json").write_text(json.dumps(content))
         if sent:
-            scripts[campaigns.THESIS] = read(campaigns.THESIS).replace("  phase01|", f"  {name}|phase01|")
+            scripts[campaigns.THESIS] = read(campaigns.THESIS).replace("  phase01|biomex|perfold|", f"  {name}|phase01|biomex|perfold|")  # the SPLIT_REPEATS line, not the one of the altered voices
         if cached:
             scripts[campaigns.WARM] = read(campaigns.WARM).replace('in ("perfold",', f'in ("{name}", "perfold",')
     monkeypatch.setattr(campaigns, "_warm_campaign", lambda: campaigns.Campaign("warm", "Memória", "thesis", campaigns.WARM, "w", "", (), track="dobra"))

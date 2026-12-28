@@ -824,6 +824,24 @@ what = "Escolhe o extrator de cada dobra depois de incluir os autoencoders novos
 when = "Depois que o grid avaliar esses autoencoders e o tempo de resposta deles estiver medido no Raspberry Pi."
 gives = "A escolha de cada dobra e, na saída, quantas dobras trocaram. Se alguma trocar, \"Conferir os parâmetros escolhidos pelos testes\" diz quais experimentos precisam rodar de novo."
 
+["other_pipeline_thesis:17_thesis_skip_report"]
+label = "Comparar a rede com e sem o atalho residual"
+what = "Compara o erro da mesma rede com e sem o atalho, que soma a entrada de cada bloco à saída dele, e testa se uma rede com mais blocos erra menos. Também mostra o que cada dobra escolheu usando só as pessoas de treino."
+when = "Depois que o experimento do atalho residual terminar no grid e os resultados estiverem neste computador."
+gives = "A tabela skip_test da pasta de tabelas da tese e um arquivo com a conclusão. O programa recusa continuar se faltar alguma tarefa."
+
+["other_pipeline_thesis:18_thesis_snorm_report"]
+label = "Comparar o erro com e sem o desconto da voz comum"
+what = "Compara dois jeitos de calcular o erro com as mesmas redes: o usual e o que desconta a semelhança da gravação com as pessoas de treino (S-norm)."
+when = "Depois que os experimentos de autenticação por dobra terminarem, nas duas bases."
+gives = "A tabela snorm_test da pasta de tabelas da tese e um arquivo com a conclusão. O programa recusa continuar se faltar algum resultado."
+
+["other_pipeline_thesis:20_thesis_pool_choice"]
+label = "Escolher a rede de cada dobra"
+what = "Em cada dobra, junta todas as redes treinadas nos testes de configuração e no teste do atalho residual, e fica com a de menor erro nas pessoas de treino. O erro das pessoas de teste não entra na escolha."
+when = "Depois que os dois testes terminarem no grid e os resultados estiverem neste computador."
+gives = "Um arquivo com a rede escolhida em cada dobra e quantas vezes cada opção ganhou. O programa recusa continuar se faltar alguma tarefa."
+
 ["other_pipeline_thesis:thesis_build_text_numbers"]
 label = "Calcular os números do texto (automático)"
 what = "É o programa que calcula os números citados no texto da tese e confere as frases que dependem deles."

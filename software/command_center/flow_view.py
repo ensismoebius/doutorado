@@ -11,7 +11,7 @@ import re
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPainterPath, QPalette, QPen, QPixmap, QPolygonF
-from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractButton, QBoxLayout, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 import workflow
 from campaigns import TRACKS
@@ -394,42 +394,17 @@ def kind_of(state):
     return next((name for name, states, _ in KINDS if state in states), "com falha")
 
 
-class TaskBar(QWidget):
-    """How many tasks are in each state: one bar, and under it a button per state that filters the list."""
+class Shares(QWidget):
+    """The bar of the tasks: how much of it each state takes."""
 
-    filtered = Signal(str)  # a kind's name, or "" for all
+    LEAST = 120  # narrower, a state with few tasks cannot be seen
 
     def __init__(self):
-        """Build the bar and its buttons."""
+        """Empty."""
         super().__init__()
         self.counts = {}
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 14, 0, 0)
-        row = QHBoxLayout()
-        self.buttons = {}
-        for name, _, colour in KINDS:
-            button = self.buttons[name] = QPushButton(checkable=True, toolTip=f"Mostrar na lista só as tarefas {name}")
-            button.setIcon(dot(colour))
-            button.clicked.connect(lambda on, n=name: self.press(n if on else ""))
-            row.addWidget(button)
-        row.addStretch(1)
-        layout.addLayout(row)
-
-    def press(self, name):
-        """Keep one filter at a time."""
-        for other, button in self.buttons.items():
-            button.setChecked(other == name)
-        self.filtered.emit(name)
-
-    def draw(self, states):
-        """states: the state of every task (None for one not sent)."""
-        self.counts = {name: 0 for name, _, _ in KINDS}
-        for state in states:
-            self.counts[kind_of(state)] += 1
-        for name, button in self.buttons.items():
-            button.setText(f"{self.counts[name]} {name}")
-            button.setVisible(self.counts[name] > 0 or button.isChecked())
-        self.update()
+        self.setFixedHeight(13)
+        self.setMinimumWidth(self.LEAST)
 
     def paintEvent(self, _event):
         """Draw the bar."""
@@ -446,6 +421,91 @@ class TaskBar(QWidget):
             width = self.width() * self.counts[name] / total
             painter.fillRect(QRectF(x, 1, width + 0.5, 11), QColor(colour))
             x += width
+
+
+class TaskBar(QWidget):
+    """How many tasks are in each state: a button per state, which filters the list, the bar, and when they end.
+
+    All of it is on one line when it fits; otherwise the bar and the end go under the buttons.
+    """
+
+    filtered = Signal(str)  # a kind's name, or "" for all
+
+    def __init__(self):
+        """Build the buttons, the bar and the text of the end."""
+        super().__init__()
+        self.counts = {}
+        self.whole = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self.whole.setContentsMargins(0, 0, 0, 0)
+        self.whole.setSizeConstraint(QBoxLayout.SizeConstraint.SetNoConstraint)  # minimumSizeHint says it: one line must be able to become two
+        row = QHBoxLayout()
+        self.buttons = {}
+        for name, _, colour in KINDS:
+            button = self.buttons[name] = QPushButton(checkable=True, toolTip=f"Mostrar na lista só as tarefas {name}")
+            button.setIcon(dot(colour))
+            button.clicked.connect(lambda on, n=name: self.press(n if on else ""))
+            row.addWidget(button)
+        self.shares = Shares()
+        self.ends = QLabel(visible=False)
+        rest = QHBoxLayout()
+        rest.addWidget(self.shares, 1)
+        rest.addWidget(self.ends)
+        row.addStretch(1)
+        self.whole.addLayout(row)
+        self.whole.addLayout(rest, 1)
+
+    def widths(self):
+        """(what the buttons take, what the bar and the end take)."""
+        gap, shown = self.whole.spacing(), [b.sizeHint().width() for b in self.buttons.values() if not b.isHidden()]
+        return sum(shown) + gap * len(shown), Shares.LEAST + (0 if self.ends.isHidden() else gap + self.ends.sizeHint().width())
+
+    def one_line(self):
+        """The width that everything takes on one line."""
+        return sum(self.widths()) + self.whole.spacing()
+
+    def minimumSizeHint(self):
+        """The width of the wider of the two lines, and the height of the lines there are now."""
+        line = self.buttons["prontas"].sizeHint().height()
+        two = self.whole.direction() == QBoxLayout.Direction.TopToBottom
+        return QSize(max(self.widths()), line + (self.whole.spacing() + max(self.shares.height(), self.ends.sizeHint().height()) if two else 0))
+
+    def sizeHint(self):
+        """The height does not depend on what is offered."""
+        return self.minimumSizeHint()
+
+    def arrange(self):
+        """One line or two."""
+        way = QBoxLayout.Direction.LeftToRight if self.width() >= self.one_line() else QBoxLayout.Direction.TopToBottom
+        if way != self.whole.direction():
+            self.whole.setDirection(way)
+            self.updateGeometry()
+
+    def resizeEvent(self, event):
+        """Choose again."""
+        super().resizeEvent(event)
+        self.arrange()
+
+    def press(self, name):
+        """Keep one filter at a time."""
+        for other, button in self.buttons.items():
+            button.setChecked(other == name)
+        self.filtered.emit(name)
+
+    def draw(self, states, ends="", why=""):
+        """states: the state of every task (None for one not sent); ends: when they end, in few words; why: the same in full."""
+        self.counts = {name: 0 for name, _, _ in KINDS}
+        for state in states:
+            self.counts[kind_of(state)] += 1
+        for name, button in self.buttons.items():
+            button.setText(f"{self.counts[name]} {name}")
+            button.setVisible(self.counts[name] > 0 or button.isChecked())
+        self.ends.setText(ends)
+        self.ends.setToolTip(why)
+        self.ends.setVisible(bool(ends))
+        self.shares.counts = self.counts
+        self.shares.update()
+        self.updateGeometry()  # other buttons, or a longer text
+        self.arrange()
 
 
 def dot(colour):

@@ -63,7 +63,10 @@ def tab(tmp_path, monkeypatch):
         while panel.worker.busy and time.time() < limit:
             app.processEvents()
             time.sleep(0.01)
-        app.processEvents()
+        # Flush queued worker completion signals that arrive right as busy drops.
+        for _ in range(5):
+            app.processEvents()
+            time.sleep(0.005)
     yield panel, asked, wait
     panel.deleteLater()
 
@@ -100,6 +103,10 @@ def test_the_commands_of_a_step_run_one_after_the_other_and_stop_at_a_failure(ta
     panel.history["code:test"] = {"ok": False, "at": time.time() + 1}
     panel.command_ended("code:test", 1)
     wait()
+    limit = time.time() + 20
+    while (panel.one().state != "failed" or panel.go.text() != "Continuar") and time.time() < limit:
+        gui.QApplication.instance().processEvents()
+        time.sleep(0.01)
     assert len(asked) == 2 and guide_state.load()["running"] is None and panel.one().state == "failed" and panel.go.text() == "Continuar"
     panel.go.click()
     assert asked[-1][0] == "code:test"  # what was ready is not repeated

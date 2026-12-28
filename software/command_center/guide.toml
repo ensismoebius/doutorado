@@ -32,9 +32,9 @@ time = "Algumas horas, quase todas para baixar e conferir as bases de dados. Um 
 
 [ways.scratch]
 title = "Rodar todos os experimentos de novo"
-about = "O guia treina e testa todas as redes outra vez e, com os resultados novos, chega às tabelas e ao PDF."
+about = "O guia treina e testa todas as redes outra vez e, com os resultados novos, chega às tabelas e ao PDF. Primeiro rodam os testes que escolhem a configuração das redes, e só depois os experimentos principais. Os números podem mudar um pouco de um computador para outro."
 answers = "Os próprios experimentos dão o mesmo resultado?"
-time = "Semanas. São mais de 6 400 horas de processador, por isso é preciso ter conta em um grid: um conjunto de computadores que divide o trabalho por uma fila."
+time = "Semanas. São cerca de 10 000 horas de processador, por isso é preciso ter conta em um grid: um conjunto de computadores que divide o trabalho por uma fila."
 
 # ── Prepare the computer ─────────────────────────────────────────────────────────────────────
 
@@ -270,6 +270,13 @@ title = "Vencedor de cada sinal"
 what = "Os três blocos são voice, eegpron e eegimag. Em cada um, label é o nome do vencedor e feature_extraction é a configuração completa dele."
 example = "na voz venceu {voice.label}, com distância {voice.d_penalized:n4}. O melhor autoencoder da voz foi {voice.by_family.ae.label}, com {voice.by_family.ae.d_penalized:n4}."
 
+[[step]]
+experiment = "warmdegraded"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check", "biomex", "winners"]
+time = "Até algumas horas por tarefa. Rodam ao mesmo tempo."
+care = "As vozes guardadas ocupam cerca de 45 GB no grid. Confira antes se a sua conta tem esse espaço."
+
 # ── Fixed configuration ──────────────────────────────────────────────────────────────────────
 
 [[step]]
@@ -340,54 +347,94 @@ gives = "Duas tabelas por grau de alteração: features_clean, da voz normal, e 
 time = "Algumas horas neste computador."
 commands = ["experiments:world_margin"]
 
-# ── Choice inside each fold ──────────────────────────────────────────────────────────────────
+# ── Configuration of the networks (before the main runs, so that each main run is made once) ──
 
 [[step]]
 experiment = "warm"
-chapter = "Autenticação com escolha em cada dobra"
+chapter = "Escolher a configuração das redes"
 needs = ["login", "coretto_check", "biomex"]
 time = "De 8 minutos a 4 horas por tarefa. Rodam ao mesmo tempo."
 
 [[step]]
+experiment = "pfae"
+chapter = "Escolher a configuração das redes"
+needs = ["exp:warm"]
+
+[[step]]
+key = "choice_ae"
+chapter = "Escolher a configuração das redes"
+title = "Ver o autoencoder que cada dobra escolheu"
+paths = ["scratch"]
+needs = ["exp:pfae"]
+redo = ["exp:pfae"]
+what = "Lê o teste dos autoencoders e registra se alguma dobra trocou o seu modo de descrever a gravação por um dos autoencoders novos, olhando só as pessoas de treino."
+why = "As redes do próximo teste recebem os números que esse modo produz. Se ele mudasse depois, o teste das redes, que é o mais demorado, teria de ser feito de novo."
+gives = "Na aba Execução, quantas dobras trocaram, e por qual autoencoder."
+time = "Segundos."
+commands = [["other_pipeline_thesis:14_thesis_autoencoder_choice", ""]]
+
+[[step]]
+experiment = "pfneuron"
+chapter = "Escolher a configuração das redes"
+needs = ["exp:warm", "choice_ae"]
+
+[[step]]
+experiment = "p00neuron"
+chapter = "Escolher a configuração das redes"
+needs = ["login", "coretto_check"]
+
+[[step]]
+experiment = "pfskip"
+chapter = "Escolher a configuração das redes"
+needs = ["exp:warm"]
+
+[[step]]
+key = "tables_skip"
+chapter = "Escolher a configuração das redes"
+title = "Ver se o atalho residual ajuda"
+paths = ["scratch"]
+needs = ["exp:pfskip"]
+redo = ["exp:pfskip"]
+what = "Compara o erro da mesma rede com e sem o atalho, com 1, 2, 4 e 8 blocos, nas duas bases. O atalho soma a entrada de cada bloco à saída dele."
+why = "As redes da tese usam o atalho. Este teste mostra se ele diminui o erro, e se uma rede com mais blocos erraria menos."
+gives = "Uma tabela com os dois erros e o teste de significância de cada comparação."
+time = "Segundos."
+commands = [["other_pipeline_thesis:17_thesis_skip_report", "--results-dir results/thesis/pfskip --out-dir results/thesis/pfskip_report --tables-dir ../../documentation/00-thesis/monography/tables"]]
+care = "Este erro é o das pessoas de teste. Ele responde à pergunta, mas não escolhe a rede: a escolha é do passo seguinte e usa só as pessoas de treino."
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/skip_test.csv"
+title = "Rede com e sem o atalho"
+what = "Cada linha é uma base, uma rede e um número de blocos."
+columns = [["eer_skip", "o erro com o atalho"], ["eer_plain", "o erro sem o atalho"], ["delta", "o segundo menos o primeiro. Positivo: o atalho diminuiu o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
+example = "em {base}, {network}, com {blocks} blocos, o erro foi de {eer_skip:pct} com o atalho e de {eer_plain:pct} sem ele, com valor de p corrigido de {p_holm}."
+
+[[step]]
+key = "choices"
+chapter = "Escolher a configuração das redes"
+title = "Ver a configuração que os testes escolheram"
+paths = ["scratch"]
+needs = ["choice_ae", "exp:pfneuron", "exp:pfskip"]
+redo = ["choice_ae", "exp:pfneuron", "exp:pfskip"]
+what = "Lê os testes que comparam redes e registra o que cada dobra escolheu, olhando só as pessoas de treino. Depois compara com o que os outros experimentos usaram, se eles já rodaram."
+why = "Os experimentos principais vêm depois e usam a configuração escolhida aqui. Assim, cada um roda uma vez só. Se um deles já tiver rodado com outra configuração, ele tem de ser feito de novo."
+gives = "Na aba Execução, uma linha por experimento. \"open\" quer dizer que ainda falta um teste. \"ok\" quer dizer que o experimento usou o valor escolhido. \"rerun\" quer dizer que ele precisa rodar de novo."
+time = "Segundos."
+commands = [["other_pipeline_thesis:20_thesis_pool_choice", "--write-decisions"], ["other_pipeline:parameter_decisions", ""]]
+care = "Se algum experimento precisar rodar de novo, ele volta a aparecer neste guia como \"precisa de atenção\"."
+
+# ── Choice inside each fold ──────────────────────────────────────────────────────────────────
+
+[[step]]
 experiment = "perfold"
 chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm"]
+needs = ["exp:warm", "choices"]
 time = "Cerca de 710 horas de processador, divididas entre as tarefas."
 
 [[step]]
 experiment = "pfbiomex"
 chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm"]
+needs = ["exp:warm", "choices"]
 time = "Cerca de 1 040 horas de processador, divididas entre as tarefas."
-
-[[step]]
-experiment = "pfneuron"
-chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm"]
-
-[[step]]
-experiment = "p00neuron"
-chapter = "Autenticação com escolha em cada dobra"
-needs = ["login", "coretto_check"]
-
-[[step]]
-experiment = "pfae"
-chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm"]
-
-[[step]]
-key = "choices"
-chapter = "Autenticação com escolha em cada dobra"
-title = "Conferir se os testes escolheram outros valores"
-paths = ["scratch"]
-needs = ["exp:perfold", "exp:pfbiomex", "exp:pfneuron", "exp:pfae"]
-redo = ["exp:perfold", "exp:pfbiomex", "exp:pfneuron", "exp:pfae"]
-what = "Lê os testes que comparam redes e autoencoders, registra o que cada dobra escolheu e compara com o que os outros experimentos usaram."
-why = "Se um teste escolhe um valor e os resultados foram obtidos com outro, a tese diria uma coisa e mostraria outra. Por isso, quando a escolha muda, os experimentos que dependem dela são feitos de novo."
-gives = "Na aba Execução, uma linha por experimento. \"ok\" quer dizer que ele usou o valor escolhido. \"rerun\" quer dizer que ele precisa rodar de novo."
-time = "Segundos."
-commands = [["other_pipeline_thesis:14_thesis_autoencoder_choice", ""], ["other_pipeline:parameter_decisions", ""]]
-care = "Se algum experimento precisar rodar de novo, ele volta a aparecer neste guia como \"precisa de atenção\"."
 
 [[step]]
 rest = "dobra"
@@ -445,6 +492,26 @@ title = "Rede com e sem tdBN"
 what = "Cada linha é uma base e uma fonte."
 columns = [["eer_none", "o erro sem a tdBN"], ["eer_tdbn", "o erro com a tdBN"], ["delta", "o segundo menos o primeiro. Negativo: a tdBN diminuiu o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
 example = "em {base}, {source}, o erro passou de {eer_none:pct} para {eer_tdbn:pct}, com valor de p corrigido de {p_holm}."
+
+[[step]]
+key = "tables_snorm"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Ver se descontar a voz comum ajuda"
+paths = ["scratch"]
+needs = ["exp:perfold", "exp:pfbiomex"]
+redo = ["exp:perfold", "exp:pfbiomex"]
+what = "Calcula o erro de outro jeito, com as mesmas redes. A semelhança entre a gravação e o cadastro é comparada com a semelhança entre a gravação e as pessoas de treino. O nome desse ajuste é S-norm."
+why = "Uma voz comum se parece com a de quase todo mundo e pode ser aceita por engano. O ajuste desconta o que é comum."
+gives = "Uma tabela com o erro com e sem o ajuste e o teste de significância de cada comparação."
+time = "Segundos."
+commands = [["other_pipeline_thesis:18_thesis_snorm_report", "--results-dir results/thesis --out-dir results/thesis/snorm_report --tables-dir ../../documentation/00-thesis/monography/tables"]]
+care = "O resultado principal da tese continua sendo o erro sem o ajuste."
+[[step.read]]
+file = "{repo}/documentation/00-thesis/monography/tables/snorm_test.csv"
+title = "Erro com e sem o ajuste"
+what = "Cada linha é uma base e uma rede, com a voz normal ou com o sussurro simulado."
+columns = [["eer_raw", "o erro sem o ajuste"], ["eer_snorm", "o erro com o ajuste"], ["delta", "o primeiro menos o segundo. Positivo: o ajuste diminuiu o erro"], ["p_holm", "o valor de p, corrigido pelas linhas da mesma família. Abaixo de 0,05, diferença significativa"]]
+example = "em {base}, {classifier}, o erro foi de {eer_raw:pct} sem o ajuste e de {eer_snorm:pct} com ele, com valor de p corrigido de {p_holm}."
 
 [[step]]
 key = "tables_world"
@@ -616,7 +683,7 @@ key = "rebuild_final"
 chapter = "Resultado final"
 title = "Refazer tabelas, números e PDF com os resultados novos"
 paths = ["scratch"]
-needs = ["tables_perfold", "tables_tdbn", "tables_world", "pilot", "article", "facts"]
+needs = ["tables_perfold", "tables_skip", "tables_tdbn", "tables_snorm", "tables_world", "pilot", "article", "facts"]
 redo = ["tables_perfold", "tables_tdbn", "tables_world", "pilot", "article", "facts", "winners"]
 what = "Refaz, de uma vez e na ordem certa, tudo o que a tese tira dos resultados. Depois confere as frases do texto que dependem deles e gera o PDF."
 why = "Garante que tabelas, números e texto saíram todos do mesmo conjunto de resultados."

@@ -35,6 +35,7 @@ import tempfile
 import time
 
 import campaigns
+import forecast
 import workflow
 import settings
 from catalogue import HERE, NN, OUT, REPO
@@ -157,7 +158,7 @@ def call(do, **request):
 
 def status(known):
     """Where everything is: the answer of grid_remote.status, with the programs installed for these campaigns."""
-    return call("status", installs={c.folder: c.stamp for c in known.values()})
+    return call("status", installs={c.folder: c.stamp for c in known.values()}, counted={k: c.counted for k, c in known.items() if c.counted})
 
 
 def seconds(limit):
@@ -350,8 +351,11 @@ def show_status(answer, only=None):
             print(f"  {event}")
         for name, task in sorted(found["tasks"].items()):
             if only or task["state"] == "RUNNING" or task["state"] in FAILED:
-                print(f"  {name:44} {STATES.get(task['state'], task['state']):16} {task.get('job', ''):9} "
-                      f"{task.get('elapsed', ''):12} {task.get('reason', '') if task['state'] == 'PENDING' else ''}")
+                ends = forecast.of(name, found["tasks"])
+                print(f"  {name:44} {STATES.get(task['state'], task['state']):16} {task.get('job', ''):9} {task.get('elapsed', ''):12} "
+                      f"{forecast.in_words(ends, answer['now']) if ends else task.get('reason', '') if task['state'] == 'PENDING' else ''}")
+        if said := forecast.whole(found["tasks"], answer["now"]):
+            print(f"  {said}")
     if answer["others"]:
         print(f"\noutros trabalhos seus: {len(answer['others'])}")
         for job in answer["others"]:
@@ -375,7 +379,7 @@ def main():
             print(f"{c.key:10} {len(c.tasks):4} tarefas  {c.label}  (~/{c.folder})" + (f"\n{'':25}{c.note}" if c.note else ""))
         return
     if a.do == "status":
-        show_status(call("status"), a.campaign)
+        show_status(status(known), a.campaign)
         return
     if a.do == "guide" and not a.campaign:
         workflow.show_map(known, workflow.snapshot(known, status(known)))

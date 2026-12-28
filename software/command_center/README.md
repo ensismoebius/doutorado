@@ -229,6 +229,13 @@ run.sh jobs watch pfneuron
 run.sh jobs fetch pfneuron
 ```
 
+**How far, and until when.** The list of the grid tab has a bar for each running task, with the part done and the expected end;
+`run.sh jobs status <experiment>` prints the same. `forecast.py` takes them from the parts the task itself finished: a job says so with a
+line `[progress] 2026-12-28 01:23:45 3/5` in its Slurm output, and for a program without that line `campaigns.py` says what to
+count (`counted`). Before the first part it uses the time of finished tasks that differ only in the fold or the repetition. With neither
+it says "ainda sem previsão". On the 30 window tests of 2026-12-28 the forecast missed the whole time by 10% (median) at half of the task and by
+17% at a tenth of it, with a worst case of 89%; below 30% the bar says "talvez".
+
 **Who checks.** The same process on the login node watches what was sent, so this machine can be off. Every ten
 minutes it asks Slurm how the tasks ended (`check` in `grid_remote.py`), and:
 

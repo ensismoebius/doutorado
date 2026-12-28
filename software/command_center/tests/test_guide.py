@@ -179,7 +179,23 @@ def test_tables_are_made_again_after_new_results(tmp_path, monkeypatch):
     machine.clock += 10
     machine.fetched["perfold"]["at"] = machine.clock
     states = {k.step.key: k.state for k in machine.looks()}
-    assert states["choices"] == "ready" and states["tables_perfold"] == "locked" and states["tables_fixed"] == "done" and states["rebuild_final"] == "locked"
+    assert states["choices"] == "done" and states["tables_perfold"] == "ready" and states["tables_fixed"] == "done" and states["rebuild_final"] == "locked"
+
+
+def test_the_configuration_is_chosen_before_the_main_runs(tmp_path, monkeypatch):
+    """A main run made before the choice would have to be made twice. A new result of a configuration test asks for the choice again."""
+    order = [e.get("key") or f"exp:{e.get('experiment', '')}" for e in ENTRIES]
+    tests, main = ("exp:pfneuron", "exp:pfae", "exp:pfskip"), ("exp:perfold", "exp:pfbiomex")
+    assert max(map(order.index, tests)) < order.index("choices") < min(map(order.index, main))
+    assert order.index("exp:pfae") < order.index("choice_ae") < order.index("exp:pfneuron")  # the networks read what the chosen autoencoder writes
+    machine = Machine(tmp_path, monkeypatch)
+    guide_state.change(way="scratch")
+    while guide.current(machine.looks()).state not in guide.OVER:
+        machine.work(guide.current(machine.looks()))
+    machine.clock += 10
+    machine.fetched["pfskip"]["at"] = machine.clock
+    states = {k.step.key: k.state for k in machine.looks()}
+    assert states["choices"] == "ready" and states["tables_skip"] == "ready" and states["tables_perfold"] == "locked"
 
 
 def test_the_authors_result_can_take_the_place_of_a_run(tmp_path, monkeypatch):

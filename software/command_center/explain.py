@@ -68,6 +68,12 @@ STEPS = {
 
 # {campaign: ((heading, text), ...)}
 EXPERIMENTS = {
+    "warmdegraded": (
+        ("O que é", "Uma preparação, e não um experimento: ela não responde a nenhuma pergunta."),
+        ("O que faz", "Altera todas as gravações de voz das duas bases, uma vez para cada tipo e grau de disfonia simulada, e guarda no grid."),
+        ("Para que serve", "Os experimentos da disfonia só leem estas vozes. Antes, cada tarefa refazia as mesmas alterações, e isso tomava quase todo o tempo dela."),
+        ("Quando refazer", "Depois de cada instalação do programa."),
+    ),
     "warm": (
         ("O que é", "Uma preparação, e não um experimento: ela não responde a nenhuma pergunta."),
         ("O que faz", "Calcula uma vez as características da voz e do EEG, isto é, os números que descrevem cada gravação, e guarda no grid."),
@@ -108,6 +114,14 @@ EXPERIMENTS = {
         ("O que faz", "Aplica o mesmo método, sem mudar nada, à BIOMEX-DB, uma base com 45 pessoas. Nela só há fala em voz alta, sem fala imaginada."),
         ("Como escolhe", INSIDE),
         ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
+    ),
+    "pfskip": (
+        ("Pergunta", "O atalho residual diminui o erro das redes? E uma rede com mais blocos erra menos?"),
+        ("O que é o atalho", "Uma soma: a entrada de cada bloco da rede é somada à saída dele. Ele foi criado para redes com dezenas de camadas."),
+        ("O que faz", "Treina a mesma rede com e sem o atalho, com 1, 2, 4 e 8 blocos, e também sem nenhum bloco. Usa a rede de pulsos e a rede sem pulsos, "
+                      "com a voz e o EEG separados, nas duas bases."),
+        ("Como escolhe", "O erro nas pessoas de teste responde à pergunta. A escolha de cada dobra usa só as pessoas de treino."),
+        ("Limite", "A normalização tdBN fica desligada, como no resto da tese. O resultado vale para redes sem ela."),
     ),
     "pftdbn": (
         ("Pergunta", "A normalização tdBN ajuda a rede de pulsos?"),

@@ -346,6 +346,8 @@ def test_nothing_overlaps_whatever_the_window(tab, tmp_path, size):
         panel.choose(key)
         gui.QApplication.processEvents()
         parts = [panel.room, panel.tracks, panel.map, panel.legend, panel.title, panel.strip, panel.next, panel.bar, panel.tree, panel.buttons["output"]]
+        if panel.bar.geometry().left() > panel.next.geometry().right():
+            parts.remove(panel.bar)  # beside the box, not under it
         places = [(p.mapTo(panel.content, p.rect().topLeft()).y(), p.height(), p) for p in parts if p.isVisible()]
         for (top, height, part), (below, _, _) in zip(places, places[1:], strict=False):
             assert top + height <= below, part
@@ -373,3 +375,62 @@ def test_a_fact_that_does_not_fit_loses_its_last_word_before_it_is_cut():
     for text, kept in (("10 de 33 prontas", "10 de 33"), ("desde 16/12 09:34", "desde 16/12")):
         assert flow_view.short(text, measure, measure.horizontalAdvance(text) + 20) == text
         assert flow_view.short(text, measure, measure.horizontalAdvance(kept) + 4) == kept
+
+
+def line(panel, name):
+    """The row of a task in the list."""
+    return next(row for i in range(panel.tree.topLevelItemCount()) if (row := panel.tree.topLevelItem(i)).text(0) == name)
+
+
+def test_a_running_task_shows_how_far_it_is(tab, tmp_path):
+    """The count comes from the job's output on the grid and reaches the bar."""
+    panel, slurm, press = tab
+    install(tmp_path)
+    send("a", "b")
+    grid_remote.loop()
+    press(panel.update_button)
+    panel.choose("main")
+    row = line(panel, "a")
+    assert row.text(1) == "rodando" and row.text(3) == "ainda sem previsão" and row.data(3, grid_panel.ROLE) is None
+    job = row.text(4)
+    slurm.jobs[job]["start"] = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time() - 600))
+    (tmp_path / f"work/thesis_run_{job}_0.out").write_text(time.strftime("[progress] %Y-%m-%d %H:%M:%S 2/5\n"))
+    press(panel.update_button)
+    row = line(panel, "a")
+    assert row.text(3).startswith("40%, fim por volta de") and row.data(3, grid_panel.ROLE) == pytest.approx(0.4)
+    assert "2 de 5 partes" in row.toolTip(3) and panel.bar.ends.text().startswith("fim de 1 das 2 rodando: ") and "1 das 2" in panel.bar.ends.toolTip()
+    assert line(panel, "b").text(3) == "ainda sem previsão"
+
+
+SIX = (["COMPLETED", "RUNNING", "PENDING", "WAITING", "FAILED", None], "fim de 1 das 2 rodando: talvez 29/12 às 00:10")
+
+
+@pytest.mark.parametrize("width, together", [(1900, True), (1250, False)])
+def test_the_bar_goes_beside_the_box_when_there_is_room(tab, tmp_path, width, together):
+    """Height is what the tab has least of. With six kinds of task at once a common screen has no room for both on one line."""
+    panel, _, press = tab
+    install(tmp_path)
+    press(panel.update_button)
+    panel.choose("main")
+    panel.bar.draw(*SIX)
+    panel.show()
+    for size in (width, 1250 + 1900 - width, width):  # and it comes back after another width
+        panel.resize(size, 900)
+        gui.QApplication.processEvents()
+    assert (panel.bar.geometry().left() > panel.next.geometry().right()) == together
+    assert panel.content.width() == panel.scroll.viewport().width()  # nothing to scroll sideways
+
+
+@pytest.mark.parametrize("width, lines", [(1200, 1), (720, 2)])
+def test_the_bar_is_never_cut(width, lines):
+    """Buttons, bar and end take two lines when one is too short."""
+    app = gui.QApplication.instance() or gui.application()
+    bar = grid_panel.flow_view.TaskBar()
+    bar.draw(*SIX)
+    bar.show()
+    bar.resize(width, 80)
+    app.processEvents()
+    parts = [*bar.buttons.values(), bar.shares, bar.ends]
+    assert all(p.isVisible() and bar.rect().contains(p.geometry()) for p in parts)
+    assert (bar.shares.y() > bar.buttons["prontas"].geometry().bottom()) == (lines == 2)
+    assert bar.shares.width() >= bar.shares.LEAST and bar.ends.width() >= bar.ends.sizeHint().width()

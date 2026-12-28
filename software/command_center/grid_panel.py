@@ -20,14 +20,16 @@ import subprocess
 import time
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QColor, QFontDatabase
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QTabBar, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+    QBoxLayout, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+    QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyledItemDelegate, QTabBar, QTreeWidget, QTreeWidgetItem,
+    QVBoxLayout, QWidget)
 
 import campaigns
 import explain
 import flow_view
+import forecast
 import grid
 import gui
 import settings
@@ -44,6 +46,21 @@ def limit_in_words(limit):
     """A partition's limit, "7-00:00:00", as "até 7 dias"."""
     days = int(limit.partition("-")[0]) if "-" in limit else 0
     return f"até {days} dia{'s' if days > 1 else ''}" if days else f"até {limit}"
+
+
+class Bar(QStyledItemDelegate):
+    """A cell with a progress bar behind its text: the item's ROLE holds the share done, 0 to 1 (None: only the text)."""
+
+    def paint(self, painter, option, index):
+        """The bar first, the text over it."""
+        share = index.data(ROLE)
+        if share is not None:
+            box = option.rect.adjusted(1, 2, -1, -2)
+            for width, strength in ((box.width(), 40), (round(box.width() * share), 130)):
+                colour = QColor(gui.BLUE)
+                colour.setAlpha(strength)
+                painter.fillRect(box.x(), box.y(), width, box.height(), colour)
+        super().paint(painter, option, index)
 
 
 class SendDialog(QDialog):
@@ -103,7 +120,7 @@ class NextStep(QFrame):
     def show_step(self, step, title, warning, free):
         """title: what the box is headed with; warning: what another experiment has to say; free: whether the button may be pressed."""
         self.sign.show_state(step.state)
-        text = f"<b>{title}</b><br>{step.help.replace('<', '&lt;')}"
+        text = f"<b>{title}.</b> {step.help.replace('<', '&lt;')}"
         self.text.setText(text + (f"<br><span style='color:{gui.ORANGE}'>{warning}</span>" if warning else ""))
         self.button.setVisible(bool(step.action))
         self.button.setText(step.button)
@@ -232,19 +249,24 @@ class GridPanel(QWidget):
         self.strip.chosen.connect(self.open_step)
         self.next = NextStep()
         self.next.button.clicked.connect(self.act)
-        for widget in (self.title, self.strip, self.next):
+        self.bar = flow_view.TaskBar()
+        self.bar.filtered.connect(self.filter_tasks)
+        self.line = QBoxLayout(QBoxLayout.Direction.LeftToRight)  # beside each other in a wide window (fit)
+        self.line.addWidget(self.next, 1)
+        self.line.addWidget(self.bar, 1)
+        for widget in (self.title, self.strip):
             column.addWidget(widget)
+        column.addLayout(self.line)
         return box
 
     def build_tasks(self):
-        """The bar, the list of tasks, and the output of one."""
-        self.bar = flow_view.TaskBar()
-        self.bar.filtered.connect(self.filter_tasks)
-        self.tree = QTreeWidget(columnCount=5, uniformRowHeights=True, rootIsDecorated=False,
+        """The list of tasks, and the output of one."""
+        self.tree = QTreeWidget(columnCount=6, uniformRowHeights=True, rootIsDecorated=False,
                                 selectionMode=QTreeWidget.SelectionMode.ExtendedSelection)
-        self.tree.setHeaderLabels(["Tarefa", "Situação", "Tempo", "Trabalho", "Observação"])
+        self.tree.setHeaderLabels(["Tarefa", "Situação", "Tempo", "Andamento", "Trabalho", "Observação"])
+        self.tree.setItemDelegateForColumn(3, Bar(self.tree))
         self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
-        for column, width in enumerate((225, 115, 70, 70)):
+        for column, width in enumerate((225, 115, 70, 200, 70)):
             self.tree.setColumnWidth(column, width)
         self.tree.itemSelectionChanged.connect(self.selection_changed)
         self.tree.itemDoubleClicked.connect(lambda *_: self.show_output())
@@ -268,7 +290,6 @@ class GridPanel(QWidget):
         box = QWidget()
         column = QVBoxLayout(box)
         column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(self.bar)
         column.addWidget(split, 1)
         return box
 
@@ -523,6 +544,10 @@ class GridPanel(QWidget):
         if not hasattr(self, "built"):  # still being built
             return
         layout = self.content.layout()
+        # The box needs some 700 pixels for its text; the line of the tasks, what its buttons take.
+        wide = self.scroll.viewport().width() >= 700 + self.bar.one_line()
+        self.line.setDirection(QBoxLayout.Direction.LeftToRight if wide else QBoxLayout.Direction.TopToBottom)
+        self.bar.setMinimumWidth(self.bar.one_line() if wide else 0)
 
         def needed():
             layout.invalidate()
@@ -593,7 +618,9 @@ class GridPanel(QWidget):
         """List the chosen experiment's tasks, keeping the selection and the place."""
         tasks = workflow.tasks_of(campaign, self.snap)
         names = [t.name for t in campaign.tasks] + sorted(set(tasks) - {t.name for t in campaign.tasks})
-        self.bar.draw([tasks[n]["state"] if n in tasks else None for n in names])
+        now = self.snap.answer["now"]
+        self.bar.draw([tasks[n]["state"] if n in tasks else None for n in names], forecast.end_of_all(tasks, now),
+                      f"{forecast.whole(tasks, now)}\nA hora vem da última consulta ao grid e muda a cada consulta, com o ritmo das tarefas.")
         chosen, place = set(self.selected()), self.tree.verticalScrollBar().value()
         self.tree.blockSignals(True)
         self.tree.clear()
@@ -606,14 +633,22 @@ class GridPanel(QWidget):
             note = "; ".join(filter(None, ["" if begins and reason in ("Priority", "Resources") else REASONS.get(reason, reason),
                                            f"começa em {begins} (previsão)" if begins else ""]))
             row = QTreeWidgetItem(self.tree, [name, grid.STATES.get(state, state.lower()) if state else "não enviada",
-                                              task.get("elapsed", ""), task.get("job", ""), note])
+                                              task.get("elapsed", ""), "", task.get("job", ""), note])
             row.setData(0, ROLE, name)
+            if state == "RUNNING":
+                self.draw_forecast(row, forecast.of(name, tasks))
             kind = flow_view.kind_of(state)
             row.setIcon(1, self.icons()[kind])
             row.setHidden(bool(self.kind) and kind != self.kind)
             row.setSelected(name in chosen)
         self.tree.blockSignals(False)
         self.tree.verticalScrollBar().setValue(place)
+
+    def draw_forecast(self, row, found):
+        """The bar and the expected end of a running task."""
+        row.setText(3, forecast.in_words(found, self.snap.answer["now"]) if found else "ainda sem previsão")
+        row.setData(3, ROLE, found.share if found else None)
+        row.setToolTip(3, found.why + (" No começo da tarefa ela ainda pode errar muito." if found.share < forecast.EARLY else "") if found else "A tarefa ainda não terminou nenhuma parte que se possa contar, e nenhuma tarefa igual a ela terminou.")
 
     def icons(self):
         """The dots of the kinds of task."""
