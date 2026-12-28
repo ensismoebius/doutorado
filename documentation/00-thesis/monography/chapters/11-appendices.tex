@@ -822,6 +822,32 @@
 
 		\par O resultado vale no escopo em que foi medido. A busca teve orçamento reduzido, a avaliação usou só as dobras de desenvolvimento, com \tn{prelim.pre.fsdd.seeds} sementes, o critério foi a reconstrução, e as janelas tinham \tn{prelim.pre.window} amostras. Em janelas curtas, a memória longa de uma recorrência tem pouco a oferecer. Por isso, a pré-validação não mostra que modelos de sequência extraem pior a identidade em locuções longas.
 
+	\section{Escolhas feitas nas dobras de desenvolvimento}
+	\label{apend:estudoPreliminar:sec:desenvolvimento}
+
+		\par Antes da comparação principal, o estudo examinou seis itens do método nas dobras de desenvolvimento do FSDD e do EEGMMIDB. A \autoref{tab:estudoPreliminarEscolhas} mostra o que cada teste comparou e o que ficou no método. Os resultados das Tabelas~\ref{tab:estudoPreliminarEqm} e~\ref{tab:estudoPreliminarDif} não usam essas dobras.
+
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: escolhas feitas nas dobras de desenvolvimento]{Itens do método examinados nas dobras de desenvolvimento do estudo preliminar.}
+			\label{tab:estudoPreliminarEscolhas}
+			\tableZebraStripe
+			\footnotesize
+			\begin{tabular}{@{}Y{0.22\textwidth}Y{0.42\textwidth}Y{0.28\textwidth}@{}}
+				\tableHeaderRow \textbf{Item} & \hd{\textbf{O que foi comparado}} & \hd{\textbf{O que ficou}} \\
+				Leitura do código do \ac{SNN}-AE & erro em cada passo de tempo, erro na média da reconstrução e reconstrução a partir da média do código & média do código nos passos de tempo \\
+				Neurônio do decodificador do \ac{SNN}-AE & neurônio \ac{LIF} e ReLU com vazamento & ReLU com vazamento \\
+				Pesos iniciais & inicialização de Xavier e de He & Xavier, nos dois \textit{autoencoders} \\
+				Início da contagem da parada antecipada & níveis de erro abaixo do erro do preditor da média & contagem só depois de um erro 10\% menor que o do preditor \\
+				Máximo de épocas & treinos de até 30 e de até 60 épocas do \ac{SNN}-AE e do \ac{ANN}-AE & \tn{prelim.main.epochs} épocas \\
+				Treino do Transformer-AE & treino original, taxa de aprendizado que cresce aos poucos no início e normalização antes de cada subcamada & treino original \\
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026.}
+		\end{table}
+
+		\par \pendenteMarca{[PENDENTE: resultados destes testes com a janela escolhida]}
+
 	\section{Dados e programas}
 
 		\par Os caminhos abaixo partem da pasta \texttt{software/\allowbreak nn} do repositório. Os resultados da comparação principal estão em \texttt{results/\allowbreak meeting01}, e os da pré-validação, em \texttt{results/\allowbreak meeting01\_prevalidation}. Três programas da pasta \texttt{scripts/\allowbreak pipeline/\allowbreak meeting01} resumem esses resultados, e nenhum deles treina modelos:
