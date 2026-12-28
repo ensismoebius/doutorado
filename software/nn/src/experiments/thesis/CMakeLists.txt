@@ -101,6 +101,27 @@ target_link_libraries(thesis_features
 )
 configure_xtensor_parallel_target(thesis_features)
 
+# Dump exact outer fold train/enrol/probe indices via outer_fold_rows() for 19_thesis_ubm_reference.py.
+add_executable(thesis_dump_folds
+    ${CMAKE_CURRENT_SOURCE_DIR}/tools/thesis_dump_folds.cpp
+)
+target_include_directories(thesis_dump_folds
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+        ${CMAKE_SOURCE_DIR}/include
+)
+target_link_libraries(thesis_dump_folds
+    PRIVATE
+        thesis_lib
+        nlohmann_json_wrapper
+        OpenMP::OpenMP_CXX
+        xtensor xtensor-blas
+        matioCpp
+        cnpy-static
+        z
+)
+configure_xtensor_parallel_target(thesis_dump_folds)
+
 # How long one authentication takes, stage by stage (tools/thesis_response_time.cpp): the device
 # limit of 2 s on a Raspberry Pi 3. Built for the device by scripts/pipeline/thesis/15_thesis_response_time.py.
 add_executable(thesis_response_time

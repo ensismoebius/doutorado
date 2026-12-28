@@ -40,6 +40,15 @@ the experiment red, "rodar de novo"; the CI runs `parameter_decisions.py --check
 ~/.venv/bin/python scripts/pipeline/parameter_decisions.py          # the state of every pair
 ```
 
+## When the test itself ran the winner
+
+The `window` test runs the whole protocol with every length, so a fold that chooses 128 already has its result. The main
+comparison (256) does not run again: the tables read each fold from the run with its chosen length, and
+`Dependent.test` tells this script where those runs are. The state is `ok` when one run of the cell has the chosen value.
+
+In the thesis, the units that only score a network write it in each fold (`network`), because their profile does not
+know which network the fold chose ([protocol, section 9](../Experiments/Thesis-Per-Fold-Protocol.md)).
+
 ## Adding a test that chooses a parameter
 
 1. Add a `Decision` to `DECISIONS`: the parameters, and every result that depends on them, with the

@@ -179,24 +179,12 @@ def main() -> int:
     for arg in ("--profiles-dir", "--results-dir", "--coretto-profiles-dir",
                 "--coretto-results-dir", "--tables-dir"):
         ap.add_argument(arg, required=True)
-    ap.add_argument("--pool-choices",
-                    help="optional per-fold fold_choices.json: override clean dsnn/ann cells from the pool")
     args = ap.parse_args()
-    if args.pool_choices and args.protocol != "per-fold":
-        P01.fail("--pool-choices belongs to --protocol per-fold")
     bx = P01.with_protocol(collect(pathlib.Path(args.profiles_dir), pathlib.Path(args.results_dir),
                                    args.protocol), args.protocol)
     co = P01.with_protocol(P01.collect(pathlib.Path(args.coretto_profiles_dir),
                                        pathlib.Path(args.coretto_results_dir), args.protocol),
                            args.protocol)
-    if args.pool_choices:
-        pool_path = pathlib.Path(args.pool_choices)
-        bx_ov = P01.load_pool_overlay(pool_path, "biomex", tuple(BIOMEX_SOURCES))
-        co_ov = P01.load_pool_overlay(pool_path, "coretto2017", tuple(P01.SOURCE_ORDER))
-        bx["dsnn"].update(bx_ov["dsnn"])
-        bx["ann"].update(bx_ov["ann"])
-        co["dsnn"].update(co_ov["dsnn"])
-        co["ann"].update(co_ov["ann"])
     out = pathlib.Path(args.tables_dir)
     out.mkdir(parents=True, exist_ok=True)
     auth_table(bx, co, out)

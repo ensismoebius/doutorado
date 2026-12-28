@@ -6,7 +6,9 @@ and keeps the one with the lowest D_penalized (paraconsistent feature engineerin
 training speakers. The candidates held 12 autoencoders (3 ANN-AEs, 9 SNN-AEs), all with 2 encoder
 layers and, in the SNN-AE, the initial surrogate gradient and membrane reset. The test of those two
 (p00neuron) found settings that score a little better, and the number of layers had never been
-tested, so the others have to be offered too. Phase pfae ranks 81 autoencoders in each fold.
+tested, so the others have to be offered too. Phase pfae ranks, in each fold, 81 autoencoders (units pfae_*,
+pfbxae_*) and the handcrafted and PCA candidates of the main runs (units pfcl_*, pfbxcl_*). It needs
+no main run before it, so the main runs can wait for the choice and be made once.
 
 The rule, written on 2026-12-26 before any run of pfae:
 
@@ -19,9 +21,9 @@ A configuration that does not answer within 2 s on a Raspberry Pi 3 is not offer
 It is the rule the program applies to its candidates, with the new ones placed after the old. The
 same is done for the comparison that offers autoencoders only. No test error is read.
 
-The 12 initial autoencoders are ranked again as a check: their D_penalized has to come back. The
-poisson code gives slightly different numbers on another kind of processor, so a difference up to
-TOLERANCE is accepted and printed; a larger one stops the script.
+"Its present extractor" is the lowest of the 153 candidates of the main runs: the 141 handcrafted and
+PCA ones and the 12 initial autoencoders. When the main runs exist, parameter_decisions.py compares
+the extractor each one recorded with this choice.
 
 What follows. The choice goes to results/decisions/pfae.json, and parameter_decisions.py lists the
 experiments with a fold whose extractor changed: those run again, with the new extractor offered.
@@ -38,67 +40,44 @@ import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
-from parameter_decisions import DecisionError, extractor_of_summary, in_one_line, require_same_seed_rule, write_choice  # noqa: E402
+from parameter_decisions import DecisionError, in_one_line, ranked_folds, require_same_seed_rule, write_choice  # noqa: E402
 
 RANKED = "results/thesis/pfae"
 RESPONSE_TIME = "results/thesis/response_time/response_time.json"
-IN_USE = ("perfold", "pfbiomex")  # every other phase uses the extractors of these folds (parameter_decisions checks it)
-INITIAL, ALL = 12, 81
-UNITS, FOLDS = 15, 5  # 5 signals of a base x 3 repetitions
-TOLERANCE = 0.005
+INITIAL, ALL, CLASSIC = 12, 81, 141  # autoencoders of the main runs, of pfae, and the handcrafted and PCA candidates
+UNITS, FOLDS = 15, 5  # of each list: 5 signals of a base x 3 repetitions
 RULE = ("the fold's present extractor, unless a new autoencoder configuration has a strictly lower D_penalized on the fold's "
         "training speakers; no test error read")
 
 
 def candidates(path):
-    """{cell without the family: [(extractor, D_penalized)]} of a summary, in the order they were offered."""
+    """{(base, signal, repetition, fold): [(extractor, D_penalized)]} of a summary, in the order they were offered."""
     d = json.loads(path.read_text(encoding="utf-8"))
     offered = [in_one_line(c["feature_extraction"]) for c in d["config"]["selection"]["extractor_candidates"]]
     found = {}
-    for cell, fold in zip(extractor_of_summary(path), d["results"][0]["fold_models"], strict=True):
-        scores = [e["d_penalized"] for e in fold["selection"]["extractors"]]
+    for fold, record in ranked_folds(path):
+        scores = [e["d_penalized"] for e in record["selection"]["extractors"]]
         if len(scores) != len(offered):
-            raise DecisionError(f"{path}, {cell}: {len(scores)} scores for {len(offered)} extractors; run the unit again.")
-        found[cell] = list(zip(offered, scores, strict=True))
+            raise DecisionError(f"{path}, {fold}: {len(scores)} scores for {len(offered)} extractors; run the unit again.")
+        found[fold] = list(zip(offered, scores, strict=True))
     return found
 
 
-def base_cell(cell):
-    """A cell's base, signal, repetition and fold."""
-    source, signal, _, rep, fold = cell.split("/")
-    return source, signal, rep, fold
-
-
-def ranked_again(root):
-    """{(base, signal, repetition, fold): the ALL (extractor, D_penalized)}, and the files."""
+def ranked(root):
+    """({(base, signal, repetition, fold): the scored autoencoders}, {the same: the scored other extractors}), and the files."""
     files = sorted((root / RANKED).glob("*_summary.json"))
-    if len(files) != UNITS:
-        raise DecisionError(f"{root / RANKED} holds {len(files)} of {UNITS} units. Wait for pfae to end and fetch it.")
+    if len(files) != 2 * UNITS:
+        raise DecisionError(f"{root / RANKED} holds {len(files)} of {2 * UNITS} units. Wait for pfae to end and fetch it.")
     require_same_seed_rule(files, "14_pfae")
-    found = {}
+    found = {ALL: {}, CLASSIC: {}}
     for path in files:
         for cell, scores in candidates(path).items():
-            if len(scores) != ALL:
-                raise DecisionError(f"{path}: {len(scores)} extractors, expected {ALL}.")
-            found[base_cell(cell)] = scores
-    if len(found) != UNITS * FOLDS:
-        raise DecisionError(f"{RANKED} covers {len(found)} of {UNITS * FOLDS} folds.")
-    return found, files
-
-
-def in_use(root, cosine_only: bool = False):
-    """{cell: its scored candidates} of the folds the experiments ran, and the files; every file of a cell must agree."""
-    found, files = {}, []
-    for phase in IN_USE:
-        for path in sorted((root / f"results/thesis/{phase}").glob("*_summary.json")):
-            if cosine_only and "_cosine_" not in path.name:
-                continue
-            cells = candidates(path) if extractor_of_summary(path) else {}
-            files += [path] if cells else []
-            for cell, scores in cells.items():
-                if found.setdefault(cell, scores) != scores:
-                    raise DecisionError(f"{path}: {cell} was ranked differently in another unit; the folds do not match.")
-    return found, files
+            if len(scores) not in found:
+                raise DecisionError(f"{path}: {len(scores)} extractors, expected {ALL} or {CLASSIC}.")
+            found[len(scores)][cell] = scores
+    if not len(found[ALL]) == len(found[CLASSIC]) == UNITS * FOLDS or set(found[ALL]) != set(found[CLASSIC]):
+        raise DecisionError(f"{RANKED} covers {len(found[ALL])} and {len(found[CLASSIC])} of {UNITS * FOLDS} folds, or not the same ones.")
+    return found[ALL], found[CLASSIC], files
 
 
 def choose(old, new):
@@ -123,40 +102,52 @@ def check_response_time(root):
     return path
 
 
-def run(root, cosine_only: bool = False):
+def main_candidate_order(root: pathlib.Path, source: str, signal: str) -> list[str]:
+    """Exact candidate order of the main per-fold profile (so exact D_penalized ties match C++)."""
+    folder, prefix = (("perfold", "pf01") if source == "coretto2017" else ("pfbiomex", "pfbx01"))
+    prof = root / f"src/experiments/thesis/profiles/{folder}/{prefix}_dsnn_{signal}_dep.json"
+    if not prof.is_file():
+        raise DecisionError(f"{prof}: missing main profile to match candidate tie-break order")
+    d = json.loads(prof.read_text(encoding="utf-8"))
+    return [in_one_line(c["feature_extraction"]) for c in d["selection"]["extractor_candidates"]]
+
+
+def order_like_main(candidates_list: list[tuple[str, float]], main_order: list[str]) -> list[tuple[str, float]]:
+    """Return candidates sorted to match the exact index order of the main profile."""
+    pos = {name: i for i, name in enumerate(main_order)}
+    missing = [name for name, _ in candidates_list if name not in pos]
+    if missing:
+        raise DecisionError(f"candidate(s) absent from main profile order: {missing[:3]}")
+    return sorted(candidates_list, key=lambda x: pos[x[0]])
+
+
+def run(root):
     """Choose every cell, write the choice, print what changed."""
     response_time = check_response_time(root)
-    ranked, ranked_files = ranked_again(root)
-    present, present_files = in_use(root, cosine_only=cosine_only)
-    if {base_cell(c) for c in present} != set(ranked):
-        raise DecisionError("the folds of pfae are not the folds of the experiments.")
-    worst, cells, changed, total = 0.0, {}, collections.Counter(), collections.Counter()
-    for cell, old in present.items():
-        scores, had = ranked[base_cell(cell)], dict(old)
+    autoencoders, others, files = ranked(root)
+    order_cache: dict[tuple[str, str], list[str]] = {}
+    cells, changed, total = {}, collections.Counter(), collections.Counter()
+    for (source, signal, rep, fold), scores in autoencoders.items():
         initial, new = scores[:INITIAL], scores[INITIAL:]
-        if not {e for e, _ in initial} <= set(had) or {e for e, _ in new} & set(had):
-            raise DecisionError(f"{cell}: the first {INITIAL} extractors of pfae are not the autoencoders the fold had.")
-        worst = max([worst, *(abs(d - had[e]) for e, d in initial)])
-        extractor, is_new = choose(old, new)
-        cells[cell] = {"extractor": extractor}
-        group = "/".join(cell.split("/")[:3])
-        total[group] += 1
-        changed[group] += is_new
-    print(f"largest difference in the {INITIAL} autoencoders ranked again: {worst:.6f}")
-    if worst > TOLERANCE:
-        raise DecisionError(f"the autoencoders ranked again differ by {worst:.4f} (accepted: {TOLERANCE}). Same revision and seeds?")
+        if (source, signal) not in order_cache:
+            order_cache[(source, signal)] = main_candidate_order(root, source, signal)
+        all_old = order_like_main(others[source, signal, rep, fold] + initial, order_cache[(source, signal)])
+        # "ae": the comparison that offers autoencoders only.
+        for family, old in (("all", all_old), ("ae", initial)):
+            extractor, is_new = choose(old, new)
+            cells[f"{source}/{signal}/{family}/{rep}/{fold}"] = {"extractor": extractor}
+            group = f"{source}/{signal}/{family}"
+            total[group] += 1
+            changed[group] += is_new
     for group in sorted(total):
         print(f"{group:28} {changed[group]:>3} of {total[group]} folds take a new autoencoder")
-    print(write_choice("pfae", RULE, cells, ranked_files + present_files + [response_time], root=root))
+    print(write_choice("pfae", RULE, cells, [*files, response_time], root=root))
     return changed
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Choose the extractor of each outer fold with every tested autoencoder offered.")
-    ap.add_argument("--cosine-only", action="store_true",
-                    help="Read only pf01_cosine_*/pfbx01_cosine_* (33.22 h total) as the present ranking when running before pfneuron.")
-    args = ap.parse_args()
+    argparse.ArgumentParser(description="Choose the extractor of each outer fold with every tested autoencoder offered.").parse_args()
     try:
-        run(NN, cosine_only=args.cosine_only)
+        run(NN)
     except DecisionError as e:
         sys.exit(f"[autoencoder-choice] ERROR: {e}")

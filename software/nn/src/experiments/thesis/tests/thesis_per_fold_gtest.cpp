@@ -720,9 +720,20 @@ auto read_json(const std::string& path) -> nlohmann::json
 }
 
 // Everything a saved fold holds except wall-clock times, the hash of its model included.
+// The mean cohort score is compared to 12 decimals: between two equal runs, stopped or not, it can
+// differ in its last bit (6e-17, measured 2026-12-28; in 8 of 14 runs with 4 threads, and with one
+// thread when other tests ran before). The cause was not isolated. No EER or AUC ever differed.
 auto without_times(nlohmann::json saved) -> nlohmann::json
 {
     auto& r = saved.at("result");
+    const auto round_mean = [](nlohmann::json& holder)
+    {
+        if (!holder.contains("snorm") || holder["snorm"].is_null()) return;
+        auto& mean = holder["snorm"].at("mean_cohort_score");
+        if (mean.is_number()) mean = std::round(mean.get<double>() * 1e12) / 1e12;
+    };
+    round_mean(r);
+    if (!r.at("hidden").is_null()) round_mean(r["hidden"]);
     r.erase("train_ms");
     r.erase("infer_ms");
     for (auto& e : r.at("history")) e.erase("epoch_ms");

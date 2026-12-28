@@ -448,10 +448,15 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
     ///           the layer is priced on sum(h) events: an event-driven core routes each earlier
     ///           spike to it again, which the count includes, and no add is needed for the skip.
     ///   readout the mean over the T steps (T adds and one scaling per output).
+    ///   include_output false: the vector compared is the last hidden layer (last_hidden()), so
+    ///           fc_out and its readout do not exist. That vector is a mean over the T steps too,
+    ///           and spikes do not count themselves: each event is read, added to its neuron's
+    ///           counter (read and written), and each counter is scaled once at the end.
     ///   tdBN    (when on) inference is an affine map per (neuron, step) with the running
     ///           statistics folded into gamma/beta: the Linear writes its current, tdBN reads it
     ///           and the two parameters, one MAC, and the LIF then integrates a dense current.
-    [[nodiscard]] auto inference_ledger(bool repeated_once) const -> meeting01::EnergyLedger
+    [[nodiscard]] auto inference_ledger(bool repeated_once, bool include_output = true) const
+        -> meeting01::EnergyLedger
     {
         if (events_.batch <= 0.0)
             throw std::logic_error("ThesisDsnnClassifier: inference_ledger() before any forward");
@@ -485,11 +490,23 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
             if (use_tdbn_) tdbn();
             add_lif(e, rows, H, events_.block_spikes[i], false, /*dense_input=*/use_tdbn_);
         }
-        add_spiking_fc(e, events_.out_in, rows, H, C, /*writes_output=*/true);
-        e.fp_adds += rows * C; // the mean over T
-        e.fp_macs += B * C;
-        e.access(e.rd_in, rows * C, C);
-        e.access(e.wr_out, B * C, C);
+        if (include_output)
+        {
+            add_spiking_fc(e, events_.out_in, rows, H, C, /*writes_output=*/true);
+            e.fp_adds += rows * C; // the mean over T
+            e.fp_macs += B * C;
+            e.access(e.rd_in, rows * C, C);
+            e.access(e.wr_out, B * C, C);
+        }
+        else
+        {
+            e.fp_adds += events_.out_in;
+            e.access(e.rd_in, events_.out_in, H);
+            e.access(e.rd_pot, events_.out_in + B * H, H);
+            e.access(e.wr_pot, events_.out_in, H);
+            e.fp_macs += B * H;
+            e.access(e.wr_out, B * H, H);
+        }
         return e.scaled(1.0 / B);
     }
 

@@ -187,6 +187,7 @@ TEST(ThesisSeedRule, TimeMajorBatchMatchesStandardShuffleAndTrailingBatch)
     tc.sampler_shuffle_seed = nn::seed::tagged_seed(nn::seed::Tag::Shuffle, 42u);
 
     std::vector<nn::Tensor> samples;
+    samples.reserve(5);
     for (int i = 0; i < 5; ++i)
         samples.push_back(nn::Tensor::ones(3, 4).multiply_scalar(float(i + 1)));
 

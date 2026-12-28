@@ -134,12 +134,15 @@ class Dependent:
     files   the files that record how it ran, as a glob from software/nn
     read    (path) -> {cell: {parameter: value it ran with, None when the file does not say}}
     before  the values of the runs whose files do not say: they predate the parameter's option
+    test    the runs of the test itself, as a glob, when its tables take each cell from the run with the chosen
+            value (the window test runs the whole protocol): a cell is then right when one of its runs has that value
     """
 
     key: str
     files: str
     read: Callable
     before: dict
+    test: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -197,23 +200,37 @@ def window_of_row(path):
     return {f"{dataset}/fold0": {"window_size": window}}
 
 
-def network_of_summary(path):
-    """A repetition of a thesis unit: one cell per outer fold. The cosine baseline has no network."""
+def network_folds(path):
+    """[(cell, the fold's record, config)] of a repetition of a thesis unit; [] when it does not depend on the network's choice.
+
+    The cosine baseline has no network. The comparison of extractor types offers one family at a time and keeps the initial
+    network for all of them, like the other tests that change one item (pfneuron, pftdbn).
+    """
     d = _json(path)
     config, tag = d["config"], d["config"]["experiment"]["run_tag"]
     network = config["classifier"]["type"]
-    if network == "cosine":
-        return {}
+    offered = config["selection"].get("extractor_candidates", ())
+    if network == "cosine" or len({c["feature_extraction"]["strategy"] for c in offered}) == 1:
+        return []
     source = re.findall(rf"_({'|'.join(SOURCES)})(?=_|$)", tag)
     rep = re.search(r"_rep(\d+)_summary\.json$", path.name)
     if network not in NETWORK or len(source) != 1 or not rep:
-        raise DecisionError(f"{path}: no single signal, repetition or known network in its name; teach network_of_summary() to read it.")
-    training, selection = config["training"], config["selection"]
-    ran = {p: training.get(p) for p in NETWORK[network] if p != "layer"}
-    # selection.compared_layer is the key a run with a chosen layer has to declare; no program writes it yet.
-    ran["layer"] = selection.get("compared_layer")
+        raise DecisionError(f"{path}: no single signal, repetition or known network in its name; teach network_folds() to read it.")
     unit = f"{config['dataset']['source']}/{source[0]}/{config['classifier']['text_mode']}/{network}/rep{rep[1]}"
-    return {f"{unit}/fold{m['fold']}": ran for m in d["results"][0]["fold_models"]}
+    return [(f"{unit}/fold{m['fold']}", m, config) for m in d["results"][0]["fold_models"]]
+
+
+def network_of_summary(path):
+    """The network of each outer fold. A unit that only scored says it in the fold ("network"); one that trained, in its profile."""
+    found = {}
+    for cell, fold, config in network_folds(path):
+        parameters = NETWORK[config["classifier"]["type"]]
+        if "network" in fold:
+            found[cell] = {p: fold["network"][p] for p in parameters}
+        else:
+            # Such a run compares by the output layer; it does not write which.
+            found[cell] = {p: None if p == "layer" else config["training"].get(p) for p in parameters}
+    return found
 
 
 def extractor_of_summary(path):
@@ -223,19 +240,25 @@ def extractor_of_summary(path):
     offers no autoencoder does not depend on this choice.
     """
     d = _json(path)
-    config = d["config"]
-    offered = [c["feature_extraction"] for c in config["selection"]["extractor_candidates"]]
+    offered = [c["feature_extraction"] for c in d["config"]["selection"]["extractor_candidates"]]
     if not any(fe["strategy"] == "autoencoder" for fe in offered):
         return {}
+    family = "ae" if {fe["strategy"] for fe in offered} == {"autoencoder"} else "all"
+    return {f"{source}/{signal}/{family}/{rep}/{fold}": {"extractor": in_one_line(offered[m["selection"]["extractor_index"]])}
+            for (source, signal, rep, fold), m in ranked_folds(path)}
+
+
+def ranked_folds(path):
+    """[((base, signal the extractors are ranked on, repetition, fold), the fold's record)] of a summary."""
+    d = _json(path)
+    config = d["config"]
     signal = config["selection"]["rank_modality"]
     if signal == "eeg":
         signal = {"pronounced": "eegpron", "imagined": "eegimag"}[config["dataset"]["eeg_condition"]]
-    family = "ae" if {fe["strategy"] for fe in offered} == {"autoencoder"} else "all"
     rep = re.search(r"_rep(\d+)_summary\.json$", path.name)
     if not rep:
-        raise DecisionError(f"{path}: no repetition in its name; teach extractor_of_summary() to read it.")
-    return {f"{config['dataset']['source']}/{signal}/{family}/rep{rep[1]}/fold{m['fold']}":
-            {"extractor": in_one_line(offered[m["selection"]["extractor_index"]])} for m in d["results"][0]["fold_models"]}
+        raise DecisionError(f"{path}: no repetition in its name; teach ranked_folds() to read it.")
+    return [((config["dataset"]["source"], signal, f"rep{rep[1]}", f"fold{m['fold']}"), m) for m in d["results"][0]["fold_models"]]
 
 
 def in_one_line(feature_extraction):
@@ -267,30 +290,15 @@ def _thesis(phase):
 
 
 def skip_of_summary(path):
-    """residual_shortcut and residual_blocks of a per-fold network summary."""
-    d = _json(path)
-    config = d["config"]
-    if config["classifier"]["type"] == "cosine":
-        return {}
-    m = re.search(r"_rep(\d+)_summary\.json$", path.name)
-    if not m:
-        raise DecisionError(f"{path}: no repetition in its name; teach skip_of_summary() to read it.")
-    rep = m[1]
-    base = config["dataset"]["source"]
-    signal = config["dataset"]["modality"]
-    clf = config["classifier"]["type"]
-    sc = config["classifier"].get("residual_shortcut")
-    if sc is None:
-        sc = True
-    text = config["classifier"]["text_mode"]
-    offered_blocks = tuple(int(b) for b in config["selection"]["residual_blocks"])
-    out = {}
-    for fm in d["results"][0]["fold_models"]:
-        out[f"{base}/{signal}/{text}/{clf}/rep{rep}/fold{fm['fold']}"] = {
-            "residual_shortcut": bool(sc),
-            "residual_blocks": offered_blocks,
-        }
-    return out
+    """residual_shortcut and residual_blocks of each outer fold: of its network, or what its profile offered when it trained one."""
+    found = {}
+    for cell, fold, config in network_folds(path):
+        if "network" in fold:
+            found[cell] = {p: fold["network"][p] for p in ("residual_shortcut", "residual_blocks")}
+        else:
+            found[cell] = {"residual_shortcut": config["classifier"].get("residual_shortcut"),
+                           "residual_blocks": tuple(int(b) for b in config["selection"]["residual_blocks"])}
+    return found
 
 
 SKIP_BEFORE = {"residual_shortcut": True, "residual_blocks": (0, 1, 2)}
@@ -303,7 +311,8 @@ def _thesis_skip(phase):
 DECISIONS = (
     Decision("window", ("window_size",), (
         Dependent("00_meeting01_prevalidate_gridunesp", "results/meeting01_prevalidation/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
-        Dependent("loso", "results/meeting01/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
+        Dependent("loso", "results/meeting01/*_split_manifest.json", window_of_split, WINDOW_BEFORE,
+                  test="results/meeting01_window/*_split_manifest.json"),
         # The stopping threshold every training uses was calibrated on these runs.
         Dependent("06_meeting01_stopping_calibration", "results/meeting01_s_calibration/**/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
         Dependent("05_meeting01_t1_transformer", "results/meeting01_t1/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
@@ -314,8 +323,9 @@ DECISIONS = (
     Decision("pfae", ("extractor",), tuple(
         Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
         for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld"))),
+    # pftdbn is not listed: like the arms of pfneuron, it changes one item of the initial network and is compared with it.
     Decision("pfneuron", tuple(NETWORK_BEFORE), tuple(map(_thesis, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
-    Decision("pfskip", tuple(SKIP_BEFORE), tuple(map(_thesis_skip, ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn")))),
+    Decision("pfskip", tuple(SKIP_BEFORE), tuple(map(_thesis_skip, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
 )
 
 
@@ -397,6 +407,11 @@ def compare(decision, dependent, chosen, root=NN):
             other = [f"{p} {used[p]}, chosen {v}" for p, v in sorted(chosen[cell].items()) if used[p] != v]
             if other:
                 differ[cell] = f"{cell}: {'; '.join(other)}"
+    if differ and dependent.test:
+        for path in sorted(root.glob(dependent.test)):
+            for cell, ran in _recorded(dependent.read, path, path.stat().st_mtime_ns).items():
+                if cell in differ and ran == chosen[cell]:
+                    del differ[cell]
     state = "rerun" if differ else "gap" if missing else "ok"
     return State(decision.key, dependent.key, state, len(seen), tuple(differ[c] for c in sorted(differ)), tuple(sorted(missing)))
 

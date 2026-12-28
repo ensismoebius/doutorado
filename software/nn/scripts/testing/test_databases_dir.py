@@ -60,8 +60,11 @@ class DatabasesDir(unittest.TestCase):
         files = subprocess.run(["git", "ls-files", "src/experiments/*/profiles/*.json",
                                 "src/experiments/*/profiles/**/*.json"], cwd=NN, text=True,
                                capture_output=True, check=True).stdout.split()
+        # A profile taken out of the generator stays in the index until the next commit.
+        removed = subprocess.run(["git", "ls-files", "--deleted", "--", "src/experiments"], cwd=NN, text=True,
+                                 capture_output=True, check=True).stdout.split()
         checked = 0
-        for rel in sorted(set(files)):
+        for rel in sorted(set(files) - set(removed)):
             with open(os.path.join(NN, rel), encoding="utf-8") as f:
                 ds = json.load(f).get("dataset", {})
             root = ds.get("root", "")

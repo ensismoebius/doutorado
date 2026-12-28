@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "Backend.hpp"
+#include "IndexIntersection.hpp"
 #include "ThesisConfig.hpp"
 #include "ThesisDataset.hpp"
 #include "ThesisFeatureExtraction.hpp"
@@ -41,6 +42,7 @@
 #include "statistics/GroupKFoldPolicy.hpp"
 #include "tensor/Tensor.hpp"
 #include "utility/ModelEvalScope.hpp"
+#include "utility/SeedMix.hpp"
 
 namespace
 {
@@ -87,15 +89,8 @@ nn::Tensor apply_scaler(const nn::Tensor& X, const Scaler& s)
     return Y;
 }
 
-std::vector<size_t> intersect_sorted(
-    const std::vector<size_t>& a, const std::vector<size_t>& b_sorted)
-{
-    std::vector<size_t> out;
-    out.reserve(std::min(a.size(), b_sorted.size()));
-    for (size_t v : a)
-        if (std::binary_search(b_sorted.begin(), b_sorted.end(), v)) out.push_back(v);
-    return out;
-}
+// Use thesis::intersect_indices() directly so train_pairs and test_idx are in ascending
+// order, matching run_flat_fold() (IndexIntersection.hpp) and yielding identical mini-batches.
 
 struct LifSnapshot
 {
@@ -237,6 +232,10 @@ int main(int argc, char** argv)
             std::vector<Job> jobs;
             for (int rep = 0; rep < n_repeats; ++rep)
             {
+                // Matches every thesis run (ThesisClassifiers.cpp:215,
+                // ThesisClassifiersInternal.hpp:1014): speaker folds, text split, and model seed
+                // use experiment.seed + rep; only sampler_shuffle_seed is tagged with
+                // ClassifierShuffle (ThesisClassifiers.cpp:96).
                 const uint32_t rep_seed =
                     cfg.experiment.seed + static_cast<uint32_t>(rep); // 42, 43, 44
                 const auto tsplit =
@@ -250,8 +249,9 @@ int main(int argc, char** argv)
                 const auto splits = policy.make_splits(view.samples.size(), groups);
                 for (int fold = 0; fold < static_cast<int>(splits.size()); ++fold)
                 {
-                    const auto tr = intersect_sorted(splits[fold].train_indices, text_train);
-                    const auto te = intersect_sorted(splits[fold].test_indices, text_test);
+                    const auto tr =
+                        thesis::intersect_indices(splits[fold].train_indices, text_train);
+                    const auto te = thesis::intersect_indices(splits[fold].test_indices, text_test);
                     for (float sc : scales) jobs.push_back({sc, rep, fold, rep_seed, tr, te});
                 }
             }
@@ -302,7 +302,8 @@ int main(int argc, char** argv)
                 tc.grad_clip_norm = cfg.training.gradient_clip_norm;
                 tc.batch_size = cfg.training.samples_per_batch;
                 tc.weight_decay = cfg.training.weight_decay;
-                tc.sampler_shuffle_seed = j.seed;
+                tc.sampler_shuffle_seed =
+                    nn::seed::tagged_seed(nn::seed::Tag::ClassifierShuffle, j.seed);
                 tc.snn_lr_scale = j.scale;
 
                 using Loss = CrossEntropyLossImpl<nn::Backend>;
@@ -401,18 +402,18 @@ int main(int argc, char** argv)
 
         const std::string csv_path = out_dir + "/results.csv";
         std::ofstream out(csv_path);
-        out << "modality,scale,repeat,fold,eer,auc,final_train_loss,mean_firing_rate,"
+        out << "modality,scale,repeat,fold,seed_rule,eer,auc,final_train_loss,mean_firing_rate,"
                "min_layer_fr,max_layer_fr,R_min,R_max,C_min,C_max,tau_min,tau_max,"
                "Vth_min,Vth_max,max_abs_delta_tau,max_abs_delta_Vth,nonfinite,clamped_RC,wall_s\n";
         out << std::setprecision(8);
         for (const auto& r : all_rows)
         {
-            out << r.modality << "," << r.scale << "," << r.repeat << "," << r.fold << "," << r.eer
-                << "," << r.auc << "," << r.final_train_loss << "," << r.mean_firing_rate << ","
-                << r.min_layer_fr << "," << r.max_layer_fr << "," << r.R_min << "," << r.R_max
-                << "," << r.C_min << "," << r.C_max << "," << r.tau_min << "," << r.tau_max << ","
-                << r.Vth_min << "," << r.Vth_max << "," << r.max_abs_delta_tau << ","
-                << r.max_abs_delta_Vth << "," << r.nonfinite << "," << r.clamped_RC << ","
+            out << r.modality << "," << r.scale << "," << r.repeat << "," << r.fold << ",mixed-v2,"
+                << r.eer << "," << r.auc << "," << r.final_train_loss << "," << r.mean_firing_rate
+                << "," << r.min_layer_fr << "," << r.max_layer_fr << "," << r.R_min << ","
+                << r.R_max << "," << r.C_min << "," << r.C_max << "," << r.tau_min << ","
+                << r.tau_max << "," << r.Vth_min << "," << r.Vth_max << "," << r.max_abs_delta_tau
+                << "," << r.max_abs_delta_Vth << "," << r.nonfinite << "," << r.clamped_RC << ","
                 << r.wall_s << "\n";
         }
         std::cout << "[Ablation] Wrote " << csv_path << " (" << all_rows.size() << " rows)."

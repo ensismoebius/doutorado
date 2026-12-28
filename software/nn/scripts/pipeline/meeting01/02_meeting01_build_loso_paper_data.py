@@ -161,14 +161,17 @@ _COMPARATIVE_COLUMNS = ("dataset", "model", "encoding", "architecture", "run", "
 _INSIDE_COLUMNS = _COMPARATIVE_COLUMNS[-6:]
 
 
-def selection_manifests(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
+def selection_manifests(results_dir: pathlib.Path, run_tag: str, wmap=None) -> list[dict]:
     """Every family winner's selection manifest of the run, as {dataset, fold, family,
     run_id, seed, manifest}: in the current results format, and recording the dataset /
     fold / run its file name says. A segment that is neither an SNN encoding nor a known
     family token (a fifth family added without updating this map) is refused, not
     silently left out of the tables."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import routed_fold_files
     out = []
-    for path, ds, fold, m in fold_files(results_dir, run_tag, _MANIFEST_SUFFIX):
+    for path, ds, fold, m, _, _, _ in routed_fold_files(
+            results_dir, run_tag, _MANIFEST_SUFFIX, wmap=wmap):
         segment, run_id = m["segment"], int(m["run"])
         if segment in _SNN_ENCODINGS:
             family = "snn-ae"
@@ -245,12 +248,15 @@ def _is_price(cell: str) -> bool:
     return math.isfinite(v) and v >= 0.0
 
 
-def load_comparative(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
+def load_comparative(results_dir: pathlib.Path, run_tag: str, wmap=None) -> list[dict]:
     """One dict per test-split comparative row (dataset x fold x seed x family)."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import routed_fold_files
     rows: list[dict] = []
-    for path, ds, fold, _ in fold_files(results_dir, run_tag,
-                                        re.escape("comparative_metrics.csv")):
-        split_manifest(results_dir, run_tag, ds, fold)
+    for path, ds, fold, _, src_dir, src_tag, _ in routed_fold_files(
+            results_dir, run_tag, re.escape("comparative_metrics.csv"), wmap=wmap):
+        man = split_manifest(src_dir, src_tag, ds, fold)
+        win = float(man["source"]["window_size"])
         with path.open(encoding="utf-8", newline="") as f:
             reader = csv.DictReader(f)
             absent = [c for c in _COMPARATIVE_COLUMNS if c not in (reader.fieldnames or [])]
@@ -316,26 +322,33 @@ def load_comparative(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
                 # C_raw = sum over operation classes (paper, Sec. "Analytic computational
                 # cost"): dense MACs plus spike-driven ACs, which is 0 for a non-spiking model.
                 "craw": float(r["macs"]) + float(r["acs"]),
-                # The memory-aware energy per window (the paper's E) and its checks.
-                **{c: float(r[c]) for c in ENERGY_COLUMNS},
-                "energy_nj_encoder": float(r["energy_nj_encoder"]),  # nan: not split
+                # The memory-aware energy per sample (nJ/sample = nJ/window / M) and its checks.
+                "window_size": int(win),
+                **{c: (float(r[c]) if c == "mem_accesses" else float(r[c]) / win)
+                   for c in ENERGY_COLUMNS},
+                "energy_nj_encoder": float(r["energy_nj_encoder"]) / win,  # nan: not split
                 # Memory priced at half: the prices are for 64-bit accesses, one word is 32.
-                "energy_nj_half_mem": float(r["energy_ops_nj"]) + 0.5 * float(r["energy_mem_nj"]),
+                "energy_nj_half_mem": (float(r["energy_ops_nj"]) + 0.5 * float(r["energy_mem_nj"])) / win,
                 **{c: float(r[c]) for c in _INSIDE_COLUMNS},  # nan: not applicable
                 "spike_rate": float(r["spike_rate"]),  # nan for a model without spikes
             })
     return rows
 
 
-def load_per_window_refs(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
+def load_per_window_refs(results_dir: pathlib.Path, run_tag: str, wmap=None) -> list[dict]:
     """PCA / Mean, one row per (dataset, fold, model, encoding): the mean of the fold's
     per-window test errors -- the same estimand as a family's comparative row, whose mse
     is the mean window error of that fold (evaluate_ae). Averaging all windows of all
     folds at once instead would weight the folds by their window counts, which the
     families' numbers do not."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import routed_fold_files
     rows: list[dict] = []
-    for path, ds, fold, _ in fold_files(results_dir, run_tag, re.escape("per_window_errors.csv")):
-        split_manifest(results_dir, run_tag, ds, fold)
+    for path, ds, fold, _, src_dir, src_tag, _ in routed_fold_files(
+            results_dir, run_tag, re.escape("per_window_errors.csv"), wmap=wmap):
+        man = split_manifest(src_dir, src_tag, ds, fold)
+        win = int(man["source"]["window_size"])
+        latent_dim = int(man["source"]["latent_dim"])
         acc: dict = defaultdict(list)
         for r in read_per_window(path, fold):
             if r["split"] == "test" and r["model"] in REFERENCE_MODELS:
@@ -361,6 +374,8 @@ def load_per_window_refs(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
                 "craw": float("nan"),
                 # The mean predictor is a stored vector, so nothing to cost; PCA's cost needs
                 # the fold's k and window and is filled in by price_pca.
+                "window_size": win,
+                "latent_dim": latent_dim,
                 **{c: float("nan") for c in ENERGY_COLUMNS},
                 "energy_nj_encoder": float("nan"),
                 "energy_nj_half_mem": float("nan"),
@@ -371,22 +386,24 @@ def load_per_window_refs(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
 
 
 def price_pca(rows: list[dict], window: int, latent: dict) -> None:
-    """Fills the energy columns of every PCA row, in place, from pca_energy_nj at each dataset's
-    k = latent width, so PCA sits in the energy table on the same model as the networks. It has
-    one pass and no spike-dependent count, so its as-executed value is its E."""
+    """Fills the energy columns of every PCA row, in place, from pca_energy_nj at each fold's
+    k = latent width and window M, divided by M (nJ/sample), so PCA sits in the energy table on
+    the same per-sample scale as the networks."""
     for r in rows:
         if r["label"] != "PCA":
             continue
-        k = latent[r["dataset"]]
-        base = pca_energy_nj(window, k)
-        columns = {"energy_nj": base["total"], "energy_nj_encoder": base["encoder"],
-                   "energy_nj_as_executed": base["total"], "arith_energy_nj": base["arith"],
-                   "energy_ops_nj": base["ops"], "energy_mem_nj": base["mem"],
-                   "energy_nj_half_mem": base["ops"] + 0.5 * base["mem"],
+        k = int(r.get("latent_dim", latent[r["dataset"]]))
+        m = int(r.get("window_size", window))
+        base = pca_energy_nj(m, k)
+        inv = 1.0 / float(m)
+        columns = {"energy_nj": base["total"] * inv, "energy_nj_encoder": base["encoder"] * inv,
+                   "energy_nj_as_executed": base["total"] * inv, "arith_energy_nj": base["arith"] * inv,
+                   "energy_ops_nj": base["ops"] * inv, "energy_mem_nj": base["mem"] * inv,
+                   "energy_nj_half_mem": (base["ops"] + 0.5 * base["mem"]) * inv,
                    "mem_accesses": float("nan")}
         for name, size in (("energy_nj_sram8k", 8.0), ("energy_nj_sram32k", 32.0),
                            ("energy_nj_sram1m", 1024.0)):
-            columns[name] = pca_energy_nj(window, k, size * 1024.0)["total"]
+            columns[name] = pca_energy_nj(m, k, size * 1024.0)["total"] * inv
         r.update(columns)
 
 
@@ -620,7 +637,7 @@ def write_summary(rows: list[dict], data_dir: pathlib.Path, infix: str = "") -> 
             w.writerow([lab, cells["mse"], cells["mae"], cells["r2"],
                         "" if p is None else f"{int(round(p))}",
                         "" if c is None else f"{int(round(c))}",
-                        "" if e is None else f"{e:.1f}",
+                        "" if e is None else f"{e:.4f}",
                         cells["train_ms"], cells["infer_ms"]])
     return out
 
@@ -829,7 +846,7 @@ def write_overview(rows: list[dict], labels: list[str], datasets: list[str],
                              _fmt_cell(mean, std, 3, best[ds] == lab,
                                        with_std=lab not in ("Mean", "PCA")))
                 e = energy.get(lab)
-                cells.append(_NONE if e is None else f"{e:.0f}")
+                cells.append(_NONE if e is None else _nj(e))
             w.writerow(cells)
     return out
 
@@ -957,8 +974,10 @@ def _ratio_text(x: float) -> str:
 
 
 def _nj(x: float) -> str:
-    """An energy for a table: whole nJ from 100 up, one decimal from 10, two below."""
-    return f"{x:.0f}" if x >= 100 else f"{x:.1f}" if x >= 10 else f"{x:.2f}"
+    """An energy for a table (nJ/sample), with three significant digits."""
+    if x == 0:
+        return "0"
+    return f"{x:.{max(0, 2 - math.floor(math.log10(abs(x))))}f}"
 
 
 def _energy_means(rows: list[dict], ds: str, label: str) -> dict | None:
@@ -984,7 +1003,7 @@ def write_energy_tex(rows: list[dict], families: list[str], datasets: list[str],
             (r" & $E$ & Enc. & Mem. & \multicolumn{3}{c}{$E$, one SRAM size} & Mem. & Arith. & As "
              r"\\"),
             r"\cmidrule(lr){5-7}",
-            r"Model & (nJ) & only & share & 8\,KB & 32\,KB & 1\,MB & $\div 2$ & only & exec. \\"]
+            r"Model & (nJ/smp) & only & share & 8\,KB & 32\,KB & 1\,MB & $\div 2$ & only & exec. \\"]
     cols = ("energy_nj_sram8k", "energy_nj_sram32k", "energy_nj_sram1m", "energy_nj_half_mem",
             "arith_energy_nj", "energy_nj_as_executed")
     lines = list(head)
@@ -1043,7 +1062,7 @@ def energy_verdict(rows: list[dict], families: list[str], datasets: list[str]) -
     parts = [f"{_ratio_text(snn['energy_nj'] / other['energy_nj'])} times the "
              f"{_cost_name(m)}'s energy on {DATASET_SHORT.get(ds, ds)}"
              for ds, m, snn, other in pairs]
-    # The paper prints it after "On energy per window,".
+    # The paper prints it after "On energy per sample,".
     claim = "the SNN-AE needs " + (parts[0] if len(parts) == 1
                                    else ", ".join(parts[:-1]) + " and " + parts[-1])
     for column, what in ENERGY_CHECKS:
@@ -1072,10 +1091,10 @@ def energy_vs_control(rows: list[dict], datasets: list[str]) -> str:
     lo, hi = _ratio_text(min(ratios)), _ratio_text(max(ratios))
     span = lo if lo == hi else f"{lo} to {hi}"
     if same and min(ratios) > 1:
-        return f"needed {span} times its control's energy per window, under every repricing"
+        return f"needed {span} times its control's energy per sample, under every repricing"
     if same and max(ratios) < 1:
-        return f"needed {span} times its control's energy per window, less under every repricing"
-    return (f"needed {span} times its control's energy per window, an ordering that is not the "
+        return f"needed {span} times its control's energy per sample, less under every repricing"
+    return (f"needed {span} times its control's energy per sample, an ordering that is not the "
             "same on every dataset and repricing")
 
 
@@ -1172,7 +1191,7 @@ def write_energy_bars(rows: list[dict], families: list[str], datasets: list[str]
          rf"height={0.3 * len(ys):.1f}cm,"),
         (rf"  bar width=5pt, y dir=reverse, xmin=0, xmax={xmax:.0f}, ymin={min(ys) - 0.8},"
          rf" ymax={max(ys) + 0.8},"),
-        rf"  ytick={{{ticks}}}, yticklabels={{{labels}}}, xlabel={{$E$ per window (nJ)}},",
+        rf"  ytick={{{ticks}}}, yticklabels={{{labels}}}, xlabel={{$E$ per sample (nJ/sample)}},",
         r"  xmajorgrids, scaled x ticks=false, xticklabel style={/pgf/number format/1000 sep={\,}},",
         (r"  legend style={font=\tiny, at={(0.5,-0.22)}, anchor=north, draw=none},"
          r" legend columns=2, legend cell align=left]"),
@@ -1335,6 +1354,18 @@ def write_config_tex(config: dict, datasets_info: dict, status: str,
         macros[f"cfgHeadlineFolds{tag}"] = folds_text(
             [f for f in range(src["cv_num_folds"]) if is_headline_fold(ds, f)])
         macros[f"cfgDevFolds{tag}"] = folds_text(dev)
+    # Folds with other windows: the macros of the one window go, so a sentence that still states it does not compile.
+    windows_used = sorted({w for i in datasets_info.values() for w in i["windows"]})
+    if windows_used != [ds_cfg["window_size"]]:
+        for name in ("cfgWindow", "cfgSnnWidthMin", "cfgSnnWidthMax"):
+            del macros[name]
+        macros["cfgWindows"] = folds_text(windows_used)
+        for ds, info in datasets_info.items():
+            tag = "".join(c for c in ds.capitalize() if c.isalpha())
+            for name in (f"cfgLatent{tag}", f"cfgWidthFloorShare{tag}"):
+                del macros[name]
+            macros[f"cfgWindows{tag}"] = folds_text(info["windows"])
+            macros[f"cfgLatents{tag}"] = folds_text([info["latent_dim"] * w // ds_cfg["window_size"] for w in info["windows"]])
     macros["cfgMargin"] = f"{EQUIVALENCE_MARGIN:g}"
     lines = ["% auto-generated by 02_meeting01_build_loso_paper_data.py -- do not edit;",
              f"% {status}: from the configuration "
@@ -1351,11 +1382,13 @@ def write_paper_tables(rows: list[dict], sel: list[dict], config: dict, datasets
     datasets = paper_datasets(config)
     resolved = {ds: resolve_source(config, ds) for ds in datasets}
     for ds, info in datasets_info.items():
-        if resolved.get(ds) != info:
+        if resolved.get(ds) != {k: v for k, v in info.items() if k != "windows"}:
             raise ResultsError(
                 f"{ds}: the folds recorded {info}, the configuration resolves to "
                 f"{resolved.get(ds)}: resolve_source no longer mirrors Dataset::resolve.")
-    datasets_info = resolved
+    # A dataset without a fold yet has only the window its profile gives it.
+    datasets_info = {ds: {**info, "windows": datasets_info[ds]["windows"] if ds in datasets_info else [int(info["source"]["window_size"])]}
+                     for ds, info in resolved.items()}
     families = configured_families(config)
     data_dir.mkdir(parents=True, exist_ok=True)
     written = [write_config_tex(config, datasets_info, status, data_dir),
@@ -1379,17 +1412,21 @@ def build_placeholders(printed_config: pathlib.Path, data_dir: pathlib.Path) -> 
     return paper_datasets(config)
 
 
-def build(results_dir: pathlib.Path, run_tag: str, data_dir: pathlib.Path) -> list:
+def build(results_dir: pathlib.Path, run_tag: str, data_dir: pathlib.Path, wmap=None) -> list:
     """Reads and cross-checks the whole run, then writes the paper tables; returns the
     datasets. Raises ResultsError, before writing anything, on any inconsistency."""
-    comparative = load_comparative(results_dir, run_tag)
-    references = load_per_window_refs(results_dir, run_tag)
-    manifests = selection_manifests(results_dir, run_tag)
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import default_window_map
+    if wmap is None:
+        wmap = default_window_map(results_dir=results_dir, quiet=True)
+    comparative = load_comparative(results_dir, run_tag, wmap=wmap)
+    references = load_per_window_refs(results_dir, run_tag, wmap=wmap)
+    manifests = selection_manifests(results_dir, run_tag, wmap=wmap)
     if not comparative:
         raise ResultsError(f"no {run_tag}_<dataset>_fold<f>_comparative_metrics.csv test rows "
                            f"under {results_dir}.")
     check_folds_and_manifests(comparative, references, manifests)
-    config, datasets_info = run_configuration(results_dir, run_tag)
+    config, datasets_info = run_configuration(results_dir, run_tag, wmap=wmap)
     check_complete_grid(comparative, config, datasets_info)
     # Every check above ran on all folds; every table below uses the headline folds only.
     rows = [r for r in comparative + references if is_headline_fold(r["dataset"], r["fold"])]
@@ -1588,11 +1625,11 @@ def _self_test_checks(tmp_root: pathlib.Path) -> list:
                                            delimiter=";")}
     expect(overview["model"] == ["model", "fsddmse", "fsddenergy", "sienamse", "sienaenergy"],
            f"overview columns: {overview['model']}")
-    expect(overview["SNN-AE"][1].startswith("0.500") and overview["SNN-AE"][2] == "3",
+    expect(overview["SNN-AE"][1].startswith("0.500") and overview["SNN-AE"][2] == "0.01",
            f"overview SNN-AE (dev fold 0 left out): {overview['SNN-AE']}")
     expect(overview["ANN-AE (control)"][1].startswith("\\textbf{0.400"),
            f"overview best in bold: {overview['ANN-AE (control)']}")
-    expect(overview["PCA"][1].startswith("0.600") and overview["PCA"][2] == "158",
+    expect(overview["PCA"][1].startswith("0.600") and overview["PCA"][2] == "0.62",
            f"overview PCA per fold, costed: {overview['PCA']}")
     expect(overview["SNN-AE"][3:] == ["--", "--"], f"siena not run yet: {overview['SNN-AE']}")
     # Rows of the configured families only (baselines: lstm-ae, ann-ae): a family the run
@@ -1618,8 +1655,8 @@ def _self_test_checks(tmp_root: pathlib.Path) -> list:
         except ResultsError:
             pass
     pareto = (out / "paper_loso_fsdd_pareto.csv").read_text().splitlines()
-    expect(pareto[0] == "key,mse,mse_std,energy_nj" and "snn,0.5,0,3" in pareto
-           and "pca,0.6,0,157.985" in pareto, f"pareto: {pareto}")
+    expect(pareto[0] == "key,mse,mse_std,energy_nj" and "snn,0.5,0,0.0117188" in pareto
+           and "pca,0.6,0,0.617129" in pareto, f"pareto: {pareto}")
     expect([r.split(",")[0] for r in pareto[1:]] == ["snn", "ann", "lstm", "pca"],
            f"pareto rows: the configured families, PCA last: {pareto}")
     series = (out / "paper_loso_pareto_series.tex").read_text()
@@ -1632,8 +1669,8 @@ def _self_test_checks(tmp_root: pathlib.Path) -> list:
     # arithmetic alone and E as executed, then the SNN-AE's energy over each other family's in
     # every column.
     energy = (out / "paper_loso_energy.tex").read_text()
-    for needle in ("\nSNN-AE & 3.00 & 1.50 & 60\\% & 2.40 & 3.30 & 9.00 & 2.10 & 0.90 & 4.50 \\\\",
-                   "\nANN-AE & 4.60 & 2.30 & 60\\% & 3.68 & 5.06 & 13.8 & 3.22 & 1.38 & 6.90 \\\\",
+    for needle in ("\nSNN-AE & 0.01 & 0.01 & 60\\% & 0.01 & 0.01 & 0.04 & 0.01 & 0.00 & 0.02 \\\\",
+                   "\nANN-AE & 0.02 & 0.01 & 60\\% & 0.01 & 0.02 & 0.05 & 0.01 & 0.01 & 0.03 \\\\",
                    "\nSNN-AE $\\div$ ANN-AE & 0.65 & 0.65 & -- & 0.65 & 0.65 & 0.65 & 0.65 & 0.65 & 0.65 \\\\",
                    "\nSNN-AE $\\div$ LSTM-AE & 0.06 & 0.06 & -- &",
                    "\\multicolumn{10}{l}{\\emph{Siena}} \\\\\nSNN-AE & -- & -- &"):
@@ -1650,9 +1687,9 @@ def _self_test_checks(tmp_root: pathlib.Path) -> list:
     expect("\\newcommand{\\energySplit}{$-$}" in verdict, f"partial energy split: {verdict}")
     _energy_split_checks(expect, expect_refusal)
     bars = (out / "paper_loso_energy_bars.tex").read_text()
-    for needle in ("{(1.5,0) (2.3,1) (25,2) (78.9925,3)}",
+    for needle in ("{(0.00585938,0) (0.00898437,1) (0.0976562,2) (0.308565,3)}",
                    "yticklabels={{FSDD: SNN-AE},{FSDD: ANN-AE},{FSDD: LSTM-AE},{FSDD: PCA}}",
-                   "{3.00 (0.65$\\times$)}", "{4.60 (1.0$\\times$)}"):
+                   "{0.01 (0.65$\\times$)}", "{0.02 (1.0$\\times$)}"):
         expect(needle in bars, f"energy bars lack {needle!r}: {bars}")
     macros = (out / "paper_config.tex").read_text()
     for needle in ("\\newcommand{\\cfgTmin}{2}", "\\newcommand{\\cfgTmax}{32}",
@@ -1867,10 +1904,6 @@ def main(argv: list[str] | None = None) -> int:
                     help="write the paper's files with empty cells instead of reading results: "
                          "PRINTED_CONFIG is `meeting01 --comparative-config <profile> "
                          "--print-resolved-config` output")
-    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
-                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
-    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
-                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -1878,22 +1911,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.placeholders:
             build_placeholders(args.placeholders, args.data_dir)
             return 0
-        if args.window_choices is not None:
-            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-            from meeting01_window_choices import WindowChoiceError, load_window_map, route_for_cell
-            try:
-                wmap = load_window_map(args.window_choices)
-            except WindowChoiceError as e:
-                print(f"[loso-data] ERROR: {e}", file=sys.stderr)
-                return 1
-            non_default = {k: v for k, v in wmap.items() if v != 256}
-            if non_default:
-                routed = {k: route_for_cell(v, args.results_dir, args.run_tag, args.window_results_dir)
-                          for k, v in sorted(non_default.items())}
-                raise ResultsError(f"per-fold non-256 window routing active for {len(routed)} cell(s): "
-                                   f"{list(routed.items())[:3]}")
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        from meeting01_window_choices import default_window_map
+        wmap = default_window_map(results_dir=args.results_dir)
         require_applied({"window"})  # no table from runs with another window length than the chosen one
-        build(args.results_dir, args.run_tag, args.data_dir)
+        build(args.results_dir, args.run_tag, args.data_dir, wmap=wmap)
     except (ResultsError, DecisionError) as e:
         print(f"[loso-data] ERROR: {e}", file=sys.stderr)
         return 1

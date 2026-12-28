@@ -292,6 +292,14 @@ def _check_manifest(manifest: dict, k: int, width: int, parts: dict) -> None:
                 "logic differs. Rebuild them from the run's dataset with the run's profile.")
 
 
+def window_of_tag(run_tag: str) -> int:
+    """The window of a run of the window test, from its tag (meeting01_window<M>)."""
+    found = re.fullmatch(r"meeting01_window(\d+)", run_tag)
+    if not found:
+        raise BaselineInputError(f"{run_tag} is neither the profile's run nor one of the window test.")
+    return int(found[1])
+
+
 def _process_fold(results_dir: pathlib.Path, run_tag: str, dataset: str, fold: int,
                   profile: Profile) -> FoldResult:
     stem = f"{run_tag}_{dataset}_fold{fold}"
@@ -299,10 +307,17 @@ def _process_fold(results_dir: pathlib.Path, run_tag: str, dataset: str, fold: i
         raise BaselineInputError(
             f"dataset '{dataset}' is not in {profile.path.name}'s evaluation.datasets "
             f"{list(profile.datasets)}: this is not the profile of the run that wrote it.")
-    k, width = profile.resolve(dataset)
     # First, so a fold from an older binary is refused for what it is -- not for a
     # missing dump, which would invite rebuilding the dump.
     manifest = split_manifest(results_dir, run_tag, dataset, fold)
+    k, width = profile.resolve(dataset)
+    if run_tag != profile.run_tag:
+        # A fold of the window test: its own window, and k in the same proportion as in the main comparison.
+        # _check_manifest then compares both with what the run recorded.
+        scaled, rest = divmod(k * window_of_tag(run_tag), width)
+        if rest:
+            raise BaselineInputError(f"{stem}: k = {k} for {width} samples has no whole equivalent for {window_of_tag(run_tag)}.")
+        k, width = scaled, window_of_tag(run_tag)
 
     pw_path = results_dir / f"{stem}_per_window_errors.csv"
     rows = read_per_window(pw_path, fold, check_references=False)  # references replaced below
@@ -386,24 +401,30 @@ def _write_atomically(path: pathlib.Path, rows: list) -> None:
         raise
 
 
-def run(results_dir: pathlib.Path, run_tag: str, profile: Profile) -> list:
+def run(results_dir: pathlib.Path, run_tag: str, profile: Profile, wmap=None) -> list:
     """Computes every fold's references, then writes them -- only if every fold passed."""
+    from meeting01_window_choices import default_window_map, routed_fold_files
+    if wmap is None:
+        wmap = default_window_map(results_dir=results_dir, quiet=True)
     if profile.run_tag != run_tag:
         raise BaselineInputError(
             f"--run-tag {run_tag} but {profile.path.name} has experiment.run_tag "
             f"{profile.run_tag!r}: pass the profile of the run whose results these are.")
-    with_csv = {(ds, fold) for _, ds, fold, _ in
-                fold_files(results_dir, run_tag, re.escape("per_window_errors.csv"))}
-    with_dump = {(ds, fold) for _, ds, fold, _ in
-                 fold_files(results_dir, run_tag, re.escape("target_test_windows.npy"))}
+    routed_csv = {(ds, fold): (src_dir, src_tag)
+                  for _, ds, fold, _, src_dir, src_tag, _ in routed_fold_files(
+                      results_dir, run_tag, re.escape("per_window_errors.csv"), wmap=wmap)}
+    with_csv = set(routed_csv)
+    with_dump = {(ds, fold) for _, ds, fold, _, _, _, _ in routed_fold_files(
+        results_dir, run_tag, re.escape("target_test_windows.npy"), wmap=wmap)}
     if not with_csv and not with_dump:
         raise BaselineInputError(f"no {run_tag}_<dataset>_fold<f> per-window CSV or target "
                                  f"dump under {results_dir}.")
 
     results, problems = [], []
     for dataset, fold in sorted(with_csv):
+        src_dir, src_tag = routed_csv[(dataset, fold)]
         try:
-            results.append(_process_fold(results_dir, run_tag, dataset, fold, profile))
+            results.append(_process_fold(src_dir, src_tag, dataset, fold, profile))
         except ResultsError as e:
             problems.append(f"{dataset} fold {fold}: {e}")
     if problems:
@@ -652,10 +673,6 @@ def main(argv: list | None = None) -> int:
     ap.add_argument("--run-tag", default="meeting01_loso")
     ap.add_argument("--profile", type=pathlib.Path,
                     help="the profile the run used: k and the encodings come from it")
-    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
-                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
-    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
-                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
 
     if args.self_test:
@@ -664,11 +681,10 @@ def main(argv: list | None = None) -> int:
         ap.error("--profile is required: k (each dataset's bottleneck) comes from the "
                  "run's profile")
     try:
-        if args.window_choices is not None:
-            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-            from meeting01_window_choices import WindowChoiceError, load_window_map
-            load_window_map(args.window_choices)
-        run(args.results_dir, args.run_tag, load_profile(args.profile))
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+        from meeting01_window_choices import default_window_map
+        wmap = default_window_map(results_dir=args.results_dir)
+        run(args.results_dir, args.run_tag, load_profile(args.profile), wmap=wmap)
     except ResultsError as e:
         print(f"[pca-mean] ERROR: {e}", file=sys.stderr)
         return 1

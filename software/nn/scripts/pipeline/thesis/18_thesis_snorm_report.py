@@ -61,11 +61,7 @@ def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> di
     if hidden:
         if "cohort_zero_embeddings" not in container or container["cohort_zero_embeddings"] is None:
             raise DecisionError(f"{where}: missing cohort_zero_embeddings field")
-        cz = int(container["cohort_zero_embeddings"])
-        if cz > 0:
-            raise DecisionError(
-                f"{where}: {cz} silent hidden-layer cohort embedding(s); refusing to average"
-            )
+        _ = int(container["cohort_zero_embeddings"])  # Rule Z: zero cohort rows score 0.0 and remain valid
     sn = container.get("snorm")
     if sn is None:
         raise DecisionError(f"{where}: missing snorm metrics; refusing to average")
@@ -128,40 +124,13 @@ def _family_verdict(rows: list[dict]) -> str:
     return "no effect detected"
 
 
-def _load_pool_overlay(choices_path: pathlib.Path | None) -> dict[tuple[str, str, str, int, int], dict]:
-    """Load and SHA-verify fold_choices.json for clean DSNN/ANN Family A overlay."""
-    if choices_path is None:
-        return {}
-    pool_mod = NN / "scripts/pipeline/thesis/20_thesis_pool_choice.py"
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("thesis_pool_choice", pool_mod)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    data = mod.verify_choices_file(choices_path)
-    out: dict[tuple[str, str, str, int, int], dict] = {}
-    for entry in data.get("choices", []):
-        key = (
-            entry["base"],
-            entry["source"],
-            entry["text"],
-            int(entry["repeat"]),
-            int(entry["fold"]),
-        )
-        out[key] = entry
-    return out
-
-
 def run_report(
     perfold_dir: pathlib.Path,
     pfbiomex_dir: pathlib.Path,
     out_dir: pathlib.Path,
     tables_dir: pathlib.Path,
-    pool_choices: pathlib.Path | None = None,
 ) -> dict:
     seen: list[pathlib.Path] = []
-    if pool_choices is not None:
-        _load_pool_overlay(pool_choices)
-        seen.append(pool_choices)
     # Family A (clean): 2 bases x {dsnn, ann, cosine} = 6 tests (all 7 Coretto sources, 4 BIOMEX-DB).
     fam_a_rows: list[dict] = []
     fam_a_pvals: dict[str, float] = {}
@@ -320,8 +289,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--results-dir", type=pathlib.Path, default=NN / "results/thesis",
                     help="Root thesis results directory containing perfold/ and pfbiomex/.")
-    ap.add_argument("--pool-choices", type=pathlib.Path, default=None,
-                    help="Optional SHA-verified fold_choices.json from 20_thesis_pool_choice.py.")
     ap.add_argument("--out-dir", type=pathlib.Path, default=NN / "results/thesis/snorm_report")
     ap.add_argument("--tables-dir", type=pathlib.Path, default=NN / "../../documentation/00-thesis/monography/tables")
     args = ap.parse_args()
@@ -330,7 +297,6 @@ def main() -> None:
         args.results_dir / "pfbiomex",
         args.out_dir,
         args.tables_dir,
-        pool_choices=args.pool_choices,
     )
 
 

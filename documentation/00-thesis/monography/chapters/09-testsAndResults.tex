@@ -865,16 +865,19 @@
 		\legend{Fonte: Elaborado pelo autor, 2026.}
 	\end{table}
 
-	\par \textbf{Como foi comparado.} Todas as fases do \ac{EEG} foram executadas
-	nos dois níveis, e nada mais mudou entre as duas execuções. Basta, então,
-	comparar cada configuração consigo mesma: o \ac{EER} no nível escolhido menos o
-	\ac{EER} no nível~4. Uma diferença negativa é melhora. A
-	\autoref{tab:nivelEer} faz isso para o protocolo por dobra, o resultado
-	principal, nas configurações de \ac{EEG} da comparação de fontes e dos controles. A
-	comparação é descritiva: nenhum teste foi declarado para ela.
+	\par \pendenteMarca{[PENDENTE: refazer a comparação com as duas execuções na mesma regra de sementes e com a mesma rede]}
+
+	\par \textbf{Como foi comparado.} As configurações de \ac{EEG} do protocolo por
+	dobra foram executadas nos dois níveis, com as mesmas sementes, as mesmas
+	dobras e a configuração inicial das redes (\autoref{tab:ablacaoRedesBracos}).
+	Só o nível mudou entre as duas execuções. Basta, então, comparar cada
+	configuração consigo mesma: o \ac{EER} no nível escolhido menos o \ac{EER} no
+	nível~4. Uma diferença negativa é melhora. A \autoref{tab:nivelEer} faz isso
+	para a \ac{DSNN}, a rede gêmea e o cosseno. A comparação é descritiva: nenhum
+	teste foi declarado para ela.
 
 	\par O \autoref{lst:nivelEer} descreve a comparação, e a
-	\autoref{fig:nivelEerFlow} mostra o fluxo de uma fase.
+	\autoref{fig:nivelEerFlow} mostra o fluxo de uma base.
 
 	\input{listings/nivelEer.c.tex}
 
@@ -925,20 +928,16 @@
 	$\tn{lvl.eer.pf01.mean}$. A maior alta é a da \ac{DSNN} no \ac{EEG} de fala
 	pronunciada com estímulos não vistos ($\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$);
 	a maior queda, a do cosseno no \ac{EEG} de fala imaginada com estímulos
-	vistos ($\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$). No protocolo de
-	configuração fixa, o quadro se repete: o \ac{EER} sobe em \tn{lvl.eer.p01.worse} das
-	\tn{lvl.eer.p01.n} configurações, e a diferença média é de $\tn{lvl.eer.p01.mean}$.
+	vistos ($\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$).
 
-	\par \textbf{Na BIOMEX-DB, melhorou.} No protocolo por dobra, o \ac{EER} caiu
+	\par \textbf{Na BIOMEX-DB, melhorou.} O \ac{EER} caiu
 	em \tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n} configurações, com diferença média de
-	$\tn{lvl.eer.pfbx.mean}$; no protocolo de configuração fixa, caiu em todas as
-	\tn{lvl.eer.bx.n}.
+	$\tn{lvl.eer.pfbx.mean}$.
 
 	\par \textbf{Leitura.} Na base em que o nível foi escolhido, as duas
 	grandezas da \autoref{tab:dpenVsEer} discordaram: o nível que separa melhor
 	os locutores antes do classificador não foi o que autenticou melhor. Na base
-	independente, concordaram. As diferenças são pequenas (no protocolo por dobra,
-	a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
+	independente, concordaram. As diferenças são pequenas (a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
 	\autoref{tab:nivelEer}) e nenhuma foi testada, de modo que isso é uma tendência, não um resultado. A
 	tese mantém os níveis medidos, por uma razão de método: a regra de escolha
 	foi fixada antes de qualquer \ac{EER} nos níveis escolhidos ser visto. Escolher o nível~4 porque ele

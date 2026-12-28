@@ -426,7 +426,7 @@ def test_window_tasks_match_the_sbatch_in_bash():
     assert block, f"Could not find task-mapping block in {campaigns.WINDOW}"
     snippet = block.group(1) + '\necho "$M $DS $F $REPEAT"\n'
     tasks = {int(task.args[-1].rpartition("-")[2]): task for task in campaigns.load()["window"].tasks}
-    assert sorted(tasks) == [*range(16), *range(24, 73)]
+    assert sorted(tasks) == [*range(16), *range(24, 115)]
     for t, task in tasks.items():
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(t)},
@@ -447,7 +447,9 @@ def test_window_tasks_match_the_sbatch_in_bash():
     ]
     repeats = json.loads((catalogue.NN / "src/experiments/meeting01/profiles/meeting01-window1024.json").read_text(encoding="utf-8"))["experiment"]["repeats"]
     assert repeats == 5  # as many as the job script splits
-    for bad in (-1, 16, 23, 73):
+    assert [tasks[t].name for t in (73, 78, 79, 108, 109, 114)] == [
+        "M64_audiomnist_dobra0", "M64_audiomnist_dobra5", "M64_siena_dobra0", "M512_siena_dobra5", "M64_fsdd_dobra0", "M512_eegmmidb_dobra0"]
+    for bad in (-1, 16, 23, 115):
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(bad)},
                               capture_output=True, text=True, check=False)
@@ -464,13 +466,13 @@ def test_the_repetitions_of_a_fold_are_joined_only_when_they_belong_together():
 
 def test_windowval_tasks_match_the_sbatch_in_bash():
     text = (catalogue.NN / campaigns.WINDOWVAL).read_text(encoding="utf-8")
-    block = re.search(r'(t="\$SLURM_ARRAY_TASK_ID".*?F="\$\{FOLDS\[t % per_ds\]\}")', text, re.S)
+    block = re.search(r'(t="\$SLURM_ARRAY_TASK_ID".*?\nfi)\n', text, re.S)
     assert block, f"Could not find task-mapping block in {campaigns.WINDOWVAL}"
     snippet = block.group(1) + '\necho "$M $DS $F"\n'
     camp = campaigns.load()["windowval"]
-    assert len(camp.tasks) == 40
+    assert len(camp.tasks) == 96
     assert camp.smoke == ("M128_fsdd_dobra2",)
-    assert camp.needs == ("window",)
+    assert camp.needs == ("loso", "window")
     for t, task in enumerate(camp.tasks):
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(t)},
@@ -479,7 +481,7 @@ def test_windowval_tasks_match_the_sbatch_in_bash():
         m, ds, f = proc.stdout.strip().split()
         assert task.name == f"M{m}_{ds}_dobra{f}", f"task {t}: {task.name} != M{m}_{ds}_dobra{f}"
         assert f"--array={t}-{t}" in task.args
-    for bad in (-1, 40):
+    for bad in (-1, 96):
         proc = subprocess.run(["bash", "-euo", "pipefail", "-c", snippet],
                               env={**os.environ, "SLURM_ARRAY_TASK_ID": str(bad)},
                               capture_output=True, text=True, check=False)

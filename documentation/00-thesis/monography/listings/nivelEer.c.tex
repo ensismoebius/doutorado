@@ -1,23 +1,24 @@
 \begin{lstlisting}[language=C, caption={Efeito do nível do EEG sobre o EER: cada configuração no nível 4 e no nível escolhido (\texttt{thesis\_eeg\_level\_effect.py}). Comparação descritiva, sem teste declarado.}, label={lst:nivelEer}]
-/* FASES: configuracao fixa, BIOMEX-DB (fixa), por dobra,     */
-/*        BIOMEX-DB por dobra                                 */
-/* CONFIGS: as de EEG da comparacao de fontes e dos controles */
-/*          (DSNN, rede gemea, cosseno)                       */
-/* cada fase foi executada nos dois niveis                    */
+/* BASES: a de Pressel Coretto e a BIOMEX-DB, por dobra       */
+/* CONFIGS: DSNN, rede gemea e cosseno, em cada EEG da base   */
+/*          e em cada modo de texto; configuracao inicial     */
+/* cada configuracao foi executada nos dois niveis            */
 
 void efeito_do_nivel(void)
 {
-    for (Fase f : FASES) {
+    for (Base b : BASES) {
         Lista d = vazia();
-        for (Config c : CONFIGS(f)) {
+        for (Config c : CONFIGS(b)) {
             /* uma configuracao presente num nivel e ausente  */
             /* no outro e recusada                            */
-            exige(existe(f, c, NIVEL_4) && existe(f, c, ESCOLHIDO));
-            double nivel4    = eer_medio(f, c, NIVEL_4);
-            double escolhido = eer_medio(f, c, ESCOLHIDO);
+            exige(existe(b, c, NIVEL_4) && existe(b, c, ESCOLHIDO));
+            /* e so o nivel pode diferir entre as duas        */
+            exige(mesmas_sementes_dobras_e_rede(b, c));
+            double nivel4    = eer_medio(b, c, NIVEL_4);
+            double escolhido = eer_medio(b, c, ESCOLHIDO);
             adiciona(&d, escolhido - nivel4); /* < 0: melhora */
         }
-        relata(f, tamanho(d), conta(d > 0), conta(d < 0),
+        relata(b, tamanho(d), conta(d > 0), conta(d < 0),
                media(d), minimo(d), maximo(d));
     }
 }

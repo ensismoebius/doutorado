@@ -8,6 +8,8 @@
 #   task  24     M=256 fsdd fold 2, which must reproduce the grid of record
 #   tasks 33-72  M=1024, one repetition each: the 5 of fsdd fold 2, then the 5 of fold 3, ...
 #   tasks 16-23  refused: they were M=1024 with the 5 repetitions in one job, more than a day
+#   tasks 73-108 M=64, 128, 512 x (audiomnist, siena) x folds 0-5 (appended, no renumbering)
+#   tasks 109-114 M=64, 128, 512 x (fsdd, eegmmidb) x fold 0 (appended, no renumbering)
 #
 # A repetition takes nothing from the one before (each starts its own generators from its own seed),
 # so it gives the same numbers alone. It leaves its files in results/meeting01_window_parts/<fold>/run<k>/,
@@ -38,7 +40,15 @@ elif (( t >= 25 && t < 33 )); then
 elif (( t >= 33 && t < 33 + 8 * REPEATS )); then
   k=$(( (t - 33) / REPEATS )); REPEAT=$(( (t - 33) % REPEATS + 1 ))
   M="$SPLIT_LENGTH"; DS="${DATASETS[k / 4]}"; F=$(( k % 4 + 2 ))
-else echo "REFUSED: task $t is outside 0..$(( 32 + 8 * REPEATS ))" >&2; exit 1; fi
+elif (( t >= 73 && t < 109 )); then
+  k=$(( t - 73 ))
+  APPEND_LENGTHS=(64 128 512); APPEND_DATASETS=(audiomnist siena)
+  M="${APPEND_LENGTHS[k / 12]}"; DS="${APPEND_DATASETS[(k % 12) / 6]}"; F=$(( k % 6 ))
+elif (( t >= 109 && t < 115 )); then
+  k=$(( t - 109 ))
+  APPEND_LENGTHS=(64 128 512)
+  M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=0
+else echo "REFUSED: task $t is outside 0..114" >&2; exit 1; fi
 ROOT="$SLURM_SUBMIT_DIR"
 BIN="$ROOT/out/build/max-performance/src/experiments/meeting01/meeting01"
 PROFILE="$ROOT/src/experiments/meeting01/profiles/meeting01-window${M}.json"

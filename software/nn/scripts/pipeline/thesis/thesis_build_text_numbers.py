@@ -508,7 +508,9 @@ def eeg_level_effect(n: Numbers, path: pathlib.Path) -> None:
         rows = list(csv.DictReader(fh))
     if not rows or set(rows[0]) != {"phase", "cell", "eer_level4", "eer_now"}:
         fail(f"{path}: expected the columns phase,cell,eer_level4,eer_now")
-    short = {"phase01": "p01", "biomex": "bx", "perfold": "pf01", "pfbiomex": "pfbx"}
+    short = {"perfold": "pf01", "pfbiomex": "pfbx"}
+    if len(rows) != 18:
+        fail(f"{path}: expected 18 per-fold EEG rows, got {len(rows)}")
     for phase, key in short.items():
         mine = [r for r in rows if r["phase"] == phase]
         if not mine:
@@ -1683,13 +1685,23 @@ LRS_SCALES = {"s0": 0.0, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0}
 LRS_FOLDS = 5
 
 
-def snn_lr_ablation(n: Numbers, path: pathlib.Path) -> None:
+def snn_lr_ablation(n: Numbers, path: pathlib.Path, draft: bool = False) -> None:
     """lrs.<voice|eegpron>.<scale>.*: mean and SD of the EER (percent), final training loss, the
     range of tau, V_th and the layer firing rates over layers and folds, and the Nadeau-Bengio
     corrected p against scale 0.1 (Holm over the 8 comparisons); lrs.*: the summaries."""
     sig = load("thesis_cross_profile_significance")
     with path.open(newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
+    if not rows:
+        fail(f"{path}: empty ablation results")
+    bad_rules = sorted({(r.get("seed_rule") or "").strip() for r in rows} - {"mixed-v2"})
+    if bad_rules:
+        msg = (f"{path}: seed_rule must be 'mixed-v2' on every row, got {bad_rules} "
+               f"(re-run thesis_snn_lr_scale_ablation)")
+        if draft:
+            print(f"[text-numbers] DRAFT WARNING: {msg}", file=sys.stderr)
+        else:
+            fail(msg)
     n.count("lrs.nonfinite", sum(int(r["nonfinite"]) for r in rows))
     n.count("lrs.clamped", sum(int(r["clamped_RC"]) for r in rows))
     tests: list[tuple[str, float]] = []
@@ -2057,7 +2069,7 @@ def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: 
     n.count("abl.ae.temporal", len(temporal))
     # The autoencoders phase pfae ranks in each fold: ch3 sec:testeProfundidadeAe.
     offered = [[c["feature_extraction"]["autoencoder"] for c in json.loads(p.read_text())["selection"]["extractor_candidates"]]
-               for p in sorted((profiles_root / "pfae").glob("*.json"))]
+               for p in sorted((profiles_root / "pfae").glob("pf*ae_*.json"))]  # pf*cl_*: the other extractors
     if not offered or any(o != offered[0] for o in offered):
         fail("pfae: the signals do not offer the same autoencoders")
     widths = [tuple(int(s.split(":")[1]) for s in a["encoder_layer_spec"]) for a in offered[0]]
@@ -2458,13 +2470,12 @@ CLAIMS = [
                       - v("lvl.eer.pf01.max")) < 6e-4
      and abs((v("lvl.eer.pf01.cosine.eegimag.dep.new") - v("lvl.eer.pf01.cosine.eegimag.dep.old"))
              - v("lvl.eer.pf01.min")) < 6e-4),
-    ("ch9: on Coretto the EEG levels chosen by D_penalized raised the EER in most EEG cells, "
-     "under both protocols, and lowered it in a few",
-     lambda v, t: all(v(f"lvl.eer.{p}.worse") > v(f"lvl.eer.{p}.n") / 2 and v(f"lvl.eer.{p}.mean") > 0
-                      and v(f"lvl.eer.{p}.better") > 0 for p in ("p01", "pf01"))),
-    ("ch9: on BIOMEX-DB the new level lowered the EER in every fixed-protocol EEG cell, and on "
-     "average under the per-fold protocol",
-     lambda v, t: v("lvl.eer.bx.better") == v("lvl.eer.bx.n") and v("lvl.eer.pfbx.mean") < 0),
+    ("ch9: on Coretto the EEG levels chosen by D_penalized raised the EER in most per-fold EEG cells, "
+     "and lowered it in a few",
+     lambda v, t: v("lvl.eer.pf01.worse") > v("lvl.eer.pf01.n") / 2 and v("lvl.eer.pf01.mean") > 0
+     and v("lvl.eer.pf01.better") > 0),
+    ("ch9: on BIOMEX-DB the new level lowered the EER on average under the per-fold protocol",
+     lambda v, t: v("lvl.eer.pfbx.mean") < 0),
     ("ch8: each signal uses the DTWPT level whose best configuration has the smallest "
      "D_penalized in the sweeps, and both neighbouring levels were measured and are worse",
      lambda v, t: all(
@@ -2912,12 +2923,17 @@ def main() -> int:
                 "--prelim-overview", "--prelim-config", "--out"):
         ap.add_argument(arg, required=True)
     ap.add_argument("--list", action="store_true", help="also print every key and value")
+    ap.add_argument("--draft", action="store_true",
+                    help="allow stale decisions / legacy seed_rule, warn on stderr, and mark line 1 DRAFT")
     args = ap.parse_args()
 
     try:
         require_applied()  # no number from a run made with a parameter that its test did not choose
     except DecisionError as e:
-        fail(str(e))
+        if args.draft:
+            print(f"[text-numbers] DRAFT WARNING: {e}", file=sys.stderr)
+        else:
+            fail(str(e))
     n = Numbers()
     phase00(n, pathlib.Path(args.phase00_profiles), pathlib.Path(args.phase00_results))
     phase01(n, pathlib.Path(args.phase01_profiles), pathlib.Path(args.phase01_results))
@@ -2947,7 +2963,7 @@ def main() -> int:
     frames(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
     scale_groups(n)
     results_layout(n, pathlib.Path(args.level_results).resolve())
-    snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation))
+    snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation), draft=args.draft)
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
@@ -2958,10 +2974,12 @@ def main() -> int:
            pathlib.Path(args.prelim_config))
     check_claims(n)
 
-    lines = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py.",
-             "% Do not edit: re-run the script. Read with \\tn{key} (decimal comma) and",
-             "% \\tnen{key} (decimal point); both are defined in chapters/data/visualStyle.tex",
-             "% and refuse a key that is not here."]
+    header = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py."]
+    if args.draft:
+        header.insert(0, "% DRAFT — stale decisions or legacy seed_rule permitted; do not publish.")
+    lines = header + ["% Do not edit: re-run the script. Read with \\tn{key} (decimal comma) and",
+                      "% \\tnen{key} (decimal point); both are defined in chapters/data/visualStyle.tex",
+                      "% and refuse a key that is not here."]
     for key in sorted(n.values):
         pt, en = n.values[key]
         lines.append(f"\\expandafter\\def\\csname tn@{key}\\endcsname{{{pt}}}%")

@@ -215,9 +215,10 @@ def test_the_text_says_what_it_still_waits_for():
     assert workflow.missing_in_text("fixa", snap) == []
 
 
-def test_another_window_length_would_run_the_256_sample_experiments_again(known):
-    assert "windowval" in known["loso"].decided_by and "windowval" in known["00_meeting01_prevalidate_gridunesp"].decided_by
-    assert known["windowval"].needs == ("window",)  # the measurement comes between the test and the choice
+def test_another_window_length_reads_the_runs_of_the_window_test(known):
+    """The main comparison (256 samples) comes first and never waits for the choice: its tables take each fold from the run with the chosen window."""
+    assert "windowval" not in known["loso"].decided_by and "windowval" in known["00_meeting01_prevalidate_gridunesp"].decided_by
+    assert known["windowval"].needs == ("loso", "window")
 
 
 def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
@@ -247,7 +248,11 @@ def test_every_test_that_chooses_a_parameter_points_at_what_depends_on_it(known)
         assert decision.key in known
         for dependent in decision.dependents:
             if dependent.key in known:
-                assert (decision.measured_by or decision.key) in known[dependent.key].decided_by, dependent.key
+                test = decision.measured_by or decision.key
+                if dependent.test:
+                    assert dependent.key in known[test].needs and test not in known[dependent.key].decided_by, dependent.key
+                else:
+                    assert test in known[dependent.key].decided_by, dependent.key
 
 
 def test_tasks_added_to_an_experiment_wait_for_a_new_install():

@@ -34,7 +34,7 @@ time = "Algumas horas, quase todas para baixar e conferir as bases de dados. Um 
 title = "Rodar todos os experimentos de novo"
 about = "O guia treina e testa todas as redes outra vez e, com os resultados novos, chega às tabelas e ao PDF. Primeiro rodam os testes que escolhem a configuração das redes, e só depois os experimentos principais. Os números podem mudar um pouco de um computador para outro."
 answers = "Os próprios experimentos dão o mesmo resultado?"
-time = "Semanas. São cerca de 10 000 horas de processador, por isso é preciso ter conta em um grid: um conjunto de computadores que divide o trabalho por uma fila."
+time = "Semanas. São cerca de 5 400 horas de processador, por isso é preciso ter conta em um grid: um conjunto de computadores que divide o trabalho por uma fila."
 
 # ── Prepare the computer ─────────────────────────────────────────────────────────────────────
 
@@ -334,6 +334,26 @@ columns = [["control", "a mudança da margem quando a voz só passa pelo program
 example = "só passar pelo programa muda a margem em {control.mean:n4}, em média, e ela cai em {control.speakers_below_zero} das {speakers} pessoas."
 
 [[step]]
+key = "lr_scale"
+chapter = "Autenticação com configuração fixa"
+title = "Testar a taxa de aprendizado dos neurônios"
+paths = ["scratch"]
+needs = ["winners"]
+redo = ["winners"]
+stored = "{nn}/results/thesis/ablation_snn_lr_scale"
+what = "Cada neurônio da rede de pulsos tem três valores que também são aprendidos: a resistência, a capacitância e o limiar. Este teste treina a mesma rede com cinco velocidades de ajuste para eles."
+why = "A tese ajusta esses três valores dez vezes mais devagar que os pesos da rede. O teste mostra o que muda com outras velocidades."
+gives = "Um arquivo com uma linha por treino, 150 ao todo."
+time = "Até 1 hora e meia neste computador."
+commands = ["code:thesis_snn_lr_scale_ablation", "experiments:lr_scale"]
+[[step.read]]
+file = "{nn}/results/thesis/ablation_snn_lr_scale/results.csv"
+title = "O erro com cada velocidade"
+what = "Cada linha é um treino: um sinal, uma velocidade, uma repetição e uma dobra. A média de cada velocidade está na tabela do capítulo 4."
+columns = [["scale", "a velocidade de ajuste dos três valores, em relação à dos pesos. 0 os deixa parados; a tese usa 0,1"], ["eer", "a taxa de erro igual (EER) no teste. Quanto menor, melhor"], ["Vth_min", "o menor limiar entre as camadas no fim do treino. Abaixo de zero, o neurônio dispara mesmo sem receber nada"]]
+example = "no primeiro treino, a velocidade foi {scale} e o erro foi de {eer:pct}."
+
+[[step]]
 key = "world_margin"
 chapter = "Autenticação com configuração fixa"
 title = "Calcular os vetores da voz alterada"
@@ -422,24 +442,38 @@ time = "Segundos."
 commands = [["other_pipeline_thesis:20_thesis_pool_choice", "--write-decisions"], ["other_pipeline:parameter_decisions", ""]]
 care = "Se algum experimento precisar rodar de novo, ele volta a aparecer neste guia como \"precisa de atenção\"."
 
+[[step]]
+key = "send_choices"
+chapter = "Escolher a configuração das redes"
+title = "Mandar as escolhas para o grid"
+paths = ["scratch"]
+needs = ["choices"]
+redo = ["choices"]
+what = "Copia para o grid o arquivo que diz qual rede cada dobra escolheu, e confere se ele chegou inteiro."
+why = "As redes foram treinadas no grid e estão lá. Os experimentos principais não treinam de novo: cada tarefa lê este arquivo, carrega a rede escolhida e mede o erro dela."
+gives = "Uma linha dizendo que o arquivo está no grid."
+time = "Segundos."
+commands = [["other_pipeline_thesis:21_thesis_send_choices", ""]]
+care = "Se os testes das redes forem refeitos, este passo e o anterior também têm de ser. Uma tarefa que receba uma escolha antiga recusa começar e diz o motivo."
+
 # ── Choice inside each fold ──────────────────────────────────────────────────────────────────
 
 [[step]]
 experiment = "perfold"
 chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm", "choices"]
-time = "Cerca de 710 horas de processador, divididas entre as tarefas."
+needs = ["exp:warm", "send_choices"]
+time = "Cerca de 170 horas de processador, divididas entre as tarefas. As redes já foram treinadas nos testes de configuração e aqui só são medidas; o que ainda treina são as comparações entre tipos de extrator."
 
 [[step]]
 experiment = "pfbiomex"
 chapter = "Autenticação com escolha em cada dobra"
-needs = ["exp:warm", "choices"]
-time = "Cerca de 1 040 horas de processador, divididas entre as tarefas."
+needs = ["exp:warm", "send_choices"]
+time = "Cerca de 30 horas de processador, divididas entre as tarefas. As redes já foram treinadas nos testes de configuração e aqui só são medidas."
 
 [[step]]
 rest = "dobra"
 chapter = "Autenticação com escolha em cada dobra"
-needs = ["choices"]
+needs = ["send_choices"]
 
 [[step]]
 key = "tables_perfold"
@@ -479,8 +513,8 @@ key = "tables_tdbn"
 chapter = "Autenticação com escolha em cada dobra"
 title = "Comparar a rede com e sem a normalização tdBN"
 paths = ["scratch"]
-needs = ["exp:pftdbn", "tables_perfold"]
-redo = ["exp:pftdbn", "exp:perfold", "exp:pfbiomex"]
+needs = ["exp:pftdbn", "exp:pfneuron", "tables_perfold"]
+redo = ["exp:pftdbn", "exp:pfneuron", "exp:perfold", "exp:pfbiomex"]
 what = "Compara o erro da rede de pulsos com e sem a tdBN, um ajuste que mantém os valores que chegam aos neurônios em uma faixa em que eles disparam."
 why = "Muitos trabalhos usam esse ajuste. A tese mostra se ele faz diferença aqui."
 gives = "Uma tabela com os dois erros e o teste de significância de cada fonte."
@@ -492,6 +526,25 @@ title = "Rede com e sem tdBN"
 what = "Cada linha é uma base e uma fonte."
 columns = [["eer_none", "o erro sem a tdBN"], ["eer_tdbn", "o erro com a tdBN"], ["delta", "o segundo menos o primeiro. Negativo: a tdBN diminuiu o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
 example = "em {base}, {source}, o erro passou de {eer_none:pct} para {eer_tdbn:pct}, com valor de p corrigido de {p_holm}."
+
+[[step]]
+key = "tables_level"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Comparar o EEG no nível 4 e no nível escolhido"
+paths = ["scratch"]
+needs = ["exp:pflvl4", "exp:pfneuron", "exp:perfold", "exp:pfbiomex"]
+redo = ["exp:pflvl4", "exp:pfneuron", "exp:perfold", "exp:pfbiomex"]
+what = "O nível diz em quantas faixas de frequência o sinal é dividido. Este passo compara o erro do EEG no nível 4 com o erro no nível que a tese escolheu."
+why = "O nível foi escolhido por separar melhor as pessoas antes de qualquer rede. Falta ver se o reconhecimento também melhora com ele."
+gives = "Uma tabela com os dois erros de cada configuração."
+time = "Segundos."
+commands = [["other_analysis:thesis_eeg_level_effect", "--level4-results results/thesis/pflvl4 --results results/thesis --out results/thesis/eeg_level_effect.csv"]]
+[[step.read]]
+file = "{nn}/results/thesis/eeg_level_effect.csv"
+title = "O erro nos dois níveis"
+what = "Cada linha é uma configuração de EEG: a base, a rede, o tipo de fala e se a palavra do teste estava no treino."
+columns = [["eer_level4", "o erro no nível 4"], ["eer_now", "o erro no nível escolhido"]]
+example = "em {cell}, o erro foi de {eer_level4:pct} no nível 4 e de {eer_now:pct} no nível escolhido."
 
 [[step]]
 key = "tables_snorm"
@@ -512,6 +565,19 @@ title = "Erro com e sem o ajuste"
 what = "Cada linha é uma base e uma rede, com a voz normal ou com o sussurro simulado."
 columns = [["eer_raw", "o erro sem o ajuste"], ["eer_snorm", "o erro com o ajuste"], ["delta", "o primeiro menos o segundo. Positivo: o ajuste diminuiu o erro"], ["p_holm", "o valor de p, corrigido pelas linhas da mesma família. Abaixo de 0,05, diferença significativa"]]
 example = "em {base}, {classifier}, o erro foi de {eer_raw:pct} sem o ajuste e de {eer_snorm:pct} com ele, com valor de p corrigido de {p_holm}."
+
+[[step]]
+key = "ubm"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Comparar com um método clássico de voz"
+paths = ["scratch"]
+needs = ["exp:perfold", "exp:pfbiomex"]
+redo = ["exp:perfold", "exp:pfbiomex"]
+what = "Mede o erro do GMM-UBM, um método clássico de verificação de locutor, com as mesmas gravações e dobras, e compara com o das redes."
+why = "Um método conhecido serve de referência: mostra se o erro das redes é alto ou baixo para estas bases."
+gives = "Uma tabela com o erro do método clássico e o teste de significância de cada comparação."
+time = "Cerca de uma hora e meia, com o computador ocupado."
+commands = ["code:thesis_dump_folds", ["other_pipeline_thesis:19_thesis_ubm_reference.sh", ""]]
 
 [[step]]
 key = "tables_world"
@@ -535,15 +601,20 @@ example = "na alteração {level}, o erro passou de {eer_control:pct} para {eer_
 # ── The preliminary study ────────────────────────────────────────────────────────────────────
 
 [[step]]
-experiment = "window"
+experiment = "loso"
 chapter = "Estudo preliminar"
 needs = ["login"]
 check = "study_paths"
 
 [[step]]
+experiment = "window"
+chapter = "Estudo preliminar"
+needs = ["login"]
+
+[[step]]
 experiment = "windowval"
 chapter = "Estudo preliminar"
-needs = ["exp:window"]
+needs = ["exp:loso", "exp:window"]
 
 [[step]]
 key = "window_choice"
@@ -557,7 +628,7 @@ why = "O tamanho tem de ser escolhido sem olhar o teste. Se fosse escolhido por 
 gives = "Um arquivo com o tamanho escolhido em cada dobra."
 time = "Segundos."
 commands = [["other_pipeline_meeting01:12_meeting01_window_choice", ""]]
-care = "Se algum tamanho diferente de 256 vencer, a comparação principal precisa rodar com ele."
+care = "A comparação principal já é o teste com 256 amostras, e o teste da janela já rodou os outros tamanhos. Por isso ela não roda de novo: as tabelas leem, em cada dobra, o resultado do tamanho escolhido. Os estudos de apoio, que rodam neste computador, são refeitos se a dobra deles mudar de tamanho."
 [[step.read]]
 file = "{nn}/results/decisions/window.json"
 title = "Tamanho escolhido"
@@ -569,11 +640,6 @@ experiment = "00_meeting01_prevalidate_gridunesp"
 chapter = "Estudo preliminar"
 needs = ["login"]
 check = "study_paths"
-
-[[step]]
-experiment = "loso"
-chapter = "Estudo preliminar"
-needs = ["window_choice"]
 
 [[step]]
 rest = "preliminar"
@@ -621,8 +687,8 @@ key = "article"
 chapter = "Estudo preliminar"
 title = "Montar as tabelas e o PDF do artigo do estudo"
 paths = ["scratch"]
-needs = ["exp:loso"]
-redo = ["exp:loso"]
+needs = ["exp:loso", "window_choice"]
+redo = ["exp:loso", "window_choice"]
 what = "Junta os resultados do estudo, faz os testes estatísticos, escreve as tabelas e gera o PDF do artigo."
 why = "A tese cita números deste estudo. Eles são lidos dos arquivos que saem daqui."
 gives = "As tabelas do estudo e o arquivo paper.pdf."
@@ -683,8 +749,8 @@ key = "rebuild_final"
 chapter = "Resultado final"
 title = "Refazer tabelas, números e PDF com os resultados novos"
 paths = ["scratch"]
-needs = ["tables_perfold", "tables_skip", "tables_tdbn", "tables_snorm", "tables_world", "pilot", "article", "facts"]
-redo = ["tables_perfold", "tables_tdbn", "tables_world", "pilot", "article", "facts", "winners"]
+needs = ["tables_perfold", "tables_skip", "tables_tdbn", "tables_level", "tables_snorm", "tables_world", "pilot", "lr_scale", "article", "facts"]
+redo = ["tables_perfold", "tables_skip", "tables_tdbn", "tables_level", "tables_snorm", "tables_world", "pilot", "lr_scale", "article", "facts", "winners"]
 what = "Refaz, de uma vez e na ordem certa, tudo o que a tese tira dos resultados. Depois confere as frases do texto que dependem deles e gera o PDF."
 why = "Garante que tabelas, números e texto saíram todos do mesmo conjunto de resultados."
 gives = "O PDF da tese com os seus resultados, e uma lista do que ficou diferente da versão publicada."

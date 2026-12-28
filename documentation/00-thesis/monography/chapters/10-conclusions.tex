@@ -372,6 +372,15 @@
 			pessoa do que identifica a gravação, e é a condição para qualquer
 			afirmação sobre o \ac{EEG} como biometria;
 
+			\item \textbf{Adaptar o cadastro às mudanças do \ac{EEG}.} A assinatura
+			do \ac{EEG} muda com o tempo: em uma base com 345 sujeitos, o \ac{EER}
+			passa de 6,7\% com um dia entre cadastro e teste a 14,3\% com um ano
+			\cite{fallahi2025advancing}. Um sistema adaptativo atualizaria o
+			cadastro durante o uso, a cada autenticação aceita, para acompanhar essa
+			mudança. O risco está nos erros: um impostor aceito por engano passaria a
+			fazer parte do cadastro. O estudo depende das gravações em dias
+			diferentes pedidas no item anterior;
+
 			\item \textbf{Ampliar o número de locutores}, antes do número de
 			amostras por locutor: é a contagem de identidades que limita tanto o
 			que o classificador aprende quanto o poder dos testes estatísticos. A
@@ -408,6 +417,42 @@
 			reamostragem, porque deixa praticamente toda a potência do sinal
 			abaixo de 64\,Hz. Falta também medir o efeito da exclusão das tentativas com
 			piscada sobre o \ac{EER};
+
+			\item \textbf{Descobrir quais regiões do cérebro identificam o
+			locutor.} O extrator recebe todos os canais do \ac{EEG} juntos, e os
+			resultados não dizem quanto cada região contribui. Um estudo de ablação
+			mediria isso: retiram-se os eletrodos de uma região e compara-se o
+			\ac{EER} com o de todos os canais. A busca pode começar pelas áreas de
+			Broca e de Wernicke, ligadas à fala (\autoref{subsec:sistema1020}), e
+			seguir pela vizinhança delas até encontrar a região que mais contribui.
+			A BIOMEX-DB serve a esse início, porque tem eletrodos perto das duas
+			áreas: F7 e F3, da área de Broca, e P7, nome atual da posição T5, da área
+			de Wernicke. A base de \citeonline{10.1117/12.2255697} tem apenas o F3.
+			Há dois cuidados. A região deve ser escolhida dentro de cada dobra, sem os
+			locutores de teste. E, na fala pronunciada, um eletrodo também capta a
+			atividade dos músculos da face, de modo que a sua contribuição pode não
+			vir do cérebro;
+
+			\item \textbf{Comparar as escalas Mel, Bark e ERB pelo erro de
+			autenticação da voz.} Nesta tese, o critério paraconsistente comparou as
+			escalas linear, Mel e Bark, e só o extrator escolhido em cada dobra chegou
+			ao classificador. Falta medir o \ac{EER} de cada escala com o restante
+			fixo e incluir a escala ERB (\textit{Equivalent Rectangular Bandwidth},
+			largura de banda retangular equivalente), que, como a Mel e a Bark, imita
+			a resolução em frequência do ouvido e já foi usada em bancos de filtros
+			para reconhecer emoções na fala \cite{bossi};
+
+			\item \textbf{Entregar à rede de pulsos uma sequência de vetores.} Nesta
+			tese, o extrator resume a gravação em um só vetor, e a \ac{DSNN} recebe
+			esse mesmo vetor em todos os passos de tempo
+			(\autoref{sec:arquiteturasRedes}). A ordem dos acontecimentos dentro da
+			gravação não chega à rede. Os resultados comparam, por isso, as duas
+			redes diante de um vetor fixo, e não mostram se a rede de pulsos leva
+			vantagem com dados em sequência. Para medir isso, a gravação seria
+			dividida em trechos, e cada passo de tempo receberia o vetor de um
+			trecho. A rede convencional de controle precisaria então de memória, como
+			a \ac{LSTM} ou a \ac{GRU}. Sem ela, não se saberia se um ganho vem dos
+			pulsos ou da ordem dos trechos;
 
 			\item \textbf{Testar a hipótese sobre as codificações temporais},
 			variando o número de passos $T$ e o limiar de disparo do \ac{SNN}-AE

@@ -23,7 +23,7 @@
 #   Thesis-Per-Fold-Protocol.md section 8). The BIOMEX-DB units with T = 32 (pfbxn_t32_*) go with
 #   --partition=medium --time=3-00:00:00: at T = 16 one took up to 10.8 h, and the cost grows with T.
 #   THESIS_PHASE=p00neuron (126 profiles: the SNN-AE half of those ablations) --array=0-13
-#   THESIS_PHASE=pfae   (5 profiles x 3: the 81 autoencoder configurations ranked in each fold) --array=0-14
+#   THESIS_PHASE=pfae   (10 profiles x 3: in each fold, the 81 autoencoders and the other extractors ranked) --array=0-29
 #   When the system is near Slurm's MaxJobCount a large array is refused whole: submit small groups
 #   with THESIS_UNITS instead (below); the markers are the same.
 #   arrays: perfold --array=0-99, pfbiomex 0-47, pftdbn 0-131, pfworld 0-149, pfbxworld 0-269 (one unit per
@@ -188,10 +188,10 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
+ALL_PHASES="phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfworld|pfbxworld) ;;
-  *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, p00neuron, phase01, biomex, world, bxworld, perfold, pfbiomex," \
-            "pftdbn, pfneuron, pfskip, pfae, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld) ;;
+  *) refuse "THESIS_PHASE must be one of: ${ALL_PHASES//|/, } (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
   refuse "submit as an array (sbatch --array=0-<N-1> ...); see the header of this file"
@@ -217,12 +217,11 @@ source scripts/pipeline/meeting01/_provenance.sh
 # (see the --cpus-per-task comment above).
 REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 
-# pfae has no handcrafted candidate, so it needs no cache.
-# The other per-fold phases read the handcrafted candidates from the feature cache the warm step
+# The per-fold phases read the handcrafted candidates from the feature cache the warm step
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld)
     export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"
     export THESIS_FEATURE_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_FEATURE_CACHE_MODE=read
@@ -234,7 +233,7 @@ esac
 # The phases whose finished folds are saved (the header, "Going on after a stop"). The path is
 # relative: the program reads it from the job's own working copy, like its results.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld)
     export THESIS_FOLD_CHECKPOINT="results/thesis/${PHASE}/.folds"
     export THESIS_FOLD_CHECKPOINT_REVISION="$REVISION" ;;
 esac
@@ -260,24 +259,23 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
   phase00|p00lvl|p00lvle|p00frm|p00neuron|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
+POOL_CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pool_choice/fold_choices.json}"
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,
 # and a profile the listing refuses would silently drop its units.
-python3 - "$SPLIT_REPEATS" "${ALL_PROFILES[@]}" > "$UNITS_FILE" <<'PY' ||
-import json, sys
-split = sys.argv[1] == "1"
-for path in sys.argv[2:]:
-    reps = json.load(open(path))["experiment"]["repeats"]
-    if not isinstance(reps, int) or isinstance(reps, bool) or reps < 1:
-        sys.exit(f"{path}: experiment.repeats must be a positive integer, got {reps!r}")
-    for k in (range(reps) if split else ["-"]):
-        print(f"{path}\t{k}")
-PY
+python3 scripts/pipeline/thesis/thesis_pool_units.py list "$PHASE" "$PROFILE_DIR" "$SPLIT_REPEATS" > "$UNITS_FILE" ||
   { rm -f "$UNITS_FILE"; refuse "could not list the units of $PWD/$PROFILE_DIR (above)"; }
-mapfile -t ALL_UNITS < "$UNITS_FILE"
+mapfile -t RAW_UNITS < "$UNITS_FILE"
 rm -f "$UNITS_FILE"
+ALL_UNITS=()
+declare -A UNIT_KIND=()
+for ru in "${RAW_UNITS[@]}"; do
+  IFS=$'\t' read -r up ur uid uk <<< "$ru"
+  UNIT_KIND["$uid"]="$uk"
+  ALL_UNITS+=("${up}"$'\t'"${ur}")
+done
 # A unit's name in markers and logs: <profile stem>, or <profile stem>.rep<k>.
 unit_id() {
   local stem
@@ -356,7 +354,25 @@ mkdir -p "$STAGE/${PROFILE_DIR}" "$STAGE/${BUILD_DIR}/src/experiments/thesis" \
 cp -a SOURCE_REVISION "$STAGE/"
 cp -a "$BIN" "$STAGE/${BIN}"
 for u in "${MINE[@]}"; do cp -a "${u%%$'\t'*}" "$STAGE/${PROFILE_DIR}/"; done
-printf '%s\n' "${MINE[@]}" > "$STAGE/units.txt"
+for u in "${MINE[@]}"; do
+  IFS=$'\t' read -r unit_profile unit_rep <<< "$u"
+  uid="$(unit_id "$unit_profile" "$unit_rep")"
+  uk="${UNIT_KIND[$uid]:-}"
+  [[ "$uk" == "train" || "$uk" == "score" ]] || refuse "unit $uid has kind '$uk': neither train nor score"
+  printf '%s\t%s\t%s\n' "$unit_profile" "$unit_rep" "$uk" >> "$STAGE/units.txt"
+  if [[ "$uk" == "score" ]]; then
+    # The networks of this unit, chosen and trained before: checked here, before the job starts. Through a file, not
+    # `mapfile < <(...)`, whose exit status is lost: a refusal must stop the task, never let it train.
+    MODELS_FILE="$(mktemp)"
+    python3 scripts/pipeline/thesis/thesis_pool_units.py slice "$unit_profile" "$unit_rep" "$POOL_CHOICES" \
+      "$STAGE/choices/${uid}.json" > "$MODELS_FILE" || { rm -f "$MODELS_FILE"; refuse "score unit $uid: see the reason above"; }
+    while IFS= read -r mp; do
+      mkdir -p "$STAGE/$(dirname "$mp")"
+      cp -a "$mp" "$STAGE/$mp"
+    done < "$MODELS_FILE"
+    rm -f "$MODELS_FILE"
+  fi
+done
 # The folds that an earlier attempt of these units finished, with the models they belong to.
 if [[ -n "${THESIS_FOLD_CHECKPOINT:-}" ]]; then
   mkdir -p "$STAGE/${THESIS_FOLD_CHECKPOINT}" "$STAGE/${RES}/models"
@@ -391,7 +407,7 @@ with open("units.txt", encoding="utf-8") as fh:
         line = line.strip()
         if not line:
             continue
-        profile, rep = line.split("\t")
+        profile, rep, _kind = line.split("\t")
         p = json.load(open(profile, encoding="utf-8"))
         k = int(p.get("training", {}).get("k_folds", 0) or 0)
         reps = int(p["experiment"]["repeats"]) if rep == "-" else 1
@@ -400,9 +416,12 @@ print(total)
 PY
 )"
 DONE_FOLDS=0
-while IFS=$'\t' read -r profile rep; do
+while IFS=$'\t' read -r profile rep kind; do
   stem="$(basename "$profile" .json)"
   if [[ "$rep" == "-" ]]; then unit="$stem"; args=(); else unit="${stem}.rep${rep}"; args=(--repeat "$rep"); fi
+  if [[ "$kind" == "score" ]]; then
+    args+=(--score-only-choices "choices/${unit}.json")
+  fi
   res="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["dataset"]["results_dir"])' "$profile")"
   log="${res}/logs/${unit}.log"
   mkdir -p "${res}/logs" "${res}/.done" "${res}/.failed"

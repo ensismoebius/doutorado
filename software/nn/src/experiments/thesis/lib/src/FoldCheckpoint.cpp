@@ -208,12 +208,22 @@ auto fold_to_json(const FoldResult& f) -> json
             {{"rate", number(l.rate)}, {"silent_share", number(l.silent_share)}});
     j["hidden"] = nullptr;
     if (f.hidden)
+    {
+        json he = nullptr;
+        if (f.hidden->energy)
+        {
+            he = json::object();
+            each_energy(
+                *f.hidden->energy, [&he](const char* name, double v) { he[name] = number(v); });
+        }
         j["hidden"] = {{"eer", maybe(f.hidden->eer)},
             {"auc", maybe(f.hidden->auc)},
             {"zero_embeddings", f.hidden->zero_embeddings},
             {"cohort_zero_embeddings", f.hidden->cohort_zero_embeddings},
             {"model_path", f.hidden->model_path},
-            {"snorm", f.hidden->snorm ? snorm_to_json(*f.hidden->snorm) : json(nullptr)}};
+            {"snorm", f.hidden->snorm ? snorm_to_json(*f.hidden->snorm) : json(nullptr)},
+            {"energy", he}};
+    }
     j["snorm"] = f.snorm ? snorm_to_json(*f.snorm) : json(nullptr);
     j["selection"] = f.selection ? selection_to_json(*f.selection) : json(nullptr);
     return j;
@@ -251,8 +261,16 @@ auto fold_from_json(const json& j) -> FoldResult
             h.at("zero_embeddings").get<std::size_t>(),
             h.at("cohort_zero_embeddings").get<std::size_t>(),
             {},
+            std::nullopt,
             h.at("model_path").get<std::string>()};
         if (const auto& sn = h.at("snorm"); !sn.is_null()) hs.snorm = snorm_from_json(sn);
+        if (h.contains("energy") && !h.at("energy").is_null())
+        {
+            InferenceEnergy he;
+            each_energy(
+                he, [&h](const char* name, double& v) { v = number(h.at("energy").at(name)); });
+            hs.energy = he;
+        }
         f.hidden = hs;
     }
     if (const auto& sn = j.at("snorm"); !sn.is_null()) f.snorm = snorm_from_json(sn);
@@ -275,6 +293,11 @@ auto file_hash(const std::string& path) -> std::uint64_t
 }
 
 } // namespace
+
+auto fold_selection_from_text(const std::string& text) -> FoldSelection
+{
+    return selection_from_json(json::parse(text));
+}
 
 FoldCheckpoint::FoldCheckpoint(std::string dir, std::string revision)
     : dir_(std::move(dir)), revision_(std::move(revision))

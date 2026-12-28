@@ -35,6 +35,7 @@ def _write_unit(
     net: str = "dsnn",
     abs_model: bool = False,
     bad_config: bool = False,
+    wavelet: str = "haar",
 ) -> None:
     fms = []
     for f in range(5):
@@ -86,7 +87,7 @@ def _write_unit(
         "experiment": {"seed_rule": seed_rule},
         "classifier": {"type": net, "residual_shortcut": sc},
         "training": trn,
-        "selection": {"residual_blocks": rbs},
+        "selection": {"residual_blocks": rbs, "extractor_candidates": [{"feature_extraction": {"strategy": "handcrafted", "handcrafted": {"wavelet": wavelet}}}]},
     }
     (rdir / f"e05_e05_{stem}_rep{rep}_summary.json").write_text(
         json.dumps({"run_tag": f"e05_{stem}_rep{rep}", "config": cfg, "results": [{"fold_models": fms}]}),

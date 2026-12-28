@@ -159,7 +159,8 @@ def read(step, suggested=""):
     if script is not None and script.suffix == ".py":
         source = script.read_text(encoding="utf-8")
         tree = ast.parse(source)
-        options = _options(tree)
+        # With subcommands ("list ...", "slice ...") each one has its own arguments: the line is kept as written.
+        options = {} if ".add_subparsers(" in source else _options(tree)
         if options:
             values, rest = _split(words, options)
             for flag, option in options.items():

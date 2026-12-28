@@ -113,6 +113,8 @@ per base and signal is enough; it runs the cosine, which trains no network. Wher
 configuration beats the fold's winner, the cells that read that winner are run again:
   pfae/       pfae_<signal>_dep           Coretto: voice, eegpron, eegimag
               pfbxae_<signal>_dep         BIOMEX-DB: voice, eegpron
+              pfcl_/pfbxcl_<signal>_dep   the same signals with the handcrafted and PCA candidates of
+                                          the main runs, so the choice needs no main run before it
 
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
@@ -610,7 +612,7 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae", "pflvl4")
 # pfneuron: what each DSNN arm changes in DSNN_NEURON.
 NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
                "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
@@ -630,16 +632,21 @@ def ranked_signal(source):
     return "voice" if SOURCES[source]["modality"] == "fused" else source
 
 
-def extractor_candidates(signal, family=None):
+def extractor_candidates(signal, family=None, dtwpt_level=None):
     """The Phase 00 set of `signal`, in Phase 00 order (the order D_pen ties are broken in);
-    family keeps only hc / ae / pca, or is "pfae": every autoencoder of autoencoder_arms. An
-    autoencoder carries the budget Phase 00 ranked it at."""
+    family keeps only hc / ae / pca, or is "classic" (hc and pca), or is "pfae": every
+    autoencoder of autoencoder_arms. An
+    autoencoder carries the budget Phase 00 ranked it at. dtwpt_level overrides the handcrafted
+    level without mutating the global DTWPT_LEVEL table."""
     if family == "pfae":
         return [{"feature_extraction": fe, "training": dict(AE_TRAINING)} for fe in autoencoder_arms(signal)]
     out = []
     for ext_name, fe in phase00_extractors(signal):
-        if family is not None and not ext_name.startswith(family + "_"):
+        if family is not None and not ext_name.startswith(("hc_", "pca_") if family == "classic" else family + "_"):
             continue
+        fe = copy.deepcopy(fe)
+        if dtwpt_level is not None and fe.get("strategy") == "handcrafted":
+            fe["handcrafted"]["dtwpt_level"] = dtwpt_level
         cand = {"feature_extraction": fe}
         if fe["strategy"] == "autoencoder":
             cand["training"] = dict(AE_TRAINING)
@@ -652,12 +659,13 @@ def extractor_candidates(signal, family=None):
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
                      base="coretto2017", phase="perfold", tdbn=False,
                      neuron=None, score_hidden=False,
-                     residual_shortcut=True, hidden_widths=None, residual_blocks=None):
+                     residual_shortcut=True, hidden_widths=None, residual_blocks=None,
+                     dtwpt_level=None):
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
     own; the selection block lists what each outer fold chooses among."""
     signal = ranked_signal(source)
     sel = {"enabled": True, "rank_modality": SOURCES[signal]["modality"],
-           "extractor_candidates": extractor_candidates(signal, family)}
+           "extractor_candidates": extractor_candidates(signal, family, dtwpt_level=dtwpt_level)}
     if kind != "cosine":
         sel.update(copy.deepcopy(SELECTION_GRID))
         if hidden_widths is not None:
@@ -723,11 +731,13 @@ def per_fold(requests):
                                    degradation=deg, **kw)
     for prefix, base, sources in (("pftd", "coretto2017", tuple(SOURCES)),
                                   ("pfbxtd", "biomex2021", BIOMEX_SOURCES)):
-        for arm in ("none", "tdbn"):
+        # Only the tdbn arm is generated: the none arm is identical to pfn_base_*/pfbxn_base_*
+        # in pfneuron (except selection.score_hidden_layer), saving 352.73 core-hours.
+        for arm in ("tdbn",):
             for src in sources:
                 for text in ("dep", "indep"):
                     yield per_fold_profile(f"{prefix}_{arm}_{src}_{text}", src, "dsnn", text,
-                                           base=base, phase="pftdbn", tdbn=arm == "tdbn")
+                                           base=base, phase="pftdbn", tdbn=True)
     for prefix, base, sources in (("pfn", "coretto2017", tuple(SOURCES)),
                                   ("pfbxn", "biomex2021", BIOMEX_SOURCES)):
         for arm, change in {**NEURON_ARMS, **TWIN_ARMS}.items():
@@ -737,11 +747,12 @@ def per_fold(requests):
                                            "ann" if arm in TWIN_ARMS else "dsnn", text, base=base,
                                            phase="pfneuron", neuron=change,
                                            score_hidden=True)
-    for prefix, base, signals in (("pfae", "coretto2017", tuple(SIGNALS)),
-                                  ("pfbxae", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
-        for sig in signals:
-            yield per_fold_profile(f"{prefix}_{sig}_dep", sig, "cosine", "dep", family="pfae",
-                                   base=base, phase="pfae")
+    for bx, base, signals in (("", "coretto2017", tuple(SIGNALS)),
+                              ("bx", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
+        for prefix, family in ((f"pf{bx}ae", "pfae"), (f"pf{bx}cl", "classic")):
+            for sig in signals:
+                yield per_fold_profile(f"{prefix}_{sig}_dep", sig, "cosine", "dep", family=family,
+                                       base=base, phase="pfae")
     # pfskip: residual shortcut ablation without tdBN (180 profiles = 540 units).
     # Single arm at B=0 (no shortcut: skip and plain are identical); two arms at B in {1,2,4,8}.
     for prefix, base, signals in (("pfskip", "coretto2017", tuple(SIGNALS)),
@@ -759,6 +770,14 @@ def per_fold(requests):
                                 f"{prefix}_{kind}_{sig}_{text}_b{blocks}_{arm}", sig, kind, text,
                                 family="hc", base=base, phase="pfskip",
                                 residual_shortcut=shortcut, hidden_widths=[128], residual_blocks=[blocks])
+    # pflvl4: 18 per-fold EEG profiles at DTWPT level 4 (for thesis_eeg_level_effect.py).
+    for prefix, base, sources in (("pfl4", "coretto2017", ("eegpron", "eegimag")),
+                                  ("pfbxl4", "biomex2021", ("eegpron",))):
+        for src in sources:
+            for text in ("dep", "indep"):
+                for kind in ("dsnn", "ann", "cosine"):
+                    yield per_fold_profile(f"{prefix}_{kind}_{src}_{text}", src, kind, text,
+                                           base=base, phase="pflvl4", dtwpt_level=4)
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):

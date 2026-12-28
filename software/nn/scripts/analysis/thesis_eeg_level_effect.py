@@ -1,82 +1,131 @@
 #!/usr/bin/env python3
 """What the per-signal DTWPT level did to the EEG authentication cells (ch. 9).
 
-WHY. Phase 00 chose the EEG levels (pronounced 2, imagined 3) because they lower D_penalized,
-and every EEG phase was re-run at them (2026-12-03). Whether that lowered the EER is a
-separate question the thesis answers with numbers, so the level-4 EER of each EEG cell is
-read from the commit that still held the level-4 results, next to the current one.
+Compares two result directories under the SAME seed rule, network, folds, and candidates:
+  - level-4 side:  results/thesis/pflvl4  (18 profiles x 3 repetitions = 54 units)
+  - chosen-level:  results/thesis/pfneuron (pfn_base_*/pfn_ann_*/pfbxn_base_*/pfbxn_ann_*,
+                   output layer) for DSNN/ANN, and results/thesis/{perfold,pfbiomex} cosine
+                   for the cosine control.
 
-WHAT. For each phase (phase01, biomex, perfold, pfbiomex), the mean EER of every EEG cell of
-the main grid and the controls (DSNN, ANN, cosine; the extractor-comparison cells are left
-out: cmp-hc repeats the DSNN cells in the per-fold phases, cmp-ae/cmp-pca do not read the
-DTWPT), from the significance files (`mean_ref` / `mean_cond`, metric eer), at --ref (level 4)
-and in --results (now). One CSV row per cell; thesis_build_text_numbers.py reads it (keys
-lvl.eer.*). A cell present in one version and not the other is refused.
+selection.score_hidden_layer may differ ONLY between pflvl4 (False) and pfneuron (True),
+because the output-layer search is identical (660 folds verified bit-identical).
 
 Usage (from software/nn):
-    python3 scripts/analysis/thesis_eeg_level_effect.py --ref 8f362c196 \
-        --results results/thesis --out results/thesis/eeg_level_effect.csv
+    python3 scripts/analysis/thesis_eeg_level_effect.py \\
+        --level4-results results/thesis/pflvl4 \\
+        --results results/thesis \\
+        --out results/thesis/eeg_level_effect.csv
 """
+from __future__ import annotations
+
 import argparse
 import csv
-import glob
-import io
+import json
 import os
-import re
-import subprocess
+import statistics
+import sys
 
-PHASES = ("phase01", "biomex", "perfold", "pfbiomex")
-CELL = re.compile(r"^e05_(p01|bx01|pf01|pfbx01)_(dsnn|ann|cosine)_(eegpron|eegimag)_(dep|indep)")
+REPS = (0, 1, 2)
+FOLDS = (0, 1, 2, 3, 4)
+TOLERANCE = 0.005  # another kind of processor moves the autoencoders a little (14_thesis_autoencoder_choice.py)
 
-
-def eeg_cells(rows):
-    out = {}
-    for r in rows:
-        if r["metric"] != "eer":
-            continue
-        for cell, mean in ((r["reference"], r["mean_ref"]), (r["condition"], r["mean_cond"])):
-            if CELL.match(cell):
-                if cell in out and out[cell] != float(mean):
-                    raise SystemExit(f"{cell}: two different means in one version")
-                out[cell] = float(mean)
-    return out
+# (phase_label, l4_prefix, now_subdir, now_prefix, sources)
+CELL_SPECS = (
+    ("perfold", "pfl4", "pfneuron", "pfn_base", "dsnn", ("eegpron", "eegimag")),
+    ("perfold", "pfl4", "pfneuron", "pfn_ann", "ann", ("eegpron", "eegimag")),
+    ("perfold", "pfl4", "perfold", "pf01_cosine", "cosine", ("eegpron", "eegimag")),
+    ("pfbiomex", "pfbxl4", "pfneuron", "pfbxn_base", "dsnn", ("eegpron",)),
+    ("pfbiomex", "pfbxl4", "pfneuron", "pfbxn_ann", "ann", ("eegpron",)),
+    ("pfbiomex", "pfbxl4", "pfbiomex", "pfbx01_cosine", "cosine", ("eegpron",)),
+)
 
 
-def git(*args):
-    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                         check=True).stdout.strip()
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=True, cwd=top).stdout
+def _strip_dtwpt_level(obj):
+    if isinstance(obj, dict):
+        return {k: (_strip_dtwpt_level(v) if k != "dtwpt_level" else "<level>") for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_strip_dtwpt_level(x) for x in obj]
+    return obj
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--ref", required=True, help="the commit that holds the level-4 results")
-    ap.add_argument("--results", required=True, help="results/thesis (the current results)")
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    nn = os.path.relpath(os.path.abspath("."), git("rev-parse", "--show-toplevel").strip())
+def _verify_pair_compatible(d4: dict, dn: dict, label: str, allow_hidden_diff: bool) -> None:
+    cfg4 = d4.get("config", {})
+    cfgn = dn.get("config", {})
+    r4 = cfg4.get("experiment", {}).get("seed_rule")
+    rn = cfgn.get("experiment", {}).get("seed_rule")
+    if r4 != rn:
+        raise SystemExit(f"[eeg-level] {label}: seed_rule mismatch ({r4!r} vs {rn!r})")
+    for section in ("classifier", "training", "selection"):
+        a = _strip_dtwpt_level(cfg4.get(section))
+        b = _strip_dtwpt_level(cfgn.get(section))
+        if section == "selection" and allow_hidden_diff and isinstance(a, dict) and isinstance(b, dict):
+            a = {k: v for k, v in a.items() if k != "score_hidden_layer"}
+            b = {k: v for k, v in b.items() if k != "score_hidden_layer"}
+        if a != b:
+            raise SystemExit(f"[eeg-level] {label}: {section} differs between level-4 and chosen-level runs")
+    fm4 = d4.get("results", [{}])[0].get("fold_models", [])
+    fmn = dn.get("results", [{}])[0].get("fold_models", [])
+    if [int(x["fold"]) for x in fm4] != list(FOLDS) or [int(x["fold"]) for x in fmn] != list(FOLDS):
+        raise SystemExit(f"[eeg-level] {label}: expected folds {list(FOLDS)}")
+    # The same training speakers: the PCA and the autoencoders do not read the DTWPT, so their D_penalized,
+    # measured on the fold's training speakers, has to be the same on both sides.
+    without_level = [i for i, c in enumerate(cfg4["selection"]["extractor_candidates"])
+                     if c["feature_extraction"]["strategy"] != "handcrafted"]
+    if not without_level:
+        raise SystemExit(f"[eeg-level] {label}: no candidate without a level, so the folds cannot be compared")
+    for x4, xn in zip(fm4, fmn, strict=True):
+        a, b = ([x["selection"]["extractors"][i]["d_penalized"] for i in without_level] for x in (x4, xn))
+        worst = max(abs(p - q) for p, q in zip(a, b, strict=True))
+        if worst > TOLERANCE:
+            raise SystemExit(f"[eeg-level] {label} fold {x4['fold']}: the training speakers differ "
+                             f"(D_penalized of the same extractor differs by {worst:.4f})")
+
+
+def _load_3reps(l4_dir: str, res_dir: str, now_sub: str, p4: str, pnow: str,
+                kind: str, src: str, text: str, phase: str) -> tuple[float, float]:
+    eer4, eern = [], []
+    allow_hidden = now_sub == "pfneuron"
+    for rep in REPS:
+        f4 = os.path.join(l4_dir, f"e05_e05_{p4}_{kind}_{src}_{text}_rep{rep}_summary.json")
+        fn = os.path.join(res_dir, now_sub, f"e05_e05_{pnow}_{src}_{text}_rep{rep}_summary.json")
+        if not os.path.isfile(f4) or not os.path.isfile(fn):
+            raise SystemExit(f"[eeg-level] missing summary pair for rep{rep}: {f4} / {fn}")
+        with open(f4, encoding="utf-8") as fh:
+            d4 = json.load(fh)
+        with open(fn, encoding="utf-8") as fh:
+            dn = json.load(fh)
+        _verify_pair_compatible(d4, dn, f"{phase}/{kind}/{src}/{text}/rep{rep}", allow_hidden)
+        eer4.append(float(d4["results"][0]["mean_eer"]))
+        eern.append(float(dn["results"][0]["mean_eer"]))
+    return statistics.mean(eer4), statistics.mean(eern)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--level4-results", required=True, help="directory holding the pflvl4 summaries")
+    ap.add_argument("--results", required=True, help="results/thesis directory")
+    ap.add_argument("--out", required=True, help="output CSV path")
+    args = ap.parse_args(argv)
+
+    l4_dir = os.path.abspath(args.level4_results)
+    res_dir = os.path.abspath(args.results)
     rows = []
-    for phase in PHASES:
-        base = f"{nn}/{args.results}/{phase}"
-        old = {}
-        for name in git("ls-tree", "--name-only", f"{args.ref}:{base}/").split():
-            if name.startswith("significance_"):
-                old.update(eeg_cells(csv.DictReader(io.StringIO(git("show", f"{args.ref}:{base}/{name}")))))
-        new = {}
-        for path in glob.glob(os.path.join(args.results, phase, "significance_*.csv")):
-            with open(path, newline="") as fh:
-                new.update(eeg_cells(csv.DictReader(fh)))
-        if not old or set(old) != set(new):
-            raise SystemExit(f"{phase}: the EEG cells differ between {args.ref} and {args.results} "
-                             f"({sorted(set(old) ^ set(new))}); regenerate the significance files")
-        for cell in sorted(old):
-            rows.append([phase, cell, f"{old[cell]:.6f}", f"{new[cell]:.6f}"])
-            print(f"{phase:9s} {cell:40s} {old[cell]:.4f} -> {new[cell]:.4f}")
-    with open(args.out, "w", newline="") as fh:
+    for phase, p4, now_sub, pnow, kind, sources in CELL_SPECS:
+        pf = "pf01" if phase == "perfold" else "pfbx01"
+        for src in sources:
+            for text in ("dep", "indep"):
+                e4, en = _load_3reps(l4_dir, res_dir, now_sub, p4, pnow, kind, src, text, phase)
+                rows.append([phase, f"e05_{pf}_{kind}_{src}_{text}", f"{e4:.6f}", f"{en:.6f}"])
+    if len(rows) != 18:
+        raise SystemExit(f"[eeg-level] expected 18 rows, got {len(rows)}")
+    os.makedirs(os.path.dirname(os.path.abspath(args.out)) or ".", exist_ok=True)
+    with open(args.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["phase", "cell", "eer_level4", "eer_now"])
         w.writerows(rows)
+    print(f"[eeg-level] verified {len(rows)} cells (3 reps each) -> {args.out}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

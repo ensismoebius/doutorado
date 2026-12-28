@@ -142,6 +142,19 @@ class ParameterDecisionsSynthetic(unittest.TestCase):
             with self.assertRaises(pd.DecisionError):
                 pd.states(root=root, only=("window",))
 
+    def test_a_fold_whose_chosen_window_was_run_by_the_test_itself_is_right(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            inp = _setup_synthetic_window(root)
+            pd.write_choice("window", "unit test", {"fsdd/fold0": {"window_size": 256}, "fsdd/fold1": {"window_size": 128}}, [inp], root=root)
+
+            def loso():
+                return next(s for s in pd.states(root=root, only=("window",)) if s.dependent == "loso").state
+            _make_split(root, "results/meeting01_window/a_split_manifest.json", "fsdd", 1, 64)
+            self.assertEqual(loso(), "rerun")  # another length does not help
+            _make_split(root, "results/meeting01_window/b_split_manifest.json", "fsdd", 1, 128)
+            self.assertEqual(loso(), "ok")
+
     def test_a_choice_has_to_be_complete_and_say_where_it_came_from(self):
         window, network = (next(d for d in pd.DECISIONS if d.key == k) for k in ("window", "pfneuron"))
         with tempfile.TemporaryDirectory() as tmp:
@@ -194,33 +207,39 @@ class AutoencoderChoice(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("autoencoder_choice", NN / "scripts/pipeline/thesis/14_thesis_autoencoder_choice.py")
         cls.mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.mod)
-        cls.present, cls.files = cls.mod.in_use(NN)
+        cls.files = sorted(p for phase in ("perfold", "pfbiomex") for p in (NN / f"results/thesis/{phase}").glob("*_summary.json"))
+        # What the main runs of record scored: every candidate of each fold, and the autoencoders among them.
+        cls.present = {}
+        for path in (p for p in cls.files if "_cosine_" in p.name):
+            cls.present.update(cls.mod.candidates(path))
         cls.offered = {}
         for path in (NN / "src/experiments/thesis/profiles/pfae").glob("*.json"):
             p = json.loads(path.read_text(encoding="utf-8"))
             signal = p["dataset"].get("eeg_condition", "voice").replace("pronounced", "eegpron").replace("imagined", "eegimag")
-            cls.offered[p["dataset"]["source"], signal] = [pd.in_one_line(c["feature_extraction"]) for c in p["selection"]["extractor_candidates"]]
+            kind = "ae" if "ae_" in path.name else "others"
+            cls.offered[p["dataset"]["source"], signal, kind] = [pd.in_one_line(c["feature_extraction"]) for c in p["selection"]["extractor_candidates"]]
 
-    def run_with(self, new, drift=0.0):
-        """Run the choice with the recorded scores of the 12 initial autoencoders, and new(cell, i) for the other 69."""
-        ranked = {}
-        for cell, scores in self.present.items():
-            base, had = self.mod.base_cell(cell), dict(scores)
-            names = self.offered[base[:2]]
-            ranked[base] = [(e, had[e] + drift if i < 12 else new(base, i)) for i, e in enumerate(names)]
+    def run_with(self, new):
+        """Run the choice with the recorded scores of the candidates of the main runs, and new(fold, i) for the other 69 autoencoders."""
+        autoencoders, others = {}, {}
+        for fold, scores in self.present.items():
+            had = dict(scores)
+            autoencoders[fold] = [(e, had[e] if i < 12 else new(fold, i)) for i, e in enumerate(self.offered[(*fold[:2], "ae")])]
+            others[fold] = [(e, had[e]) for e in self.offered[(*fold[:2], "others")]]
+            self.assertEqual(len(others[fold]) + 12, len(had))  # the two lists are the candidates of the main runs
         with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
-                self.mod, check_response_time=lambda _: self.files[0], ranked_again=lambda _: (ranked, []), in_use=lambda _: (self.present, self.files[:1]),
+                self.mod, check_response_time=lambda _: self.files[0], ranked=lambda _: (autoencoders, others, []),
                 write_choice=lambda key, rule, cells, inputs, root: self.written.append(cells) or tmp), contextlib.redirect_stdout(io.StringIO()):
             self.written = []
             return self.mod.run(NN), self.written[0]
 
     def test_a_new_configuration_is_taken_only_where_it_scores_strictly_lower(self):
         changed, cells = self.run_with(lambda base, i: 2.0)
-        self.assertEqual((sum(changed.values()), len(cells)), (0, 120))
+        self.assertEqual((sum(changed.values()), len(cells)), (0, 2 * 75))
         decision = next(d for d in pd.DECISIONS if d.key == "pfae")
         for dep in dependents_here(decision):
             self.assertEqual(pd.compare(decision, dep, cells).state, "ok", dep.key)  # nothing changed: nothing runs again
-        best = {self.mod.base_cell(c): min(d for _, d in s) for c, s in self.present.items() if "/all/" in c}
+        best = {fold: min(d for _, d in s) for fold, s in self.present.items()}
         changed, _ = self.run_with(lambda base, i: best[base])  # a tie keeps what the fold had
         self.assertEqual(sum(n for g, n in changed.items() if g.endswith("/all")), 0)
         one = ("coretto2017", "voice", "rep1", "fold3")
@@ -257,9 +276,40 @@ class AutoencoderChoice(unittest.TestCase):
             copy.write_text(json.dumps(d), encoding="utf-8")
             self.assertEqual(len(pd.extractor_of_summary(copy)), 5)
 
-    def test_scores_that_do_not_come_back_are_refused(self):
-        with self.assertRaises(pd.DecisionError):
-            self.run_with(lambda base, i: 2.0, drift=0.01)
+    def test_the_choice_needs_the_two_lists_of_every_fold(self):
+        """ranked() on made-up summaries: complete, one unit short, and one list that is neither of the two."""
+        def summary(root, name, signal, count, rep):
+            path = root / self.mod.RANKED / f"{name}_rep{rep}_summary.json"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fe = {"strategy": "pca", "pca": {}}
+            path.write_text(json.dumps({
+                "config": {"experiment": {"seed_rule": pd.SEED_RULE}, "dataset": {"source": name, "modality": "voice"},
+                           "selection": {"rank_modality": signal, "extractor_candidates": [{"feature_extraction": {**fe, "pca": {"k": i}}} for i in range(count)]}},
+                "results": [{"fold_models": [{"fold": f, "selection": {"extractors": [{"d_penalized": 1.0 + i} for i in range(count)]}} for f in range(5)]}]}),
+                encoding="utf-8")
+            return path
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            root = pathlib.Path(tmp)
+            for unit in range(5):
+                for rep in range(3):
+                    for count in (81, 141):
+                        last = summary(root, f"base{unit}_{count}", "voice", count, rep)
+                        d = json.loads(last.read_text(encoding="utf-8"))
+                        d["config"]["dataset"]["source"] = f"base{unit}"
+                        last.write_text(json.dumps(d), encoding="utf-8")
+            autoencoders, others, files = self.mod.ranked(root)
+            self.assertEqual((len(autoencoders), len(others), len(files)), (75, 75, 30))
+            text = last.read_text(encoding="utf-8")
+            last.unlink()
+            with self.assertRaisesRegex(pd.DecisionError, "29 of 30"):
+                self.mod.ranked(root)
+            d = json.loads(text)
+            d["config"]["selection"]["extractor_candidates"].pop()
+            for m in d["results"][0]["fold_models"]:
+                m["selection"]["extractors"].pop()
+            last.write_text(json.dumps(d), encoding="utf-8")
+            with self.assertRaisesRegex(pd.DecisionError, "140 extractors, expected 81 or 141"):
+                self.mod.ranked(root)
 
 
 class ParameterDecisionsRealResults(unittest.TestCase):

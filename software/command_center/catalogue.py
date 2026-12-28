@@ -167,6 +167,8 @@ NEEDS = {
     "analysis": Need("Análise estática", _programs("cppcheck", "clang-tidy"), "sudo pacman -S cppcheck clang"),
     "thesis_bin": Need("Programa da tese compilado", _files(NN / BUILD / "src/experiments/thesis/thesis"),
                        "rode code:thesis"),
+    "lr_scale_bin": Need("Programa do teste da taxa de aprendizado compilado", _files(NN / BUILD / "src/experiments/thesis/thesis_snn_lr_scale_ablation"),
+                         "rode code:thesis_snn_lr_scale_ablation"),
     "features_bin": Need("Programa que grava os vetores compilado", _files(NN / BUILD / "src/experiments/thesis/thesis_features"),
                          "rode code:thesis_features"),
     "coretto": Need("Base de Coretto", _files(CORETTO), "software/nn/.wiki/Guides/Data-Bases.md"),
@@ -466,6 +468,9 @@ EXPERIMENTS = Group("Experimentos nesta máquina", {
         *(_features(f"{PROF}/{name}.json", "identity_margin") for name in ("pilot/pil_cosine_voice_control_probes", "phase01/p01_dysph_voice_probes_l25"))),
         ("thesis_bin", "features_bin", "coretto"), (f"software/nn/{RES}/pilot/*", f"software/nn/{RES}/identity_margin/*"), "cerca de 1 h",
         "Leva cerca de 1 h e troca os resultados deste teste.", manual=True),
+    "lr_scale": Target("Testar a taxa de aprendizado dos parâmetros do neurônio", (nn(f"{THESIS_BIN}_snn_lr_scale_ablation", f"{RES}/ablation_snn_lr_scale"),),
+                       ("lr_scale_bin", "coretto"), (f"software/nn/{RES}/ablation_snn_lr_scale/results.csv",), "cerca de 1 h",
+                       "Treina 150 redes e troca o resultado que a tese usa.", manual=True),
     "world_margin": Target("Calcular os vetores da voz com disfonia simulada", tuple(
         _features(profile, "world_margin") for profile in (*_profiles("world/p01w_voice_probes_*.json"), *_profiles("bxworld/bx01w_voice_probes_*.json"))),
         ("features_bin", "coretto", "biomex"), (f"software/nn/{RES}/world_margin/*",), "horas",

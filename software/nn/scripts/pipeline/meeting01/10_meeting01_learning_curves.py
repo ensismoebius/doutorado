@@ -78,9 +78,9 @@ def _headline_folds(results: pathlib.Path, ds: str) -> list[int]:
     return head
 
 
-def read_pairs(results: pathlib.Path, ds: str, fold: int) -> list[dict]:
+def read_pairs(results: pathlib.Path, run_tag: str, ds: str, fold: int) -> list[dict]:
     """One dict per run: the SNN-AE's and the control's test and training MSE."""
-    path = results / f"{RUN_TAG}_{ds}_fold{fold}_comparative_metrics.csv"
+    path = results / f"{run_tag}_{ds}_fold{fold}_comparative_metrics.csv"
     with path.open(encoding="utf-8", newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["split"] == "test"]
     by = {}
@@ -137,19 +137,25 @@ def read_curves(path: pathlib.Path, runs: int) -> dict:
     return out
 
 
-def read_inputs(results: pathlib.Path) -> dict:
-    config, _ = run_configuration(results, RUN_TAG)
+def read_inputs(results: pathlib.Path, wmap=None) -> dict:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import default_window_map, resolve_fold_source
+    if wmap is None:
+        wmap = default_window_map(results_dir=results, quiet=True)
+    window_dir = results.parent / "meeting01_window"
+    config, _ = run_configuration(results, RUN_TAG, wmap=wmap)
     runs = int(config["experiment"]["repeats"])
     datasets = paper_datasets(config)
     pairs, curves = {}, {}
     for ds in datasets:
         for fold in _headline_folds(results, ds):
-            split_manifest(results, RUN_TAG, ds, fold)  # checks the results_format
-            p = read_pairs(results, ds, fold)
+            src_dir, src_tag, _win = resolve_fold_source(ds, fold, results, RUN_TAG, window_dir, wmap)
+            split_manifest(src_dir, src_tag, ds, fold)  # checks the results_format
+            p = read_pairs(src_dir, src_tag, ds, fold)
             if len(p) != runs:
                 raise ResultsError(f"{ds} fold {fold}: {len(p)} pairs, {runs} runs configured")
             pairs.setdefault(ds, []).extend(p)
-            c = read_curves(results / f"{RUN_TAG}_{ds}_fold{fold}_events.jsonl", runs)
+            c = read_curves(src_dir / f"{src_tag}_{ds}_fold{fold}_events.jsonl", runs)
             for r, v in c.items():
                 curves.setdefault(ds, {}).setdefault(r, []).extend(v)
     return {"datasets": datasets, "pairs": pairs, "curves": curves}

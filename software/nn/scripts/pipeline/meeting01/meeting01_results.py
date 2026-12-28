@@ -538,14 +538,63 @@ def _without_per_process_fields(config: dict) -> dict:
     return out
 
 
-def run_configuration(results_dir: pathlib.Path, run_tag: str) -> tuple[dict, dict]:
-    """(config, {dataset: {"source": ..., "latent_dim": ...}}) of the run, from the "config" /
-    "source" records every fold's split manifest carries since results_format 6. Refuses a
-    run whose folds disagree on anything but the per-process fields: one paper table would
-    then describe two configurations."""
-    config = None
-    first = None
-    datasets: dict = {}
+REFERENCE_WINDOW = 256  # the main comparison's window; the window test scales everything below from it
+
+
+def _at_reference_window(value, window: int, what: str) -> int:
+    """`value`, which the window profiles make proportional to the window, as it is with REFERENCE_WINDOW."""
+    scaled, rest = divmod(int(value) * REFERENCE_WINDOW, window)
+    if rest:
+        raise ResultsError(f"{what} = {value} with a window of {window} is no whole number at {REFERENCE_WINDOW}.")
+    return scaled
+
+
+def _config_at_reference_window(man: dict, name: str) -> dict:
+    """A fold's configuration as the main comparison would have it: what the window profiles
+    (11_meeting01_window_profiles.py) change -- the window, the latent width and the bounds of
+    the SNN-AE's width, all in proportion -- is scaled back. Entries of OTHER datasets inside
+    dataset.sources do not affect this fold's run, so sources is intentionally omitted here
+    (the fold's own dataset is checked via man["source"])."""
+    window = int(man["source"]["window_size"])
+    if int(man["config"]["model"]["latent_dim"]) != int(man["source"]["latent_dim"]):
+        raise ResultsError(
+            f"{name}: model.latent_dim ({man['config']['model']['latent_dim']}) != "
+            f"source.latent_dim ({man['source']['latent_dim']})."
+        )
+    run_tag = man["config"]["experiment"]["run_tag"]
+    results_dir = man["config"]["dataset"]["results_dir"]
+    if window == REFERENCE_WINDOW:
+        want_tag, want_dir = "meeting01_loso", "results/meeting01"
+    else:
+        want_tag, want_dir = f"meeting01_window{window}", "results/meeting01_window"
+    if run_tag != want_tag:
+        raise ResultsError(f"{name}: unexpected experiment.run_tag {run_tag!r} for window {window} (expected {want_tag!r}).")
+    if results_dir != want_dir:
+        raise ResultsError(f"{name}: unexpected dataset.results_dir {results_dir!r} for window {window} (expected {want_dir!r}).")
+    out = _without_per_process_fields(man["config"])
+    snn = out["evaluation"]["ga"]["snn"]
+    for key in ("min_width", "max_width"):
+        snn[key] = _at_reference_window(snn[key], window, f"{name}: ga.snn.{key}")
+    out["dataset"]["window_size"] = _at_reference_window(out["dataset"]["window_size"], window, f"{name}: window_size")
+    # dataset.sources holds entries for all datasets (other datasets do not affect this fold's run);
+    # run_tag and results_dir were verified above against the window profile convention.
+    for section, key in (("dataset", "sources"), ("dataset", "results_dir"), ("experiment", "run_tag")):
+        out[section].pop(key, None)
+    return out
+
+
+def run_configuration(results_dir: pathlib.Path, run_tag: str, wmap=None) -> tuple[dict, dict]:
+    """(config, {dataset: {"source": ..., "latent_dim": ..., "windows": [...]}}) of the run, from the
+    "config" / "source" records every fold's split manifest carries since results_format 6. Refuses
+    a run whose folds disagree on anything but the per-process fields: one paper table would
+    then describe two configurations.
+
+    wmap: the window of each fold (meeting01_window_choices). config, source and latent_dim are then those of
+    the main comparison (REFERENCE_WINDOW), a fold from the window test has to be the same run scaled to its
+    window, and "windows" lists the lengths the dataset's folds use."""
+    from meeting01_window_choices import routed_fold_files
+    main = {}
+    config = first = None
     for path, ds, fold, _ in fold_files(results_dir, run_tag, re.escape("split_manifest.json")):
         man = split_manifest(results_dir, run_tag, ds, fold)
         if "config" not in man or "source" not in man:
@@ -560,11 +609,32 @@ def run_configuration(results_dir: pathlib.Path, run_tag: str) -> tuple[dict, di
                 f"{path.name} and {first} were run with different configurations ({diff}): "
                 "a redeploy changed the profile mid-run. Rerun the folds of one of them.")
         entry = {"source": man["source"], "latent_dim": man["config"]["model"]["latent_dim"]}
-        if datasets.setdefault(ds, entry) != entry:
+        if main.setdefault(ds, (entry, man))[0] != entry:
             raise ResultsError(f"{path.name}: {ds} was resolved differently in another fold.")
     if config is None:
         raise ResultsError(f"no {run_tag}_<dataset>_fold<f>_split_manifest.json under "
                            f"{results_dir}.")
+    datasets = {ds: {**entry, "windows": [int(entry["source"]["window_size"])]} for ds, (entry, _) in main.items()}
+    if wmap is None:
+        return config, datasets
+    used: dict = {}
+    for path, ds, fold, _, src_dir, src_tag, window in routed_fold_files(
+            results_dir, run_tag, re.escape("split_manifest.json"), wmap=wmap):
+        man = split_manifest(src_dir, src_tag, ds, fold)
+        if int(man["source"]["window_size"]) != window:
+            raise ResultsError(f"{path.name} ran with a window of {man['source']['window_size']}, and the choice says {window}.")
+        used.setdefault(ds, set()).add(window)
+        if ds not in main:
+            raise ResultsError(f"{path.name}: the main comparison under {results_dir} has no fold of {ds} to compare it with.")
+        entry, reference = main[ds]
+        for got, want in ((_config_at_reference_window(man, path.name), _config_at_reference_window(reference, "the main comparison")),
+                          ({**man["source"], "window_size": REFERENCE_WINDOW,
+                            "latent_dim": _at_reference_window(man["source"]["latent_dim"], window, f"{path.name}: latent_dim")}, entry["source"])):
+            if got != want:
+                diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
+                raise ResultsError(f"{path.name} is not the main comparison with another window: {diff} differ. Rerun one of them.")
+    for ds, windows in used.items():
+        datasets[ds]["windows"] = sorted(windows)
     return config, datasets
 
 
@@ -573,7 +643,8 @@ def printed_configuration(path: pathlib.Path) -> tuple[dict, dict]:
     before any fold has run."""
     printed = json.loads(path.read_text(encoding="utf-8"))
     check_results_format(printed, path.name)
-    return _without_per_process_fields(printed["config"]), printed["datasets"]
+    return (_without_per_process_fields(printed["config"]),
+            {ds: {**i, "windows": [int(i["source"]["window_size"])]} for ds, i in printed["datasets"].items()})
 
 
 # ------------------------------------------------------------------- the paper's datasets

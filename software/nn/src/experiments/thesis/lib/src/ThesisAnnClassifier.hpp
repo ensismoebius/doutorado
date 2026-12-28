@@ -185,7 +185,7 @@ class ThesisAnnClassifier : public Module<nn::Backend>
     /// The inference energy of ONE sample (Meeting01Energy's ledger: Lemaire et al. 2022 at
     /// Horowitz 2014 prices). A dense network's cost does not depend on the data, but the
     /// ledger is read after a forward like the DSNN's, so both are measured the same way.
-    [[nodiscard]] auto inference_ledger() const -> meeting01::EnergyLedger
+    [[nodiscard]] auto inference_ledger(bool include_output = true) const -> meeting01::EnergyLedger
     {
         if (last_batch_ <= 0.0)
             throw std::logic_error("ThesisAnnClassifier: inference_ledger() before any forward");
@@ -206,7 +206,7 @@ class ThesisAnnClassifier : public Module<nn::Backend>
                 e.access(e.wr_out, H, H);
             }
         }
-        add_dense_fc(e, 1.0, H, C, true);
+        if (include_output) add_dense_fc(e, 1.0, H, C, true);
         return e;
     }
 

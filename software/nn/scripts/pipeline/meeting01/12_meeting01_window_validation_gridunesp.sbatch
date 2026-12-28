@@ -9,6 +9,8 @@
 #   tasks  0- 7  M=64      tasks  8-15  M=128     tasks 16-23  M=256
 #   tasks 24-31  M=512     tasks 32-39  M=1024
 #          within a length: fsdd folds 2-5, then eegmmidb folds 2-5
+#   tasks 40-87  M=64, 128, 256, 512 x (audiomnist, siena) x folds 0-5 (appended, no renumbering)
+#   tasks 88-95  M=64, 128, 256, 512 x (fsdd, eegmmidb) x fold 0 (appended, no renumbering)
 #
 # Profile: meeting01-window<M>.json (results/meeting01_window), except M=256 which uses
 # meeting01-loso.json (results/meeting01). Runs from $SLURM_SUBMIT_DIR so it reads the finished
@@ -26,13 +28,22 @@ set -euo pipefail
 t="$SLURM_ARRAY_TASK_ID"
 LENGTHS=(64 128 256 512 1024); DATASETS=(fsdd eegmmidb); FOLDS=(2 3 4 5)
 TOTAL=$(( ${#LENGTHS[@]} * ${#DATASETS[@]} * ${#FOLDS[@]} ))
-if (( t < 0 || t >= TOTAL )); then
-  echo "REFUSED: task $t is outside 0..$(( TOTAL - 1 )); submit with --array=0-$(( TOTAL - 1 ))" >&2
+if (( t >= 0 && t < TOTAL )); then
+  per_len=$(( ${#DATASETS[@]} * ${#FOLDS[@]} ))
+  per_ds=${#FOLDS[@]}
+  M="${LENGTHS[t / per_len]}"; DS="${DATASETS[t % per_len / per_ds]}"; F="${FOLDS[t % per_ds]}"
+elif (( t >= 40 && t < 88 )); then
+  k=$(( t - 40 ))
+  APPEND_LENGTHS=(64 128 256 512); APPEND_DATASETS=(audiomnist siena)
+  M="${APPEND_LENGTHS[k / 12]}"; DS="${APPEND_DATASETS[(k % 12) / 6]}"; F=$(( k % 6 ))
+elif (( t >= 88 && t < 96 )); then
+  k=$(( t - 88 ))
+  APPEND_LENGTHS=(64 128 256 512)
+  M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=0
+else
+  echo "REFUSED: task $t is outside 0..95; submit with --array=0-95" >&2
   exit 1
 fi
-per_len=$(( ${#DATASETS[@]} * ${#FOLDS[@]} ))
-per_ds=${#FOLDS[@]}
-M="${LENGTHS[t / per_len]}"; DS="${DATASETS[t % per_len / per_ds]}"; F="${FOLDS[t % per_ds]}"
 
 ROOT="$SLURM_SUBMIT_DIR"
 BIN="$ROOT/out/build/max-performance/src/experiments/meeting01/meeting01"

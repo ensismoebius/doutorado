@@ -178,7 +178,8 @@ TEST(ScoreOnlyMode, MatchesRunSplitBitForBitAndRefusesBadInputs)
     for (int s = 0; s < 4; ++s)
         for (int k = 0; k < 4; ++k)
         {
-            const std::size_t idx = static_cast<std::size_t>(s * 4 + k);
+            const std::size_t idx =
+                (static_cast<std::size_t>(s) * 4U) + static_cast<std::size_t>(k);
             view.samples[idx].subject_id = s + 1;
             view.samples[idx].stimulus = (k % 2) + 1;
             view.samples[idx].text_phrase = (k % 2 == 0) ? "a" : "e";
@@ -299,6 +300,32 @@ TEST(ScoreOnlyMode, MatchesRunSplitBitForBitAndRefusesBadInputs)
     std::filesystem::remove_all(tmp);
 }
 
+TEST(ScoreOnlyMode, TheHiddenLayerTakesThePlaceOfTheOutputLayer)
+{
+    thesis::FoldResult fold;
+    fold.eer = 0.4;
+    fold.auc = 0.6;
+    fold.snorm = thesis::SnormMetrics{0.41, 0.61, 0.0, 0.0, 0.0};
+    EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // not scored
+    fold.hidden = thesis::HiddenLayerScore{};
+    fold.hidden->zero_embeddings = 3;
+    EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // silent recordings
+    fold.hidden->eer = 0.1;
+    fold.hidden->auc = 0.9;
+    fold.hidden->snorm = thesis::SnormMetrics{0.11, 0.91, 0.0, 0.0, 0.0};
+    EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // missing hidden energy
+    thesis::InferenceEnergy he;
+    he.nj = 1.25;
+    fold.hidden->energy = he;
+    thesis::score_by_hidden_layer(fold);
+    ASSERT_TRUE(fold.energy.has_value());
+    EXPECT_DOUBLE_EQ(fold.energy->nj, 1.25);
+    thesis::score_by_hidden_layer(fold);
+    EXPECT_EQ(fold.eer, 0.1);
+    EXPECT_EQ(fold.auc, 0.9);
+    EXPECT_EQ(fold.snorm->eer_snorm, 0.11);
+}
+
 TEST(ScoreOnlyMode, LoadFoldChoicesRefusesStaleAndInvalid)
 {
     namespace fs = std::filesystem;
@@ -326,16 +353,22 @@ TEST(ScoreOnlyMode, LoadFoldChoicesRefusesStaleAndInvalid)
     }
     const std::string file_sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     const std::string comb_sha = "641065b51358d6c475d161b79876d3653393f67ead92a0458384c40813245f0a";
-    const std::string choice_body = R"({
-        "model_path": "m.bin",
-        "extractor_index": 0,
-        "hidden_width": 8,
-        "residual_blocks": 0,
-        "learning_rate": 0.001,
-        "weight_decay": 0.0,
-        "residual_shortcut": true,
-        "layer": "output"
-    })";
+    const auto choice = [](const std::string& layer, int grid_index)
+    {
+        return R"({"model_path": "m.bin", "summary_path": "run_summary.json", "layer": ")" + layer +
+               R"(", "residual_shortcut": false, "surrogate": "sigmoid", "membrane_reset": "subtract",
+               "snn_time_steps": 8, "test_eer": 0.25, "selection": {
+                 "extractors": [{"label": "a", "d_penalized": 1.5}, {"label": "b", "d_penalized": 0.5}],
+                 "extractor_index": 1, "param_count": 99, "hidden_grid_index": null, "fold_ms": 0.0,
+                 "grid_index": )" +
+               std::to_string(grid_index) + R"(,
+                 "grid": [{"hidden_width": 8, "residual_blocks": 4, "learning_rate": 0.001,
+                   "weight_decay": 0.0, "param_count": 99, "inner_eer": [0.1, 0.3],
+                   "mean_inner_eer": 0.2, "inner_eer_snorm": [0.1, 0.1],
+                   "mean_inner_eer_snorm": 0.1, "inner_eer_hidden": [],
+                   "mean_inner_eer_hidden": null}]}})";
+    };
+    const std::string choice_body = choice("output", 0);
     auto write_json = [&](const fs::path& p, const std::string& s)
     {
         std::ofstream os(p);
@@ -350,7 +383,28 @@ TEST(ScoreOnlyMode, LoadFoldChoicesRefusesStaleAndInvalid)
             "}}");
     const auto loaded = thesis::load_fold_choices(good.string(), "tagged-v1");
     ASSERT_EQ(loaded.size(), 1u);
-    EXPECT_EQ(loaded.at("k").layer, "output");
+    const thesis::FoldChoice& got = loaded.at("k");
+    EXPECT_EQ(got.network.layer, "output");
+    EXPECT_FALSE(got.network.residual_shortcut);
+    EXPECT_EQ(got.network.residual_blocks, 4); // from the winning point
+    EXPECT_EQ(got.network.snn_time_steps, 8);
+    EXPECT_FALSE(got.network.activation.has_value());
+    EXPECT_EQ(got.selection.extractors.size(), 2u);
+    EXPECT_EQ(got.selection.extractor_index, 1u);
+    EXPECT_EQ(got.selection.grid.at(0).mean_inner_eer, 0.2);
+    EXPECT_EQ(got.test_eer, 0.25);
+
+    // A winner outside its own list, and a layer that does not exist.
+    for (const std::string& body : {choice("output", 1), choice("middle", 0)})
+    {
+        const fs::path wrong = tmp / "wrong.json";
+        std::string text = R"({"seed_rule":"tagged-v1","inputs_sha256":")";
+        text.append(comb_sha).append(R"(","inputs":{"a.txt":")").append(file_sha);
+        text.append(R"("},"choices":{"k":)").append(body).append("}}");
+        write_json(wrong, text);
+        EXPECT_THROW(
+            (void) thesis::load_fold_choices(wrong.string(), "tagged-v1"), std::runtime_error);
+    }
 
     // Mutating the recorded input file turns the same fold_choices.json stale and refused.
     {

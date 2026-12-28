@@ -189,6 +189,7 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
                 {"eer_znorm", fold.hidden->snorm->eer_znorm},
                 {"eer_tnorm", fold.hidden->snorm->eer_tnorm},
                 {"mean_cohort_score", fold.hidden->snorm->mean_cohort_score}};
+        if (fold.hidden->energy) hj["energy"] = energy_json(*fold.hidden->energy);
         fj["hidden_layer"] = std::move(hj);
     }
     if (fold.snorm)
@@ -198,6 +199,19 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
             {"eer_tnorm", fold.snorm->eer_tnorm},
             {"mean_cohort_score", fold.snorm->mean_cohort_score}};
     if (fold.selection) fj["selection"] = selection_json(*fold.selection);
+    if (fold.network)
+    {
+        const ScoredNetwork& n = *fold.network;
+        nlohmann::json nj = {{"layer", n.layer},
+            {"residual_shortcut", n.residual_shortcut},
+            {"residual_blocks", n.residual_blocks},
+            {"trained_in", n.trained_in}};
+        if (n.surrogate) nj["surrogate"] = *n.surrogate;
+        if (n.membrane_reset) nj["membrane_reset"] = *n.membrane_reset;
+        if (n.snn_time_steps) nj["snn_time_steps"] = *n.snn_time_steps;
+        if (n.activation) nj["activation"] = *n.activation;
+        fj["network"] = std::move(nj);
+    }
     return fj;
 }
 

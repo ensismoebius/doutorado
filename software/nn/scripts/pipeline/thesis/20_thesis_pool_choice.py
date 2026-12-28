@@ -7,7 +7,8 @@ For each (base, source, text_mode, network, rep, fold), collects every trained s
   - for single signals, all 9 pfskip options ({(skip, 0)} U ({skip, plain} x {1, 2, 4, 8})),
     output layer only (score_hidden_layer=false in pfskip).
 Pool sizes: single signals DSNN 23 (7x2 + 9), ANN 15 (3x2 + 9); fusions DSNN 14 (7x2), ANN 6 (3x2).
-Fusions have no pfskip runs and are marked pfskip_status = "not_tested".
+Fusions have no pfskip runs and are marked pfskip_status = "not_tested". Where the fold's extractor is not a
+handcrafted one, the pfskip networks stay out of its pool ("other_extractor"): they were trained on other vectors.
 
 The fold picks the candidate with the lowest mean_inner_eer (training speakers only; outer test EER
 is NEVER read for selection). Non-finite or out-of-[0, 1] inner EER is refused. All stored paths
@@ -26,7 +27,7 @@ import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
-from parameter_decisions import DecisionError, require_same_seed_rule, write_choice  # noqa: E402
+from parameter_decisions import NETWORK, DecisionError, in_one_line, require_same_seed_rule, write_choice  # noqa: E402
 
 REPS = (0, 1, 2)
 FOLDS = (0, 1, 2, 3, 4)
@@ -223,6 +224,7 @@ def _candidate_records(
         "run_tag": run_tag,
         "extractor_index": ex_idx,
         "extractor_label": ex_label,
+        "extractor": in_one_line(_require(_require(cfg, "selection", where), "extractor_candidates", where)[ex_idx]["feature_extraction"]),
         "residual_shortcut": bool(_require(clf, "residual_shortcut", where)),
         "classifier_type": ctype,
     }
@@ -326,6 +328,13 @@ def build_pool(
                             expected_size = (len(PFN_ARMS[net]) * 2) + (len(PFSKIP_OPTIONS) if has_skip else 0)
                             if len(cands) != expected_size:
                                 raise DecisionError(f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}: expected {expected_size} candidates, got {len(cands)}")
+                            # The paraconsistent ranking chooses the fold's extractor; the networks compete on its vectors.
+                            # pfskip offers handcrafted extractors only: where another kind won the fold, its networks stay out.
+                            extractor = cands[0]["extractor"]
+                            if any(c["extractor"] != extractor for c in cands if c["phase"] == "pfneuron"):
+                                raise DecisionError(f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}: the pfneuron arms chose different extractors")
+                            cands = [c for c in cands if c["extractor"] == extractor]
+                            skip_status = "not_tested" if not has_skip else "included" if any(c["phase"] == "pfskip" for c in cands) else "other_extractor"
                             winner = cands[0]
                             for cand in cands[1:]:
                                 if cand["mean_inner_eer"] < winner["mean_inner_eer"]:
@@ -337,7 +346,8 @@ def build_pool(
                             key = f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}"
                             fold_choices[key] = {
                                 **winner,
-                                "pfskip_status": "included" if has_skip else "not_tested",
+                                "ranking_path": cands[0]["summary_path"],  # a pfneuron run: it ranked every extractor
+                                "pfskip_status": skip_status,
                                 "pool_size": len(cands),
                             }
                             win_counts[winner["arm"]] = win_counts.get(winner["arm"], 0) + 1
@@ -367,29 +377,18 @@ def build_pool(
 
     if write_decisions:
         pfn_cells, skip_cells, skip_not_tested = {}, {}, {}
-        for k, c in fold_choices.items():
-            if c["classifier_type"] == "dsnn":
-                pfn_cells[k] = {
-                    "surrogate": c["surrogate"],
-                    "membrane_reset": c["membrane_reset"],
-                    "snn_time_steps": c["snn_time_steps"],
-                    "activation": "relu",
-                    "layer": c["layer"],
-                }
-            else:
-                pfn_cells[k] = {
-                    "surrogate": "exponential",
-                    "membrane_reset": "zero",
-                    "snn_time_steps": 16,
-                    "activation": c["activation"],
-                    "layer": c["layer"],
-                }
+        for key, c in fold_choices.items():
+            # parameter_decisions names a cell as the results do.
+            base, src, text, net, rep, fold = key.split("/")
+            k = "/".join(({"biomex": "biomex2021"}.get(base, base), src, {"dep": "dependent", "indep": "independent"}[text], net, rep, fold))
+            pfn_cells[k] = {p: c[p] for p in NETWORK[net]}
             skip_cells[k] = {
                 "residual_shortcut": c["residual_shortcut"],
                 "residual_blocks": c["residual_blocks"],
             }
-            if c["pfskip_status"] == "not_tested":
-                skip_not_tested[k] = "fusions have no pfskip profiles"
+            if c["pfskip_status"] != "included":
+                skip_not_tested[k] = {"not_tested": "fusions have no pfskip profiles",
+                                      "other_extractor": "the fold's extractor is not a handcrafted one, and pfskip offers no other"}[c["pfskip_status"]]
         in_paths = [nn_root / rel for rel in sorted(inputs_hashes)]
         write_choice("pfneuron", "lowest mean_inner_eer across pfneuron+pfskip pool (output before hidden on ties)", pfn_cells, in_paths, root=nn_root)
         write_choice("pfskip", "lowest mean_inner_eer across pfneuron+pfskip pool (fusions not_tested)", skip_cells, in_paths, not_tested=skip_not_tested, root=nn_root)
@@ -398,8 +397,8 @@ def build_pool(
     return payload
 
 
-def verify_choices_file(path: pathlib.Path, nn_root: pathlib.Path = NN) -> None:
-    """Re-hash the exact recorded list of inputs (summaries, metrics CSVs, winning models)."""
+def verify_choices_file(path: pathlib.Path, nn_root: pathlib.Path = NN) -> dict:
+    """The choices, after hashing again the recorded list of inputs (summaries, metrics CSVs, winning models)."""
     data = json.loads(path.read_text(encoding="utf-8"))
     recorded: dict[str, str] = _require(data, "inputs", str(path))
     if not recorded:
@@ -407,6 +406,7 @@ def verify_choices_file(path: pathlib.Path, nn_root: pathlib.Path = NN) -> None:
     recomputed = {rel: _sha256_file(nn_root / rel) for rel in sorted(recorded)}
     if _combined_sha(recomputed) != _require(data, "inputs_sha256", str(path)):
         raise DecisionError(f"{path}: one or more recorded inputs changed; rerun 20_thesis_pool_choice.py")
+    return data
 
 
 def main() -> None:

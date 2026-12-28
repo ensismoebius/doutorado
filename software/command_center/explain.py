@@ -126,8 +126,14 @@ EXPERIMENTS = {
     "pftdbn": (
         ("Pergunta", "A normalização tdBN ajuda a rede de pulsos?"),
         ("O que é a tdBN", "Um ajuste que mantém os valores que chegam aos neurônios numa faixa em que eles conseguem disparar."),
-        ("O que faz", "Treina a mesma rede com e sem a tdBN, nas duas bases, e compara o erro."),
+        ("O que faz", "Treina a rede com a tdBN, nas duas bases. O lado sem a tdBN já foi treinado na escolha das redes e não roda de novo."),
         ("Resposta", "Nenhum efeito foi detectado."),
+    ),
+    "pflvl4": (
+        ("Pergunta", "O nível da wavelet que separa melhor as pessoas no EEG também diminui o erro do reconhecimento?"),
+        ("O que é o nível", "Quantas vezes o sinal é dividido em faixas de frequência. O EEG usa o nível 2 na fala em voz alta e o 3 na imaginada; a voz usa o 4."),
+        ("O que faz", "Repete o reconhecimento pelo EEG com o nível 4, nas duas bases, com a rede de pulsos, a rede sem pulsos e a conta simples."),
+        ("Comparação", "O outro lado, com o nível escolhido, vem da escolha das redes e da autenticação principal. Só o nível muda."),
     ),
     "pfworld": (
         ("Pergunta", "O reconhecimento continua funcionando se a voz da pessoa mudar por um problema vocal?"),
@@ -197,13 +203,15 @@ EXPERIMENTS = {
     "window": (
         ("Pergunta", "Qual é o melhor tamanho do trecho de sinal para o estudo preliminar?"),
         ("O que é a janela", "O trecho que a rede lê de cada vez. No estudo preliminar ele tem 256 amostras."),
-        ("O que faz", "Repete a comparação com trechos de 64, 128, 512 e 1024 amostras, em uma base de voz e uma de EEG."),
+        ("O que faz", "Repete a comparação principal com trechos de 64, 128 e 512 amostras, nas duas bases de voz e nas duas de EEG. O trecho de 1024 amostras, "
+                      "o mais demorado, foi testado em uma base de voz e uma de EEG."),
         ("Como é dividido", "Cada tarefa treina uma dobra inteira, com todas as repetições. Com 1024 amostras isso passaria de um dia; por isso, cada repetição é uma "
                             "tarefa, e a última a terminar junta os resultados da dobra. O resultado é o mesmo: as repetições não dependem umas das outras."),
         ("Como escolhe", "Em cada dobra, fica o tamanho com o menor erro médio das duas redes, medido em pessoas que não estão nem no treino nem no teste."),
-        ("Se outro tamanho vencer", "Ele substitui as 256 amostras, e tudo o que foi medido com elas é refeito: a pré-validação, a comparação principal e os "
-                                    "estudos de apoio do artigo, que rodam nesta máquina. Até lá, os programas que escrevem as tabelas e os números do texto "
-                                    "recusam continuar. Os experimentos da tese não mudam, porque leem a gravação inteira."),
+        ("Se outro tamanho vencer", "As tabelas passam a ler, naquela dobra, o resultado que este teste já tem com esse tamanho. A comparação principal, com 256 "
+                                    "amostras, não roda de novo. A pré-validação e os estudos de apoio do artigo, que só rodaram com 256, são refeitos; até lá, os "
+                                    "programas que escrevem as tabelas e os números do texto recusam continuar. Os experimentos da tese não mudam, porque leem "
+                                    "a gravação inteira."),
     ),
     "windowval": (
         ("Pergunta", "Qual é o erro de validação de cada tamanho de janela, sem olhar o teste?"),

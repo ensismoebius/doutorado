@@ -723,7 +723,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\item a \textbf{comparação de fontes} (\tn{pf01.n.grid} configurações): a \ac{DSNN} em cada fonte e modo de texto, $7~\text{fontes} \times 2~\text{modos} = \tn{pf01.n.grid}$;
 					\item os \textbf{controles} ($\tn{pf01.n.ann} + \tn{pf01.n.cosine}$ configurações): o que a rede de pulsos acrescenta, respondido por dois classificadores de comparação sobre o extrator da dobra e as mesmas dobras;
 					\item a \textbf{disfonia simulada} (\tn{pf01.n.dysph} configurações): o que acontece quando a voz de teste é degradada;
-					\item a \textbf{comparação de extratores} (\tn{pf01.n.cmp} configurações): em cada dobra, o melhor membro de cada família --- manual, \textit{autoencoder} e \ac{PCA} ---, escolhido por $D_{\text{penalizado}}$ entre os da família, levado à mesma busca e ao mesmo classificador. É a forma em que a Questão~3 foi formulada (\autoref{chap:intro}).
+					\item a \textbf{comparação de extratores} (\tn{pf01.n.cmp} configurações): em cada dobra, o melhor membro de cada família --- manual, \textit{autoencoder} e \ac{PCA} ---, escolhido por $D_{\text{penalizado}}$ entre os da família, levado à mesma busca e ao mesmo classificador, a \ac{DSNN} na configuração inicial da \autoref{tab:ablacaoRedesBracos}. É a forma em que a Questão~3 foi formulada (\autoref{chap:intro}).
 				\end{itemize}
 				São \tn{pf01.n.total} configurações, cada uma executada três vezes.
 
@@ -781,7 +781,9 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\end{aligned}\]
 					(um empate conta meio acerto), que equivale à área sob a curva \ac{ROC} das duas distribuições de pontuação.
 				\end{enumerate}
-				Como os locutores de teste nunca estão entre as classes treinadas, as métricas de conjunto fechado não são calculadas nos resultados: elas exigiriam que a identidade de teste estivesse entre essas classes, o que este protocolo proíbe.
+				Na dobra que usa o vetor da camada oculta, uma gravação pode não provocar nenhum disparo. O vetor dela tem então só zeros, e o cosseno não pode ser calculado, porque a norma do vetor, que está no denominador, vale zero. Essa tentativa recebe a pontuação $0$, a menor que o cosseno pode ter entre taxas de disparo, que nunca são negativas. Ela continua na conta do \ac{EER}: o sistema recusa a gravação que a rede não consegue representar.
+
+				\par Como os locutores de teste nunca estão entre as classes treinadas, as métricas de conjunto fechado não são calculadas nos resultados: elas exigiriam que a identidade de teste estivesse entre essas classes, o que este protocolo proíbe.
 
 				\par Na base principal, cada dobra tem três locutores de teste, de modo que cada sonda gera uma tentativa genuína e duas impostoras. A coorte de verificação de uma dobra tem, assim, três identidades, e cada cadastro é uma única gravação. Isso torna o \ac{EER} por dobra sensível à escolha da gravação de cadastro e aumenta sua variabilidade. Como trabalho futuro, fica a avaliação por \ac{EER} agregado sobre as dobras, com intervalo de confiança, e por análise de sensibilidade à gravação de cadastro. O \autoref{chap:conclusions} retoma essa limitação.
 
@@ -916,7 +918,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\text{\ac{DSNN}:} \quad & \tn{abl.dsnn.configs} + \tn{abl.skip.options} = \tn{abl.dsnn.pool}~\text{configurações} \\
 					\text{rede gêmea:} \quad & \tn{abl.ann.configs} + \tn{abl.skip.options} = \tn{abl.ann.pool}~\text{configurações} \qquad.
 				\end{align*}
-				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, o atalho não foi testado, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}.
+				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, o atalho não foi testado, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}. O mesmo ocorre na dobra cujo extrator não é manual: as redes do teste do atalho foram treinadas com o vetor do melhor extrator manual, e as redes comparadas na dobra têm de receber o mesmo vetor.
 
 				\paragraph{Os fatores da comparação de fontes.} A comparação de fontes combina dois fatores:
 				\begin{itemize}
@@ -1053,7 +1055,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\paragraph{Comparação de extratores pelo classificador.} Em cada dobra, o melhor membro de cada família (manual, \textit{autoencoder}, \ac{PCA}), pela ordenação sobre os locutores de treino da dobra, alimenta a mesma busca e a mesma \ac{DSNN}, para cada um dos três sinais e cada modo de texto. Cada candidato carrega o seu próprio orçamento de treino: um \textit{autoencoder} treina as 100 épocas com que a Fase~00 o ordenou, e o classificador, as 50 das demais execuções. Na configuração fixa, um único valor de épocas governava os dois treinos, e as execuções de comparação usavam, por isso, 100 épocas também na \ac{DSNN}.
 
-				\paragraph{Energia de inferência estimada.} A justificativa para uma rede de pulsos é o consumo de energia, e ele é estimado a partir da atividade observada, em vez de presumido. Na passagem de teste de cada dobra, contam-se os disparos de cada camada da \ac{DSNN}; a partir deles, e das operações de ponto flutuante e dos acessos à memória que cada camada executa, estima-se a energia por amostra pelo modelo analítico de \citeonline{lemaire2022analytical}, com os custos por operação de \citeonline{horowitz2014computing} (tecnologia de 45\,nm). A energia da rede gêmea não pulsante é estimada pelo mesmo modelo. O extrator de características fica fora da conta, por ser o mesmo para os dois classificadores.
+				\paragraph{Energia de inferência estimada.} A justificativa para uma rede de pulsos é o consumo de energia, e ele é estimado a partir da atividade observada, em vez de presumido. Na passagem de teste de cada dobra, contam-se os disparos de cada camada da \ac{DSNN}; a partir deles, e das operações de ponto flutuante e dos acessos à memória que cada camada executa, estima-se a energia por amostra pelo modelo analítico de \citeonline{lemaire2022analytical}, com os custos por operação de \citeonline{horowitz2014computing} (tecnologia de 45\,nm). A energia da rede gêmea não pulsante é estimada pelo mesmo modelo. O extrator de características fica fora da conta, por ser o mesmo para os dois classificadores. Na dobra que usa o vetor da camada oculta, a conta termina nessa camada, porque a camada de saída não precisa ser calculada. Na \ac{DSNN}, ela inclui a contagem dos disparos: a cada disparo, soma-se um ao contador do neurônio, e no fim cada contador é dividido pelo número de passos de tempo.
 
 				\par \textbf{O preço de um acesso à memória.} Antes de multiplicar uma entrada por um peso, o circuito busca o peso na memória. Cada busca é um \textbf{acesso} e gasta energia. Esse gasto cresce com o tamanho da memória. A \autoref{tab:precoMemoria} traz os valores de \citeonline{horowitz2014computing}, em picojoules ($1\,\text{pJ} = 10^{-12}\,\text{J}$). A SRAM é a memória rápida, que fica dentro do \textit{chip}. A DRAM é a memória principal do computador, que fica fora dele.
 

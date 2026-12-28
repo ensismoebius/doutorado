@@ -14,6 +14,9 @@
 #include "../lib/include/ThesisClassifiers.hpp"
 #include "../lib/include/ThesisConfig.hpp"
 #include "../lib/include/ThesisDataset.hpp"
+#include "../lib/src/ThesisAnnClassifier.hpp"
+#include "../lib/src/ThesisDsnnClassifier.hpp"
+#include "../lib/src/ThesisHiddenScore.hpp"
 #include "ThesisTestConfig.hpp"
 #include "statistics/ClassificationEERScorer.hpp"
 #include "statistics/eer_scorer.hpp"
@@ -405,5 +408,134 @@ TEST(ThesisRunClassifier, TdbnComparativeBenchmark)
 
         std::cout << "[tdBN benchmark] " << v.name << "\t" << result.outer_folds.size() << "\t"
                   << result.mean_eer << "\t" << result.mean_auc << "\n";
+    }
+}
+
+// ─── Rule Z hidden-layer scoring (Part 28 item 1) ───────────────────────────
+
+TEST(ThesisHiddenRuleZ, CosineOrZeroMatchesRuleZ)
+{
+    using hidden_rule_z::cosine_or_zero;
+    EXPECT_DOUBLE_EQ(cosine_or_zero({0.0f, 0.0f}, {1.0f, 0.0f}), 0.0); // zero probe
+    EXPECT_DOUBLE_EQ(cosine_or_zero({1.0f, 0.0f}, {0.0f, 0.0f}), 0.0); // zero enrol
+    EXPECT_DOUBLE_EQ(cosine_or_zero({0.0f, 0.0f}, {0.0f, 0.0f}), 0.0); // both zero -> 0, not 1
+    EXPECT_NEAR(cosine_or_zero({1.0f, 0.0f}, {1.0f, 0.0f}), 1.0, 1e-12);
+    EXPECT_NEAR(cosine_or_zero({1.0f, 0.0f}, {0.0f, 1.0f}), 0.0, 1e-12);
+}
+
+TEST(ThesisHiddenRuleZ, ZeroProbeEnrolCohortStayFiniteAndBitExactWhenNoZeros)
+{
+    const std::vector<std::vector<float>> cohort_nz = {{1.0f, 0.2f}, {0.2f, 1.0f}};
+    const std::vector<int> cohort_lbl = {10, 11};
+    const std::vector<int> lbl = {0, 0, 1, 1};
+
+    // 1) Zero probe
+    const std::vector<std::vector<float>> emb_zero_probe = {
+        {1.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
+    auto r1 =
+        hidden_rule_z::score_with_zeros(emb_zero_probe, lbl, 1U, &cohort_nz, &cohort_lbl, 1U, 0U);
+    ASSERT_TRUE(r1.eer.has_value());
+    EXPECT_TRUE(std::isfinite(*r1.eer));
+    EXPECT_EQ(r1.zero_embeddings, 1U);
+    ASSERT_TRUE(r1.snorm.has_value());
+    EXPECT_TRUE(std::isfinite(r1.snorm->eer_snorm));
+
+    // 2) Zero enrolment
+    const std::vector<std::vector<float>> emb_zero_enrol = {
+        {0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
+    auto r2 =
+        hidden_rule_z::score_with_zeros(emb_zero_enrol, lbl, 1U, &cohort_nz, &cohort_lbl, 1U, 0U);
+    ASSERT_TRUE(r2.eer.has_value());
+    EXPECT_TRUE(std::isfinite(*r2.eer));
+    ASSERT_TRUE(r2.snorm.has_value());
+    EXPECT_TRUE(std::isfinite(r2.snorm->eer_snorm));
+
+    // 3) Both zero enrolment and probe
+    const std::vector<std::vector<float>> emb_both_zero = {
+        {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
+    auto r3 =
+        hidden_rule_z::score_with_zeros(emb_both_zero, lbl, 1U, &cohort_nz, &cohort_lbl, 2U, 0U);
+    ASSERT_TRUE(r3.eer.has_value());
+    EXPECT_TRUE(std::isfinite(*r3.eer));
+    ASSERT_TRUE(r3.snorm.has_value());
+    EXPECT_TRUE(std::isfinite(r3.snorm->eer_snorm));
+
+    // 4) Zero cohort row (constant cohort sd == 0.0 -> no throw, no div-by-zero)
+    const std::vector<std::vector<float>> cohort_zero = {{0.0f, 0.0f}, {0.0f, 0.0f}};
+    const std::vector<std::vector<float>> emb_nz = {
+        {1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
+    auto r4 = hidden_rule_z::score_with_zeros(emb_nz, lbl, 1U, &cohort_zero, &cohort_lbl, 0U, 2U);
+    ASSERT_TRUE(r4.eer.has_value());
+    EXPECT_DOUBLE_EQ(*r4.eer, 0.0);
+    EXPECT_EQ(r4.cohort_zero_embeddings, 2U);
+    ASSERT_TRUE(r4.snorm.has_value());
+    EXPECT_TRUE(std::isfinite(r4.snorm->eer_snorm));
+
+    // 5) No zero at all -> matches score_norm::score_fold bit-for-bit
+    auto ref = statistics::snorm::score_fold(emb_nz, lbl, cohort_nz, cohort_lbl, 1U);
+    auto r5 = hidden_rule_z::score_with_zeros(emb_nz, lbl, 1U, &cohort_nz, &cohort_lbl, 0U, 0U);
+    ASSERT_TRUE(r5.eer.has_value() && r5.auc.has_value() && r5.snorm.has_value());
+    EXPECT_DOUBLE_EQ(*r5.eer, ref.eer_raw);
+    EXPECT_DOUBLE_EQ(*r5.auc, ref.auc_raw);
+    EXPECT_DOUBLE_EQ(r5.snorm->eer_snorm, ref.eer_snorm);
+    EXPECT_DOUBLE_EQ(r5.snorm->auc_snorm, ref.auc_snorm);
+}
+
+// ─── Hidden-layer energy (Part 28 item 2) ──────────────────────────────────
+
+TEST(ThesisHiddenEnergy, AnnWholeMinusHiddenEqualsOutputLayerCost)
+{
+    ThesisAnnClassifier ann(3, 4, 2, /*depth=*/1, /*seed=*/7U, "relu", /*residual_shortcut=*/true);
+    nn::Tensor x = nn::Tensor::ones(1, 3);
+    (void) ann.forward(x, false);
+    const auto whole = ann.inference_ledger(/*include_output=*/true);
+    const auto hid = ann.inference_ledger(/*include_output=*/false);
+    meeting01::EnergyLedger expected_out;
+    meeting01::add_dense_fc(expected_out, 1.0, 4.0, 2.0, true);
+    EXPECT_DOUBLE_EQ(whole.fp_macs - hid.fp_macs, expected_out.fp_macs);
+    EXPECT_DOUBLE_EQ(whole.fp_adds - hid.fp_adds, expected_out.fp_adds);
+    EXPECT_DOUBLE_EQ(whole.accesses() - hid.accesses(), expected_out.accesses());
+    EXPECT_DOUBLE_EQ(whole.total_nj() - hid.total_nj(), expected_out.total_nj());
+}
+
+TEST(ThesisHiddenEnergy, DsnnHiddenEndsAtTheCountOfItsSpikes)
+{
+    // Both ledgers share every layer up to the last hidden one. After it, by hand (one sample, T
+    // steps, H = 4 hidden neurons, C = 2 outputs, S spikes reaching the output layer):
+    //   whole : fc_out on spikes and the mean of its T outputs
+    //   hidden: one counter per neuron: S additions, then one scaling per neuron
+    constexpr double H = 4.0;
+    constexpr double C = 2.0;
+    DsnnNeuron neuron(4, "zero", "exponential");
+    ThesisDsnnClassifier dsnn(
+        3, 4, 2, /*depth=*/1, /*seed=*/7U, std::nullopt, std::nullopt, neuron, true);
+    nn::Tensor x = nn::Tensor::ones(1, 3);
+    x.at(0, 0) = 40.0F; // strong enough to make some neuron fire
+    x.at(0, 1) = -40.0F;
+    (void) dsnn.forward(x, false);
+    double spikes = 0.0; // last_hidden() is the mean over the T = 4 steps
+    for (nn::Index j = 0; j < 4; ++j) spikes += 4.0 * dsnn.last_hidden().at(0, j);
+    ASSERT_GT(spikes, 0.0) << "a silent network would not test the count";
+    for (const bool once : {true, false})
+    {
+        const auto whole = dsnn.inference_ledger(once, /*include_output=*/true);
+        const auto hid = dsnn.inference_ledger(once, /*include_output=*/false);
+        meeting01::EnergyLedger out;
+        meeting01::add_spiking_fc(out, spikes, 4.0, H, C, true);
+        out.fp_adds += 4.0 * C;
+        out.fp_macs += C;
+        out.access(out.rd_in, 4.0 * C, C);
+        out.access(out.wr_out, C, C);
+        meeting01::EnergyLedger count;
+        count.fp_adds = spikes;
+        count.fp_macs = H;
+        count.access(count.rd_in, spikes, H);
+        count.access(count.rd_pot, spikes + H, H);
+        count.access(count.wr_pot, spikes, H);
+        count.access(count.wr_out, H, H);
+        EXPECT_NEAR(whole.fp_macs - hid.fp_macs, out.fp_macs - count.fp_macs, 1e-9);
+        EXPECT_NEAR(whole.fp_adds - hid.fp_adds, out.fp_adds - count.fp_adds, 1e-9);
+        EXPECT_NEAR(whole.accesses() - hid.accesses(), out.accesses() - count.accesses(), 1e-9);
+        EXPECT_NEAR(whole.total_nj() - hid.total_nj(), out.total_nj() - count.total_nj(), 1e-9);
     }
 }

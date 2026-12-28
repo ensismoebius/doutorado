@@ -29,6 +29,7 @@
 #include "ThesisAnnClassifier.hpp"
 #include "ThesisClassifiers.hpp"
 #include "ThesisDsnnClassifier.hpp"
+#include "ThesisHiddenScore.hpp"
 #include "core/training/Trainer.hpp"
 #include "core/training/TrainerConfig.hpp"
 #include "io/StateIO.hpp"
@@ -122,15 +123,17 @@ inline auto to_inference_energy(const meeting01::EnergyLedger& primary,
 }
 
 // The energy of the last forward's samples (call right after the evaluation forward).
-inline auto measure_energy(const ThesisDsnnClassifier& m) -> InferenceEnergy
+inline auto measure_energy(const ThesisDsnnClassifier& m, bool include_output = true)
+    -> InferenceEnergy
 {
-    return to_inference_energy(m.inference_ledger(/*repeated_once=*/true),
-        m.inference_ledger(false),
+    return to_inference_energy(m.inference_ledger(/*repeated_once=*/true, include_output),
+        m.inference_ledger(false, include_output),
         m.spikes_per_sample());
 }
-inline auto measure_energy(const ThesisAnnClassifier& m) -> InferenceEnergy
+inline auto measure_energy(const ThesisAnnClassifier& m, bool include_output = true)
+    -> InferenceEnergy
 {
-    const auto e = m.inference_ledger();
+    const auto e = m.inference_ledger(include_output);
     return to_inference_energy(e, e, 0.0);
 }
 inline auto measure_layers(const ThesisDsnnClassifier& m) -> std::vector<LayerSpikeStats>
@@ -158,7 +161,7 @@ inline auto embedding_rows(const nn::Tensor& t) -> std::vector<std::vector<float
     return out;
 }
 
-/// Verification with the last hidden layer; see HiddenLayerScore for an all-zero vector.
+/// Verification with the last hidden layer under Rule Z (ThesisHiddenScore.hpp).
 inline auto score_hidden_layer(const nn::Tensor& hidden,
     const std::vector<int>& labels,
     int n_classes,
@@ -167,18 +170,27 @@ inline auto score_hidden_layer(const nn::Tensor& hidden,
     const SnormCohort* cohort = nullptr) -> HiddenLayerScore
 {
     const auto rows = embedding_rows(hidden);
-    HiddenLayerScore out;
-    out.zero_embeddings = static_cast<std::size_t>(std::count_if(rows.begin(),
-        rows.end(),
-        [](const std::vector<float>& r)
-        { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
-    if (out.zero_embeddings > 0) return out;
-    const EvalMetrics m =
-        score_embeddings(rows, labels, n_classes, eer_scorer, where + ", hidden layer", cohort);
-    out.eer = m.eer;
-    out.auc = m.auc;
-    out.snorm = m.snorm;
-    return out;
+    const std::size_t zero_test = hidden_rule_z::count_zero_vecs(rows);
+    const std::size_t zero_cohort = (cohort != nullptr && cohort->embeddings != nullptr)
+                                        ? hidden_rule_z::count_zero_vecs(*cohort->embeddings)
+                                        : 0U;
+    if (zero_test == 0U && zero_cohort == 0U)
+    {
+        HiddenLayerScore out;
+        const EvalMetrics m =
+            score_embeddings(rows, labels, n_classes, eer_scorer, where + ", hidden layer", cohort);
+        out.eer = m.eer;
+        out.auc = m.auc;
+        out.snorm = m.snorm;
+        return out;
+    }
+    return hidden_rule_z::score_with_zeros(rows,
+        labels,
+        enrol_count_of(eer_scorer),
+        cohort != nullptr ? cohort->embeddings : nullptr,
+        cohort != nullptr ? cohort->labels : nullptr,
+        zero_test,
+        zero_cohort);
 }
 
 // Single batched forward on (N, D); computes all metrics.
@@ -219,7 +231,11 @@ EvalMetrics evaluate(ModelType& model,
         ModelEvalScope eval_scope(model); // tdBN: running statistics, not this batch's
         all_logits = model.forward(batch, false);
     }
-    const InferenceEnergy energy = measure_energy(model); // this pass's events
+    const InferenceEnergy energy = measure_energy(model, /*include_output=*/true); // whole net
+    const std::optional<InferenceEnergy> hidden_energy =
+        score_hidden
+            ? std::optional<InferenceEnergy>(measure_energy(model, /*include_output=*/false))
+            : std::nullopt;
     const auto layers = measure_layers(model);
     std::vector<std::vector<float>> test_hidden;
     if (score_hidden) test_hidden = embedding_rows(model.last_hidden());
@@ -273,12 +289,8 @@ EvalMetrics evaluate(ModelType& model,
     if (score_hidden)
     {
         HiddenLayerScore hs;
-        hs.zero_embeddings = static_cast<std::size_t>(std::count_if(test_hidden.begin(),
-            test_hidden.end(),
-            [](const std::vector<float>& r)
-            { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
-        hs.cohort_zero_embeddings = cohort_zero_hidden;
-        if (hs.zero_embeddings == 0)
+        const std::size_t zero_test = hidden_rule_z::count_zero_vecs(test_hidden);
+        if (zero_test == 0U && cohort_zero_hidden == 0U)
         {
             const EvalMetrics hm = score_embeddings(test_hidden,
                 labels,
@@ -290,6 +302,17 @@ EvalMetrics evaluate(ModelType& model,
             hs.auc = hm.auc;
             hs.snorm = hm.snorm;
         }
+        else
+        {
+            hs = hidden_rule_z::score_with_zeros(test_hidden,
+                labels,
+                enrol_count_of(eer_scorer),
+                want_snorm ? &cohort_hidden : nullptr,
+                want_snorm ? cohort_labels : nullptr,
+                zero_test,
+                cohort_zero_hidden);
+        }
+        hs.energy = hidden_energy;
         m.hidden = hs;
     }
     return m;

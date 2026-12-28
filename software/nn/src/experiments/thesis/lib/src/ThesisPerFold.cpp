@@ -729,14 +729,14 @@ struct Sha256
             0xc67178f2u};
         std::array<std::uint32_t, 64> w{};
         for (std::size_t i = 0; i < 16; ++i)
-            w[i] = (static_cast<std::uint32_t>(p[4 * i]) << 24) |
-                   (static_cast<std::uint32_t>(p[4 * i + 1]) << 16) |
-                   (static_cast<std::uint32_t>(p[4 * i + 2]) << 8) |
+            w[i] = (static_cast<std::uint32_t>(p[4 * i]) << 24U) |
+                   (static_cast<std::uint32_t>(p[4 * i + 1]) << 16U) |
+                   (static_cast<std::uint32_t>(p[4 * i + 2]) << 8U) |
                    static_cast<std::uint32_t>(p[4 * i + 3]);
         for (std::size_t i = 16; i < 64; ++i)
         {
-            const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
-            const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3U);
+            const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10U);
             w[i] = w[i - 16] + s0 + w[i - 7] + s1;
         }
         auto [a, b, c, d, e, f, g, hh] = h;
@@ -798,7 +798,8 @@ struct Sha256
         const std::uint8_t zero = 0;
         while (buf_len != 56) update(&zero, 1);
         std::array<std::uint8_t, 8> len_be{};
-        for (int i = 0; i < 8; ++i) len_be[7 - i] = static_cast<std::uint8_t>(bits >> (8 * i));
+        for (std::size_t i = 0; i < 8; ++i)
+            len_be[7 - i] = static_cast<std::uint8_t>(bits >> (8U * i));
         update(len_be.data(), 8);
         std::ostringstream oss;
         oss << std::hex << std::setfill('0');
@@ -876,28 +877,60 @@ auto load_fold_choices(const std::string& path, const std::string& expected_seed
         const auto& c = it.value();
         FoldChoice fc;
         fc.model_path = c.at("model_path").get<std::string>();
-        fc.extractor_index = c.at("extractor_index").get<std::size_t>();
-        fc.hidden_width = c.at("hidden_width").get<int>();
-        fc.residual_blocks = c.at("residual_blocks").get<int>();
-        fc.learning_rate = c.at("learning_rate").get<float>();
-        fc.weight_decay = c.at("weight_decay").get<float>();
-        fc.residual_shortcut = c.at("residual_shortcut").get<bool>();
-        fc.layer = c.at("layer").get<std::string>();
-        if (fc.layer != "output" && fc.layer != "hidden")
-            throw std::runtime_error("ThesisPerFold: invalid layer \"" + fc.layer +
+        ScoredNetwork& n = fc.network;
+        n.layer = c.at("layer").get<std::string>();
+        if (n.layer != "output" && n.layer != "hidden")
+            throw std::runtime_error("ThesisPerFold: invalid layer \"" + n.layer +
                                      "\" in fold choices for key \"" + it.key() + "\"");
-        if (c.contains("surrogate") && !c["surrogate"].is_null())
-            fc.surrogate = c["surrogate"].get<std::string>();
-        if (c.contains("membrane_reset") && !c["membrane_reset"].is_null())
-            fc.membrane_reset = c["membrane_reset"].get<std::string>();
-        if (c.contains("snn_time_steps") && !c["snn_time_steps"].is_null())
-            fc.snn_time_steps = c["snn_time_steps"].get<int>();
-        if (c.contains("activation") && !c["activation"].is_null())
-            fc.activation = c["activation"].get<std::string>();
+        n.residual_shortcut = c.at("residual_shortcut").get<bool>();
+        if (c.contains("surrogate")) n.surrogate = c["surrogate"].get<std::string>();
+        if (c.contains("membrane_reset")) n.membrane_reset = c["membrane_reset"].get<std::string>();
+        if (c.contains("snn_time_steps")) n.snn_time_steps = c["snn_time_steps"].get<int>();
+        if (c.contains("activation")) n.activation = c["activation"].get<std::string>();
+        n.trained_in = c.at("summary_path").get<std::string>();
+        fc.selection = fold_selection_from_text(c.at("selection").dump());
+        if (fc.selection.grid_index >= fc.selection.grid.size() ||
+            fc.selection.extractor_index >= fc.selection.extractors.size())
+            throw std::runtime_error("ThesisPerFold: fold choices for key \"" + it.key() +
+                                     "\" name a winner that is not in their own lists");
+        n.residual_blocks = fc.selection.grid[fc.selection.grid_index].residual_blocks;
+        fc.test_eer = c.at("test_eer").get<double>();
         out.emplace(it.key(), std::move(fc));
     }
     return out;
 }
+
+void score_by_hidden_layer(FoldResult& fold)
+{
+    if (!fold.hidden || !fold.hidden->eer || !fold.hidden->auc)
+        throw std::runtime_error("ThesisPerFold: the hidden layer of " + fold.model_path +
+                                 " could not be scored (" +
+                                 std::to_string(fold.hidden ? fold.hidden->zero_embeddings : 0) +
+                                 " recordings without any activation)");
+    if (!fold.hidden->energy)
+        throw std::runtime_error("ThesisPerFold: the hidden layer of " + fold.model_path +
+                                 " has no hidden-layer energy recorded (refusing whole-network "
+                                 "energy as a substitute)");
+    fold.eer = *fold.hidden->eer;
+    fold.auc = *fold.hidden->auc;
+    fold.snorm = fold.hidden->snorm;
+    fold.energy = *fold.hidden->energy;
+    // Note: accuracy, f1, precision, recall, specificity, and infer_ms remain from the whole
+    // network pass (accuracy/F1 require the output layer logits).
+}
+
+namespace
+{
+/// A field of the chosen network. The profile's own value may be another, so it never stands in.
+template <typename T>
+auto stated(const std::optional<T>& field, const char* name, const std::string& key) -> const T&
+{
+    if (!field)
+        throw std::runtime_error(
+            "ThesisPerFold: the choice for key \"" + key + "\" does not state " + name);
+    return *field;
+}
+} // namespace
 
 auto run_per_fold_score_only(const ThesisDatasetView& view,
     const ThesisConfig& cfg,
@@ -927,64 +960,64 @@ auto run_per_fold_score_only(const ThesisDatasetView& view,
     result.classifier_type = clf_type;
     result.text_mode = cfg.classifier.text_mode.get();
 
+    std::string key_start = base;
+    for (const std::string& part :
+        {modality, text_short, clf_type, "rep" + std::to_string(rep), std::string("fold")})
+        key_start.append("/").append(part);
+
     for (std::size_t f = 0; f < folds.size(); ++f)
     {
-        const std::string key = base + "/" + modality + "/" + text_short + "/" + clf_type + "/rep" +
-                                std::to_string(rep) + "/fold" + std::to_string(f);
+        const std::string key = key_start + std::to_string(f);
         const auto it = choices.find(key);
         if (it == choices.end())
             throw std::runtime_error(
                 "ThesisPerFold: score-only missing choice for key \"" + key + "\"");
         const FoldChoice& fc = it->second;
-        if (fc.extractor_index >= cfg.selection.extractor_candidates.size())
-            throw std::runtime_error("ThesisPerFold: score-only extractor_index " +
-                                     std::to_string(fc.extractor_index) +
-                                     " out of range for key \"" + key + "\"");
+        const std::size_t extractor = fc.selection.extractor_index;
+        if (fc.selection.extractors.size() != cfg.selection.extractor_candidates.size())
+            throw std::runtime_error("ThesisPerFold: the choice for key \"" + key + "\" ranks " +
+                                     std::to_string(fc.selection.extractors.size()) +
+                                     " extractors, the profile lists " +
+                                     std::to_string(cfg.selection.extractor_candidates.size()));
+        const auto fold_start = std::chrono::steady_clock::now();
 
         const OuterFoldRows& rows = folds[f];
         FeatureSet features = candidate_features(view,
             cfg,
-            fc.extractor_index,
+            extractor,
             modality,
             rows.train,
             cache.clean,
-            disk ? &*disk : nullptr);
+            // The disk cache holds the signal the extractors are ranked on; a fusion is computed.
+            disk && modality == cfg.selection.rank_modality.get() ? &*disk : nullptr);
 
         std::optional<FeatureSet> degraded;
         std::optional<DegradedTestFeatures> degraded_test;
         if (degradation != nullptr)
         {
-            degraded = degraded_features(view,
-                *degradation->view,
-                cfg,
-                fc.extractor_index,
-                modality,
-                rows.train,
-                features,
-                cache);
+            degraded = degraded_features(
+                view, *degradation->view, cfg, extractor, modality, rows.train, features, cache);
             degraded_test = DegradedTestFeatures{
                 &degraded->vectors, degradation->enrol_clean, degradation->enrol_per_speaker};
         }
 
-        GridPoint gp;
-        gp.hidden_width = fc.hidden_width;
-        gp.residual_blocks = fc.residual_blocks;
-        gp.learning_rate = fc.learning_rate;
-        gp.weight_decay = fc.weight_decay;
-        ThesisConfig fold_cfg = grid_config(cfg, gp);
-        fold_cfg.classifier.residual_shortcut = fc.residual_shortcut;
+        ThesisConfig fold_cfg = grid_config(cfg, fc.selection.grid[fc.selection.grid_index]);
+        fold_cfg.classifier.residual_shortcut = fc.network.residual_shortcut;
         if (clf_type == "dsnn")
         {
-            if (fc.surrogate) fold_cfg.training.surrogate = *fc.surrogate;
-            if (fc.membrane_reset) fold_cfg.training.membrane_reset = *fc.membrane_reset;
-            if (fc.snn_time_steps) fold_cfg.training.snn_time_steps = *fc.snn_time_steps;
+            fold_cfg.training.surrogate = stated(fc.network.surrogate, "surrogate", key);
+            fold_cfg.training.membrane_reset =
+                stated(fc.network.membrane_reset, "membrane_reset", key);
+            fold_cfg.training.snn_time_steps =
+                stated(fc.network.snn_time_steps, "snn_time_steps", key);
         }
-        else if (clf_type == "ann" && fc.activation)
+        else
         {
-            fold_cfg.training.activation = *fc.activation;
+            fold_cfg.training.activation = stated(fc.network.activation, "activation", key);
         }
 
-        if (fc.layer == "hidden") fold_cfg.selection.score_hidden_layer = true;
+        const bool by_hidden_layer = fc.network.layer == "hidden";
+        if (by_hidden_layer) fold_cfg.selection.score_hidden_layer = true;
         SplitRun split;
         split.fold = static_cast<int>(f);
         split.total_folds = total;
@@ -1000,12 +1033,26 @@ auto run_per_fold_score_only(const ThesisDatasetView& view,
             rows.test,
             split,
             fc.model_path);
+        if (by_hidden_layer) score_by_hidden_layer(fr);
+        // The same network on the same clean rows gives the same numbers. The tolerance only covers
+        // the decimal digits of the CSV the choice was read from; one trial more or less accepted
+        // moves the EER by far more.
+        constexpr double kSameEer = 1e-6;
+        if (degradation == nullptr && !(std::abs(fr.eer - fc.test_eer) <= kSameEer))
+            throw std::runtime_error("ThesisPerFold: clean score-only EER mismatch on key \"" +
+                                     key + "\": got " + std::to_string(fr.eer) + ", expected " +
+                                     std::to_string(fc.test_eer));
+        fr.network = fc.network;
+        fr.selection = fc.selection;
+        fr.selection->fold_ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - fold_start)
+                .count();
         {
             std::ostringstream oss;
-            oss << "[Thesis] per-fold " << f << ": score-only extractor " << fc.extractor_index
-                << " (" << features.label << "), layer " << fc.layer << ", blocks "
-                << fc.residual_blocks << (fc.residual_shortcut ? " skip" : " plain") << ", width "
-                << fc.hidden_width << ", test EER " << fr.eer;
+            oss << "[Thesis] per-fold " << f << ": score-only extractor " << extractor << " ("
+                << features.label << "), layer " << fc.network.layer << ", "
+                << point_name(fc.selection.grid[fc.selection.grid_index])
+                << (fc.network.residual_shortcut ? " skip" : " plain") << ", test EER " << fr.eer;
             nn::progress::ProgressManager::instance().log(oss.str());
         }
         result.outer_folds.push_back(std::move(fr));

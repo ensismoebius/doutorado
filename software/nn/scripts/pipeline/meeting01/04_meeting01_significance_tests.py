@@ -105,13 +105,16 @@ _WINDOW_KEY = ("cv_fold", "window_id", "seed")
 
 # --------------------------------------------------------------------------- io
 
-def load_per_window(results_dir: pathlib.Path, run_tag: str) -> list[dict]:
+def load_per_window(results_dir: pathlib.Path, run_tag: str, wmap=None) -> list[dict]:
     """Test rows of every fold of the run, typed. Each fold must be in the current results
     format (meeting01_results.split_manifest), hold one run's rows (read_per_window), and
     already carry 03_'s reference rows."""
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import routed_fold_files
     rows: list[dict] = []
-    for path, ds, fold, _ in fold_files(results_dir, run_tag, re.escape("per_window_errors.csv")):
-        split_manifest(results_dir, run_tag, ds, fold)
+    for path, ds, fold, _, src_dir, src_tag, _ in routed_fold_files(
+            results_dir, run_tag, re.escape("per_window_errors.csv"), wmap=wmap):
+        split_manifest(src_dir, src_tag, ds, fold)
         fold_rows = [r for r in read_per_window(path, fold) if r["split"] == "test"]
         missing = [m for m in REFERENCE_MODELS if not any(r["model"] == m for r in fold_rows)]
         if missing:
@@ -585,14 +588,18 @@ def write_findings(macros: dict[str, str] | None, path: pathlib.Path) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def run(results_dir: pathlib.Path, run_tag: str, out_dir: pathlib.Path) -> list[str]:
+def run(results_dir: pathlib.Path, run_tag: str, out_dir: pathlib.Path, wmap=None) -> list[str]:
     """Analyses each dataset on its headline folds (development folds left out) and, where
     it has development folds, again with them in (`sensitivity_all_folds` in the JSON)."""
-    rows = load_per_window(results_dir, run_tag)
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import default_window_map
+    if wmap is None:
+        wmap = default_window_map(results_dir=results_dir, quiet=True)
+    rows = load_per_window(results_dir, run_tag, wmap=wmap)
     if not rows:
         raise ResultsError(f"no {run_tag}_<dataset>_fold<f>_per_window_errors.csv with test "
                            f"rows under {results_dir}.")
-    config, _datasets_info = run_configuration(results_dir, run_tag)
+    config, _datasets_info = run_configuration(results_dir, run_tag, wmap=wmap)
     families = configured_families(config)
     refs = significance_references(config)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -986,10 +993,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--placeholders", type=pathlib.Path, metavar="PRINTED_CONFIG",
                     help="write the paper's tables with empty cells (PRINTED_CONFIG: "
                          "`meeting01 ... --print-resolved-config` output)")
-    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
-                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
-    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
-                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
 
     if args.self_test:

@@ -54,8 +54,9 @@ struct SnormMetrics
 };
 
 // Verification with the last hidden layer as the embedding, on the pass that scored the output
-// layer. A sample whose hidden vector is all zero (a DSNN layer it makes no neuron fire in) has no
-// cosine: the set is then not scored, eer and auc stay empty, and the count says why.
+// layer. Under Rule Z (2026-12-28), a pair with an all-zero hidden vector (enrolment mean, probe,
+// or cohort row) scores cosine 0.0 and stays in the trials; counts record how many occurred.
+// `energy` stops at the hidden layer (no output layer MACs/adds/accesses/memory).
 struct HiddenLayerScore
 {
     std::optional<double> eer;
@@ -63,6 +64,7 @@ struct HiddenLayerScore
     std::size_t zero_embeddings = 0;
     std::size_t cohort_zero_embeddings = 0;
     std::optional<SnormMetrics> snorm;
+    std::optional<InferenceEnergy> energy;
     std::string model_path; // saved model whose hidden layer was scored
 };
 
@@ -108,6 +110,20 @@ struct FoldSelection
     double fold_ms = 0.0; // wall-clock of the whole fold: extraction, ranking, search, refit, test
 };
 
+// The network a score-only fold loaded (run_per_fold_score_only): each fold can have another one,
+// so the profile does not say it.
+struct ScoredNetwork
+{
+    std::string layer = "output"; // the layer compared: "output" or "hidden" (the last hidden one)
+    bool residual_shortcut = true;
+    int residual_blocks = 0;
+    std::optional<std::string> surrogate;      // DSNN
+    std::optional<std::string> membrane_reset; // DSNN
+    std::optional<int> snn_time_steps;         // DSNN
+    std::optional<std::string> activation;     // ANN
+    std::string trained_in;                    // summary of the run that trained and chose it
+};
+
 // Per-fold classification result. A new field also goes into FoldCheckpoint.cpp, or a run that goes
 // on after a stop would lose it.
 struct FoldResult
@@ -140,6 +156,9 @@ struct FoldResult
     std::optional<HiddenLayerScore> hidden;
     // The per-fold protocol's choices for this fold; nullopt in a fixed-configuration run.
     std::optional<FoldSelection> selection;
+    // Score-only folds; they are never saved as checkpoints, so FoldCheckpoint.cpp does not know
+    // it.
+    std::optional<ScoredNetwork> network;
 };
 
 } // namespace thesis

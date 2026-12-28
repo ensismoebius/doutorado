@@ -268,6 +268,12 @@ what = "Compila o programa que calcula e grava os vetores de características de
 when = "Antes de testar se a disfonia simulada afasta uma gravação do seu próprio locutor. Esse teste lê os vetores gravados."
 gives = "O programa thesis_features atualizado. Nenhum vetor é calculado ainda."
 
+["code:thesis_dump_folds"]
+label = "Compilar o programa que grava as divisões"
+what = "Compila o programa que grava, para cada dobra, quais gravações são de treino, de cadastro e de teste."
+when = "Antes de rodar \"Comparar com um método clássico de voz\", que usa as mesmas divisões da tese."
+gives = "O programa thesis_dump_folds atualizado. Nenhum treino começa."
+
 ["code:thesis_response_time"]
 label = "Compilar a medição de tempo para este computador"
 what = "Compila, para este computador, o programa que mede quanto tempo leva uma autenticação."
@@ -277,7 +283,7 @@ gives = "O programa thesis_response_time deste computador. Nada é medido."
 ["code:thesis_snn_lr_scale_ablation"]
 label = "Compilar o teste da taxa de aprendizado"
 what = "Compila o programa que testa a taxa de aprendizado dos parâmetros biofísicos da rede de pulsos (resistência, capacitância e limiar). Ele treina a mesma rede com cinco escalas diferentes."
-when = "Só para repetir esse teste, que já está no capítulo 4."
+when = "Antes de rodar \"Testar a taxa de aprendizado dos parâmetros do neurônio\"."
 gives = "O programa do teste atualizado. Nenhum treino começa."
 
 ["documents:paper_data"]
@@ -387,6 +393,11 @@ what = "Passa a voz pelo WORLD, o programa que simula a disfonia, sem pedir nenh
 when = "Ao refazer todos os experimentos, depois de escolher o melhor extrator de cada sinal. A conclusão sai dos comandos \"Ver se o WORLD muda o erro (teste piloto)\" e \"Ver se o WORLD afasta a voz do seu locutor\"."
 gives = "Os resultados do teste, por cima dos anteriores."
 
+["experiments:lr_scale"]
+what = "Treina a rede de pulsos com cinco velocidades de ajuste para a resistência, a capacitância e o limiar dos neurônios. As outras escolhas ficam iguais. São 150 treinos, na voz e no EEG de fala pronunciada da base de Coretto."
+when = "Ao refazer todos os experimentos, depois de escolher o melhor extrator de cada sinal. O capítulo 4 traz a tabela com esse resultado."
+gives = "Um arquivo com uma linha por treino: o erro, a perda e os valores finais dos neurônios. Ele troca o anterior."
+
 ["experiments:world_margin"]
 what = "Calcula o vetor de características de cada gravação, com a voz normal e com a voz alterada em cada grau de disfonia simulada, nas duas bases. Nenhuma rede é treinada."
 when = "Ao refazer todos os experimentos, antes de analisar o efeito da disfonia."
@@ -471,10 +482,10 @@ when = "Quando os autoencoders erram muito e você quer saber se o problema est�
 gives = "Uma tabela com os acertos por sinal e por tipo de entrada."
 
 ["other_analysis:thesis_eeg_level_effect"]
-label = "Comparar o EEG antes e depois da mudança de nível"
-what = "Compara o erro de autenticação (EER) do EEG antes e depois da mudança do nível de decomposição da wavelet-packet."
-when = "Depois de rodar de novo os experimentos com EEG. O capítulo 4 cita essa comparação."
-gives = "Uma tabela com o erro antigo e o atual de cada experimento com EEG. O comando recusa se faltar um dos lados."
+label = "Comparar o EEG no nível 4 e no nível escolhido"
+what = "Compara o erro de autenticação (EER) do EEG em dois níveis de decomposição da wavelet-packet: o 4 e o escolhido para cada tipo de fala."
+when = "Depois de rodar o experimento do EEG no nível 4 e o da escolha das redes. O capítulo 4 cita essa comparação."
+gives = "Uma tabela com os dois erros de cada configuração. O comando recusa se faltar uma repetição ou se algo além do nível for diferente."
 
 ["other_ci:check_core_coverage_gate"]
 label = "Conferir se os testes passam por todo o código"
@@ -836,17 +847,44 @@ what = "Compara dois jeitos de calcular o erro com as mesmas redes: o usual e o 
 when = "Depois que os experimentos de autenticação por dobra terminarem, nas duas bases."
 gives = "A tabela snorm_test da pasta de tabelas da tese e um arquivo com a conclusão. O programa recusa continuar se faltar algum resultado."
 
+["other_pipeline_thesis:19_thesis_ubm_reference.sh"]
+label = "Comparar com um método clássico de voz"
+what = "Mede o erro de um método clássico de verificação de locutor, o GMM-UBM, nas mesmas gravações e dobras da tese, e compara com o erro das redes. Usa só a voz normal."
+when = "Depois que os experimentos de autenticação por dobra terminarem nas duas bases e os resultados estiverem neste computador."
+gives = "Uma tabela com o erro do método clássico em cada base e o teste de significância de cada comparação."
+confirm = "Leva cerca de uma hora e meia e ocupa este computador."
+
 ["other_pipeline_thesis:20_thesis_pool_choice"]
 label = "Escolher a rede de cada dobra"
 what = "Em cada dobra, junta todas as redes treinadas nos testes de configuração e no teste do atalho residual, e fica com a de menor erro nas pessoas de treino. O erro das pessoas de teste não entra na escolha."
 when = "Depois que os dois testes terminarem no grid e os resultados estiverem neste computador."
 gives = "Um arquivo com a rede escolhida em cada dobra e quantas vezes cada opção ganhou. O programa recusa continuar se faltar alguma tarefa."
 
+["other_pipeline_thesis:21_thesis_send_choices"]
+label = "Mandar as escolhas das redes para o grid"
+what = "Copia para o grid o arquivo com a rede que cada dobra escolheu e confere se ele chegou inteiro. As redes já estão lá, porque foram treinadas no grid."
+when = "Depois de escolher a rede de cada dobra e antes de enviar os experimentos principais."
+gives = "Uma linha dizendo que o arquivo está no grid. Sem ele, as tarefas que só medem o erro recusam começar."
+
 ["other_pipeline_thesis:thesis_build_text_numbers"]
 label = "Calcular os números do texto (automático)"
 what = "É o programa que calcula os números citados no texto da tese e confere as frases que dependem deles."
 when = "Use \"Conferir os números do texto\", que chama este programa já com todas as pastas preenchidas."
 gives = "O arquivo de números que o texto da tese carrega, reescrito."
+
+["other_pipeline_thesis:19_thesis_ubm_reference"]
+label = "Método clássico de voz: uma etapa (automático)"
+what = "Faz uma etapa da comparação com o método clássico: medir o erro em uma base ou comparar as duas medidas com as redes."
+when = "Não é preciso rodar: \"Comparar com um método clássico de voz\" o chama para cada etapa."
+gives = "A tabela da etapa pedida."
+confirm = ""
+
+["other_pipeline_thesis:thesis_pool_units"]
+label = "Separar o que treina do que só mede (automático)"
+what = "Diz, para cada tarefa de um experimento, se ela treina uma rede ou só mede o erro de uma rede já treinada."
+when = "Não é preciso rodar: as tarefas do grid e a central o chamam."
+gives = "Uma lista na saída. Nenhum resultado muda."
+confirm = ""
 
 ["other_pipeline_thesis:thesis_compare_rebuild"]
 label = "Comparar dois arquivos de resultado (automático)"

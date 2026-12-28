@@ -46,8 +46,8 @@ label = "Escolher parâmetros"
 about = "Decidir, a partir dos testes, o tamanho da janela e o autoencoder de cada dobra, e saber o que precisa rodar de novo."
 commands = [
     "other_pipeline:parameter_decisions", "other_pipeline_meeting01:11_meeting01_window_profiles", "other_pipeline_meeting01:11_meeting01_window_join", "other_pipeline_meeting01:12_meeting01_window_choice",
-    "other_pipeline_thesis:14_thesis_autoencoder_choice", "other_pipeline_thesis:17_thesis_skip_report", "other_pipeline_thesis:18_thesis_snorm_report",
-    "other_pipeline_thesis:20_thesis_pool_choice",
+    "other_pipeline_thesis:14_thesis_autoencoder_choice", "other_pipeline_thesis:17_thesis_skip_report", "other_pipeline_thesis:18_thesis_snorm_report", "other_pipeline_thesis:19_thesis_ubm_reference.sh",
+    "other_pipeline_thesis:20_thesis_pool_choice", "other_pipeline_thesis:21_thesis_send_choices",
 ]
 
 [experiments]
@@ -56,7 +56,7 @@ about = "Escrever as configurações dos experimentos e rodá-los aqui. Os exper
 commands = [
     "other_pipeline_thesis:00_thesis_generate_profiles", "experiments:profile", "experiments:profiles",
     "other_testing:thesis_make_smoke_profiles", "experiments:smoke", "experiments:calibration", "experiments:calibration_results",
-    "experiments:pilot", "experiments:world_margin",
+    "experiments:pilot", "experiments:lr_scale", "experiments:world_margin",
     "other_pipeline_paraconsistentGA:01_paraconsistentGA_run_all_profiles",
 ]
 
@@ -128,7 +128,7 @@ label = "Compilar o C++"
 about = "Transformar o código C++ nos programas que rodam os experimentos, e descobrir por que uma compilação falhou."
 commands = [
     "code:configure", "code:thesis", "code:meeting01", "code:all", "code:one",
-    "code:paraconsistentGA", "code:thesis_features", "code:thesis_response_time", "code:thesis_snn_lr_scale_ablation",
+    "code:paraconsistentGA", "code:thesis_features", "code:thesis_dump_folds", "code:thesis_response_time", "code:thesis_snn_lr_scale_ablation",
     "other_ci:run_ci_docker", "other_ci:collect_external_logs",
 ]
 
@@ -157,7 +157,7 @@ commands = ["other_dev:export_wiki_for_anytype", "other_scripts_dev:sync_skills"
 label = "Não precisa rodar: usados por outros comandos"
 about = "Peças que os outros comandos chamam sozinhos, e ferramentas antigas. Estão aqui só para você saber o que são."
 commands = [
-    "other_pipeline_thesis:thesis_build_text_numbers", "other_pipeline_thesis:thesis_compare_rebuild", "other_pipeline_thesis:thesis_grid_status",
+    "other_pipeline_thesis:thesis_build_text_numbers", "other_pipeline_thesis:thesis_compare_rebuild", "other_pipeline_thesis:thesis_pool_units", "other_pipeline_thesis:19_thesis_ubm_reference", "other_pipeline_thesis:thesis_grid_status",
     "other_pipeline_meeting01:gridunesp_status_remote", "other_pipeline_meeting01:source_revision", "other_pipeline_meeting01:submit_loso_array",
     "other_pipeline_cluster_local:start", "other_data:sqlite_reader", "other_documentation_07_articlesProduced_meeting01_scripts:run_measurement",
 ]

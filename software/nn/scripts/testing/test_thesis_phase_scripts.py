@@ -396,8 +396,9 @@ class PerFoldProfiles(unittest.TestCase):
         self.assertEqual(by_dir, {"perfold": 7 * 2 * 3 + 5 * 8 + 3 * 3 * 2,
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
                                   "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
-                                  "pftdbn": 2 * 7 * 2 + 2 * 4 * 2,
-                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 3 + 2,
+                                  "pftdbn": 7 * 2 + 4 * 2,  # its arm without tdBN is pfneuron's base
+                                  "pflvl4": 3 * (2 + 1) * 2,
+                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 2 * (3 + 2),
                                   # 2 networks x (3 + 2 signals) x 2 texts x (0 blocks, and 1, 2, 4, 8 with and without the shortcut)
                                   "pfskip": 2 * (3 + 2) * 2 * (1 + 2 * 4)})
 
@@ -415,9 +416,14 @@ class PerFoldProfiles(unittest.TestCase):
                 self.assertEqual([c["feature_extraction"] for c in mine[12:45]], arms)
                 self.assertEqual(len({json.dumps(c, sort_keys=True) for c in mine}), 81)
                 self.check_depths(mine[:12], mine[45:])
-                for p in (got, want):
+                # The other list of the choice: every candidate of the main runs that is no autoencoder, in their order.
+                other = json.loads(json.dumps(self.profiles[f"{prefix[:-2]}cl_{sig}_dep"]))
+                self.assertEqual(other["selection"].pop("extractor_candidates"),
+                                 [c for c in all_ if c["feature_extraction"]["strategy"] != "autoencoder"])
+                for p in (got, want, other):
                     del p["experiment"]["run_tag"], p["dataset"]["results_dir"]
                 self.assertEqual(got, want)
+                self.assertEqual(other, want)
 
     def check_depths(self, initial, deeper):
         """Each initial autoencoder comes back with every depth whose first layer is at most the 256
@@ -445,8 +451,8 @@ class PerFoldProfiles(unittest.TestCase):
         self.assertEqual((len(found), set(found)), (36, want))
 
     def test_tdbn_ablation_arms_differ_only_in_the_normalization(self):
-        """pftdbn: the none arm is the per-fold DSNN cell itself, the tdbn arm adds tdBN; nothing
-        else (results directory and names aside) may differ, or the ablation measures two things."""
+        """pftdbn: the arm with tdBN is the network test's initial DSNN (pfneuron, base) plus tdBN; nothing else
+        (names, results directory, and the hidden layer that test also scores) may differ, or the ablation measures two things."""
         def strip(prof):
             prof = json.loads(json.dumps(prof))
             prof["experiment"].pop("name", None)
@@ -454,22 +460,41 @@ class PerFoldProfiles(unittest.TestCase):
             prof["dataset"].pop("results_dir")
             prof["training"].pop("batch_normalization")
             prof["training"].pop("tdbn_alpha", None)
+            prof["selection"].pop("score_hidden_layer", None)
             return prof
         n = 0
-        for prefix, orig in (("pftd", "pf01_dsnn"), ("pfbxtd", "pfbx01_dsnn")):
-            for name, prof in self.profiles.items():
-                if not name.startswith(prefix + "_none_"):
+        for prefix, orig in (("pftd", "pfn"), ("pfbxtd", "pfbxn")):
+            for name, tdbn in self.profiles.items():
+                if not name.startswith(prefix + "_"):
                     continue
-                cell = name[len(prefix + "_none_"):]
-                tdbn = self.profiles[f"{prefix}_tdbn_{cell}"]
-                self.assertEqual(prof["training"]["batch_normalization"], "none")
-                self.assertNotIn("tdbn_alpha", prof["training"])
+                self.assertTrue(name.startswith(prefix + "_tdbn_"), name)
+                without = self.profiles[f"{orig}_base_{name[len(prefix + '_tdbn_'):]}"]
+                self.assertEqual(without["training"]["batch_normalization"], "none")
+                self.assertNotIn("tdbn_alpha", without["training"])
                 self.assertEqual(tdbn["training"]["batch_normalization"], "threshold-dependent")
                 self.assertEqual(tdbn["training"]["tdbn_alpha"], GEN.TDBN_ALPHA)
-                self.assertEqual(strip(prof), strip(tdbn), cell)
-                self.assertEqual(strip(prof), strip(self.profiles[f"{orig}_{cell}"]), cell)
+                self.assertEqual(strip(without), strip(tdbn), name)
                 n += 1
         self.assertEqual(n, 7 * 2 + 4 * 2)
+
+    def test_the_level_4_cells_differ_only_in_the_level(self):
+        """pflvl4: each EEG cell of the per-fold protocol with every handcrafted candidate at level 4."""
+        names = [n for n in self.profiles if n.startswith(("pfl4_", "pfbxl4_"))]
+        self.assertEqual(len(names), 18)
+        self.assertEqual(len({rel for rel, _ in self.rows}), len(self.rows))  # no profile written twice
+        for name in names:
+            got = json.loads(json.dumps(self.profiles[name]))
+            want = json.loads(json.dumps(self.profiles[name.replace("pfbxl4_", "pfbx01_").replace("pfl4_", "pf01_")]))
+            changed = 0
+            for g, w in zip(got["selection"]["extractor_candidates"], want["selection"]["extractor_candidates"], strict=True):
+                if g["feature_extraction"]["strategy"] == "handcrafted":
+                    self.assertEqual(g["feature_extraction"]["handcrafted"].pop("dtwpt_level"), 4)
+                    self.assertIn(w["feature_extraction"]["handcrafted"].pop("dtwpt_level"), (2, 3))
+                    changed += 1
+            self.assertEqual(changed, 46, name)
+            for prof in (got, want):
+                del prof["experiment"]["run_tag"], prof["dataset"]["results_dir"]
+            self.assertEqual(got, want, name)
 
     def test_neuron_ablation_arms_change_one_key_each(self):
         """pfneuron: base is the per-fold DSNN cell with the hidden layer scored; every other DSNN
@@ -1566,7 +1591,7 @@ class TdbnAblationRule(unittest.TestCase):
     def test_the_cells_are_the_22_of_the_profiles(self):
         cells = list(TDBN_REPORT.cells())
         self.assertEqual(len(cells), 7 * 2 + 4 * 2)
-        names = {f"{p}_{arm}_{s}_{t}.json" for p, _, _, _, s, t in cells for arm in ("none", "tdbn")}
+        names = {f"{p}_{arm}_{s}_{t}.json" for p, _, _, _, s, t in cells for arm in ("tdbn",)}
         self.assertEqual(names, set(os.listdir(os.path.join(GEN.PROFILES, "pftdbn"))))
 
     def test_verdict(self):
@@ -1649,6 +1674,7 @@ touch "$READY"; sleep 60
             "experiment": {"run_tag": "e05_tiny", "repeats": 2}, "dataset": {"results_dir": "results/thesis/pfae"},
             "paraconsistent": {"enabled": False}, "selection": {"enabled": True}}))
         self.results = self.tree / "results/thesis/pfae"
+        (self.tree / "results/thesis/feature_cache").mkdir(parents=True)  # what the warm step leaves
 
     def job(self, number):
         env = dict(os.environ, SLURM_JOB_ID=str(number), SLURM_CPUS_PER_TASK="1", SLURM_ARRAY_TASK_ID="0", SLURM_ARRAY_TASK_MIN="0",

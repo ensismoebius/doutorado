@@ -151,9 +151,8 @@ step "facts about the bases, the AE-input reference, the EEG band power"
   --out $RES/base_facts.csv
 "$PY" $A/thesis_ae_input_reference.py --db "$DB/database.sqlite" --out $RES/ae_input_reference.csv
 "$PY" $A/thesis_eeg_band_power.py --db "$DB/database.sqlite" --out $RES/eeg_band_power.csv
-# The level-4 EEG EER per cell is read from git: 8f362c196 is the last commit whose
-# phase01/biomex/perfold/pfbiomex results were extracted at DTWPT level 4 for the EEG.
-"$PY" $A/thesis_eeg_level_effect.py --ref 8f362c196 --results $RES --out $RES/eeg_level_effect.csv
+# The EEG at DTWPT level 4 (phase pflvl4) against the chosen level: same seeds, folds and network.
+"$PY" $A/thesis_eeg_level_effect.py --level4-results $RES/pflvl4 --results $RES --out $RES/eeg_level_effect.csv
 
 step "response time on the Raspberry Pi 3: the report and the table (the times were measured on the device)"
 "$PY" $T/15_thesis_response_time.py
@@ -183,6 +182,11 @@ step "every number and checked claim of the prose -> $TABLES/thesis_numbers.tex"
   --prelim-overview ../../documentation/07-articlesProduced/meeting01/data/paper_loso_overview.csv \
   --prelim-config ../../documentation/07-articlesProduced/meeting01/data/paper_config.tex \
   --out $TABLES/thesis_numbers.tex
+
+if [[ -f "$TABLES/thesis_numbers.tex" ]] && head -n 1 "$TABLES/thesis_numbers.tex" | grep -q "DRAFT"; then
+  echo "REFUSED: $TABLES/thesis_numbers.tex is marked DRAFT (stale decisions or legacy seed_rule)" >&2
+  exit 1
+fi
 
 if [[ $PDF -eq 1 ]]; then
   step "the PDF -> $MONO/monografia.pdf"

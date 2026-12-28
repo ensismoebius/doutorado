@@ -412,6 +412,8 @@ auto main(int argc, char* argv[]) -> int
                         *fold_choices,
                         rep));
                     write_outputs(rep_cfg, view, results, {});
+                    thesis::write_selection_csvs(
+                        rep_cfg.dataset.results_dir, rep_cfg.experiment.run_tag, results);
                     continue;
                 }
                 run_once_per_fold(rep_cfg,

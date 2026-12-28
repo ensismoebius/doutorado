@@ -126,22 +126,22 @@ auto run_per_fold(const ThesisDatasetView& view,
     uint32_t global_bar_id = 0,
     const FoldCheckpoint* checkpoint = nullptr) -> ClassificationResult;
 
-/// One fold entry loaded from fold_choices.json (20_thesis_pool_choice.py) for score-only mode.
+/// One fold of a score unit: the network it loads and what was known when it was chosen. Written by
+/// thesis_pool_units.py (slice) from the choice of 20_thesis_pool_choice.py.
 struct FoldChoice
 {
     std::string model_path;
-    std::size_t extractor_index = 0;
-    int hidden_width = 0;
-    int residual_blocks = 0;
-    float learning_rate = 0.0f;
-    float weight_decay = 0.0f;
-    bool residual_shortcut = true;
-    std::string layer = "output"; // "output" or "hidden"
-    std::optional<std::string> surrogate;
-    std::optional<std::string> membrane_reset;
-    std::optional<int> snn_time_steps;
-    std::optional<std::string> activation;
+    ScoredNetwork network;
+    /// Copied from the run that trained the network: the ranking of this profile's extractors, the
+    /// inner search, and the winners. The scored fold reports it as its own.
+    FoldSelection selection;
+    double test_eer =
+        0.0; ///< what the network scored when trained; the clean voice has to repeat it
 };
+
+/// Puts the hidden layer's scores where the fold's scores are read (eer, auc, S-norm). Throws when
+/// the hidden layer could not be scored.
+void score_by_hidden_layer(FoldResult& fold);
 
 /// Load fold_choices.json, refusing missing file, empty choices, or wrong seed_rule.
 auto load_fold_choices(const std::string& path, const std::string& expected_seed_rule)

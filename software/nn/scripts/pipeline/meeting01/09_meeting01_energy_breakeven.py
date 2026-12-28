@@ -80,12 +80,17 @@ MACROS = ("beDataStatus", "beTmin", "beTmax", "beRef", "bePoissonHigh", "bePoiss
           "beRecurrentHigh", "beRecurrentLow", "bePbar", "bePoissonAtTmin")
 
 
-def read_inputs(results: pathlib.Path) -> dict:
-    """Window, T range, every SNN-AE winner's first hidden width per dataset (headline folds),
+def read_inputs(results: pathlib.Path, wmap=None) -> dict:
+    """Window(s), T range, every SNN-AE winner's first hidden width per dataset (headline folds),
     each dataset's median of them (the figure's curve), and the Poisson p_bar on the training
     windows of those folds."""
-    config, _ = run_configuration(results, RUN_TAG)
-    windows, tranges, widths, pbar = set(), set(), {}, {}
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from meeting01_window_choices import default_window_map, resolve_fold_source
+    if wmap is None:
+        wmap = default_window_map(results_dir=results, quiet=True)
+    window_dir = results.parent / "meeting01_window"
+    config, _ = run_configuration(results, RUN_TAG, wmap=wmap)
+    windows, ds_windows, tranges, widths, pbar = set(), {}, set(), {}, {}
     runs = int(config["experiment"]["repeats"])
     for ds in paper_datasets(config):
         folds = sorted({int(p.name.split("_fold")[1].split("_")[0])
@@ -95,11 +100,14 @@ def read_inputs(results: pathlib.Path) -> dict:
             raise ResultsError(f"{ds}: no headline fold under {results}")
         scaled = []
         for fold in head:
-            man = split_manifest(results, RUN_TAG, ds, fold)
-            windows.add(int(man["source"]["window_size"]))
+            src_dir, src_tag, _win = resolve_fold_source(ds, fold, results, RUN_TAG, window_dir, wmap)
+            man = split_manifest(src_dir, src_tag, ds, fold)
+            m_fold = int(man["source"]["window_size"])
+            windows.add(m_fold)
+            ds_windows.setdefault(ds, set()).add(m_fold)
             ga = man["config"]["evaluation"]["ga"]["snn"]
             tranges.add((int(ga["time_steps_min"]), int(ga["time_steps_max"])))
-            sel = [p for p in results.glob(f"{RUN_TAG}_{ds}_fold{fold}_*_run*_model_selection_manifest.json")
+            sel = [p for p in src_dir.glob(f"{src_tag}_{ds}_fold{fold}_*_run*_model_selection_manifest.json")
                    if "_ann-ae_" not in p.name]
             if len(sel) != runs:
                 raise ResultsError(f"{ds} fold {fold}: {len(sel)} SNN-AE selection manifests, "
@@ -108,27 +116,34 @@ def read_inputs(results: pathlib.Path) -> dict:
                 m = json.loads(p.read_text(encoding="utf-8"))
                 check_results_format(m, str(p))
                 widths.setdefault(ds, []).append(int(m["selected"]["encoder_widths"][0]))
-            x = np.load(results / f"{RUN_TAG}_{ds}_fold{fold}_target_train_windows.npy").astype(np.float64)
+            x = np.load(src_dir / f"{src_tag}_{ds}_fold{fold}_target_train_windows.npy").astype(np.float64)
             lo = x.min(axis=1, keepdims=True)
             span = np.maximum(x.max(axis=1, keepdims=True) - lo, 1e-6)  # encode_sample's guard
             scaled.append(np.clip((x - lo) / span, 0.0, 1.0).ravel())
         pbar[ds] = float(np.concatenate(scaled).mean())
-    if len(windows) != 1 or len(tranges) != 1:
-        raise ResultsError(f"the headline folds disagree: windows {windows}, T ranges {tranges}")
-    return {"window": windows.pop(), "trange": tranges.pop(),
+    if len(tranges) != 1:
+        raise ResultsError(f"the headline folds disagree on T range: {tranges}")
+    return {"windows": sorted(windows),
+            "ds_windows": {ds: sorted(ws) for ds, ws in ds_windows.items()},
+            "trange": tranges.pop(),
             "widths": {ds: sorted(set(v)) for ds, v in widths.items()},
             "plot": {ds: int(np.median(v)) for ds, v in widths.items()}, "pbar": pbar}
 
 
 def curves(inp: dict) -> dict:
-    """(stage, dataset, width) -> [(T, theta/M at break-even)]."""
-    m = inp["window"]
+    """(stage, dataset, width) -> [(T, theta/M at break-even per sample)].
+    When a dataset mixes windows across folds, uses the conservative (lowest) per-sample
+    break-even across its fold windows at each T."""
     t0, t1 = inp["trange"]
     out = {}
     for stage, _ in STAGES:
         for ds, ws in inp["widths"].items():
+            ms = inp["ds_windows"][ds]
             for w in sorted(set(ws) | {inp["plot"][ds]}):
-                out[(stage, ds, w)] = [(t, break_even_spikes(stage, m, w, t) / m) for t in range(t0, t1 + 1)]
+                out[(stage, ds, w)] = [
+                    (t, min(break_even_spikes(stage, m, w, t) / m for m in ms))
+                    for t in range(t0, t1 + 1)
+                ]
     return out
 
 
@@ -161,7 +176,12 @@ def findings(inp: dict, cv: dict) -> dict:
         if any(b > a + 1e-12 for a, b in itertools.pairwise(vals)):
             raise ResultsError("a break-even rises with T somewhere; the sentence says it falls")
     pb = sorted(inp["pbar"].values())
-    ref = sorted({first_stage_energy_nj("ann", inp["window"], w) for ws in inp["widths"].values() for w in ws})
+    ref = sorted({
+        first_stage_energy_nj("ann", m_w, w) / m_w
+        for ds, ws in inp["widths"].items()
+        for m_w in (inp["ds_windows"][ds])
+        for w in ws
+    })
     # The sentence reads "between <High> at T=Tmin and <Low> at T=Tmax": with claim 3, the
     # extremes over widths sit at the ends of the T range.
     for name, cs, hi, lo in (("Poisson", p, p_hi, p_lo), ("recurrent", r, r_hi, r_lo)):
@@ -176,7 +196,7 @@ def findings(inp: dict, cv: dict) -> dict:
         return f"to {_r(x)} at $T={t1}$"
     rec_low = low(r_lo, "the transform")
     m = {"beDataStatus": "results", "beTmin": str(t0), "beTmax": str(t1),
-         "beRef": f"{ref[0]:.0f}--{ref[-1]:.0f}" if len(ref) > 1 else f"{ref[0]:.0f}",
+         "beRef": f"{ref[0]:.2f}--{ref[-1]:.2f}" if len(ref) > 1 else f"{ref[0]:.2f}",
          "bePoissonHigh": _r(p_hi), "bePoissonLow": low(p_lo, "the LIF's leak and threshold", "cost"),
          "beRecurrentHigh": _r(r_hi), "beRecurrentLow": rec_low,
          "bePbar": f"{_r(pb[0])}--{_r(pb[-1])}" if len(pb) > 1 else _r(pb[0]),
@@ -240,7 +260,7 @@ def report(results: pathlib.Path, data_dir: pathlib.Path) -> None:
     cv = curves(inp)
     macros = findings(inp, cv)  # refuses before any paper file is written
     write(data_dir, macros, figure(inp, cv))
-    print(f"[breakeven] window {inp['window']}, T {inp['trange']}, widths {inp['widths']}, "
+    print(f"[breakeven] window {inp['windows']}, T {inp['trange']}, widths {inp['widths']}, "
           f"p_bar {', '.join(f'{k} {v:.3f}' for k, v in inp['pbar'].items())}")
     for (stage, ds, w), c in cv.items():
         print(f"  {stage:16s} {ds:9s} w1={w:3d}  " + "  ".join(f"T{t}:{v:.3f}" for t, v in c
@@ -277,7 +297,7 @@ def self_test() -> int:
         except ResultsError:
             pass
     # findings refuses a Poisson code below its break-even.
-    inp = {"window": 256, "trange": (2, 4), "widths": {"fsdd": [59]}, "plot": {"fsdd": 59},
+    inp = {"windows": [256], "ds_windows": {"fsdd": [256]}, "trange": (2, 4), "widths": {"fsdd": [59]}, "plot": {"fsdd": 59},
            "pbar": {"fsdd": 0.1}}
     try:
         findings(inp, curves(inp))
@@ -304,10 +324,6 @@ def main(argv: list[str] | None = None) -> int:
         mode.add_argument(m, action="store_true")
     ap.add_argument("--results-dir", default=str(DEFAULT_RESULTS))
     ap.add_argument("--data-dir")
-    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
-                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
-    ap.add_argument("--window-results-dir", type=pathlib.Path, default=None,
-                    help="results directory for non-256 window runs when --window-choices is set")
     a = ap.parse_args(argv)
     try:
         if a.self_test:

@@ -52,6 +52,7 @@ PHASE_LABELS = {
     "perfold": "Autenticação, base de Coretto",
     "pfbiomex": "Autenticação, BIOMEX-DB",
     "pftdbn": "Teste da normalização tdBN",
+    "pflvl4": "EEG com a wavelet no nível 4",
     "pfworld": "Disfonia simulada, base de Coretto",
     "pfbxworld": "Disfonia simulada, BIOMEX-DB",
     "phase00": "Seleção de características",
@@ -72,8 +73,10 @@ def _decided_by():
     found = {"phase00": ["p00lvl", "p00lvle", "p00frm"]}
     for decision in parameter_decisions.DECISIONS:
         for dependent in decision.dependents:
-            found.setdefault(dependent.key, []).append(decision.measured_by or decision.key)
-    found.setdefault("loso", []).append("00_meeting01_prevalidate_gridunesp")
+            # With `test`, the tables take the chosen value from the runs of the test: the experiment itself never
+            # runs again, and the test comes after it (the window test starts from the main comparison).
+            if not dependent.test:
+                found.setdefault(dependent.key, []).append(decision.measured_by or decision.key)
     return {key: tuple(names) for key, names in found.items()}
 
 
@@ -83,6 +86,7 @@ AFTER = {  # after phase00 the profiles of the other fixed phases are written ag
     "phase00": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
     "biomex": ("tables:fixed", "tables:significance", *TEXT), "perfold": ("tables:perfold", "tables:significance", *TEXT),
     "pfbiomex": ("tables:perfold", "tables:significance", *TEXT), "pftdbn": ("tables:tdbn", *TEXT),
+    "pflvl4": ("other_analysis:thesis_eeg_level_effect", *TEXT),
     **dict.fromkeys(("world", "bxworld", "pfworld", "pfbxworld"), ("tables:world", *TEXT)),
 }
 # Job scripts that need no code of their own here, only a better name than their file's.
@@ -308,6 +312,29 @@ def _shell_list(script, name):
     return match[1].split()
 
 
+def _appended_cells(script):
+    """{array task: (length, dataset, fold)} of the blocks a window script appends after its first tasks (their APPEND_LENGTHS lines)."""
+    text, cells = _script(script), {}
+    for start, end, block in re.findall(r"\belif \(\( t >= (\d+) && t < (\d+) \)\); then\n(.*?)(?=\nel)", text, re.S):
+        lengths = re.search(r"\bAPPEND_LENGTHS=\(([^)]*)\)", block)
+        if not lengths:
+            continue
+        own = re.search(r"\bAPPEND_DATASETS=\(([^)]*)\)", block)
+        datasets = own[1].split() if own else _shell_list(script, "DATASETS")
+        several = re.search(r"\bF=\$\(\( k % (\d+) \)\)", block)
+        single = re.search(r"\bF=(\d+)", block)
+        if not (several or single):
+            raise ValueError(f"{script}: tasks {start}-{end} no longer say their fold (F=...); campaigns.py reads it")
+        folds = range(int(several[1])) if several else (int(single[1]),)
+        block_cells = [(int(m), d, f) for m in lengths[1].split() for d in datasets for f in folds]
+        if len(block_cells) != int(end) - int(start):
+            raise ValueError(f"{script}: tasks {start}-{end} are {int(end) - int(start)}, but their lists give {len(block_cells)}")
+        cells.update(enumerate(block_cells, int(start)))
+    if not cells:
+        raise ValueError(f"{script} no longer has its APPEND_LENGTHS blocks; campaigns.py reads them")
+    return cells
+
+
 def _window_cells():
     """{array task: (length, dataset, fold, repetition)} of WINDOW, read from the sbatch; repetition 0 = all of them in one job."""
     text = _script(WINDOW)
@@ -332,17 +359,19 @@ def _window_cells():
         raise ValueError(f"{WINDOW} parsed {len(cells)} window tasks, expected {expected} (0..{expected - 1}); check LENGTHS, EXTRA_LENGTHS, DATASETS, task 24 and the upper bound")
     together = {t: (*cell, 0) for t, cell in enumerate(cells) if cell[0] != int(split[1])}
     apart = [(int(split[1]), d, f, k) for d in datasets for f in folds for k in range(1, int(split[2]) + 1)]
-    return {**together, **dict(enumerate(apart, expected))}
+    appended = {t: (*cell, 0) for t, cell in _appended_cells(WINDOW).items()}
+    return {**together, **dict(enumerate(apart, expected)), **appended}
 
 
 def _windowval_cells():
-    """(length, dataset, fold) for every array task of WINDOWVAL, read from the sbatch."""
+    """{array task: (length, dataset, fold)} of WINDOWVAL, read from the sbatch."""
     lengths = [int(x) for x in _shell_list(WINDOWVAL, "LENGTHS")]
     datasets = _shell_list(WINDOWVAL, "DATASETS")
     folds = [int(x) for x in _shell_list(WINDOWVAL, "FOLDS")]
     if not (lengths and datasets and folds):
         raise ValueError(f"{WINDOWVAL} has an empty LENGTHS, DATASETS or FOLDS list; restore it so campaigns.py can derive windowval cells")
-    return [(m, d, f) for m in lengths for d in datasets for f in folds]
+    first = [(m, d, f) for m in lengths for d in datasets for f in folds]
+    return {**dict(enumerate(first)), **_appended_cells(WINDOWVAL)}
 
 
 def _window_task(number, length, dataset, fold, repetition):
@@ -366,17 +395,17 @@ def _paper_campaigns():
     profiles = list((NN / "src/experiments/meeting01/profiles").glob("meeting01-window*.json"))
     changed = {script: max(p.stat().st_mtime for p in (NN / script, *profiles)) for script in (WINDOW, WINDOWVAL)}
     windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), f"--array={t}-{t}"), {})
-                      for t, (m, d, f) in enumerate(val_cells))
+                      for t, (m, d, f) in val_cells.items())
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
                      "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",
-                     decided_by=DECIDED_BY["loso"], after=("documents:paper_data", "documents:paper", *TEXT)),
+                     after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
                      "results/meeting01_window", window, note=f"{len(window)} tarefas; com 1024 amostras, cada repetição é uma tarefa e o grid junta as 5 de cada dobra.",
                      track="preliminar", changed=changed[WINDOW]),
             Campaign("windowval", "Estudo preliminar: medida da janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
                      note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
-                     track="preliminar", needs=("window",), changed=changed[WINDOWVAL],
+                     track="preliminar", needs=("loso", "window"), changed=changed[WINDOWVAL],
                      # the program writes one "DONE" line per training: 5 choices x 3 seeds x 2 networks
                      counted={"pattern": r"\sDONE\s", "total": 30, "word": "treinos"}))
 

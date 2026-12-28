@@ -35,6 +35,10 @@
 namespace thesis
 {
 
+/// The selection of a fold, from the JSON text of the checkpoint's "selection" block. Throws
+/// nlohmann::json exceptions when a field is missing.
+auto fold_selection_from_text(const std::string& text) -> FoldSelection;
+
 class FoldCheckpoint
 {
    public:

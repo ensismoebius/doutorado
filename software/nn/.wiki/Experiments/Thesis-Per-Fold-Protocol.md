@@ -419,12 +419,14 @@ for the EEG of pronounced speech the best SNN-AE goes from D_penalized 1.8141 to
 surrogate), with the handcrafted features still ahead at 1.4920. A test whose result reaches nothing is not a
 reason to keep a value, so the 33 new configurations enter the choice:
 
-1. Phase `pfae/` (5 profiles x 3 repetitions) ranks 81 autoencoders on each outer fold's training rows: the 12
-   every fold has, these 33, and the 36 deeper ones of the next paragraph. The
+1. Phase `pfae/` (10 profiles x 3 repetitions) ranks, on each outer fold's training rows, 81 autoencoders (`pfae_*`,
+   `pfbxae_*`: the 12 every fold has, these 33, and the 36 deeper ones of the next paragraph) and the 141 handcrafted
+   and PCA candidates of the main runs (`pfcl_*`, `pfbxcl_*`, added 2026-12-28: before, the choice read the main
+   runs, which come after it when everything runs from zero). The
    ranking depends only on the base, the signal, the repetition and the fold (checked on the recorded runs: every
    unit of a fold has the same scores), so 75 rankings serve every experiment. It runs the cosine: no network.
 2. `14_thesis_autoencoder_choice.py`: a fold changes its extractor only for a strictly lower D_penalized; a tie keeps
-   the present one. The 12 initial autoencoders are ranked again and have to give back their scores.
+   the present one, the lowest of the 141 + 12 initial candidates.
 3. `parameter_decisions.py` lists the cells whose fold changed, `pfneuron` and `pftdbn` included (their networks
    were trained on that vector). Those run again; the others are the same experiment and stay.
 
@@ -488,3 +490,40 @@ The design (both tables, the four shapes, the reading rule) is in ch. 3, `sec:ab
 `\pendenteMarca` for the results. Still to write when they arrive: the results in ch. 4, the pseudocode and
 flowchart of the test, a row for `pfneuron/` and `p00neuron/` in `tab:variacoesPerfis` and in
 `tab:diretoriosExecucao`.
+
+## 9. One choice of network per fold, and main runs that only score (2026-12-28)
+
+**The problem.** The main comparison and the simulated dysphonia use the network each fold chose. Training it again
+for every one of them repeats work already done: in the runs of record, 912 of 912 dysphonia folds had trained the
+very network of the clean voice. And two tests that chose separately (`pfneuron` and `pfskip`) could choose two
+networks for one fold.
+
+```
+ pfneuron (7 or 3 arms x 2 layers) ─┐
+                                    ├─> 20_thesis_pool_choice.py ──> fold_choices.json ──> 21_ sends it to the grid
+ pfskip   (9 options, one signal)  ─┘      lowest inner EER                                        │
+                                                                                                   ▼
+   thesis_gridunesp.sbatch: thesis_pool_units.py slice = the choices of ONE unit, checked ──> thesis --score-only-choices
+                                                                                                   │
+        perfold/ pfbiomex/ pfworld/ pfbxworld/: the usual files, with no training  <───────────────┘
+```
+
+- **Pool.** One signal: 23 networks for the DSNN, 15 for the ANN; a fusion: 14 and 6 (no `pfskip` run). Only the inner
+  EER is read. The fold's extractor is the one the paraconsistent ranking chose; `pfskip` offers handcrafted extractors
+  only, so where another kind won the fold its networks stay out (`pfskip_status: other_extractor`).
+- **What still trains** in those phases: the cosine control (no network, minutes) and the comparison of extractor
+  types (`cmp-*`), which keeps the initial network for the three families.
+- **The clean voice is scored too**, in minutes. Its EER has to be the one the test measured (1e-6), or the unit stops: that
+  is the proof that the loaded network, the folds and the features are the same.
+- **What a scored fold records.** `selection` is copied from the run that trained it (ranking and inner search), and
+  `network` says which network it was (layer, shortcut, blocks, surrogate, reset, T or activation, `trained_in`). The
+  profile does not say it: each fold can have another one. `parameter_decisions.py` reads `network`.
+- **Hidden layer.** When the chosen network compares by its last hidden layer, `eer`, `auc`, `snorm`, and `energy` of the fold are those of that layer (`score_by_hidden_layer`). Until 2026-12-28 the code scored the output layer there and kept the whole-network energy; `ThesisDsnnClassifier::inference_ledger` and `ThesisAnnClassifier::inference_ledger` now compute a separate hidden-layer ledger (`include_output = false`, omitting output-layer MACs, additions, accesses, and memory), stored in `hidden_layer.energy`. The DSNN's hidden vector is a mean over the T steps, so its ledger also pays for counting the spikes: one addition per event with the read and write of the neuron's counter, and one scaling per neuron. `score_by_hidden_layer` refuses a fold without `hidden_layer.energy` rather than substituting whole-network energy. `accuracy`, `f1`, `precision`, `recall`, `specificity`, and `infer_ms` stay from the whole network pass (accuracy/F1 require output logits; `thesis_response_time` likewise times the whole network with the output layer).
+- **Rule Z (zero vectors in the hidden layer, 2026-12-28).** Implemented only inside the thesis library (`ThesisHiddenScore.hpp`; `eer_scorer.cpp` stays strict and continues to throw on zero-norm vectors for every other caller, including the output layer). When every hidden embedding is non-zero, the scorer delegates verbatim to `score_embeddings()` / `score_norm::score_fold()` (bit-exact parity). When any enrolment mean, probe, or cohort vector is all-zero:
+  - `cosine(a, b) = 0.0` whenever `a` or `b` is all-zero (including both zero, never `1.0`),
+  - the trial stays in the EER/AUC denominator (the system refuses who it cannot read; spike rates and ReLU outputs are non-negative, so `0.0` is the lowest cosine there),
+  - S-norm divides by the cohort standard deviation only when `sd > 0.0`; a constant cohort (`sd == 0.0`) maps to `0.0` instead of throwing or dividing by zero,
+  - `zero_embeddings` and `cohort_zero_embeddings` counts are always recorded in the summary, and hidden-layer EER is never `null` due to a zero vector.
+
+**Pitfall.** `pfneuron` or `pfskip` run again means 20_, 21_ and every scored phase again. An old choice is refused by its
+hashes; nothing falls back to training.
