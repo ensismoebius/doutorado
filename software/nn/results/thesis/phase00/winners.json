@@ -26,19 +26,19 @@
         "tie_count": 1
       },
       "ae": {
-        "profile": "src/experiments/thesis/profiles/phase00/p00_ae_ann_base_eegimag.json",
-        "label": "autoencoder/ann-ae/latent32",
-        "d_penalized": 1.6696848800000001,
+        "profile": "src/experiments/thesis/profiles/phase00/p00_ae_ann_small_eegimag.json",
+        "label": "autoencoder/ann-ae/latent16",
+        "d_penalized": 1.6703807633333334,
         "feature_extraction": {
           "strategy": "autoencoder",
           "autoencoder": {
             "model": "ann-ae",
             "encoder_layer_spec": [
-              "linear:64:leaky",
-              "linear:32:identity"
+              "linear:32:leaky",
+              "linear:16:identity"
             ],
             "decoder_layer_spec": [
-              "linear:64:leaky",
+              "linear:32:leaky",
               "linear:output:identity"
             ],
             "ae_loss_type": "mse"
@@ -111,19 +111,19 @@
         "tie_count": 1
       },
       "ae": {
-        "profile": "src/experiments/thesis/profiles/phase00/p00_ae_ann_base_eegpron.json",
-        "label": "autoencoder/ann-ae/latent32",
-        "d_penalized": 1.7354056266666664,
+        "profile": "src/experiments/thesis/profiles/phase00/p00_ae_ann_tiny_eegpron.json",
+        "label": "autoencoder/ann-ae/latent8",
+        "d_penalized": 1.7559389133333332,
         "feature_extraction": {
           "strategy": "autoencoder",
           "autoencoder": {
             "model": "ann-ae",
             "encoder_layer_spec": [
-              "linear:64:leaky",
-              "linear:32:identity"
+              "linear:16:leaky",
+              "linear:8:identity"
             ],
             "decoder_layer_spec": [
-              "linear:64:leaky",
+              "linear:16:leaky",
               "linear:output:identity"
             ],
             "ae_loss_type": "mse"
@@ -198,7 +198,7 @@
       "ae": {
         "profile": "src/experiments/thesis/profiles/phase00/p00_ae_ann_base_voice.json",
         "label": "autoencoder/ann-ae/latent32",
-        "d_penalized": 1.7478758866666668,
+        "d_penalized": 1.7506380533333334,
         "feature_extraction": {
           "strategy": "autoencoder",
           "autoencoder": {

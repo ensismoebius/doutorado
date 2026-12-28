@@ -18,10 +18,12 @@
 #include "../lib/src/ThesisDsnnClassifier.hpp"
 #include "../lib/src/ThesisHiddenScore.hpp"
 #include "ThesisTestConfig.hpp"
+#include "ValueOf.hpp"
 #include "statistics/ClassificationEERScorer.hpp"
 #include "statistics/eer_scorer.hpp"
 
 using namespace thesis;
+using thesis::test::value_of;
 
 // ─── intersect_indices ───────────────────────────────────────────────────────
 
@@ -434,51 +436,42 @@ TEST(ThesisHiddenRuleZ, ZeroProbeEnrolCohortStayFiniteAndBitExactWhenNoZeros)
         {1.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
     auto r1 =
         hidden_rule_z::score_with_zeros(emb_zero_probe, lbl, 1U, &cohort_nz, &cohort_lbl, 1U, 0U);
-    ASSERT_TRUE(r1.eer.has_value());
-    EXPECT_TRUE(std::isfinite(*r1.eer));
+    EXPECT_TRUE(std::isfinite(value_of(r1.eer)));
     EXPECT_EQ(r1.zero_embeddings, 1U);
-    ASSERT_TRUE(r1.snorm.has_value());
-    EXPECT_TRUE(std::isfinite(r1.snorm->eer_snorm));
+    EXPECT_TRUE(std::isfinite(value_of(r1.snorm).eer_snorm));
 
     // 2) Zero enrolment
     const std::vector<std::vector<float>> emb_zero_enrol = {
         {0.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
     auto r2 =
         hidden_rule_z::score_with_zeros(emb_zero_enrol, lbl, 1U, &cohort_nz, &cohort_lbl, 1U, 0U);
-    ASSERT_TRUE(r2.eer.has_value());
-    EXPECT_TRUE(std::isfinite(*r2.eer));
-    ASSERT_TRUE(r2.snorm.has_value());
-    EXPECT_TRUE(std::isfinite(r2.snorm->eer_snorm));
+    EXPECT_TRUE(std::isfinite(value_of(r2.eer)));
+    EXPECT_TRUE(std::isfinite(value_of(r2.snorm).eer_snorm));
 
     // 3) Both zero enrolment and probe
     const std::vector<std::vector<float>> emb_both_zero = {
         {0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
     auto r3 =
         hidden_rule_z::score_with_zeros(emb_both_zero, lbl, 1U, &cohort_nz, &cohort_lbl, 2U, 0U);
-    ASSERT_TRUE(r3.eer.has_value());
-    EXPECT_TRUE(std::isfinite(*r3.eer));
-    ASSERT_TRUE(r3.snorm.has_value());
-    EXPECT_TRUE(std::isfinite(r3.snorm->eer_snorm));
+    EXPECT_TRUE(std::isfinite(value_of(r3.eer)));
+    EXPECT_TRUE(std::isfinite(value_of(r3.snorm).eer_snorm));
 
     // 4) Zero cohort row (constant cohort sd == 0.0 -> no throw, no div-by-zero)
     const std::vector<std::vector<float>> cohort_zero = {{0.0f, 0.0f}, {0.0f, 0.0f}};
     const std::vector<std::vector<float>> emb_nz = {
         {1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, 1.0f}, {0.0f, 1.0f}};
     auto r4 = hidden_rule_z::score_with_zeros(emb_nz, lbl, 1U, &cohort_zero, &cohort_lbl, 0U, 2U);
-    ASSERT_TRUE(r4.eer.has_value());
-    EXPECT_DOUBLE_EQ(*r4.eer, 0.0);
+    EXPECT_DOUBLE_EQ(value_of(r4.eer), 0.0);
     EXPECT_EQ(r4.cohort_zero_embeddings, 2U);
-    ASSERT_TRUE(r4.snorm.has_value());
-    EXPECT_TRUE(std::isfinite(r4.snorm->eer_snorm));
+    EXPECT_TRUE(std::isfinite(value_of(r4.snorm).eer_snorm));
 
     // 5) No zero at all -> matches score_norm::score_fold bit-for-bit
     auto ref = statistics::snorm::score_fold(emb_nz, lbl, cohort_nz, cohort_lbl, 1U);
     auto r5 = hidden_rule_z::score_with_zeros(emb_nz, lbl, 1U, &cohort_nz, &cohort_lbl, 0U, 0U);
-    ASSERT_TRUE(r5.eer.has_value() && r5.auc.has_value() && r5.snorm.has_value());
-    EXPECT_DOUBLE_EQ(*r5.eer, ref.eer_raw);
-    EXPECT_DOUBLE_EQ(*r5.auc, ref.auc_raw);
-    EXPECT_DOUBLE_EQ(r5.snorm->eer_snorm, ref.eer_snorm);
-    EXPECT_DOUBLE_EQ(r5.snorm->auc_snorm, ref.auc_snorm);
+    EXPECT_DOUBLE_EQ(value_of(r5.eer), ref.eer_raw);
+    EXPECT_DOUBLE_EQ(value_of(r5.auc), ref.auc_raw);
+    EXPECT_DOUBLE_EQ(value_of(r5.snorm).eer_snorm, ref.eer_snorm);
+    EXPECT_DOUBLE_EQ(value_of(r5.snorm).auc_snorm, ref.auc_snorm);
 }
 
 // ─── Hidden-layer energy (Part 28 item 2) ──────────────────────────────────

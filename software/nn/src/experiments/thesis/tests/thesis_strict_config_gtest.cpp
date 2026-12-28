@@ -17,7 +17,7 @@ namespace
 nlohmann::json handcrafted_eeg()
 {
     return nlohmann::json::parse(R"({
-        "experiment": {"run_tag": "t", "seed": 42, "repeats": 1},
+        "experiment": {"run_tag": "t", "seed": 42, "seed_rule": "mixed-v2", "repeats": 1},
         "dataset": {"source": "coretto2017", "root": "/x", "results_dir": "results/thesis", "modality": "eeg", "eeg_condition": "pronounced",
                     "max_samples": 0},
         "feature_extraction": {
@@ -34,7 +34,7 @@ nlohmann::json handcrafted_eeg()
 nlohmann::json snn_ae_eeg()
 {
     return nlohmann::json::parse(R"({
-        "experiment": {"run_tag": "t", "seed": 42, "repeats": 1},
+        "experiment": {"run_tag": "t", "seed": 42, "seed_rule": "mixed-v2", "repeats": 1},
         "dataset": {"source": "coretto2017", "root": "/x", "results_dir": "results/thesis", "modality": "eeg", "eeg_condition": "pronounced",
                     "max_samples": 0},
         "feature_extraction": {

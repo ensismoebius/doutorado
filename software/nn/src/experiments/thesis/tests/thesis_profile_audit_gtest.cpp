@@ -351,7 +351,7 @@ namespace
 nlohmann::json base_config()
 {
     return nlohmann::json{
-        {"experiment", {{"run_tag", "t"}, {"seed", 42}, {"repeats", 1}}},
+        {"experiment", {{"run_tag", "t"}, {"seed", 42}, {"seed_rule", "mixed-v2"}, {"repeats", 1}}},
         {"dataset",
             {{"source", "coretto2017"},
                 {"root", "/x"},
@@ -373,6 +373,7 @@ nlohmann::json base_config()
         {"classifier",
             {{"type", "dsnn"},
                 {"layer_spec", {"linear:64:relu", "residual:1", "linear:N_speakers:identity"}},
+                {"residual_shortcut", true},
                 {"text_mode", "independent"},
                 {"enabled", true}}},
         {"training",
@@ -650,6 +651,7 @@ TEST(ThesisSelectionConfig, CosineHasNoGrid)
 {
     auto j = per_fold_config();
     j["classifier"]["type"] = "cosine";
+    j["classifier"].erase("residual_shortcut"); // a choice of networks only
     for (const char* key : {"epochs",
              "optimizer_type",
              "gradient_clip_norm",

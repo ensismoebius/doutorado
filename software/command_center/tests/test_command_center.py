@@ -222,7 +222,7 @@ def test_failed_tasks_are_sent_again_and_the_finished_ones_are_not(cluster):
 
 
 GUARD = {"later": ["--time=3-00:00:00", "--partition=medium"], "later_seconds": 3 * 86400, "retry_env": None,
-         "proofs": {n: [f"results/{n}.done"] for n in "abcdef"}}
+         "proofs": {n: [f"results/{n}.csv" if n == "c" else f"results/{n}.done"] for n in "abcdef"}}
 LONG_AGO = "2020-01-02T00:00:00"
 
 
@@ -261,9 +261,9 @@ def test_the_watch_wants_the_results_of_a_finished_task(cluster, tmp_path, monke
     watched(cluster, tmp_path, monkeypatch, a=done | dict(end=ended), b=done | dict(end=ended), c=done | dict(end=ended), d=done | dict(end=now))
     # The files: a has its own, b none, c one of an older run; d ended a moment ago, and its files may be on their way.
     (tmp_path / "work/results").mkdir()
-    for name in "ac":
-        (tmp_path / f"work/results/{name}.done").write_text("x")
-    os.utime(tmp_path / "work/results/c.done", (time.time() - 90000,) * 2)
+    for name in ("a.done", "c.csv"):
+        (tmp_path / "work/results" / name).write_text("x")
+    os.utime(tmp_path / "work/results/c.csv", (time.time() - 90000,) * 2)
     grid_remote.check()
     tasks = grid_remote.refresh()["c"]["tasks"]
     assert [tasks[n]["state"] for n in "abcd"] == ["COMPLETED", "FAILED", "FAILED", "COMPLETED"]
@@ -516,3 +516,31 @@ def test_the_validation_job_looks_for_the_names_the_program_writes(tmp_path):
         score.parent.mkdir(parents=True, exist_ok=True)
         score.write_text("{}")
         assert "already exists" in answer(task).stderr
+
+
+def test_short_units_share_tasks_and_no_unit_is_lost_or_run_twice():
+    known = campaigns.load()
+    for phase, count in campaigns.TOGETHER.items():
+        tasks = known[phase].tasks
+        units = [unit for task in tasks for unit in task.env["THESIS_UNITS"].split(",")]
+        profiles = campaigns.read_profiles(phase)
+        assert len(tasks) == count and len(units) == len(set(units))
+        assert {u.rsplit(".rep", 1)[0] for u in units} == {p.stem for p in (campaigns.PROFILES / phase).glob("*.json")}, profiles
+        assert all(len(task.proofs) == len(task.env["THESIS_UNITS"].split(",")) for task in tasks)
+
+
+def test_the_two_large_bases_ask_for_more_memory():
+    known = campaigns.load()
+    for key in ("window", "windowval"):
+        for task in known[key].tasks:
+            assert ("--mem=16G" in task.args) == ("audiomnist" in task.name or "siena" in task.name), task.name
+
+
+def test_a_marker_of_an_earlier_task_counts_and_an_old_result_file_does_not(tmp_path):
+    for name in ("unit.done", "metrics.csv"):
+        (tmp_path / name).write_text("x")
+        os.utime(tmp_path / name, (1000, 1000))
+    began = 1000 + 10 * grid_remote.SLACK + 3600
+    assert grid_remote.left_results(str(tmp_path), ["unit.done"], began)
+    assert not grid_remote.left_results(str(tmp_path), ["metrics.csv"], began)
+    assert not grid_remote.left_results(str(tmp_path), ["other.done"], began)

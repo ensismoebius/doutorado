@@ -732,7 +732,7 @@ nlohmann::json ga_profile()
 {
     return nlohmann::json::parse(R"({
         "run_tag": "t", "results_dir": "results/paraconsistentGA",
-        "experiment": {"seed": 42},
+        "experiment": {"seed": 42, "seed_rule": "mixed-v2"},
         "dataset": {"source": "coretto2017", "root": "/x", "modality": "eeg", "eeg_condition": "pronounced",
                     "max_samples": 0},
         "feature_extraction": {"strategy": "autoencoder",

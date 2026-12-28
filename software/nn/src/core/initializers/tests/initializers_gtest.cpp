@@ -5,6 +5,8 @@
 
 #include <gtest/gtest.h>
 
+#include <stdexcept>
+
 #include "initializers/kaiming_snn.hpp"
 #include "initializers/xavier.hpp"
 #include "layers/Layers.hpp"
@@ -31,25 +33,17 @@ TEST(InitializerTest, Xavier)
     ASSERT_NEAR(bias.sum(), 0.0F, 1e-6F);
 }
 
-TEST(InitializerTest, XavierZeroDimensions)
+TEST(InitializerTest, XavierRefusesDimensionsItCannotFill)
 {
     nn::Tensor weights(0, 0);
     nn::Tensor bias(0, 0);
-    // Expect no throw, but initializers should handle this gracefully
-    ASSERT_NO_THROW(xavierInitializer(0, 0, weights, bias));
-    ASSERT_EQ(weights.rows(), 0);
-    ASSERT_EQ(weights.cols(), 0);
-    ASSERT_EQ(bias.rows(), 0);
-    ASSERT_EQ(bias.cols(), 0);
+    EXPECT_THROW(xavierInitializer(0, 0, weights, bias), std::invalid_argument);
 
-    // Test with valid fan_in/fan_out but 0-dimension tensors initially
+    // Valid fans, but tensors of another shape: left as they were, they would be uninitialised
+    // weights.
     nn::Tensor weights_empty(0, 2);
     nn::Tensor bias_empty(0, 1);
-    ASSERT_NO_THROW(xavierInitializer(2, 4, weights_empty, bias_empty));
-    ASSERT_EQ(weights_empty.rows(), 0);
-    ASSERT_EQ(weights_empty.cols(), 2);
-    ASSERT_EQ(bias_empty.rows(), 0);
-    ASSERT_EQ(bias_empty.cols(), 1);
+    EXPECT_THROW(xavierInitializer(2, 4, weights_empty, bias_empty), std::invalid_argument);
 }
 
 TEST(InitializerTest, XavierSeededSamplerMixingIsDeterministic)
@@ -72,14 +66,15 @@ TEST(InitializerTest, XavierSeededSamplerMixingIsDeterministic)
     EXPECT_NE(w1.sum(), w3.sum());
 }
 
-TEST(InitializerTest, XavierBiasDimensionMismatchReturnsWithoutChanges)
+TEST(InitializerTest, XavierRefusesABiasOfAnotherShapeAndChangesNothing)
 {
     nn::Tensor weights(4, 2);
     nn::Tensor bias_wrong(4, 2); // expected shape is (out_features, 1)
     weights.fill(7.0F);
     bias_wrong.fill(9.0F);
 
-    xavierInitializer(2, 4, weights, bias_wrong, 1U, "sampler");
+    EXPECT_THROW(
+        xavierInitializer(2, 4, weights, bias_wrong, 1U, "sampler"), std::invalid_argument);
 
     EXPECT_FLOAT_EQ(weights.at(0, 0), 7.0F);
     EXPECT_FLOAT_EQ(weights.at(3, 1), 7.0F);

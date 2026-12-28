@@ -239,6 +239,19 @@ def _done(phase, unit):
     return f"results/thesis/{phase}/.done/{unit}.done"
 
 
+# Phases of many units of a few minutes: this many tasks, each running its units one after the other. A task is one
+# place in the cluster's queue, and when the cluster is full a place costs more time than such a unit. The markers are
+# the units' own, so a task sent again skips what is done, whichever task did it.
+TOGETHER = {"phase00": 8, "phase01": 12, "biomex": 8, "world": 10, "bxworld": 10}
+
+
+def _together(phase, units, args):
+    """The units of a phase shared out over TOGETHER[phase] tasks, neighbours apart, so that no task gets all the slow ones."""
+    count = min(TOGETHER[phase], len(units))
+    return tuple(Task(f"parte{i + 1}", args, {"THESIS_PHASE": phase, "THESIS_UNITS": ",".join(units[i::count])},
+                      tuple(_done(phase, unit) for unit in units[i::count])) for i in range(count))
+
+
 def _thesis_campaign(phase, split):
     profiles = read_profiles(phase)
     track, needs = place_of(profiles)
@@ -255,6 +268,10 @@ def _thesis_campaign(phase, split):
                       tuple(_done(phase, unit) for unit in thesis_units(profiles, split))),)
         note = "Vai num trabalho só, para todas as redes rodarem no mesmo tipo de máquina."
         track = "dobra"  # beside pfneuron, whose question it shares
+    elif phase in TOGETHER:
+        units = thesis_units(profiles, split)
+        tasks, smoke = _together(phase, units, (*short, "--array=0-0")), ()
+        note = f"{len(units)} configurações em {len(tasks)} tarefas; cada tarefa faz as suas em sequência."
     elif "warm" in needs:
         note = "Só funciona depois da memória das características, feita com o mesmo programa instalado."
     return Campaign(phase, PHASE_LABELS.get(phase, f"Fase nova: {phase}"), "thesis", THESIS, "thesis-run",
@@ -374,11 +391,16 @@ def _windowval_cells():
     return {**dict(enumerate(first)), **_appended_cells(WINDOWVAL)}
 
 
+def _memory(dataset):
+    """More memory than the job scripts ask (4 GB) for the two large bases: cut in 64-sample windows, AudioMNIST passed it while loading."""
+    return ("--mem=16G",) if dataset in ("audiomnist", "siena") else ()
+
+
 def _window_task(number, length, dataset, fold, repetition):
     """One task of the window test; a repetition sent alone leaves its files in a folder of its own."""
     tag, name = f"meeting01_window{length}_{dataset}_fold{fold}", f"M{length}_{dataset}_dobra{fold}"
     folder = f"results/meeting01_window_parts/{tag}/run{repetition}" if repetition else "results/meeting01_window"
-    return Task(f"{name}_rep{repetition}" if repetition else name, (*day(), f"--array={number}-{number}"), {},
+    return Task(f"{name}_rep{repetition}" if repetition else name, (*day(), *_memory(dataset), f"--array={number}-{number}"), {},
                 (f"{folder}/{tag}_comparative_metrics.csv",))
 
 
@@ -394,7 +416,7 @@ def _paper_campaigns():
     val_cells = _windowval_cells()
     profiles = list((NN / "src/experiments/meeting01/profiles").glob("meeting01-window*.json"))
     changed = {script: max(p.stat().st_mtime for p in (NN / script, *profiles)) for script in (WINDOW, WINDOWVAL)}
-    windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), f"--array={t}-{t}"), {})
+    windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), *_memory(d), f"--array={t}-{t}"), {})
                       for t, (m, d, f) in val_cells.items())
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
                      "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",

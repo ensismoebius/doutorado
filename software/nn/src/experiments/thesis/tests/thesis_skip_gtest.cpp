@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <cmath>
 #include <cstdio>
@@ -13,6 +14,7 @@
 #include "../lib/src/ThesisAnnClassifier.hpp"
 #include "../lib/src/ThesisDsnnClassifier.hpp"
 #include "ThesisTestConfig.hpp"
+#include "ValueOf.hpp"
 #include "statistics/GenuineImpostorEERScorer.hpp"
 
 namespace
@@ -189,8 +191,9 @@ TEST(ScoreOnlyMode, MatchesRunSplitBitForBitAndRefusesBadInputs)
     const std::vector<std::size_t> train_rows = {0, 1, 2, 3, 4, 5, 6, 7};
     const std::vector<std::size_t> test_rows = {8, 9, 10, 11, 12, 13, 14, 15};
     const statistics::GenuineImpostorEERScorer scorer(1);
-    const std::string tmp =
-        (std::filesystem::temp_directory_path() / "thesis_score_only_gtest").string();
+    const std::string tmp = (std::filesystem::temp_directory_path() /
+                             ("thesis_score_only_gtest_" + std::to_string(::getpid())))
+                                .string();
     std::filesystem::remove_all(tmp);
 
     for (const std::string type : {"ann", "dsnn"})
@@ -318,18 +321,18 @@ TEST(ScoreOnlyMode, TheHiddenLayerTakesThePlaceOfTheOutputLayer)
     he.nj = 1.25;
     fold.hidden->energy = he;
     thesis::score_by_hidden_layer(fold);
-    ASSERT_TRUE(fold.energy.has_value());
-    EXPECT_DOUBLE_EQ(fold.energy->nj, 1.25);
+    EXPECT_DOUBLE_EQ(thesis::test::value_of(fold.energy).nj, 1.25);
     thesis::score_by_hidden_layer(fold);
     EXPECT_EQ(fold.eer, 0.1);
     EXPECT_EQ(fold.auc, 0.9);
-    EXPECT_EQ(fold.snorm->eer_snorm, 0.11);
+    EXPECT_EQ(thesis::test::value_of(fold.snorm).eer_snorm, 0.11);
 }
 
 TEST(ScoreOnlyMode, LoadFoldChoicesRefusesStaleAndInvalid)
 {
     namespace fs = std::filesystem;
-    const fs::path tmp = fs::temp_directory_path() / "thesis_fold_choices_gtest";
+    const fs::path tmp =
+        fs::temp_directory_path() / ("thesis_fold_choices_gtest_" + std::to_string(::getpid()));
     fs::remove_all(tmp);
     fs::create_directories(tmp);
     const fs::path old_cwd = fs::current_path();

@@ -18,7 +18,7 @@
  *   provided `weights` and `bias` tensors.
  * - It uses `std::random_device` seeding, so results are non-deterministic
  *   unless callers provide a deterministic seeding strategy elsewhere.
- * - On dimension mismatch, it returns early without throwing.
+ * - On dimension mismatch, it throws std::invalid_argument and changes nothing.
  */
 
 /**

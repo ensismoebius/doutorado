@@ -298,10 +298,14 @@ def out_of_time(entry, warning):
 
 
 def left_results(folder, patterns, began):
-    """Whether every file a task leaves when it ends well is there, and is not older than the job."""
+    """Whether every file a task leaves when it ends well is there, and is not older than the job.
+
+    A ".done" marker may be older: a task sent again skips the units it finds done, after checking that their markers
+    hold its own revision, and it refuses to run beside a marker of another one.
+    """
     for pattern in patterns:
         files = glob.glob(os.path.join(folder, pattern))
-        if not any(os.path.getmtime(f) >= began - SLACK for f in files):
+        if not any(pattern.endswith(".done") or os.path.getmtime(f) >= began - SLACK for f in files):
             return False
     return True
 

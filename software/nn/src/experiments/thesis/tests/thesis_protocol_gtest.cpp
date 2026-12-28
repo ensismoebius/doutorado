@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 #include <sqlite3.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cmath>
@@ -641,8 +642,9 @@ ThesisConfig network_cfg(const std::string& type)
     c.paraconsistent.enabled = false;
     test::set_classifier(c, type);
     // Each fold saves its model under results_dir: keep it out of the source tree.
-    c.dataset.results_dir =
-        (std::filesystem::temp_directory_path() / "thesis_protocol_gtest").string();
+    c.dataset.results_dir = (std::filesystem::temp_directory_path() /
+                             ("thesis_protocol_gtest_" + std::to_string(::getpid())))
+                                .string();
     c.training.k_folds = 2;
     c.training.epochs = 3;
     c.training.learning_rate = 0.001f;

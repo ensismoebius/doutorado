@@ -9,6 +9,7 @@
  * would fail it.
  */
 #include <gtest/gtest.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cmath>
@@ -90,7 +91,9 @@ ThesisConfig::ExtractorCandidate handcrafted_candidate()
 
 auto results_dir() -> std::string
 {
-    return (std::filesystem::temp_directory_path() / "thesis_per_fold_gtest").string();
+    return (std::filesystem::temp_directory_path() /
+            ("thesis_per_fold_gtest_" + std::to_string(::getpid())))
+        .string();
 }
 
 // A per-fold profile built in code: 2 outer folds (4 training speakers), 2 inner folds.
@@ -554,7 +557,8 @@ namespace
 {
 auto cache_dir(const std::string& name) -> std::string
 {
-    const auto d = std::filesystem::temp_directory_path() / ("thesis_fc_gtest_" + name);
+    const auto d = std::filesystem::temp_directory_path() /
+                   ("thesis_fc_gtest_" + std::to_string(::getpid()) + "_" + name);
     std::filesystem::remove_all(d);
     return d.string();
 }
@@ -709,7 +713,9 @@ namespace
 
 auto checkpoint_dir() -> std::string
 {
-    return (std::filesystem::temp_directory_path() / "thesis_fold_checkpoint_gtest").string();
+    return (std::filesystem::temp_directory_path() /
+            ("thesis_fold_checkpoint_gtest_" + std::to_string(::getpid())))
+        .string();
 }
 
 auto read_json(const std::string& path) -> nlohmann::json
