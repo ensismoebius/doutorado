@@ -60,6 +60,12 @@ struct TrainerConfig
     int batch_size = 1;
     unsigned int sampler_shuffle_seed = 42;
 
+    /// Opt-in time-major batch packing for fit_autoencoder(): each sample is (T, D) and each
+    /// batch of g samples is packed as (T*g, D) with row t*g + b = sample[b].row(t). Shuffling
+    /// and trailing partial groups match the ordinary (B, D) path. False (default) preserves
+    /// existing callers (including meeting01) bit-for-bit.
+    bool time_major_batch = false;
+
     /// Learning rate scale for SNN biophysical parameters (R, C, V_th).
     /// Effective SNN lr = learning_rate * snn_lr_scale.
     /// Recommended: 0.1 (10× smaller than weight lr). Set 1.0 to disable.

@@ -77,8 +77,10 @@ namespace nn::models::autoencoder
     throw std::invalid_argument("AutoencoderBuilders: layer spec item \"" + item + "\": " + why);
 }
 
-inline auto build_ann_encoder(const AutoencoderConfig& cfg, int input_size, int hidden_size)
-    -> Sequential
+inline auto build_ann_encoder(const AutoencoderConfig& cfg,
+    int input_size,
+    int hidden_size,
+    std::size_t* layer_index = nullptr) -> Sequential
 {
     if (!cfg.encoder_layer_spec.empty())
     {
@@ -91,7 +93,7 @@ inline auto build_ann_encoder(const AutoencoderConfig& cfg, int input_size, int 
             {
                 const int output_size = resolve_width_token(cfg, stage.width_token, hidden_size);
                 auto linear = std::make_shared<Linear>(current, output_size);
-                initialize_linear(cfg, linear, "xavier");
+                initialize_linear(cfg, linear, "xavier", layer_index);
                 encoder.add_module(linear);
                 append_ann_activation(encoder, stage.activation_type);
                 current = output_size;
@@ -175,19 +177,21 @@ inline auto build_ann_encoder(const AutoencoderConfig& cfg, int input_size, int 
     const int residual_blocks = std::max(0, cfg.residual_blocks);
     for (int width : widths)
     {
-        append_ann_stage(cfg, encoder, current, width, residual_blocks);
+        append_ann_stage(cfg, encoder, current, width, residual_blocks, layer_index);
         current = width;
     }
 
     auto latent_linear = std::make_shared<Linear>(current, cfg.latent_size);
-    initialize_linear(cfg, latent_linear, "xavier");
+    initialize_linear(cfg, latent_linear, "xavier", layer_index);
     encoder.add_module(latent_linear);
     encoder.add_module(std::make_shared<ReLU>());
     return encoder;
 }
 
-inline auto build_ann_decoder(const AutoencoderConfig& cfg, int output_size, int hidden_size)
-    -> Sequential
+inline auto build_ann_decoder(const AutoencoderConfig& cfg,
+    int output_size,
+    int hidden_size,
+    std::size_t* layer_index = nullptr) -> Sequential
 {
     if (!cfg.decoder_layer_spec.empty())
     {
@@ -200,7 +204,7 @@ inline auto build_ann_decoder(const AutoencoderConfig& cfg, int output_size, int
             {
                 const int stage_output = resolve_width_token(cfg, stage.width_token, output_size);
                 auto linear = std::make_shared<Linear>(current, stage_output);
-                initialize_linear(cfg, linear, "xavier");
+                initialize_linear(cfg, linear, "xavier", layer_index);
                 decoder.add_module(linear);
                 append_ann_activation(decoder, stage.activation_type);
                 current = stage_output;
@@ -282,18 +286,20 @@ inline auto build_ann_decoder(const AutoencoderConfig& cfg, int output_size, int
     const int residual_blocks = std::max(0, cfg.residual_blocks);
     for (int width : widths)
     {
-        append_ann_stage(cfg, decoder, current, width, residual_blocks);
+        append_ann_stage(cfg, decoder, current, width, residual_blocks, layer_index);
         current = width;
     }
 
     auto output_linear = std::make_shared<Linear>(current, output_size);
-    initialize_linear(cfg, output_linear, "xavier");
+    initialize_linear(cfg, output_linear, "xavier", layer_index);
     decoder.add_module(output_linear);
     return decoder;
 }
 
-inline auto build_snn_encoder(const AutoencoderConfig& cfg, int input_size, int hidden_size)
-    -> Sequential
+inline auto build_snn_encoder(const AutoencoderConfig& cfg,
+    int input_size,
+    int hidden_size,
+    std::size_t* layer_index = nullptr) -> Sequential
 {
     if (!cfg.encoder_layer_spec.empty())
     {
@@ -306,7 +312,7 @@ inline auto build_snn_encoder(const AutoencoderConfig& cfg, int input_size, int 
             {
                 const int output_size = resolve_width_token(cfg, stage.width_token, hidden_size);
                 auto linear = std::make_shared<Linear>(current, output_size);
-                initialize_linear(cfg, linear, "kaiming");
+                initialize_linear(cfg, linear, "kaiming", layer_index);
                 encoder.add_module(linear);
                 append_activation_by_mode(cfg, encoder, stage.activation_type, true);
                 current = output_size;
@@ -340,8 +346,15 @@ inline auto build_snn_encoder(const AutoencoderConfig& cfg, int input_size, int 
     int current = input_size;
     for (int width : widths)
     {
-        append_snn_stage(
-            cfg, encoder, current, width, cfg.delta_t, cfg.resistance, cfg.capacitance, false);
+        append_snn_stage(cfg,
+            encoder,
+            current,
+            width,
+            cfg.delta_t,
+            cfg.resistance,
+            cfg.capacitance,
+            false,
+            layer_index);
         current = width;
     }
 
@@ -352,12 +365,15 @@ inline auto build_snn_encoder(const AutoencoderConfig& cfg, int input_size, int 
         cfg.delta_t,
         cfg.resistance,
         cfg.capacitance,
-        false);
+        false,
+        layer_index);
     return encoder;
 }
 
-inline auto build_snn_decoder(const AutoencoderConfig& cfg, int output_size, int hidden_size)
-    -> Sequential
+inline auto build_snn_decoder(const AutoencoderConfig& cfg,
+    int output_size,
+    int hidden_size,
+    std::size_t* layer_index = nullptr) -> Sequential
 {
     if (!cfg.decoder_layer_spec.empty())
     {
@@ -370,7 +386,7 @@ inline auto build_snn_decoder(const AutoencoderConfig& cfg, int output_size, int
             {
                 const int stage_output = resolve_width_token(cfg, stage.width_token, output_size);
                 auto linear = std::make_shared<Linear>(current, stage_output);
-                initialize_linear(cfg, linear, "kaiming");
+                initialize_linear(cfg, linear, "kaiming", layer_index);
                 decoder.add_module(linear);
                 append_activation_by_mode(cfg, decoder, stage.activation_type, true);
                 current = stage_output;
@@ -405,13 +421,20 @@ inline auto build_snn_decoder(const AutoencoderConfig& cfg, int output_size, int
     int current = cfg.latent_size;
     for (int width : widths)
     {
-        append_snn_stage(
-            cfg, decoder, current, width, cfg.delta_t, cfg.resistance, cfg.capacitance, true);
+        append_snn_stage(cfg,
+            decoder,
+            current,
+            width,
+            cfg.delta_t,
+            cfg.resistance,
+            cfg.capacitance,
+            true,
+            layer_index);
         current = width;
     }
 
     auto output_linear = std::make_shared<Linear>(current, output_size);
-    initialize_linear(cfg, output_linear, "kaiming");
+    initialize_linear(cfg, output_linear, "kaiming", layer_index);
     decoder.add_module(output_linear);
     require_time_steps(cfg.time_steps);
     decoder.add_module(std::make_shared<LifBPTT>(cfg.time_steps,

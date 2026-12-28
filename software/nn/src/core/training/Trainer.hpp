@@ -487,7 +487,9 @@ class Trainer
                     cb_batch_progress(state);
                 }
 
-                Tensor batch = create_batch(batch_samples, 0, batch_samples.size());
+                Tensor batch = cfg_.time_major_batch
+                                   ? stack_time_major(batch_samples)
+                                   : create_batch(batch_samples, 0, batch_samples.size());
                 state.batch_progress = 0.45F;
                 cb_batch_progress(state);
 

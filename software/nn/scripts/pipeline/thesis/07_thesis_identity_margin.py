@@ -71,7 +71,7 @@ def read(path):
 def standardize(clean, *others):
     dims = len(clean[0])
     mean = [statistics.fmean(v[d] for v in clean) for d in range(dims)]
-    sd = [statistics.pstdev([v[d] for v in clean]) for d in range(dims)]
+    sd = [statistics.stdev([v[d] for v in clean]) for d in range(dims)]
     keep = [d for d in range(dims) if sd[d] > 0]   # a constant feature carries no speaker
 
     def z(vs):
@@ -139,7 +139,7 @@ def exploratory(meta, clean, control, whisper):
     dims = len(clean[0])
     if dims % len(DESCRIPTORS) != 0:
         raise SystemExit(f"[identity-margin] {dims} features is not bands x 6 descriptors")
-    sd = [statistics.pstdev([v[d] for v in clean]) for d in range(dims)]
+    sd = [statistics.stdev([v[d] for v in clean]) for d in range(dims)]
     shift = {}
     for k, name in enumerate(DESCRIPTORS):
         cols = [d for d in range(k, dims, len(DESCRIPTORS)) if sd[d] > 0]

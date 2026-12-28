@@ -304,6 +304,10 @@ def main(argv: list[str] | None = None) -> int:
         mode.add_argument(m, action="store_true")
     ap.add_argument("--results-dir", default=str(DEFAULT_RESULTS))
     ap.add_argument("--data-dir")
+    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
+                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
+    ap.add_argument("--window-results-dir", type=pathlib.Path, default=None,
+                    help="results directory for non-256 window runs when --window-choices is set")
     a = ap.parse_args(argv)
     try:
         if a.self_test:

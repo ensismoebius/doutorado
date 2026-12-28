@@ -986,6 +986,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--placeholders", type=pathlib.Path, metavar="PRINTED_CONFIG",
                     help="write the paper's tables with empty cells (PRINTED_CONFIG: "
                          "`meeting01 ... --print-resolved-config` output)")
+    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
+                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
+    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
+                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
 
     if args.self_test:

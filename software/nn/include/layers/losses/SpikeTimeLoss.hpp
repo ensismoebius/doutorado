@@ -89,17 +89,23 @@ class SpikeTimeLossImpl : public Module<Backend>
 
     auto forward(const Tensor& input, bool requires_grad = true) -> Tensor override
     {
+        if (time_steps_ < 1) throw std::invalid_argument("SpikeTimeLoss: time_steps must be >= 1");
+        if (input.rows() % static_cast<nn::Index>(time_steps_) != 0)
+            throw std::invalid_argument(
+                "SpikeTimeLoss: input rows (" + std::to_string(input.rows()) +
+                ") must be divisible by time_steps (" + std::to_string(time_steps_) + ")");
         if (training_ && requires_grad)
         {
             last_input_ = input;
         }
+        const Tensor& current = (training_ && requires_grad) ? last_input_ : input;
 
-        const int total_rows = static_cast<int>(last_input_.rows());
-        const int F = static_cast<int>(last_input_.cols());
+        const int total_rows = static_cast<int>(current.rows());
+        const int F = static_cast<int>(current.cols());
         const int T = time_steps_;
-        const int B = (T > 0) ? (total_rows / T) : total_rows;
+        const int B = total_rows / T;
 
-        Tensor pred_times = first_spike_times(last_input_, T, B, F);
+        Tensor pred_times = first_spike_times(current, T, B, F);
         Tensor tgt_times = first_spike_times(target_, T, B, F);
 
         float sum_sq = 0.0f;

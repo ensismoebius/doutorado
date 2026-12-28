@@ -10,7 +10,9 @@ PRE-REGISTERED 2026-12-17, BEFORE ANY RUN (with 00_thesis_generate_profiles.py, 
            (pftd_<arm>_<src>_<text>); BIOMEX-DB, 4 sources x dep/indep (pfbxtd_...). Two arms,
            none and tdbn (alpha 1), one deploy, otherwise identical profiles (pinned by
            test_thesis_phase_scripts.py).
-  test     per cell, the test EER of the tdbn arm against the none arm: Nadeau-Bengio corrected
+  test     per cell, the test EER of the tdbn arm against the none arm (pfn_base_*/pfbxn_base_*
+           in pfneuron, which are identical to pftd_none_*/pfbxtd_none_* except for
+           selection.score_hidden_layer, saving 352.73 core-hours): Nadeau-Bengio corrected
            t on the 15 (repetition, fold) pairs (12_thesis_tdbn_ablation.sh); Holm over the 22
            cells, one family.
   verdict  "running without tdBN hurt the DSNN" if at least one cell has
@@ -42,6 +44,7 @@ import glob
 import json
 import math
 import os
+import sys
 
 ALPHA = 0.05
 CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag")
@@ -55,16 +58,16 @@ SOURCE_LABEL = {"voice": "Voz", "eegpron": "EEG (fala pronunciada)",
                 "earlyimag": "Fusão precoce (imaginada)", "latepron": "Fusão tardia (pronunciada)",
                 "lateimag": "Fusão tardia (imaginada)"}
 TEXT_LABEL = {"dep": "vistos", "indep": "não vistos"}
-# (prefix in pftdbn, the 2026-11-19 prefix it repeats, its results directory argument)
-BASES = (("pftd", "pf01_dsnn", "perfold_results", CORETTO_SOURCES),
-         ("pfbxtd", "pfbx01_dsnn", "pfbiomex_results", BIOMEX_SOURCES))
+# (prefix in pftdbn, none-arm prefix in pfneuron, the 2026-11-19 prefix it repeats, its results directory argument)
+BASES = (("pftd", "pfn_base", "pf01_dsnn", "perfold_results", CORETTO_SOURCES),
+         ("pfbxtd", "pfbxn_base", "pfbx01_dsnn", "pfbiomex_results", BIOMEX_SOURCES))
 
 
 def cells():
-    for prefix, old, old_dir, sources in BASES:
+    for prefix, base_prefix, old, old_dir, sources in BASES:
         for text in TEXTS:
             for src in sources:
-                yield prefix, old, old_dir, src, text
+                yield prefix, base_prefix, old, old_dir, src, text
 
 
 def holm(pvalues):
@@ -94,15 +97,16 @@ def verdict(rows):
     return {"verdict": text, "tdbn_better_cells": helps, "tdbn_worse_cells": hurts}
 
 
-def read_significance(results_dir, prefix, src, text):
+def read_significance(results_dir, prefix, base_prefix, src, text):
     path = os.path.join(results_dir, f"significance_tdbn_{prefix}_{src}_{text}.csv")
     if not os.path.exists(path):
         raise SystemExit(f"[tdbn] {path} is missing: run 12_thesis_tdbn_ablation.sh first")
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     want = f"e05_{prefix}_tdbn_{src}_{text}"
+    want_ref = {f"e05_{prefix}_none_{src}_{text}", f"e05_{base_prefix}_{src}_{text}"}
     rows = [r for r in rows if r["condition"] == want]
-    if len(rows) != 1 or rows[0]["reference"] != f"e05_{prefix}_none_{src}_{text}":
+    if len(rows) != 1 or rows[0]["reference"] not in want_ref:
         raise SystemExit(f"[tdbn] {path}: expected one row, {want} against the none arm")
     r = rows[0]
     if r["p_value"] == "" or r["n_folds_ref"] != "15" or r["n_folds_cond"] != "15":
@@ -114,6 +118,9 @@ def summaries(results_dir, run_tag_stem):
     paths = sorted(glob.glob(os.path.join(results_dir, f"e05_e05_{run_tag_stem}_rep[0-9]_summary.json")))
     if len(paths) != 3:
         raise SystemExit(f"[tdbn] {results_dir}: {len(paths)} summaries of {run_tag_stem}, expected 3")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from parameter_decisions import require_same_seed_rule
+    require_same_seed_rule(paths, "12_tdbn")
     out = []
     for p in paths:
         with open(p) as f:
@@ -145,21 +152,33 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results-dir", required=True)
+    ap.add_argument("--pfneuron-results", default=None,
+                    help="Directory holding pfn_base_*/pfbxn_base_* summaries (default: sibling pfneuron/ of --results-dir). "
+                         "Used as the none arm when pftd_none_*/pfbxtd_none_* are omitted.")
     ap.add_argument("--perfold-results", required=True)
     ap.add_argument("--pfbiomex-results", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tables-dir", required=True)
     args = ap.parse_args(argv)
+    if args.pfneuron_results is None:
+        args.pfneuron_results = os.path.join(os.path.dirname(os.path.normpath(args.results_dir)), "pfneuron")
 
     rows = []
     layer_acc = {}
-    for prefix, old, old_dir, src, text in cells():
+    for prefix, base_prefix, old, old_dir, src, text in cells():
         cell = f"{prefix}_{src}_{text}"
-        m_none, m_tdbn, delta, p = read_significance(args.results_dir, prefix, src, text)
+        m_none, m_tdbn, delta, p = read_significance(args.results_dir, prefix, base_prefix, src, text)
         old_eer = mean_eer(getattr(args, old_dir), f"{old}_{src}_{text}")
         loss = {}
         for arm in ARMS:
-            models = fold_models(args.results_dir, f"{prefix}_{arm}_{src}_{text}")
+            if arm == "none":
+                # Prefer pfn_base_*/pfbxn_base_* from pfneuron (identical except score_hidden_layer=True).
+                none_dir, none_stem = args.results_dir, f"{prefix}_none_{src}_{text}"
+                if not glob.glob(os.path.join(none_dir, f"e05_e05_{none_stem}_rep[0-9]_summary.json")):
+                    none_dir, none_stem = args.pfneuron_results, f"{base_prefix}_{src}_{text}"
+                models = fold_models(none_dir, none_stem)
+            else:
+                models = fold_models(args.results_dir, f"{prefix}_{arm}_{src}_{text}")
             loss[arm] = sum(fm["final_train_loss"] for fm in models) / len(models)
             for fm in models:
                 for i, (rate, silent) in enumerate(zip(fm["test_layer_spike_rate"],
@@ -190,7 +209,7 @@ def main(argv=None):
     with open(os.path.join(args.tables_dir, "tdbn_ablation.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["base", "source", "text", "eer_none", "eer_tdbn", "delta", "p_value", "p_holm"])
-        for (prefix, _, _, src, text), r in zip(cells(), rows):
+        for (prefix, _, _, _, src, text), r in zip(cells(), rows):
             w.writerow([BASE_LABEL[prefix], SOURCE_LABEL[src], TEXT_LABEL[text],
                         f"{r['eer_none']:.4f}", f"{r['eer_tdbn']:.4f}", f"{r['delta']:+.4f}",
                         f"{r['p_value']:.3f}", f"{r['p_holm']:.3f}"])

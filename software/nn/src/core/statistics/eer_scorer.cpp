@@ -75,7 +75,11 @@ std::vector<float> mean_vec(const std::vector<std::vector<float>>& vecs)
 // Compute EER from a list of (score, is_genuine) pairs via threshold sweep.
 // Trials are sorted descending by score; FAR and FRR are swept until they cross.
 // build_gi_trials guarantees both genuine and impostor trials.
-double eer_from_trials(std::vector<std::pair<float, bool>> trials)
+} // namespace
+
+// Shared EER sweep (exposed in eer_scorer.hpp so GenuineImpostorEERScorer and score_norm use one
+// definition).
+auto eer_from_trials(std::vector<std::pair<float, bool>> trials) -> double
 {
     std::sort(trials.begin(),
         trials.end(),
@@ -145,7 +149,7 @@ double eer_from_trials(std::vector<std::pair<float, bool>> trials)
 
 // AUC via Wilcoxon-Mann-Whitney statistic: P(genuine_score > impostor_score).
 // Ties count 0.5.  O(G log I) via sorted impostors + binary search.
-double mann_whitney_auc(const std::vector<std::pair<float, bool>>& trials)
+auto mann_whitney_auc(const std::vector<std::pair<float, bool>>& trials) -> double
 {
     std::vector<float> genuine;
     std::vector<float> impostor;
@@ -241,8 +245,6 @@ std::vector<std::pair<float, bool>> build_gi_trials(
     }
     return trials;
 }
-
-} // namespace
 
 // ── ClassificationEERScorer ───────────────────────────────────────────────────
 

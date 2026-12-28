@@ -126,6 +126,39 @@ auto run_per_fold(const ThesisDatasetView& view,
     uint32_t global_bar_id = 0,
     const FoldCheckpoint* checkpoint = nullptr) -> ClassificationResult;
 
+/// One fold entry loaded from fold_choices.json (20_thesis_pool_choice.py) for score-only mode.
+struct FoldChoice
+{
+    std::string model_path;
+    std::size_t extractor_index = 0;
+    int hidden_width = 0;
+    int residual_blocks = 0;
+    float learning_rate = 0.0f;
+    float weight_decay = 0.0f;
+    bool residual_shortcut = true;
+    std::string layer = "output"; // "output" or "hidden"
+    std::optional<std::string> surrogate;
+    std::optional<std::string> membrane_reset;
+    std::optional<int> snn_time_steps;
+    std::optional<std::string> activation;
+};
+
+/// Load fold_choices.json, refusing missing file, empty choices, or wrong seed_rule.
+auto load_fold_choices(const std::string& path, const std::string& expected_seed_rule)
+    -> std::map<std::string, FoldChoice>;
+
+/// Score-only per-fold run: loads each fold's chosen saved model from `choices` (key
+/// base/modality/text/type/rep<rep>/fold<f>), extracts its winning extractor on clean training
+/// rows, and scores the test rows (clean or degraded) with zero training and zero inner search.
+auto run_per_fold_score_only(const ThesisDatasetView& view,
+    const ThesisConfig& cfg,
+    const statistics::IEERScorer& scorer,
+    const PerFoldDegradation* degradation,
+    CandidateFeatureCache& cache,
+    const std::map<std::string, FoldChoice>& choices,
+    int rep,
+    uint32_t global_bar_id = 0) -> ClassificationResult;
+
 /// The warm step (thesis --warm-feature-cache): every handcrafted candidate of the ranked
 /// signal extracted from `view` into cache.disk, which must be in Write mode; no fold runs.
 /// Returns how many candidates went through the disk cache.

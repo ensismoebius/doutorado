@@ -22,6 +22,7 @@ inline ThesisConfig phase00(const std::string& modality)
     ThesisConfig c;
     c.experiment.run_tag = "test";
     c.experiment.seed = 42u;
+    c.experiment.seed_rule = "mixed-v2";
     c.experiment.repeats = 1;
     c.dataset.source = "coretto2017";
     c.dataset.root = "/nonexistent";
@@ -124,6 +125,7 @@ inline void set_classifier(ThesisConfig& c, const std::string& type)
     if (type == "cosine") return; // no network: no layer_spec, no training keys
     c.classifier.layer_spec =
         std::vector<std::string>{"linear:16:relu", "residual:2", "linear:N_speakers:identity"};
+    c.classifier.residual_shortcut = true;
     c.training.weight_decay = 0.0f;
     if (type == "ann") c.training.activation = "relu";
     if (type == "dsnn")

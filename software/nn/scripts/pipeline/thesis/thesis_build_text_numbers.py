@@ -2033,6 +2033,20 @@ def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: 
         fail("pfneuron: a profile does not score the hidden layer")
     n.count("abl.dsnn.configs", layers * sum(not a.startswith("ann") for a in nets))
     n.count("abl.ann.configs", layers * sum(a.startswith("ann") for a in nets))
+    # The options of the residual shortcut join them in the single signals (20_thesis_pool_choice.py): ch3 sec:testeAtalho.
+    skips: dict[str, set[str]] = {}
+    for path in sorted((profiles_root / "pfskip").glob("*.json")):
+        profile = json.loads(path.read_text())
+        if profile["selection"]["score_hidden_layer"] is not False:
+            fail(f"{path.name}: scores the hidden layer, so it has two options, not one")
+        cell, option = path.stem.rsplit("_b", 1)
+        skips.setdefault(cell, set()).add(option)
+    if len({frozenset(o) for o in skips.values()}) != 1:
+        fail("pfskip: the signals do not have the same options")
+    options = len(next(iter(skips.values())))
+    n.count("abl.skip.options", options)
+    n.count("abl.dsnn.pool", layers * sum(not a.startswith("ann") for a in nets) + options)
+    n.count("abl.ann.pool", layers * sum(a.startswith("ann") for a in nets) + options)
     aes = arm_cells("p00neuron")
     temporal = {c for c, p in aes["base"].items()
                 if p["feature_extraction"]["autoencoder"]["encoding"] != "direct"}
@@ -2041,6 +2055,30 @@ def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: 
         fail("p00neuron: the reset arm must cover the temporal codes, the others every SNN-AE")
     n.count("abl.ae.cells", len(aes["base"]))
     n.count("abl.ae.temporal", len(temporal))
+    # The autoencoders phase pfae ranks in each fold: ch3 sec:testeProfundidadeAe.
+    offered = [[c["feature_extraction"]["autoencoder"] for c in json.loads(p.read_text())["selection"]["extractor_candidates"]]
+               for p in sorted((profiles_root / "pfae").glob("*.json"))]
+    if not offered or any(o != offered[0] for o in offered):
+        fail("pfae: the signals do not offer the same autoencoders")
+    widths = [tuple(int(s.split(":")[1]) for s in a["encoder_layer_spec"]) for a in offered[0]]
+    if any(w[i] != 2 * w[i + 1] for w in widths for i in range(len(w) - 1)):
+        fail("pfae: a layer is not twice as wide as the next one")
+    initial = sum(p.stem.endswith("_voice") and "_ae_" in p.stem for p in (profiles_root / "phase00").glob("*.json"))
+    deep = [w for w in widths if len(w) > 2]
+    n.count("abl.ae.total", len(widths))
+    n.count("abl.ae.initial", initial)
+    n.count("abl.ae.new", len(widths) - initial)
+    n.count("abl.ae.deep", len(deep))
+    n.count("abl.ae.neuron", len(widths) - initial - len(deep))
+    per_signal = {len([c for c in aes["base"] if c.endswith("_voice")]), len(aes["base"]) // 3}
+    temporal_per_signal = {len([c for c in temporal if c.endswith("_voice")]), len(temporal) // 3}
+    if len(per_signal) != 1 or len(temporal_per_signal) != 1:
+        fail("p00neuron: the three signals do not have the same SNN-AEs")
+    n.count("abl.ae.signal", per_signal.pop())
+    n.count("abl.ae.signal.temporal", temporal_per_signal.pop())
+    n.count("abl.ae.shapes", len(set(deep)))
+    n.count("abl.ae.depth.min", min(map(len, deep)))
+    n.count("abl.ae.depth.max", max(map(len, deep)))
     near, _, far = NEURON_TABLES.DISTANCES
     n.num("abl.dist.near", float(near), 1)
     n.count("abl.dist.far", int(far))
@@ -2177,6 +2215,13 @@ def _ch2_tdbn_holds() -> bool:
 
 
 CLAIMS = [
+    ("ch3 (sec:testeProfundidadeAe): 4 + 3 + 2 shapes, each in 1 + 3 types; 3 surrogates on every SNN-AE plus the "
+     "reset on the temporal ones; the three groups add up to the list",
+     lambda v, t: v("abl.ae.shapes") == 4 + 3 + 2 and v("abl.ae.deep") == v("abl.ae.shapes") * (1 + 3)
+     and v("abl.ae.neuron") == 3 * v("abl.ae.signal") + v("abl.ae.signal.temporal")
+     and v("abl.ae.total") == v("abl.ae.initial") + v("abl.ae.deep") + v("abl.ae.neuron")
+     and v("abl.ae.new") == v("abl.ae.total") - v("abl.ae.initial")
+     and v("abl.ae.depth.min") == 3 and v("abl.ae.depth.max") == 6),
     ("ch3 (sec:ablacaoRedes): the four surrogate shapes have height 1 and area 2; at 0,5 from the "
      "threshold the fast sigmoid is the lowest and the sigmoid the highest; at 3 the fast sigmoid is "
      "the highest and the piecewise linear is zero",

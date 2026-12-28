@@ -38,7 +38,7 @@ import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
-from parameter_decisions import DecisionError, extractor_of_summary, in_one_line, write_choice  # noqa: E402
+from parameter_decisions import DecisionError, extractor_of_summary, in_one_line, require_same_seed_rule, write_choice  # noqa: E402
 
 RANKED = "results/thesis/pfae"
 RESPONSE_TIME = "results/thesis/response_time/response_time.json"
@@ -74,6 +74,7 @@ def ranked_again(root):
     files = sorted((root / RANKED).glob("*_summary.json"))
     if len(files) != UNITS:
         raise DecisionError(f"{root / RANKED} holds {len(files)} of {UNITS} units. Wait for pfae to end and fetch it.")
+    require_same_seed_rule(files, "14_pfae")
     found = {}
     for path in files:
         for cell, scores in candidates(path).items():
@@ -85,11 +86,13 @@ def ranked_again(root):
     return found, files
 
 
-def in_use(root):
+def in_use(root, cosine_only: bool = False):
     """{cell: its scored candidates} of the folds the experiments ran, and the files; every file of a cell must agree."""
     found, files = {}, []
     for phase in IN_USE:
         for path in sorted((root / f"results/thesis/{phase}").glob("*_summary.json")):
+            if cosine_only and "_cosine_" not in path.name:
+                continue
             cells = candidates(path) if extractor_of_summary(path) else {}
             files += [path] if cells else []
             for cell, scores in cells.items():
@@ -120,11 +123,11 @@ def check_response_time(root):
     return path
 
 
-def run(root):
+def run(root, cosine_only: bool = False):
     """Choose every cell, write the choice, print what changed."""
     response_time = check_response_time(root)
     ranked, ranked_files = ranked_again(root)
-    present, present_files = in_use(root)
+    present, present_files = in_use(root, cosine_only=cosine_only)
     if {base_cell(c) for c in present} != set(ranked):
         raise DecisionError("the folds of pfae are not the folds of the experiments.")
     worst, cells, changed, total = 0.0, {}, collections.Counter(), collections.Counter()
@@ -149,8 +152,11 @@ def run(root):
 
 
 if __name__ == "__main__":
-    argparse.ArgumentParser(description="Choose the extractor of each outer fold with every tested autoencoder offered.").parse_args()
+    ap = argparse.ArgumentParser(description="Choose the extractor of each outer fold with every tested autoencoder offered.")
+    ap.add_argument("--cosine-only", action="store_true",
+                    help="Read only pf01_cosine_*/pfbx01_cosine_* (33.22 h total) as the present ranking when running before pfneuron.")
+    args = ap.parse_args()
     try:
-        run(NN)
+        run(NN, cosine_only=args.cosine_only)
     except DecisionError as e:
         sys.exit(f"[autoencoder-choice] ERROR: {e}")

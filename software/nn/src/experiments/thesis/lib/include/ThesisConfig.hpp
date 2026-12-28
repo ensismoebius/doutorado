@@ -31,8 +31,9 @@ struct ThesisConfig
     struct Experiment
     {
         Required<std::string> run_tag{"experiment.run_tag"};
-        Required<std::uint32_t> seed{"experiment.seed"}; ///< non-zero
-        Required<int> repeats{"experiment.repeats"};     ///< > 0
+        Required<std::uint32_t> seed{"experiment.seed"};         ///< non-zero
+        Required<std::string> seed_rule{"experiment.seed_rule"}; ///< "mixed-v2"
+        Required<int> repeats{"experiment.repeats"};             ///< > 0
 
         /// Only when repeats > 1: true = every repeat reuses `seed`; false = repeat r uses
         /// seed + r. With one repeat there is nothing to decide, so the key is refused.
@@ -261,6 +262,7 @@ struct ThesisConfig
         Required<std::string> type{"classifier.type"};
         /// dsnn / ann only.
         Required<std::vector<std::string>> layer_spec{"classifier.layer_spec"};
+        Required<bool> residual_shortcut{"classifier.residual_shortcut"};
         Required<std::string> text_mode{"classifier.text_mode"}; ///< "dependent" | "independent"
     };
 

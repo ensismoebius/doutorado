@@ -54,6 +54,11 @@ class GenuineImpostorEERScorer : public IEERScorer
         const std::vector<int>& labels,
         int n_classes) const -> double override;
 
+    [[nodiscard]] auto n_enroll() const noexcept -> std::size_t
+    {
+        return n_enroll_;
+    }
+
    private:
     std::size_t n_enroll_;
 };

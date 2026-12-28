@@ -179,7 +179,7 @@ FeatureSet extract_snn_ae_feature_set(const std::vector<std::vector<double>>& ra
         training.samples_per_batch,
         encoding,
         frames,
-        seed,
+        signal_seed(seed, part_tag),
         cfg.autoencoder.voltage_threshold,
         cfg.autoencoder.ae_loss_type,
         /*spiking=*/true,
@@ -210,7 +210,7 @@ FeatureSet extract_ann_ae_feature_set(const std::vector<std::vector<double>>& ra
         training.samples_per_batch,
         "direct",
         1,
-        seed,
+        signal_seed(seed, part_tag),
         1.0f,
         cfg.autoencoder.ae_loss_type,
         /*spiking=*/false,
@@ -227,7 +227,8 @@ FeatureSet extract_lstm_ae_feature_set(const std::vector<std::vector<double>>& r
     const std::vector<size_t>& fit_rows,
     const ThesisConfig::FeatureExtraction& cfg,
     const ThesisConfig::Training& training,
-    const std::string& label_suffix)
+    const std::string& label_suffix,
+    std::uint32_t seed)
 {
     // The LSTM-AE (kept for the meeting01 record, used by no thesis profile) has no
     // fit-on-rows path: refused rather than silently trained on every sample.
@@ -259,7 +260,7 @@ FeatureSet extract_lstm_ae_feature_set(const std::vector<std::vector<double>>& r
 
     // validate() pins ae_loss_type to mse for lstm-ae: this Trainer's loss is MSE.
     const nn::training::TrainerConfig trainer_cfg =
-        build_trainer_config(training, training.samples_per_batch, /*time_major=*/false);
+        build_trainer_config(training, training.samples_per_batch, /*time_major=*/false, seed);
 
     nn::training::Trainer<nn::models::lstm::LSTMAutoencoder> trainer(model, trainer_cfg);
     // Same enrichment as the SNN/ANN AE path: label the bar with the model + loss so
@@ -299,7 +300,8 @@ FeatureSet extract_autoencoder_feature_set(const std::vector<std::vector<double>
             raw_signals, fit_rows, cfg, training, label_suffix, seed, part_tag, on_model_trained);
 
     if (ae_model == "lstm-ae")
-        return extract_lstm_ae_feature_set(raw_signals, fit_rows, cfg, training, label_suffix);
+        return extract_lstm_ae_feature_set(
+            raw_signals, fit_rows, cfg, training, label_suffix, signal_seed(seed, part_tag));
 
     throw std::invalid_argument("ThesisFeatureExtraction: unknown autoencoder.model \"" + ae_model +
                                 "\" (expected snn-ae, ann-ae or lstm-ae)");

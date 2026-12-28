@@ -1867,6 +1867,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="write the paper's files with empty cells instead of reading results: "
                          "PRINTED_CONFIG is `meeting01 --comparative-config <profile> "
                          "--print-resolved-config` output")
+    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
+                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
+    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
+                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -1874,6 +1878,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.placeholders:
             build_placeholders(args.placeholders, args.data_dir)
             return 0
+        if args.window_choices is not None:
+            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+            from meeting01_window_choices import WindowChoiceError, load_window_map, route_for_cell
+            try:
+                wmap = load_window_map(args.window_choices)
+            except WindowChoiceError as e:
+                print(f"[loso-data] ERROR: {e}", file=sys.stderr)
+                return 1
+            non_default = {k: v for k, v in wmap.items() if v != 256}
+            if non_default:
+                routed = {k: route_for_cell(v, args.results_dir, args.run_tag, args.window_results_dir)
+                          for k, v in sorted(non_default.items())}
+                raise ResultsError(f"per-fold non-256 window routing active for {len(routed)} cell(s): "
+                                   f"{list(routed.items())[:3]}")
         require_applied({"window"})  # no table from runs with another window length than the chosen one
         build(args.results_dir, args.run_tag, args.data_dir)
     except (ResultsError, DecisionError) as e:

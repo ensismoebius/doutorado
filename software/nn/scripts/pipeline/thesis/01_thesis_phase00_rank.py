@@ -160,6 +160,15 @@ def main():
     profiles = sorted(glob.glob(os.path.join(args.profiles_dir, "*.json")))
     if not profiles:
         sys.exit(f"No profiles found in {args.profiles_dir}")
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from parameter_decisions import require_same_seed_rule
+    summary_paths = []
+    for p in profiles:
+        with open(p, encoding="utf-8") as fh:
+            prof = json.load(fh)
+        for cpath in expected_csvs(args.results_dir, prof):
+            summary_paths.append(cpath.replace("_paraconsistent.csv", "_summary.json"))
+    require_same_seed_rule(summary_paths, "01_rank")
 
     # signal -> list of {label, signal, d_truth, d_penalized, n_reps, feature_extraction, profile}
     per_signal = {}

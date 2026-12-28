@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""18_thesis_snorm_report.py -- pre-registered analysis of symmetric score normalization (S-norm).
+
+PRE-REGISTERED (2026-12-27, BEFORE ANY RUN WITH S-NORM):
+- Score: S-norm, Matejka et al. (Interspeech 2017) eq. (5):
+      s_snorm(e, t) = 0.5 * ((s(e,t) - mu_e)/sd_e + (s(e,t) - mu_t)/sd_t)
+  Cohort = outer-fold training rows (clean, same text split; never test speakers).
+  mu and sd are speaker-equal-weighted mean and weighted population sd across all cohort recordings.
+  No outlier rejection (at n=12 speakers, max |z| = (n-1)/sqrt(n) = 3.18 < 4).
+  In the `test` dysphonia scope, enrolment is degraded too, so the Z half also sees the shift.
+- Inner search and extractor selection keep using raw cosine EER.
+- Raw EER/AUC remain the main result and stay bit-identical.
+- Test statistic: EER(raw) - EER(s-norm), averaged over the cells of a base inside each (rep, fold)
+  pair, Nadeau-Bengio corrected t on the 15 pairs.
+  - Family A (clean): 2 bases x {dsnn, ann, cosine} = 6 tests, Holm.
+  - Family B (whisper, DSNN): 2 bases x {voice, earlypron, latepron} x {probes, test} = 12 tests,
+    averaged over the 4 whisper levels, Holm.
+- Described, not tested: Z-norm and T-norm alone, imagined fusion (Coretto only),
+  mean cohort score per fold, and inner-fold raw vs S-norm EER bias check.
+
+Outputs (--out-dir): snorm_report.json (verdicts, Family A, Family B, described).
+Outputs (--tables-dir): snorm_test.csv (thesis table).
+
+# command-center: label="Relatório da normalização S-norm" after="perfold" makes="software/nn/results/thesis/snorm_report/snorm_report.json" cost="segundos"
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import pathlib
+import sys
+import numpy as np
+
+NN = pathlib.Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(NN / "scripts/pipeline"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E402
+from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
+
+ALPHA = 0.05
+REPS = (0, 1, 2)
+FOLDS = (0, 1, 2, 3, 4)
+K_FOLDS = 5
+CLFS = ("dsnn", "ann", "cosine")
+TEXTS = ("dep", "indep")
+BASE_LABEL = {"coretto": "Pressel Coretto", "biomex": "BIOMEX-DB"}
+CLF_LABEL = {"dsnn": "Rede de pulsos (DSNN)", "ann": "Rede sem pulsos (ANN)", "cosine": "Cosseno"}
+CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag")
+BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
+WHISPER_SOURCES = ("voice", "earlypron", "latepron")
+WHISPER_SCOPES = ("probes", "test")
+WHISPER_LEVELS = (25, 50, 75, 100)
+
+
+def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> dict:
+    """Return the S-norm dict of a fold (or its hidden layer); refuse missing or silent cohort."""
+    container = fold_entry.get("hidden_layer") if hidden else fold_entry
+    if container is None:
+        raise DecisionError(f"{where}: missing hidden_layer entry")
+    if hidden:
+        if "cohort_zero_embeddings" not in container or container["cohort_zero_embeddings"] is None:
+            raise DecisionError(f"{where}: missing cohort_zero_embeddings field")
+        cz = int(container["cohort_zero_embeddings"])
+        if cz > 0:
+            raise DecisionError(
+                f"{where}: {cz} silent hidden-layer cohort embedding(s); refusing to average"
+            )
+    sn = container.get("snorm")
+    if sn is None:
+        raise DecisionError(f"{where}: missing snorm metrics; refusing to average")
+    return sn
+
+
+def _load_unit(results_dir: pathlib.Path, stem: str, rep: int) -> tuple[pathlib.Path, dict[int, float], dict[int, dict]]:
+    summary = results_dir / f"e05_e05_{stem}_rep{rep}_summary.json"
+    metrics = results_dir / f"e05_e05_{stem}_rep{rep}_metrics.csv"
+    if not summary.is_file():
+        raise DecisionError(f"Missing summary: {summary}")
+    data = json.loads(summary.read_text(encoding="utf-8"))
+    results = data.get("results") or []
+    if len(results) != 1:
+        raise DecisionError(f"{summary}: expected 1 result entry, got {len(results)}")
+    fms = {int(fm["fold"]): fm for fm in results[0].get("fold_models", [])}
+    if set(fms.keys()) != set(FOLDS):
+        raise DecisionError(f"{summary}: expected folds {FOLDS}, got {sorted(fms.keys())}")
+    if not metrics.is_file():
+        raise DecisionError(f"Missing metrics CSV (refusing fallback to summary): {metrics}")
+    raw_eers: dict[int, float] = {}
+    with metrics.open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            raw_eers[int(row["fold"])] = float(row["eer"])
+    if set(raw_eers.keys()) != set(FOLDS):
+        raise DecisionError(f"{stem} rep{rep}: expected EER for folds {FOLDS}, got {sorted(raw_eers.keys())}")
+    for f, fm in fms.items():
+        require_snorm_cell(fm, f"{stem} rep{rep} fold{f}", hidden=False)
+    return summary, raw_eers, fms
+
+
+def _paired_test(raw_map: dict[tuple[int, int], float], sn_map: dict[tuple[int, int], float]) -> tuple[float, float | None, str]:
+    keys = sorted(raw_map)
+    if keys != sorted(sn_map):
+        raise DecisionError("Mismatched (rep, fold) pairs in S-norm test")
+    r = np.asarray([raw_map[k] for k in keys], dtype=float)
+    s = np.asarray([sn_map[k] for k in keys], dtype=float)
+    delta = float(np.mean(r - s))  # positive = S-norm reduced EER
+    p, note = corrected_t(r, s, K_FOLDS)
+    return delta, p, note
+
+
+def _verdict_label(delta: float, p_holm: float) -> str:
+    if p_holm < ALPHA and delta > 0.0:
+        return "helps"
+    if p_holm < ALPHA and delta < 0.0:
+        return "hurts"
+    return "no effect detected"
+
+
+def _family_verdict(rows: list[dict]) -> str:
+    helps = any(r["p_holm"] < ALPHA and r["delta"] > 0 for r in rows)
+    hurts = any(r["p_holm"] < ALPHA and r["delta"] < 0 for r in rows)
+    if helps and hurts:
+        return "mixed: S-norm helps in some cells, hurts in others"
+    if helps:
+        return "S-norm helps"
+    if hurts:
+        return "S-norm hurts"
+    return "no effect detected"
+
+
+def _load_pool_overlay(choices_path: pathlib.Path | None) -> dict[tuple[str, str, str, int, int], dict]:
+    """Load and SHA-verify fold_choices.json for clean DSNN/ANN Family A overlay."""
+    if choices_path is None:
+        return {}
+    pool_mod = NN / "scripts/pipeline/thesis/20_thesis_pool_choice.py"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("thesis_pool_choice", pool_mod)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    data = mod.verify_choices_file(choices_path)
+    out: dict[tuple[str, str, str, int, int], dict] = {}
+    for entry in data.get("choices", []):
+        key = (
+            entry["base"],
+            entry["source"],
+            entry["text"],
+            int(entry["repeat"]),
+            int(entry["fold"]),
+        )
+        out[key] = entry
+    return out
+
+
+def run_report(
+    perfold_dir: pathlib.Path,
+    pfbiomex_dir: pathlib.Path,
+    out_dir: pathlib.Path,
+    tables_dir: pathlib.Path,
+    pool_choices: pathlib.Path | None = None,
+) -> dict:
+    seen: list[pathlib.Path] = []
+    if pool_choices is not None:
+        _load_pool_overlay(pool_choices)
+        seen.append(pool_choices)
+    # Family A (clean): 2 bases x {dsnn, ann, cosine} = 6 tests (all 7 Coretto sources, 4 BIOMEX-DB).
+    fam_a_rows: list[dict] = []
+    fam_a_pvals: dict[str, float] = {}
+    cohort_means: list[float] = []
+    z_deltas: list[float] = []
+    t_deltas: list[float] = []
+    inner_biases: list[float] = []
+
+    clean_bases = (
+        ("coretto", "pf01", perfold_dir, CORETTO_SOURCES),
+        ("biomex", "pfbx01", pfbiomex_dir, BIOMEX_SOURCES),
+    )
+    for base, prefix, rdir, sources in clean_bases:
+        for clf in CLFS:
+            raw_rf: dict[tuple[int, int], float] = {}
+            sn_rf: dict[tuple[int, int], float] = {}
+            per_cell_raw: dict[tuple[int, int], list[float]] = {(r, f): [] for r in REPS for f in FOLDS}
+            per_cell_sn: dict[tuple[int, int], list[float]] = {(r, f): [] for r in REPS for f in FOLDS}
+            for src in sources:
+                for text in TEXTS:
+                    stem = f"{prefix}_{clf}_{src}_{text}"
+                    for rep in REPS:
+                        sp, raw_eers, fms = _load_unit(rdir, stem, rep)
+                        seen.append(sp)
+                        for f in FOLDS:
+                            sn = require_snorm_cell(fms[f], f"{stem} rep{rep} fold{f}")
+                            per_cell_raw[(rep, f)].append(raw_eers[f])
+                            per_cell_sn[(rep, f)].append(float(sn["eer_snorm"]))
+                            cohort_means.append(float(sn["mean_cohort_score"]))
+                            z_deltas.append(raw_eers[f] - float(sn["eer_znorm"]))
+                            t_deltas.append(raw_eers[f] - float(sn["eer_tnorm"]))
+                            sel = fms[f].get("selection")
+                            if clf != "cosine":
+                                if not sel or not sel.get("grid"):
+                                    raise DecisionError(f"{stem} rep{rep} fold{f}: missing selection.grid")
+                                gp = sel["grid"][int(sel["grid_index"])]
+                                if "mean_inner_eer_snorm" not in gp or gp["mean_inner_eer_snorm"] is None:
+                                    raise DecisionError(f"{stem} rep{rep} fold{f}: missing mean_inner_eer_snorm")
+                                inner_biases.append(float(gp["mean_inner_eer"]) - float(gp["mean_inner_eer_snorm"]))
+            for k in sorted(per_cell_raw):
+                raw_rf[k] = float(np.mean(per_cell_raw[k]))
+                sn_rf[k] = float(np.mean(per_cell_sn[k]))
+            delta, p, note = _paired_test(raw_rf, sn_rf)
+            key = f"clean:{base}:{clf}"
+            fam_a_pvals[key] = 1.0 if p is None else p
+            fam_a_rows.append({
+                "family": "A_clean",
+                "key": key,
+                "base": base,
+                "classifier": clf,
+                "source": "all_clean",
+                "scope": "clean",
+                "mean_raw": float(np.mean(list(raw_rf.values()))),
+                "mean_snorm": float(np.mean(list(sn_rf.values()))),
+                "delta": delta,
+                "p_raw": p,
+                "note": note,
+            })
+    fam_a_holm = holm(fam_a_pvals)
+    for r in fam_a_rows:
+        r["p_holm"] = fam_a_holm[r["key"]]
+        r["verdict"] = _verdict_label(r["delta"], r["p_holm"])
+
+    # Family B (whisper, DSNN): real profile names in perfold/pfbiomex: pf01_dysph_<src>_<scope>_l<lvl>.
+    fam_b_rows: list[dict] = []
+    fam_b_pvals: dict[str, float] = {}
+    whisper_bases = (
+        ("coretto", "pf01_dysph", perfold_dir),
+        ("biomex", "pfbx01_dysph", pfbiomex_dir),
+    )
+    for base, prefix, rdir in whisper_bases:
+        for src in WHISPER_SOURCES:
+            for scope in WHISPER_SCOPES:
+                raw_rf = {}
+                sn_rf = {}
+                per_lvl_raw: dict[tuple[int, int], list[float]] = {(r, f): [] for r in REPS for f in FOLDS}
+                per_lvl_sn: dict[tuple[int, int], list[float]] = {(r, f): [] for r in REPS for f in FOLDS}
+                for lvl in WHISPER_LEVELS:
+                    stem = f"{prefix}_{src}_{scope}_l{lvl}"
+                    for rep in REPS:
+                        sp, raw_eers, fms = _load_unit(rdir, stem, rep)
+                        seen.append(sp)
+                        for f in FOLDS:
+                            sn = require_snorm_cell(fms[f], f"{stem} rep{rep} fold{f}")
+                            per_lvl_raw[(rep, f)].append(raw_eers[f])
+                            per_lvl_sn[(rep, f)].append(float(sn["eer_snorm"]))
+                for k in sorted(per_lvl_raw):
+                    raw_rf[k] = float(np.mean(per_lvl_raw[k]))
+                    sn_rf[k] = float(np.mean(per_lvl_sn[k]))
+                delta, p, note = _paired_test(raw_rf, sn_rf)
+                key = f"whisper:{base}:{src}:{scope}"
+                fam_b_pvals[key] = 1.0 if p is None else p
+                fam_b_rows.append({
+                    "family": "B_whisper",
+                    "key": key,
+                    "base": base,
+                    "classifier": "dsnn",
+                    "source": src,
+                    "scope": scope,
+                    "mean_raw": float(np.mean(list(raw_rf.values()))),
+                    "mean_snorm": float(np.mean(list(sn_rf.values()))),
+                    "delta": delta,
+                    "p_raw": p,
+                    "note": note,
+                })
+    fam_b_holm = holm(fam_b_pvals)
+    for r in fam_b_rows:
+        r["p_holm"] = fam_b_holm[r["key"]]
+        r["verdict"] = _verdict_label(r["delta"], r["p_holm"])
+
+    seed_rule = require_same_seed_rule(seen, "18_snorm")
+
+    report = {
+        "units": len(seen),
+        "seed_rule": seed_rule,
+        "verdict_clean": _family_verdict(fam_a_rows),
+        "verdict_whisper": _family_verdict(fam_b_rows),
+        "family_a_clean": fam_a_rows,
+        "family_b_whisper": fam_b_rows,
+        "described": {
+            "mean_znorm_delta": float(np.mean(z_deltas)),
+            "mean_tnorm_delta": float(np.mean(t_deltas)),
+            "mean_cohort_score": float(np.mean(cohort_means)),
+            "mean_inner_eer_minus_snorm": float(np.mean(inner_biases)),
+        },
+    }
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tables_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "snorm_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    csv_path = tables_dir / "snorm_test.csv"
+    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["family", "base", "classifier", "source", "scope", "eer_raw", "eer_snorm", "delta", "p_value", "p_holm"])
+        for r in fam_a_rows + fam_b_rows:
+            w.writerow([
+                r["family"],
+                BASE_LABEL[r["base"]],
+                CLF_LABEL[r["classifier"]],
+                r["source"],
+                r["scope"],
+                f"{r['mean_raw']:.6f}",
+                f"{r['mean_snorm']:.6f}",
+                f"{r['delta']:.6f}",
+                "" if r["p_raw"] is None else f"{r['p_raw']:.6g}",
+                f"{r['p_holm']:.6g}",
+            ])
+
+    print(f"[18_snorm] units={len(seen)} seed_rule={seed_rule} "
+          f"clean='{report['verdict_clean']}' whisper='{report['verdict_whisper']}'")
+    return report
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--results-dir", type=pathlib.Path, default=NN / "results/thesis",
+                    help="Root thesis results directory containing perfold/ and pfbiomex/.")
+    ap.add_argument("--pool-choices", type=pathlib.Path, default=None,
+                    help="Optional SHA-verified fold_choices.json from 20_thesis_pool_choice.py.")
+    ap.add_argument("--out-dir", type=pathlib.Path, default=NN / "results/thesis/snorm_report")
+    ap.add_argument("--tables-dir", type=pathlib.Path, default=NN / "../../documentation/00-thesis/monography/tables")
+    args = ap.parse_args()
+    run_report(
+        args.results_dir / "perfold",
+        args.results_dir / "pfbiomex",
+        args.out_dir,
+        args.tables_dir,
+        pool_choices=args.pool_choices,
+    )
+
+
+if __name__ == "__main__":
+    main()

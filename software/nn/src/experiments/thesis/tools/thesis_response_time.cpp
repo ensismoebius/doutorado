@@ -272,11 +272,17 @@ auto time_networks(const ThesisConfig& cfg, std::size_t dims, int speakers, int 
                     seed,
                     std::nullopt,
                     std::nullopt,
-                    thesis::DsnnNeuron{t.snn_time_steps, t.membrane_reset, t.surrogate}));
+                    thesis::DsnnNeuron{t.snn_time_steps, t.membrane_reset, t.surrogate},
+                    /*residual_shortcut=*/true));
             }
             else
-                run(thesis::ThesisAnnClassifier(
-                    static_cast<int>(dims), width, speakers, blocks + 1, seed, t.activation));
+                run(thesis::ThesisAnnClassifier(static_cast<int>(dims),
+                    width,
+                    speakers,
+                    blocks + 1,
+                    seed,
+                    t.activation,
+                    /*residual_shortcut=*/true));
             out.push_back(m);
         }
     return out;

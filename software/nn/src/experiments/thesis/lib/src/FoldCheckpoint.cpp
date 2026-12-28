@@ -26,7 +26,7 @@ namespace
 
 using nlohmann::json;
 
-constexpr int kFormat = 1; // a change of FoldResult or of the names below
+constexpr int kFormat = 2; // a change of FoldResult or of the names below
 
 // JSON has no NaN or infinity (nlohmann writes null for both): they go as words. A finite double
 // is written with enough digits to come back with the same bits; a float is one exactly.
@@ -96,10 +96,30 @@ void each_metric(Fold& f, const Visit& visit)
     visit("infer_ms", f.infer_ms);
 }
 
+auto snorm_to_json(const SnormMetrics& s) -> json
+{
+    return {{"eer_snorm", number(s.eer_snorm)},
+        {"auc_snorm", number(s.auc_snorm)},
+        {"eer_znorm", number(s.eer_znorm)},
+        {"eer_tnorm", number(s.eer_tnorm)},
+        {"mean_cohort_score", number(s.mean_cohort_score)}};
+}
+
+auto snorm_from_json(const json& j) -> SnormMetrics
+{
+    return {number(j.at("eer_snorm")),
+        number(j.at("auc_snorm")),
+        number(j.at("eer_znorm")),
+        number(j.at("eer_tnorm")),
+        number(j.at("mean_cohort_score"))};
+}
+
 auto grid_to_json(const GridPoint& p) -> json
 {
     json inner = json::array();
     for (double e : p.inner_eer) inner.push_back(number(e));
+    json inner_snorm = json::array();
+    for (double e : p.inner_eer_snorm) inner_snorm.push_back(number(e));
     json hidden = json::array();
     for (const auto& e : p.inner_eer_hidden) hidden.push_back(maybe(e));
     return {{"hidden_width", p.hidden_width},
@@ -109,6 +129,8 @@ auto grid_to_json(const GridPoint& p) -> json
         {"param_count", p.param_count},
         {"inner_eer", inner},
         {"mean_inner_eer", number(p.mean_inner_eer)},
+        {"inner_eer_snorm", inner_snorm},
+        {"mean_inner_eer_snorm", number(p.mean_inner_eer_snorm)},
         {"inner_eer_hidden", hidden},
         {"mean_inner_eer_hidden", maybe(p.mean_inner_eer_hidden)}};
 }
@@ -123,6 +145,8 @@ auto grid_from_json(const json& j) -> GridPoint
     p.param_count = j.at("param_count").get<std::size_t>();
     for (const auto& e : j.at("inner_eer")) p.inner_eer.push_back(number(e));
     p.mean_inner_eer = number(j.at("mean_inner_eer"));
+    for (const auto& e : j.at("inner_eer_snorm")) p.inner_eer_snorm.push_back(number(e));
+    p.mean_inner_eer_snorm = number(j.at("mean_inner_eer_snorm"));
     for (const auto& e : j.at("inner_eer_hidden")) p.inner_eer_hidden.push_back(maybe(e));
     p.mean_inner_eer_hidden = maybe(j.at("mean_inner_eer_hidden"));
     return p;
@@ -186,7 +210,11 @@ auto fold_to_json(const FoldResult& f) -> json
     if (f.hidden)
         j["hidden"] = {{"eer", maybe(f.hidden->eer)},
             {"auc", maybe(f.hidden->auc)},
-            {"zero_embeddings", f.hidden->zero_embeddings}};
+            {"zero_embeddings", f.hidden->zero_embeddings},
+            {"cohort_zero_embeddings", f.hidden->cohort_zero_embeddings},
+            {"model_path", f.hidden->model_path},
+            {"snorm", f.hidden->snorm ? snorm_to_json(*f.hidden->snorm) : json(nullptr)}};
+    j["snorm"] = f.snorm ? snorm_to_json(*f.snorm) : json(nullptr);
     j["selection"] = f.selection ? selection_to_json(*f.selection) : json(nullptr);
     return j;
 }
@@ -217,8 +245,17 @@ auto fold_from_json(const json& j) -> FoldResult
     for (const auto& l : j.at("test_layers"))
         f.test_layers.push_back({number(l.at("rate")), number(l.at("silent_share"))});
     if (const auto& h = j.at("hidden"); !h.is_null())
-        f.hidden = HiddenLayerScore{
-            maybe(h.at("eer")), maybe(h.at("auc")), h.at("zero_embeddings").get<std::size_t>()};
+    {
+        HiddenLayerScore hs{maybe(h.at("eer")),
+            maybe(h.at("auc")),
+            h.at("zero_embeddings").get<std::size_t>(),
+            h.at("cohort_zero_embeddings").get<std::size_t>(),
+            {},
+            h.at("model_path").get<std::string>()};
+        if (const auto& sn = h.at("snorm"); !sn.is_null()) hs.snorm = snorm_from_json(sn);
+        f.hidden = hs;
+    }
+    if (const auto& sn = j.at("snorm"); !sn.is_null()) f.snorm = snorm_from_json(sn);
     if (const auto& s = j.at("selection"); !s.is_null()) f.selection = selection_from_json(s);
     return f;
 }

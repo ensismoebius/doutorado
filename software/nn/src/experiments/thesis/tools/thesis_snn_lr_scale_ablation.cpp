@@ -291,7 +291,8 @@ int main(int argc, char** argv)
                     /*tdbn_alpha=*/std::nullopt,
                     thesis::DsnnNeuron{cfg.training.snn_time_steps,
                         cfg.training.membrane_reset,
-                        cfg.training.surrogate});
+                        cfg.training.surrogate},
+                    /*residual_shortcut=*/true);
                 const LifSnapshot before = capture_lif(model);
 
                 nn::training::TrainerConfig tc;

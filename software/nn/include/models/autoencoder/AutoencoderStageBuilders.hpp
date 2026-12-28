@@ -17,6 +17,7 @@
 #include "initializers/xavier.hpp"
 #include "layers/Layers.hpp"
 #include "models/autoencoder/AutoencoderConfig.hpp"
+#include "utility/SeedMix.hpp"
 
 namespace nn::models::autoencoder
 {
@@ -32,12 +33,31 @@ using nn::Sequential;
 using nn::Tanh;
 using nn::TimeMeanPool;
 
+// Resolve the seed for one Linear layer. When cfg.mix_layer_seeds is enabled, missing seed
+// or missing layer counter is a bug and throws rather than falling back to the old rule.
+inline auto resolved_layer_seed(const AutoencoderConfig& cfg, std::size_t* layer_index)
+    -> std::optional<unsigned int>
+{
+    if (!cfg.mix_layer_seeds) return cfg.initializer_seed;
+    if (!cfg.initializer_seed.has_value())
+        throw std::invalid_argument(
+            "AutoencoderStageBuilders: mix_layer_seeds requires initializer_seed to be set");
+    if (layer_index == nullptr)
+        throw std::invalid_argument(
+            "AutoencoderStageBuilders: mix_layer_seeds requires a non-null layer_index counter");
+    return nn::seed::tagged_seed(
+        nn::seed::Tag::Layer, static_cast<std::uint32_t>(*cfg.initializer_seed), (*layer_index)++);
+}
+
 // Initialise one Linear by cfg.initializer, or by `builder_default` when it is empty (the init
 // that builder has always used, so an unset field changes nothing). An unknown token throws.
 inline void initialize_linear(const AutoencoderConfig& cfg,
     const std::shared_ptr<Linear>& linear,
-    const char* builder_default)
+    const char* builder_default,
+    std::size_t* layer_index = nullptr)
 {
+    const std::optional<unsigned int> seed = resolved_layer_seed(cfg, layer_index);
+
     const std::string kind = cfg.initializer.empty() ? builder_default : cfg.initializer;
     if (kind == "xavier")
     {
@@ -45,13 +65,13 @@ inline void initialize_linear(const AutoencoderConfig& cfg,
             linear->out_features,
             linear->weight,
             linear->bias,
-            cfg.initializer_seed,
+            seed,
             cfg.initializer_sampler_type);
         return;
     }
     if (kind == "kaiming")
     {
-        kaimingSNNInitializer(linear, cfg.initializer_seed, cfg.initializer_sampler_type);
+        kaimingSNNInitializer(linear, seed, cfg.initializer_sampler_type);
         return;
     }
     throw std::invalid_argument(
@@ -271,15 +291,13 @@ inline void append_ann_stage(const AutoencoderConfig& cfg,
     Sequential& seq,
     int input_size,
     int output_size,
-    int residual_blocks)
+    int residual_blocks,
+    std::size_t* layer_index = nullptr)
 {
     auto linear = std::make_shared<Linear>(input_size, output_size);
-    xavierInitializer(input_size,
-        output_size,
-        linear->weight,
-        linear->bias,
-        cfg.initializer_seed,
-        cfg.initializer_sampler_type);
+    const std::optional<unsigned int> seed = resolved_layer_seed(cfg, layer_index);
+    xavierInitializer(
+        input_size, output_size, linear->weight, linear->bias, seed, cfg.initializer_sampler_type);
     seq.add_module(linear);
     seq.add_module(std::make_shared<ReLU>());
     for (int i = 0; i < residual_blocks; ++i)
@@ -325,11 +343,12 @@ inline void append_snn_stage(const AutoencoderConfig& cfg,
     float delta_t,
     float resistance,
     float capacitance,
-    bool readout)
+    bool readout,
+    std::size_t* layer_index = nullptr)
 {
     require_time_steps(cfg.time_steps);
     auto linear = std::make_shared<Linear>(input_size, output_size);
-    initialize_linear(cfg, linear, "kaiming");
+    initialize_linear(cfg, linear, "kaiming", layer_index);
     seq.add_module(linear);
     if (readout)
     {

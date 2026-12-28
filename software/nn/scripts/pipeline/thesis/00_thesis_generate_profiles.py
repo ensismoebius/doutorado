@@ -184,8 +184,8 @@ BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 
 
 def experiment(name):
-    return {"run_tag": "e05_" + name, "seed": SEED, "repeats": REPEATS,
-            "seed_deterministic": False}
+    return {"run_tag": "e05_" + name, "seed": SEED, "seed_rule": "mixed-v2",
+            "repeats": REPEATS, "seed_deterministic": False}
 
 
 def dataset(source, phase, base="coretto2017"):
@@ -387,8 +387,10 @@ def phase00_neuron():
 
 
 # ── Phase 01 ─────────────────────────────────────────────────────────────────────
-def classifier(kind, text, selects=False):
+def classifier(kind, text, selects=False, residual_shortcut=True):
     c = {"type": kind}
+    if kind != "cosine":
+        c["residual_shortcut"] = residual_shortcut
     if kind != "cosine" and not selects:  # per-fold: the grid chooses the layer_spec
         c["layer_spec"] = ["linear:128:relu", "residual:2", "linear:N_speakers:identity"]
     c.update({"text_mode": "dependent" if text == "dep" else "independent", "enabled": True})
@@ -649,7 +651,8 @@ def extractor_candidates(signal, family=None):
 
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
                      base="coretto2017", phase="perfold", tdbn=False,
-                     neuron=None, score_hidden=False):
+                     neuron=None, score_hidden=False,
+                     residual_shortcut=True, hidden_widths=None, residual_blocks=None):
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
     own; the selection block lists what each outer fold chooses among."""
     signal = ranked_signal(source)
@@ -657,10 +660,15 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
            "extractor_candidates": extractor_candidates(signal, family)}
     if kind != "cosine":
         sel.update(copy.deepcopy(SELECTION_GRID))
+        if hidden_widths is not None:
+            sel["hidden_widths"] = list(hidden_widths)
+        if residual_blocks is not None:
+            sel["residual_blocks"] = list(residual_blocks)
         sel["score_hidden_layer"] = score_hidden
     prof = {"experiment": experiment(name), "dataset": dataset(source, phase, base),
             "paraconsistent": {"enabled": False},
-            "classifier": classifier(kind, text, selects=True),
+            "classifier": classifier(kind, text, selects=True,
+                                     residual_shortcut=residual_shortcut),
             "selection": sel}
     if SOURCES[source]["modality"] != "eeg":
         prof["degradation"] = degradation or {"enabled": False}
@@ -734,6 +742,23 @@ def per_fold(requests):
         for sig in signals:
             yield per_fold_profile(f"{prefix}_{sig}_dep", sig, "cosine", "dep", family="pfae",
                                    base=base, phase="pfae")
+    # pfskip: residual shortcut ablation without tdBN (180 profiles = 540 units).
+    # Single arm at B=0 (no shortcut: skip and plain are identical); two arms at B in {1,2,4,8}.
+    for prefix, base, signals in (("pfskip", "coretto2017", tuple(SIGNALS)),
+                                  ("pfbxskip", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
+        for sig in signals:
+            for text in ("dep", "indep"):
+                for kind in ("dsnn", "ann"):
+                    yield per_fold_profile(
+                        f"{prefix}_{kind}_{sig}_{text}_b0", sig, kind, text,
+                        family="hc", base=base, phase="pfskip",
+                        residual_shortcut=True, hidden_widths=[128], residual_blocks=[0])
+                    for blocks in (1, 2, 4, 8):
+                        for arm, shortcut in (("skip", True), ("plain", False)):
+                            yield per_fold_profile(
+                                f"{prefix}_{kind}_{sig}_{text}_b{blocks}_{arm}", sig, kind, text,
+                                family="hc", base=base, phase="pfskip",
+                                residual_shortcut=shortcut, hidden_widths=[128], residual_blocks=[blocks])
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):
@@ -786,6 +811,8 @@ def main(argv=None):
     ap.add_argument("--calibration",
                     help="calibration.json from 05_thesis_dysphonia_calibration.py: the requests "
                          "of the WORLD grid's levels (required with --winners).")
+    ap.add_argument("--decisions-dir", default=os.path.join(NN, "results", "decisions"),
+                    help="Directory holding confirmed parameter decision JSONs (default: results/decisions).")
     args = ap.parse_args(argv)
     if args.winners and not (args.fused and args.calibration):
         ap.error("--winners needs --fused voice|eeg (no default: it is a design choice) and "
@@ -809,6 +836,38 @@ def main(argv=None):
         header.append(f"# calibration: {rel} sha256 {sha256(args.calibration)}")
     else:
         header.append("# phase00 only: no Phase 01 or BIOMEX-DB profile before the winners")
+    if args.winners:
+        pfskip_choice = os.path.join(args.decisions_dir, "pfskip.json")
+        if os.path.isfile(pfskip_choice):
+            dec = json.loads(open(pfskip_choice, encoding="utf-8").read())
+            vals = list(dec.get("cells", {}).values())
+            if not vals:
+                raise SystemExit(f"[generate] {pfskip_choice} has empty cells")
+            first = vals[0]
+            sc = first.get("residual_shortcut")
+            rb = first.get("residual_blocks")
+            if sc is None or rb is None:
+                raise SystemExit(f"[generate] {pfskip_choice}: missing residual_shortcut/residual_blocks")
+            # Never silently drop per-fold choices: a global profile can apply them only when uniform.
+            if not all(v.get("residual_shortcut") == sc for v in vals) or not all(v.get("residual_blocks") == rb for v in vals):
+                raise SystemExit(
+                    f"[generate] {pfskip_choice} has per-fold choices that differ across cells; "
+                    "a global profile cannot carry them without silent loss. Pass a per-fold choice file "
+                    "to the C++ program instead (see part-13.md item 6b)."
+                )
+            header.append(f"# decision pfskip residual_shortcut: {sc}")
+            header.append(f"# decision pfskip residual_blocks: {rb}")
+            rows = [
+                (rel, {
+                    **p,
+                    "classifier": {**p["classifier"], "residual_shortcut": bool(sc)},
+                    **({"selection": {**p["selection"], "residual_blocks": [int(rb)]}} if "selection" in p else {}),
+                })
+                if rel.startswith(("perfold/", "pfbiomex/", "pfworld/", "pfbxworld/", "pftdbn/"))
+                and p.get("classifier", {}).get("type") in ("dsnn", "ann")
+                else (rel, p)
+                for rel, p in rows
+            ]
     seen = set()
     for rel, _ in rows:
         if rel in seen:
@@ -816,7 +875,7 @@ def main(argv=None):
         seen.add(rel)
 
     for sub in ("phase00", "p00lvl", "p00lvle", "p00frm", "p00neuron", "phase01", "biomex", "pilot",
-                *WORLD_GRIDS, *PER_FOLD_DIRS):
+                "pfskip", *WORLD_GRIDS, *PER_FOLD_DIRS):
         shutil.rmtree(os.path.join(PROFILES, sub), ignore_errors=True)
     for sub in sorted({rel.split("/")[0] for rel, _ in rows}):
         os.makedirs(os.path.join(PROFILES, sub))

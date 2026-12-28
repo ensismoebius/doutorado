@@ -5,17 +5,24 @@
 #include "ThesisPerFold.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <exception>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
 #include <limits>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <vector>
 
 #include "IndexIntersection.hpp"
 #include "ThesisClassifiers.hpp"
 #include "ThesisParaconsistent.hpp"
+#include "nlohmann/json.hpp"
 #include "progress/ProgressManager.hpp"
 #include "statistics/GroupKFoldPolicy.hpp"
 
@@ -170,6 +177,7 @@ void score_grid(const ThesisDatasetView& view,
         configs.push_back(grid_config(cfg, p));
         p.param_count = classifier_param_count(view, features.vectors, configs.back(), scorer);
         p.inner_eer.assign(n_inner, std::numeric_limits<double>::quiet_NaN());
+        p.inner_eer_snorm.assign(n_inner, std::numeric_limits<double>::quiet_NaN());
         if (cfg.selection.score_hidden_layer) p.inner_eer_hidden.assign(n_inner, std::nullopt);
     }
 
@@ -196,6 +204,7 @@ void score_grid(const ThesisDatasetView& view,
                 inner[j].validation,
                 split);
             grid[g].inner_eer[j] = fr.eer;
+            if (fr.snorm) grid[g].inner_eer_snorm[j] = fr.snorm->eer_snorm;
             if (fr.hidden) grid[g].inner_eer_hidden[j] = fr.hidden->eer;
         }
         catch (...)
@@ -234,6 +243,18 @@ void score_grid(const ThesisDatasetView& view,
             sum += e;
         }
         p.mean_inner_eer = sum / static_cast<double>(n_inner);
+        double snorm_sum = 0.0;
+        bool has_snorm = true;
+        for (double e : p.inner_eer_snorm)
+        {
+            if (!std::isfinite(e))
+            {
+                has_snorm = false;
+                break;
+            }
+            snorm_sum += e;
+        }
+        if (has_snorm) p.mean_inner_eer_snorm = snorm_sum / static_cast<double>(n_inner);
         if (p.inner_eer_hidden.empty()) continue;
         double hidden_sum = 0.0;
         bool scorable = true;
@@ -559,23 +580,33 @@ auto run_per_fold(const ThesisDatasetView& view,
             rows.test,
             split);
         // 6. The same two steps for the hidden layer, on its own winner. The refit above serves
-        // both when the winners coincide.
+        // both when the winners coincide; otherwise save the hidden winner as fold_<f>_hidden.bin
+        // (by temporarily writing under a _hidden tag suffix? No: save directly via
+        // fr.hidden->model_path).
         if (network && cfg.selection.score_hidden_layer)
         {
             sel.hidden_grid_index = hidden_grid_winner(sel.grid);
             if (*sel.hidden_grid_index != sel.grid_index)
             {
+                ThesisConfig hidden_cfg = grid_config(cfg, sel.grid[*sel.hidden_grid_index]);
+                hidden_cfg.experiment.run_tag = cfg.experiment.run_tag.get() + "_hidden";
                 SplitRun again = split;
-                again.save_model = false; // models/ keeps the output-layer network
-                fr.hidden = run_split(view,
+                again.save_model =
+                    true; // saved separately so models/<run_tag>/ keeps output winner
+                const FoldResult hr = run_split(view,
                     features.vectors,
                     result.feature_set_label,
-                    grid_config(cfg, sel.grid[*sel.hidden_grid_index]),
+                    hidden_cfg,
                     scorer,
                     rows.train,
                     rows.test,
-                    again)
-                                .hidden;
+                    again);
+                fr.hidden = hr.hidden;
+                if (fr.hidden) fr.hidden->model_path = hr.model_path;
+            }
+            else if (fr.hidden)
+            {
+                fr.hidden->model_path = fr.model_path;
             }
         }
         // train_ms stays the refit's (comparable with the fixed-configuration run); the
@@ -604,6 +635,386 @@ auto run_per_fold(const ThesisDatasetView& view,
 
     compute_aggregate_stats(result);
     result.param_count = std::nullopt; // per fold: FoldResult::selection->param_count
+    return result;
+}
+
+namespace
+{
+
+// Minimal FIPS 180-4 SHA-256 (zero external deps) for verifying fold_choices.json inputs_sha256.
+struct Sha256
+{
+    std::array<std::uint32_t, 8> h{0x6a09e667u,
+        0xbb67ae85u,
+        0x3c6ef372u,
+        0xa54ff53au,
+        0x510e527fu,
+        0x9b05688cu,
+        0x1f83d9abu,
+        0x5be0cd19u};
+    std::array<std::uint8_t, 64> buf{};
+    std::size_t buf_len = 0;
+    std::uint64_t total_bits = 0;
+
+    static constexpr std::uint32_t rotr(std::uint32_t x, unsigned n)
+    {
+        return (x >> n) | (x << (32u - n));
+    }
+
+    void compress(const std::uint8_t* p)
+    {
+        static constexpr std::array<std::uint32_t, 64> k{0x428a2f98u,
+            0x71374491u,
+            0xb5c0fbcfu,
+            0xe9b5dba5u,
+            0x3956c25bu,
+            0x59f111f1u,
+            0x923f82a4u,
+            0xab1c5ed5u,
+            0xd807aa98u,
+            0x12835b01u,
+            0x243185beu,
+            0x550c7dc3u,
+            0x72be5d74u,
+            0x80deb1feu,
+            0x9bdc06a7u,
+            0xc19bf174u,
+            0xe49b69c1u,
+            0xefbe4786u,
+            0x0fc19dc6u,
+            0x240ca1ccu,
+            0x2de92c6fu,
+            0x4a7484aau,
+            0x5cb0a9dcu,
+            0x76f988dau,
+            0x983e5152u,
+            0xa831c66du,
+            0xb00327c8u,
+            0xbf597fc7u,
+            0xc6e00bf3u,
+            0xd5a79147u,
+            0x06ca6351u,
+            0x14292967u,
+            0x27b70a85u,
+            0x2e1b2138u,
+            0x4d2c6dfcu,
+            0x53380d13u,
+            0x650a7354u,
+            0x766a0abbu,
+            0x81c2c92eu,
+            0x92722c85u,
+            0xa2bfe8a1u,
+            0xa81a664bu,
+            0xc24b8b70u,
+            0xc76c51a3u,
+            0xd192e819u,
+            0xd6990624u,
+            0xf40e3585u,
+            0x106aa070u,
+            0x19a4c116u,
+            0x1e376c08u,
+            0x2748774cu,
+            0x34b0bcb5u,
+            0x391c0cb3u,
+            0x4ed8aa4au,
+            0x5b9cca4fu,
+            0x682e6ff3u,
+            0x748f82eeu,
+            0x78a5636fu,
+            0x84c87814u,
+            0x8cc70208u,
+            0x90befffau,
+            0xa4506cebu,
+            0xbef9a3f7u,
+            0xc67178f2u};
+        std::array<std::uint32_t, 64> w{};
+        for (std::size_t i = 0; i < 16; ++i)
+            w[i] = (static_cast<std::uint32_t>(p[4 * i]) << 24) |
+                   (static_cast<std::uint32_t>(p[4 * i + 1]) << 16) |
+                   (static_cast<std::uint32_t>(p[4 * i + 2]) << 8) |
+                   static_cast<std::uint32_t>(p[4 * i + 3]);
+        for (std::size_t i = 16; i < 64; ++i)
+        {
+            const std::uint32_t s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3);
+            const std::uint32_t s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10);
+            w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+        }
+        auto [a, b, c, d, e, f, g, hh] = h;
+        for (std::size_t i = 0; i < 64; ++i)
+        {
+            const std::uint32_t S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const std::uint32_t ch = (e & f) ^ ((~e) & g);
+            const std::uint32_t temp1 = hh + S1 + ch + k[i] + w[i];
+            const std::uint32_t S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const std::uint32_t maj = (a & b) ^ (a & c) ^ (b & c);
+            const std::uint32_t temp2 = S0 + maj;
+            hh = g;
+            g = f;
+            f = e;
+            e = d + temp1;
+            d = c;
+            c = b;
+            b = a;
+            a = temp1 + temp2;
+        }
+        h[0] += a;
+        h[1] += b;
+        h[2] += c;
+        h[3] += d;
+        h[4] += e;
+        h[5] += f;
+        h[6] += g;
+        h[7] += hh;
+    }
+
+    void update(const std::uint8_t* data, std::size_t len)
+    {
+        total_bits += static_cast<std::uint64_t>(len) * 8u;
+        while (len > 0)
+        {
+            const std::size_t take = std::min(len, 64u - buf_len);
+            std::copy_n(data, take, buf.data() + buf_len);
+            buf_len += take;
+            data += take;
+            len -= take;
+            if (buf_len == 64)
+            {
+                compress(buf.data());
+                buf_len = 0;
+            }
+        }
+    }
+
+    void update(const std::string& s)
+    {
+        update(reinterpret_cast<const std::uint8_t*>(s.data()), s.size());
+    }
+
+    auto hex() -> std::string
+    {
+        const std::uint64_t bits = total_bits;
+        const std::uint8_t pad = 0x80;
+        update(&pad, 1);
+        const std::uint8_t zero = 0;
+        while (buf_len != 56) update(&zero, 1);
+        std::array<std::uint8_t, 8> len_be{};
+        for (int i = 0; i < 8; ++i) len_be[7 - i] = static_cast<std::uint8_t>(bits >> (8 * i));
+        update(len_be.data(), 8);
+        std::ostringstream oss;
+        oss << std::hex << std::setfill('0');
+        for (std::uint32_t w : h) oss << std::setw(8) << w;
+        return oss.str();
+    }
+};
+
+auto sha256_file_hex(const std::filesystem::path& p) -> std::string
+{
+    std::ifstream is(p, std::ios::binary);
+    if (!is)
+        throw std::runtime_error("ThesisPerFold: missing input file for hashing: " + p.string());
+    Sha256 sha;
+    std::array<char, 65536> chunk{};
+    while (is)
+    {
+        is.read(chunk.data(), static_cast<std::streamsize>(chunk.size()));
+        const auto n = static_cast<std::size_t>(is.gcount());
+        if (n > 0) sha.update(reinterpret_cast<const std::uint8_t*>(chunk.data()), n);
+    }
+    return sha.hex();
+}
+
+} // namespace
+
+auto load_fold_choices(const std::string& path, const std::string& expected_seed_rule)
+    -> std::map<std::string, FoldChoice>
+{
+    std::ifstream is(path);
+    if (!is) throw std::runtime_error("ThesisPerFold: cannot open fold choices file: " + path);
+    nlohmann::json j;
+    try
+    {
+        j = nlohmann::json::parse(is);
+    }
+    catch (const std::exception& e)
+    {
+        throw std::runtime_error(
+            "ThesisPerFold: invalid JSON in fold choices file " + path + ": " + e.what());
+    }
+    const std::string rule = j.at("seed_rule").get<std::string>();
+    if (rule != expected_seed_rule)
+        throw std::runtime_error("ThesisPerFold: fold choices seed_rule is \"" + rule +
+                                 "\", expected \"" + expected_seed_rule + "\"");
+    if (!j.contains("inputs") || !j["inputs"].is_object() || j["inputs"].empty())
+        throw std::runtime_error(
+            "ThesisPerFold: fold choices file has no recorded inputs: " + path);
+    const std::string recorded_sha = j.at("inputs_sha256").get<std::string>();
+    std::vector<std::string> rels;
+    rels.reserve(j["inputs"].size());
+    for (auto it = j["inputs"].begin(); it != j["inputs"].end(); ++it) rels.push_back(it.key());
+    std::sort(rels.begin(), rels.end());
+    Sha256 combined;
+    for (const auto& rel : rels)
+    {
+        const std::filesystem::path rp(rel);
+        if (rp.is_absolute())
+            throw std::runtime_error("ThesisPerFold: fold choices input path is absolute: " + rel);
+        const std::string file_sha = sha256_file_hex(rp);
+        combined.update(rel);
+        combined.update(std::string(1, '\0'));
+        combined.update(file_sha);
+        combined.update(std::string(1, '\n'));
+    }
+    if (combined.hex() != recorded_sha)
+        throw std::runtime_error(
+            "ThesisPerFold: fold choices inputs_sha256 mismatch (stale file): " + path);
+    const auto& obj = j.at("choices");
+    if (!obj.is_object() || obj.empty())
+        throw std::runtime_error("ThesisPerFold: fold choices file has no choices: " + path);
+    std::map<std::string, FoldChoice> out;
+    for (auto it = obj.begin(); it != obj.end(); ++it)
+    {
+        const auto& c = it.value();
+        FoldChoice fc;
+        fc.model_path = c.at("model_path").get<std::string>();
+        fc.extractor_index = c.at("extractor_index").get<std::size_t>();
+        fc.hidden_width = c.at("hidden_width").get<int>();
+        fc.residual_blocks = c.at("residual_blocks").get<int>();
+        fc.learning_rate = c.at("learning_rate").get<float>();
+        fc.weight_decay = c.at("weight_decay").get<float>();
+        fc.residual_shortcut = c.at("residual_shortcut").get<bool>();
+        fc.layer = c.at("layer").get<std::string>();
+        if (fc.layer != "output" && fc.layer != "hidden")
+            throw std::runtime_error("ThesisPerFold: invalid layer \"" + fc.layer +
+                                     "\" in fold choices for key \"" + it.key() + "\"");
+        if (c.contains("surrogate") && !c["surrogate"].is_null())
+            fc.surrogate = c["surrogate"].get<std::string>();
+        if (c.contains("membrane_reset") && !c["membrane_reset"].is_null())
+            fc.membrane_reset = c["membrane_reset"].get<std::string>();
+        if (c.contains("snn_time_steps") && !c["snn_time_steps"].is_null())
+            fc.snn_time_steps = c["snn_time_steps"].get<int>();
+        if (c.contains("activation") && !c["activation"].is_null())
+            fc.activation = c["activation"].get<std::string>();
+        out.emplace(it.key(), std::move(fc));
+    }
+    return out;
+}
+
+auto run_per_fold_score_only(const ThesisDatasetView& view,
+    const ThesisConfig& cfg,
+    const statistics::IEERScorer& scorer,
+    const PerFoldDegradation* degradation,
+    CandidateFeatureCache& cache,
+    const std::map<std::string, FoldChoice>& choices,
+    int rep,
+    uint32_t global_bar_id) -> ClassificationResult
+{
+    if (!cfg.classifier.enabled || !cfg.selection.enabled)
+        throw std::logic_error("ThesisPerFold: score-only needs a per-fold classifier profile");
+    if (cfg.classifier.type == "cosine")
+        throw std::invalid_argument("ThesisPerFold: score-only refused for cosine control");
+
+    const std::string base = cfg.dataset.source.get();
+    const std::string modality = cfg.dataset.modality.get();
+    const std::string text_short =
+        cfg.classifier.text_mode.get() == "independent" ? "indep" : "dep";
+    const std::string clf_type = cfg.classifier.type.get();
+    const auto folds = outer_fold_rows(view.samples, cfg);
+    const int total = static_cast<int>(folds.size());
+    const auto disk = clean_lookup(view, cache);
+
+    ClassificationResult result;
+    result.feature_set_label = per_fold_label(cfg);
+    result.classifier_type = clf_type;
+    result.text_mode = cfg.classifier.text_mode.get();
+
+    for (std::size_t f = 0; f < folds.size(); ++f)
+    {
+        const std::string key = base + "/" + modality + "/" + text_short + "/" + clf_type + "/rep" +
+                                std::to_string(rep) + "/fold" + std::to_string(f);
+        const auto it = choices.find(key);
+        if (it == choices.end())
+            throw std::runtime_error(
+                "ThesisPerFold: score-only missing choice for key \"" + key + "\"");
+        const FoldChoice& fc = it->second;
+        if (fc.extractor_index >= cfg.selection.extractor_candidates.size())
+            throw std::runtime_error("ThesisPerFold: score-only extractor_index " +
+                                     std::to_string(fc.extractor_index) +
+                                     " out of range for key \"" + key + "\"");
+
+        const OuterFoldRows& rows = folds[f];
+        FeatureSet features = candidate_features(view,
+            cfg,
+            fc.extractor_index,
+            modality,
+            rows.train,
+            cache.clean,
+            disk ? &*disk : nullptr);
+
+        std::optional<FeatureSet> degraded;
+        std::optional<DegradedTestFeatures> degraded_test;
+        if (degradation != nullptr)
+        {
+            degraded = degraded_features(view,
+                *degradation->view,
+                cfg,
+                fc.extractor_index,
+                modality,
+                rows.train,
+                features,
+                cache);
+            degraded_test = DegradedTestFeatures{
+                &degraded->vectors, degradation->enrol_clean, degradation->enrol_per_speaker};
+        }
+
+        GridPoint gp;
+        gp.hidden_width = fc.hidden_width;
+        gp.residual_blocks = fc.residual_blocks;
+        gp.learning_rate = fc.learning_rate;
+        gp.weight_decay = fc.weight_decay;
+        ThesisConfig fold_cfg = grid_config(cfg, gp);
+        fold_cfg.classifier.residual_shortcut = fc.residual_shortcut;
+        if (clf_type == "dsnn")
+        {
+            if (fc.surrogate) fold_cfg.training.surrogate = *fc.surrogate;
+            if (fc.membrane_reset) fold_cfg.training.membrane_reset = *fc.membrane_reset;
+            if (fc.snn_time_steps) fold_cfg.training.snn_time_steps = *fc.snn_time_steps;
+        }
+        else if (clf_type == "ann" && fc.activation)
+        {
+            fold_cfg.training.activation = *fc.activation;
+        }
+
+        if (fc.layer == "hidden") fold_cfg.selection.score_hidden_layer = true;
+        SplitRun split;
+        split.fold = static_cast<int>(f);
+        split.total_folds = total;
+        split.save_model = false;
+        split.degraded = degraded_test ? &*degraded_test : nullptr;
+        split.global_bar_id = global_bar_id;
+        FoldResult fr = score_saved_split(view,
+            features.vectors,
+            result.feature_set_label,
+            fold_cfg,
+            scorer,
+            rows.train,
+            rows.test,
+            split,
+            fc.model_path);
+        {
+            std::ostringstream oss;
+            oss << "[Thesis] per-fold " << f << ": score-only extractor " << fc.extractor_index
+                << " (" << features.label << "), layer " << fc.layer << ", blocks "
+                << fc.residual_blocks << (fc.residual_shortcut ? " skip" : " plain") << ", width "
+                << fc.hidden_width << ", test EER " << fr.eer;
+            nn::progress::ProgressManager::instance().log(oss.str());
+        }
+        result.outer_folds.push_back(std::move(fr));
+        if (global_bar_id != 0)
+            nn::progress::ProgressManager::instance().update_bar(
+                global_bar_id, static_cast<float>(f + 1));
+    }
+    compute_aggregate_stats(result, /*score_only=*/true);
+    result.param_count = std::nullopt;
     return result;
 }
 

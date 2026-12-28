@@ -71,6 +71,7 @@ ProtocolSpikingAutoencoder::ProtocolSpikingAutoencoder(const AutoencoderConfig& 
       fr_min_(cfg.firing_rate_min),
       fr_max_(cfg.firing_rate_max)
 {
+    std::size_t layer_index = 0;
     use_dual_branch_ = cfg.architecture == AutoencoderArchitecture::DualBranchFusion &&
                        cfg.eeg_features > 0 && cfg.audio_features > 0 &&
                        (cfg.eeg_features + cfg.audio_features == cfg.input_features);
@@ -80,21 +81,23 @@ ProtocolSpikingAutoencoder::ProtocolSpikingAutoencoder(const AutoencoderConfig& 
         eeg_features_ = cfg.eeg_features;
         audio_features_ = cfg.audio_features;
 
-        eeg_encoder_ = build_snn_encoder(cfg, cfg.eeg_features, resolved_branch_hidden_size(cfg));
-        audio_encoder_ =
-            build_snn_encoder(cfg, cfg.audio_features, resolved_branch_hidden_size(cfg));
-        fusion_encoder_ =
-            build_snn_encoder(cfg, cfg.latent_size * 2, resolved_fusion_hidden_size(cfg));
-        fusion_decoder_ =
-            build_snn_decoder(cfg, cfg.latent_size * 2, resolved_fusion_hidden_size(cfg));
-        eeg_decoder_ = build_snn_decoder(cfg, cfg.eeg_features, resolved_branch_hidden_size(cfg));
-        audio_decoder_ =
-            build_snn_decoder(cfg, cfg.audio_features, resolved_branch_hidden_size(cfg));
+        eeg_encoder_ = build_snn_encoder(
+            cfg, cfg.eeg_features, resolved_branch_hidden_size(cfg), &layer_index);
+        audio_encoder_ = build_snn_encoder(
+            cfg, cfg.audio_features, resolved_branch_hidden_size(cfg), &layer_index);
+        fusion_encoder_ = build_snn_encoder(
+            cfg, cfg.latent_size * 2, resolved_fusion_hidden_size(cfg), &layer_index);
+        fusion_decoder_ = build_snn_decoder(
+            cfg, cfg.latent_size * 2, resolved_fusion_hidden_size(cfg), &layer_index);
+        eeg_decoder_ = build_snn_decoder(
+            cfg, cfg.eeg_features, resolved_branch_hidden_size(cfg), &layer_index);
+        audio_decoder_ = build_snn_decoder(
+            cfg, cfg.audio_features, resolved_branch_hidden_size(cfg), &layer_index);
     }
     else
     {
-        encoder_ = build_snn_encoder(cfg, cfg.input_features, cfg.hidden_size);
-        decoder_ = build_snn_decoder(cfg, cfg.input_features, cfg.hidden_size);
+        encoder_ = build_snn_encoder(cfg, cfg.input_features, cfg.hidden_size, &layer_index);
+        decoder_ = build_snn_decoder(cfg, cfg.input_features, cfg.hidden_size, &layer_index);
     }
 
     if (use_dual_branch_)

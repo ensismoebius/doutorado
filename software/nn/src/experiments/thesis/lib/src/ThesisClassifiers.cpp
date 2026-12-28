@@ -11,6 +11,7 @@
 
 #include "ThesisClassifiersInternal.hpp"
 #include "statistics/eer_scorer.hpp"
+#include "utility/SeedMix.hpp"
 
 namespace thesis
 {
@@ -91,6 +92,8 @@ auto prepare_run(const ThesisDatasetView& view,
         tc.grad_clip_norm = cfg.training.gradient_clip_norm;
         tc.batch_size = cfg.training.samples_per_batch;
         tc.weight_decay = cfg.training.weight_decay; // decoupled L2 (ann + dsnn)
+        tc.sampler_shuffle_seed =
+            nn::seed::tagged_seed(nn::seed::Tag::ClassifierShuffle, cfg.experiment.seed);
     }
 
     run.groups.reserve(view.samples.size());
@@ -271,6 +274,77 @@ auto run_split(const ThesisDatasetView& view,
         split.save_model);
 }
 
+auto score_saved_split(const ThesisDatasetView& view,
+    const std::vector<std::vector<double>>& feature_vectors,
+    const std::string& feature_label,
+    const ThesisConfig& cfg,
+    const statistics::IEERScorer& eer_scorer,
+    const std::vector<std::size_t>& train_rows,
+    const std::vector<std::size_t>& test_rows,
+    const SplitRun& split,
+    const std::string& model_path) -> FoldResult
+{
+    if (cfg.classifier.type == "cosine")
+        throw std::invalid_argument(
+            "ThesisClassifiers: score_saved_split refused for cosine control (no saved model)");
+    if (model_path.empty() || !std::filesystem::exists(model_path))
+        throw std::runtime_error(
+            "ThesisClassifiers: score_saved_split missing model file: " + model_path);
+    if (split.total_folds < 1 || split.fold < 0 || split.fold >= split.total_folds)
+        throw std::invalid_argument("ThesisClassifiers: split " + std::to_string(split.fold) +
+                                    " of " + std::to_string(split.total_folds) +
+                                    " is not a fold of the run");
+    require_fold_rows(
+        "score-only", static_cast<std::size_t>(split.fold), train_rows.size(), test_rows.size());
+
+    const PreparedRun run = prepare_run(view, feature_vectors, cfg, split.degraded);
+    const FoldContext ctx = make_context(run,
+        view,
+        feature_vectors,
+        cfg,
+        eer_scorer,
+        feature_label,
+        split.global_bar_id,
+        nullptr,
+        split.degraded);
+
+    const FeatureScaler scaler = make_fold_scaler(ctx, train_rows);
+    const nn::Tensor Xn = apply_scaler(ctx.all_inputs, scaler);
+    std::vector<std::vector<double>> test_feats;
+    std::vector<int> test_labels;
+    gather_test_rows(ctx, Xn, scaler, test_rows, test_feats, test_labels);
+    std::vector<std::vector<double>> cohort_feats;
+    std::vector<int> cohort_labels;
+    gather_subset_std(Xn, ctx.labels, train_rows, cohort_feats, cohort_labels);
+
+    const auto state = nn::io::load_state_dict(model_path);
+    FoldResult fr;
+    fr.fold = split.fold;
+    fr.train_ms = 0.0;
+    fr.model_path = model_path;
+    const EvalMetrics em = with_classifier(ctx,
+        [&](auto& model)
+        {
+            model.load_state_dict(state);
+            const auto infer_t0 = std::chrono::steady_clock::now();
+            EvalMetrics m = evaluate(model,
+                test_feats,
+                test_labels,
+                ctx.n_speakers,
+                ctx.scorer,
+                "score-only fold " + std::to_string(split.fold),
+                scores_hidden_layer(ctx.cfg),
+                &cohort_feats,
+                &cohort_labels);
+            fr.infer_ms = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - infer_t0)
+                              .count();
+            return m;
+        });
+    set_fold_metrics(fr, em);
+    return fr;
+}
+
 auto classifier_param_count(const ThesisDatasetView& view,
     const std::vector<std::vector<double>>& feature_vectors,
     const ThesisConfig& cfg,
@@ -282,7 +356,7 @@ auto classifier_param_count(const ThesisDatasetView& view,
         make_context(run, view, feature_vectors, cfg, eer_scorer, label, 0, nullptr, nullptr));
 }
 
-void compute_aggregate_stats(ClassificationResult& result)
+void compute_aggregate_stats(ClassificationResult& result, bool score_only)
 {
     // A result with no folds used to come back with every statistic at its initial
     // value, as if it had been aggregated.
@@ -370,14 +444,17 @@ void compute_aggregate_stats(ClassificationResult& result)
     }
     for (const auto& f : result.outer_folds)
     {
-        if (f.history.empty())
+        if (!score_only && f.history.empty())
             throw std::logic_error("ThesisClassifiers: \"" + result.feature_set_label + "\" fold " +
                                    std::to_string(f.fold) + " has no training history");
         sum_train += f.train_ms;
         sum_infer += f.infer_ms;
-        const auto& last = f.history.back();
-        rates.push_back(static_cast<double>(last.mean_spike_rate));
-        result.final_sops = last.sops;
+        if (!f.history.empty())
+        {
+            const auto& last = f.history.back();
+            rates.push_back(static_cast<double>(last.mean_spike_rate));
+            result.final_sops = last.sops;
+        }
     }
     // Every network fold measured its test pass; the mean is per field.
     InferenceEnergy mean_e;
@@ -416,10 +493,11 @@ void compute_aggregate_stats(ClassificationResult& result)
     const auto n_folds = static_cast<double>(result.outer_folds.size());
     result.mean_train_ms = sum_train / n_folds;
     result.mean_infer_ms = sum_infer / n_folds;
-    result.mean_spike_rate = aggregate_metric(rates).mean;
+    result.mean_spike_rate =
+        rates.empty() ? std::numeric_limits<double>::quiet_NaN() : aggregate_metric(rates).mean;
     // The DSNN records a firing rate every epoch; NaN in every fold would otherwise pass as
     // "not applicable", which is only true of the non-spiking ann.
-    if (result.classifier_type == "dsnn" && std::isnan(result.mean_spike_rate))
+    if (!score_only && result.classifier_type == "dsnn" && std::isnan(result.mean_spike_rate))
         throw std::logic_error("ThesisClassifiers: \"" + result.feature_set_label +
                                "\" is a dsnn run without a recorded firing rate");
 }

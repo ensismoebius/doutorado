@@ -28,6 +28,7 @@
 #include "models/autoencoder/ProtocolAutoencoder.hpp"        // ANN-AE (non-spiking)
 #include "models/autoencoder/ProtocolSpikingAutoencoder.hpp" // SNN-AE (spiking)
 #include "training/ProgressCallback.hpp"
+#include "utility/SeedMix.hpp"
 #include "wave/audioFeatureExtraction.hpp" // rfft_power, hanning_window
 
 namespace thesis
@@ -388,9 +389,19 @@ struct GradientLivenessGuard
 /// asked to encode input it never saw. That does not fail; it returns worse
 /// features, on a run that still looks reproducible because the weights were
 /// seeded.
+/// Separate the EEG branch's random stream from the voice branch in late fusion while keeping
+/// voice-in-late-fusion equal to voice-alone (`part_tag` is "" or "voice").
+inline auto signal_seed(std::uint32_t seed, const std::string& part_tag) -> std::uint32_t
+{
+    return nn::seed::signal_seed(seed, part_tag == "eeg");
+}
+
 inline auto frame_seed(std::uint32_t seed, size_t sample, int step) -> std::uint32_t
 {
-    return seed + static_cast<std::uint32_t>(sample) * 1009u + static_cast<std::uint32_t>(step);
+    return nn::seed::tagged_seed(nn::seed::Tag::Noise,
+        seed,
+        static_cast<std::uint64_t>(sample),
+        static_cast<std::uint64_t>(step));
 }
 
 /// The autoencoders' and PCA's input: every signal's log power spectrum (kAeInputFeatures
@@ -459,37 +470,28 @@ inline void require_fit_rows(const std::vector<size_t>& rows, size_t n_samples, 
 /// `batch_size` inputs as `(T*g, D)` with row = `t*g + b`. Real batching
 /// survives (g inputs per gradient step), and a trailing partial group is
 /// fine because the loss derives B from `rows / T`.
-auto to_time_major_groups(
-    const std::vector<nn::Tensor>& frames, size_t sample_count, int time_count, int batch_size)
+/// Pack each sample's T contiguous frames into one (T, D) tensor so Trainer::fit_autoencoder()
+/// can shuffle samples every epoch (with the same rng and trailing partial group rule as the
+/// ANN-AE) and stack each batch time-major via stack_time_major().
+auto to_time_major_samples(
+    const std::vector<nn::Tensor>& frames, size_t sample_count, int time_count)
     -> std::vector<nn::Tensor>
 {
-    const int T = time_count;
-    // Re-lay the per-(sample, t) frames above into time-major groups:
-    // group k holds inputs [k*G, k*G+g) as a (T*g, D) tensor with row = t*g + b.
-    if (batch_size < 1)
-        throw std::invalid_argument(
-            "ThesisFeatureExtraction: batch size must be >= 1, got " + std::to_string(batch_size));
-    const int G = batch_size;
     const auto D = static_cast<nn::Index>(kAeInputFeatures);
-    std::vector<nn::Tensor> grouped;
-    grouped.reserve((sample_count + static_cast<size_t>(G) - 1) / static_cast<size_t>(G));
-
-    for (size_t base = 0; base < sample_count; base += static_cast<size_t>(G))
+    std::vector<nn::Tensor> out;
+    out.reserve(sample_count);
+    for (size_t s = 0; s < sample_count; ++s)
     {
-        const size_t g = std::min<size_t>(static_cast<size_t>(G), sample_count - base);
-        nn::Tensor group(static_cast<nn::Index>(static_cast<size_t>(T) * g), D);
-        for (size_t b = 0; b < g; ++b)
-            for (int t = 0; t < T; ++t)
-            {
-                // frames were emitted contiguously per sample: index = s*T + t
-                const nn::Tensor& f =
-                    frames[(base + b) * static_cast<size_t>(T) + static_cast<size_t>(t)];
-                const auto row = static_cast<nn::Index>(static_cast<size_t>(t) * g + b); // t*g + b
-                for (nn::Index d = 0; d < D; ++d) group.at(row, d) = f.at(0, d);
-            }
-        grouped.push_back(std::move(group));
+        nn::Tensor seq(static_cast<nn::Index>(time_count), D);
+        for (int t = 0; t < time_count; ++t)
+        {
+            const nn::Tensor& f =
+                frames[s * static_cast<size_t>(time_count) + static_cast<size_t>(t)];
+            for (nn::Index d = 0; d < D; ++d) seq.at(static_cast<nn::Index>(t), d) = f.at(0, d);
+        }
+        out.push_back(std::move(seq));
     }
-    return grouped;
+    return out;
 }
 
 /// Assemble the autoencoder's configuration from the profile's spec.
@@ -567,11 +569,13 @@ auto build_ae_config(const ThesisConfig::AutoencoderConfig& spec,
     // Meeting01 already did this (Meeting01Experiment.cpp: snn_config.initializer_seed = run_seed);
     // Thesis was the odd one out.
     ae_cfg.initializer_seed = seed;
+    ae_cfg.mix_layer_seeds = true;
     return ae_cfg;
 }
 
 /// Training knobs, straight from the profile.
-auto build_trainer_config(const ThesisConfig::Training& training, int batch_size, bool time_major)
+auto build_trainer_config(
+    const ThesisConfig::Training& training, int batch_size, bool time_major, std::uint32_t seed)
     -> nn::training::TrainerConfig
 {
     nn::training::TrainerConfig trainer_cfg;
@@ -582,14 +586,12 @@ auto build_trainer_config(const ThesisConfig::Training& training, int batch_size
     if (training.optimizer_type == "sgd")
         trainer_cfg.optimizer_momentum = training.optimizer_momentum;
     trainer_cfg.grad_clip_norm = training.gradient_clip_norm;
-    // For spiketime each training "sample" is ALREADY an interleaved (T*g, D) batch of
-    // g inputs (see the grouping above), so the Trainer feeds exactly one group per
-    // step. Real batch size is still `batch_size` — it just lives in the sample layout
-    // instead of in create_batch(), which cannot produce the required time-major order.
     if (batch_size < 1)
         throw std::invalid_argument(
             "ThesisFeatureExtraction: batch size must be >= 1, got " + std::to_string(batch_size));
-    trainer_cfg.batch_size = time_major ? 1 : batch_size;
+    trainer_cfg.batch_size = batch_size;
+    trainer_cfg.time_major_batch = time_major;
+    trainer_cfg.sampler_shuffle_seed = nn::seed::tagged_seed(nn::seed::Tag::Shuffle, seed);
 
     return trainer_cfg;
 }
@@ -736,8 +738,7 @@ auto encode_mean_latents(AEType& model,
             nn::Tensor seq(static_cast<nn::Index>(T), D);
             for (int t = 0; t < T; ++t)
             {
-                std::mt19937 rng(
-                    seed + static_cast<std::uint32_t>(s) * 1009u + static_cast<std::uint32_t>(t));
+                std::mt19937 rng(frame_seed(seed, s, t));
                 const nn::Tensor f = spike_frame(normed[s], encoding, t, T, rng);
                 for (nn::Index d = 0; d < D; ++d) seq.at(static_cast<nn::Index>(t), d) = f.at(0, d);
             }
@@ -750,8 +751,7 @@ auto encode_mean_latents(AEType& model,
         {
             for (int t = 0; t < T; ++t)
             {
-                std::mt19937 rng(
-                    seed + static_cast<std::uint32_t>(s) * 1009u + static_cast<std::uint32_t>(t));
+                std::mt19937 rng(frame_seed(seed, s, t));
                 const nn::Tensor frame = spike_frame(normed[s], encoding, t, T, rng);
                 const auto lat = tensor_to_vec(model.encode(frame, false));
                 for (size_t k = 0; k < latent_dim && k < lat.size(); ++k) acc[k] += lat[k];
@@ -800,30 +800,14 @@ std::vector<std::vector<double>> run_protocol_ae(
 
     const std::vector<std::vector<float>> normed = normalize_signals(raw_signals);
 
-    // `spiketime` is the one loss with a hard LAYOUT requirement: SpikeTimeLossImpl
-    // indexes rows as `t*B + b`, i.e. a time-major (T*B, F) tensor. The default sample
-    // shape here is a single (1, D) frame, which the Trainer stacks into (B, D) — batch
-    // rows, no time axis — so feeding that to SpikeTimeLoss would silently reinterpret
-    // unrelated samples as timesteps.
-    //
-    // The Trainer cannot build the required layout itself: create_batch() stacks
-    // multi-row samples into a 3-D (B, T, C) tensor (wrong rank AND wrong row order),
-    // and it reshuffles sample indices every epoch, so consecutive samples are not a
-    // stable group. We therefore PRE-INTERLEAVE the batch ourselves: each training
-    // "sample" is a whole group of `batch_size` inputs laid out as (T*g, D) with
-    // row = t*g + b, and the Trainer runs one group per step. This keeps real batching
-    // (g inputs per gradient step) while guaranteeing the exact layout the loss reads.
-    // A trailing partial group is fine — the loss derives B = rows / T.
-    // LifBPTT consumes a TIME-MAJOR (T*B, F) tensor and unrolls the membrane over
-    // `time_steps` internally, so every spiking run must be laid out time-major — not
-    // only `spiketime`. At T == 1 the grouping degenerates to ordinary (B, D) batching,
-    // so this is uniform rather than special-cased.
+    // LifBPTT and SpikeTimeLossImpl expect a time-major (T*B, F) tensor. Each sample is stored
+    // as (T, D) and Trainer::fit_autoencoder() shuffles samples each epoch, packing each batch
+    // (including a trailing partial batch) via stack_time_major() when time_major_batch is true.
     const bool time_major = spiking;
 
     require_fit_rows(fit_rows, normed.size(), ae_kind.c_str());
     std::vector<nn::Tensor> train_samples = build_spike_frames(normed, fit_rows, encoding, T, seed);
-    if (time_major)
-        train_samples = to_time_major_groups(train_samples, fit_rows.size(), T, batch_size);
+    if (time_major) train_samples = to_time_major_samples(train_samples, fit_rows.size(), T);
 
     const AutoencoderConfig ae_cfg =
         build_ae_config(spec, T, seed, voltage_threshold, ae_loss_type, spiking);
@@ -831,7 +815,7 @@ std::vector<std::vector<double>> run_protocol_ae(
     AEType model(ae_cfg);
 
     const nn::training::TrainerConfig trainer_cfg =
-        build_trainer_config(training, batch_size, time_major);
+        build_trainer_config(training, batch_size, time_major, seed);
 
     train_autoencoder(
         model, trainer_cfg, train_samples, ae_loss_type, spec, T, label_suffix, ae_kind, encoding);

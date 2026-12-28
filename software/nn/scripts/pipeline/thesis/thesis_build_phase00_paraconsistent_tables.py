@@ -149,6 +149,9 @@ def collect(profiles_dir: pathlib.Path,
             missing.extend(absent)
             continue
         by_profile[prof_path.stem] = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+        sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+        from parameter_decisions import require_same_seed_rule
+        require_same_seed_rule(files)
         signal_by[prof_path.stem] = signal_of(prof)
         per_rep = []
         for f in subs:
@@ -185,7 +188,7 @@ def collect(profiles_dir: pathlib.Path,
             "mean_d_truth": statistics.mean(d_truths),
             # A deterministic extractor's repetitions are one measurement, and one
             # repetition has no spread: None prints as an explicit "—", never as 0.
-            "std_d_penalized": (statistics.pstdev(d_pens)
+            "std_d_penalized": (statistics.stdev(d_pens)
                                 if len(d_pens) > 1 and parsed["group"] not in DETERMINISTIC
                                 else None),
             "subsets": subsets_of[profile],

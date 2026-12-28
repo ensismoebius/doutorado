@@ -66,6 +66,20 @@ auto run_split(const ThesisDatasetView& view,
     const std::vector<std::size_t>& test_rows,
     const SplitRun& split) -> FoldResult;
 
+/// Score an already-trained saved fold model (zero training, zero search). Fits the feature scaler
+/// on clean train_rows only, evaluates test_rows (clean or degraded), and computes S-norm against
+/// the clean training cohort. Refuses cosine, missing model file, wrong architecture or wrong
+/// residual_shortcut flag.
+auto score_saved_split(const ThesisDatasetView& view,
+    const std::vector<std::vector<double>>& feature_vectors,
+    const std::string& feature_label,
+    const ThesisConfig& cfg,
+    const statistics::IEERScorer& eer_scorer,
+    const std::vector<std::size_t>& train_rows,
+    const std::vector<std::size_t>& test_rows,
+    const SplitRun& split,
+    const std::string& model_path) -> FoldResult;
+
 /// Trainable parameters of the classifier cfg declares, on these features' width (0 for the
 /// cosine control).
 auto classifier_param_count(const ThesisDatasetView& view,
@@ -73,7 +87,8 @@ auto classifier_param_count(const ThesisDatasetView& view,
     const ThesisConfig& cfg,
     const statistics::IEERScorer& eer_scorer) -> std::size_t;
 
-// Compute mean and std over fold accuracies.
-void compute_aggregate_stats(ClassificationResult& result);
+// Compute mean and std over fold accuracies. Set score_only=true when folds scored a saved model
+// without training (so fold.history is empty).
+void compute_aggregate_stats(ClassificationResult& result, bool score_only = false);
 
 } // namespace thesis

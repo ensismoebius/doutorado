@@ -113,6 +113,12 @@ struct AutoencoderConfig
     // Initializer controls propagated from sampler options for reproducibility.
     std::optional<unsigned int> initializer_seed = std::nullopt;
     std::string initializer_sampler_type;
+
+    /// Opt-in v2 seed rule: when true (and initializer_seed is set), every Linear layer built
+    /// by the autoencoder gets its own seed via nn::seed::tagged_seed(Tag::Layer, seed, index),
+    /// counting continuously across encoder and decoder. False (default) preserves prior behavior
+    /// bit-for-bit (used by meeting01).
+    bool mix_layer_seeds = false;
 };
 } // namespace nn::models::autoencoder
 

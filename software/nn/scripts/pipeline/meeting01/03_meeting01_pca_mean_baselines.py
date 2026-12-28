@@ -652,6 +652,10 @@ def main(argv: list | None = None) -> int:
     ap.add_argument("--run-tag", default="meeting01_loso")
     ap.add_argument("--profile", type=pathlib.Path,
                     help="the profile the run used: k and the encodings come from it")
+    ap.add_argument("--window-choices", type=pathlib.Path, default=None,
+                    help="optional SHA-verified results/decisions/window.json for per-fold window routing")
+    ap.add_argument("--window-results-dir", type=pathlib.Path, default=pathlib.Path("results/meeting01_window"),
+                    help="results directory for non-256 window runs when --window-choices is set")
     args = ap.parse_args(argv)
 
     if args.self_test:
@@ -660,6 +664,10 @@ def main(argv: list | None = None) -> int:
         ap.error("--profile is required: k (each dataset's bottleneck) comes from the "
                  "run's profile")
     try:
+        if args.window_choices is not None:
+            sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+            from meeting01_window_choices import WindowChoiceError, load_window_map
+            load_window_map(args.window_choices)
         run(args.results_dir, args.run_tag, load_profile(args.profile))
     except ResultsError as e:
         print(f"[pca-mean] ERROR: {e}", file=sys.stderr)

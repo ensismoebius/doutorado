@@ -49,9 +49,17 @@ from meeting01_results import RESULTS_FORMAT  # noqa: E402
 from parameter_decisions import DecisionError, write_choice  # noqa: E402
 
 LENGTHS = (64, 128, 256, 512, 1024)
+# Single-line per-(base, fold) length specification (decision 2026-12-28):
+# AudioMNIST & Siena: 64, 128, 256 (stored), 512 across all 6 folds; FSDD & EEGMMIDB: fold 0 at 64, 128, 256, 512, folds 2..5 at all 5.
+EXPECTED_LENGTHS = {
+    **{(b, f): (64, 128, 256, 512) for b in ("audiomnist", "siena") for f in range(6)},
+    **{(b, 0): (64, 128, 256, 512) for b in ("fsdd", "eegmmidb")},
+    **{(b, f): (64, 128, 256, 512, 1024) for b in ("fsdd", "eegmmidb") for f in (2, 3, 4, 5)},
+}
 IN_USE = 256
-FOLDS = (2, 3, 4, 5)
+FOLDS = (0, 2, 3, 4, 5)
 KINDS = {"fsdd": ("fsdd", "audiomnist"), "eegmmidb": ("eegmmidb", "siena")}  # measured base: bases of its kind
+ALL_BASES = ("fsdd", "audiomnist", "eegmmidb", "siena")
 ALL_FOLDS = range(6)
 RUNS = 5
 SEEDS = 3  # evaluation.ga.snn.winner_seeds
@@ -59,6 +67,17 @@ SAME = 1e-5  # the SNN-AE is measured again: it must give back the error its run
 SCORES = "results/meeting01_window/validation"
 RULE = ("smallest mean, over 5 runs, of the validation errors of the SNN-AE and the ANN-AE, in each fold; "
         "an exact tie keeps 256; no test error read")
+
+
+def lengths_for(base, fold):
+    """The window lengths tested for (base, fold)."""
+    return EXPECTED_LENGTHS[(base, fold)]
+
+
+def untested_lengths(base, fold):
+    """Lengths in LENGTHS that were intentionally not tested for (base, fold)."""
+    tested = set(lengths_for(base, fold))
+    return tuple(m for m in LENGTHS if m not in tested)
 
 
 def name(length, base, fold):
@@ -96,25 +115,39 @@ def cells(chosen):
     """({cell: value}, {cell: why it was not measured}) for the choice file; chosen: {(base, fold): length}."""
     values = {f"{b}/fold{f}": {"window_size": m} for (b, f), m in chosen.items()}
     kept = {}
+    for (b, f) in chosen:
+        untested = untested_lengths(b, f)
+        if untested:
+            kept[f"{b}/fold{f}"] = f"length(s) {', '.join(str(x) for x in untested)} not tested"
     for measured, bases in KINDS.items():
-        if {m for (b, _), m in chosen.items() if b == measured} == {IN_USE}:
-            why = f"not measured: every measured fold of {measured}, the same kind of signal, takes {IN_USE}"
-            kept |= {c: why for b in bases for f in ALL_FOLDS if (c := f"{b}/fold{f}") not in values}
-    return values | {c: {"window_size": IN_USE} for c in kept}, kept
+        for b in bases:
+            for f in ALL_FOLDS:
+                c = f"{b}/fold{f}"
+                if c in values:
+                    continue
+                if {m for (bm, _), m in chosen.items() if bm == measured} == {IN_USE}:
+                    kept[c] = f"not measured: every measured fold of {measured}, the same kind of signal, takes {IN_USE}"
+    return values | {c: {"window_size": IN_USE} for c in kept if c not in values}, kept
 
 
 def run(root):
     """Read every score, choose, write the choice and print it."""
-    wanted = {(m, b, f): root / SCORES / name(m, b, f) for b, f, m in itertools.product(KINDS, FOLDS, LENGTHS)}
+    wanted = {
+        (m, b, f): root / SCORES / name(m, b, f)
+        for (b, f), ms in sorted(EXPECTED_LENGTHS.items())
+        for m in ms
+    }
     absent = [p.name for p in wanted.values() if not p.is_file()]
     if absent:
         raise DecisionError(f"{len(absent)} of {len(wanted)} scores are missing ({absent[0]}). Fetch the fold and measure it (see the header).")
     chosen = {}
-    print(f"{'base':10}{'fold':>5}" + "".join(f"{m:>10}" for m in LENGTHS) + "   chosen")
-    for b, f in itertools.product(KINDS, FOLDS):
-        scores = {m: score(wanted[m, b, f], m, b, f) for m in LENGTHS}
+    print(f"{'base':12}{'fold':>5}" + "".join(f"{m:>10}" for m in LENGTHS) + "   chosen")
+    for b, f in sorted(EXPECTED_LENGTHS):
+        ms = lengths_for(b, f)
+        scores = {m: score(wanted[m, b, f], m, b, f) for m in ms}
         chosen[b, f] = choose(scores)
-        print(f"{b:10}{f:>5}" + "".join(f"{scores[m]:>10.4f}" for m in LENGTHS) + f"   {chosen[b, f]}")
+        cols = "".join(f"{scores[m]:>10.4f}" if m in scores else f"{'n/t':>10}" for m in LENGTHS)
+        print(f"{b:12}{f:>5}{cols}   {chosen[b, f]}")
     values, kept = cells(chosen)
     out = write_choice("window", RULE, values, list(wanted.values()), kept, root)
     print(f"{out}: {len(values)} cells, {len(kept)} of them not measured")
@@ -131,19 +164,24 @@ def self_test():
         (root / SCORES).mkdir(parents=True)
 
         def put(best, recorded=0.0):
-            for b, f, m in itertools.product(KINDS, FOLDS, LENGTHS):
-                snn, ann = (0.4, 0.2) if m == best[b] else (0.3, 0.5)  # means 0.3 and 0.4; the SNN alone would choose otherwise
-                rows = [{"run_id": r, "snn_val_mse": [snn] * 3, "ann_val_mse": [ann] * 3, "recorded_snn_val_mse": snn + recorded} for r in range(1, RUNS + 1)]
-                (root / SCORES / name(m, b, f)).write_text(json.dumps({"window_size": m, "dataset": b, "cv_fold": f, "results_format": RESULTS_FORMAT, "runs": rows}))
-        put({"fsdd": 256, "eegmmidb": 256})
+            for (b, f), ms in EXPECTED_LENGTHS.items():
+                for m in ms:
+                    snn, ann = (0.4, 0.2) if m == best[b] else (0.3, 0.5)  # means 0.3 and 0.4; the SNN alone would choose otherwise
+                    rows = [{"run_id": r, "snn_val_mse": [snn] * 3, "ann_val_mse": [ann] * 3, "recorded_snn_val_mse": snn + recorded} for r in range(1, RUNS + 1)]
+                    (root / SCORES / name(m, b, f)).write_text(json.dumps({"window_size": m, "dataset": b, "cv_fold": f, "results_format": RESULTS_FORMAT, "runs": rows}))
+        put({"fsdd": 256, "audiomnist": 256, "eegmmidb": 256, "siena": 256})
         values, kept = run(root)
-        if len(values) != 24 or len(kept) != 16 or {v["window_size"] for v in values.values()} != {256}:
-            raise AssertionError("every fold takes 256: the 24 cells are declared, 16 of them as not measured")
-        put({"fsdd": 128, "eegmmidb": 256})
+        if len(values) != 24 or {v["window_size"] for v in values.values()} != {256}:
+            raise AssertionError(f"every fold takes 256: expected 24 cells, got {len(values)}")
+        if "1024" not in kept.get("fsdd/fold0", "") or "1024" not in kept.get("audiomnist/fold0", ""):
+            raise AssertionError("1024 must be recorded in not_tested for fsdd/fold0 and audiomnist/fold0")
+        if "fsdd/fold2" in kept:
+            raise AssertionError("fsdd/fold2 tests all 5 lengths")
+        put({"fsdd": 128, "audiomnist": 256, "eegmmidb": 256, "siena": 256})
         values, kept = run(root)
-        if values["fsdd/fold2"] != {"window_size": 128} or "audiomnist/fold2" in values or "siena/fold0" not in kept:
-            raise AssertionError("another length for the voice leaves the other voice cells as a gap, and the EEG as it is")
-        put({"fsdd": 256, "eegmmidb": 256}, recorded=0.01)
+        if values["fsdd/fold2"]["window_size"] != 128 or "fsdd/fold1" in values or "eegmmidb/fold1" not in kept:
+            raise AssertionError("another length for fsdd leaves fsdd/fold1 as a gap, and eegmmidb/fold1 kept")
+        put({"fsdd": 256, "audiomnist": 256, "eegmmidb": 256, "siena": 256}, recorded=0.01)
         for broken in (lambda: None, lambda: (root / SCORES / name(64, "fsdd", 2)).unlink()):
             broken()
             try:

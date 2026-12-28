@@ -114,6 +114,7 @@ void for_each_field(Cfg& c, Row&& row)
     auto& e = c.experiment;
     row(e.run_tag, kAlways, always);
     row(e.seed, kAlways, always);
+    row(e.seed_rule, kAlways, always);
     row(e.repeats, kAlways, always);
     row(e.seed_deterministic,
         "experiment.repeats > 1",
@@ -207,6 +208,9 @@ void for_each_field(Cfg& c, Row&& row)
     auto& cl = c.classifier;
     row(cl.type, kClf, trains_classifier);
     row(cl.layer_spec, kFixedNet, fixed_network_classifier);
+    row(cl.residual_shortcut,
+        "classifier.enabled with classifier.type \"dsnn\" or \"ann\"",
+        trains_network_classifier);
     row(cl.text_mode, kClf, trains_classifier);
 
     auto& sel = c.selection;
@@ -429,6 +433,10 @@ void validate_experiment(const ThesisConfig::Experiment& experiment)
         throw std::invalid_argument("ThesisConfig: experiment.run_tag must not be empty");
     if (experiment.seed == 0u)
         throw std::invalid_argument("ThesisConfig: experiment.seed must be non-zero");
+    if (experiment.seed_rule != "mixed-v2")
+        throw std::invalid_argument(
+            "ThesisConfig: experiment.seed_rule must be \"mixed-v2\", got \"" +
+            experiment.seed_rule.get() + "\"");
     if (experiment.repeats.declared() && experiment.repeats <= 0)
         throw std::invalid_argument("ThesisConfig: experiment.repeats must be > 0");
 }
@@ -1039,6 +1047,7 @@ auto ThesisConfig::candidate_config(std::size_t i, const std::string& modality) 
     ThesisConfig c;
     c.experiment.run_tag = experiment.run_tag.get() + "-candidate" + std::to_string(i);
     c.experiment.seed = experiment.seed.get();
+    c.experiment.seed_rule = experiment.seed_rule.get();
     c.experiment.repeats = 1;
     c.dataset.source = dataset.source.get();
     c.dataset.root = dataset.root.get();

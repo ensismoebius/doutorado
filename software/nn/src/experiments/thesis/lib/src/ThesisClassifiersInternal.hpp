@@ -35,8 +35,10 @@
 #include "layers/losses/CrossEntropyLoss.hpp"
 #include "layers/residual/SimpleResNet.hpp"
 #include "progress/ProgressManager.hpp"
+#include "statistics/GenuineImpostorEERScorer.hpp"
 #include "statistics/eer_scorer.hpp"
 #include "statistics/kfold.hpp"
+#include "statistics/score_norm.hpp"
 #include "tensor/Tensor.hpp"
 #include "training/EarlyStoppingCallback.hpp"
 #include "training/ProgressCallback.hpp"
@@ -69,10 +71,29 @@ struct EvalMetrics
     double specificity = 0.0;
     double eer = 0.0;
     double auc = 0.0;
+    std::optional<SnormMetrics> snorm;      // set when a clean training cohort is supplied
     std::optional<InferenceEnergy> energy;  // set by evaluate() for a network
     std::vector<LayerSpikeStats> layers;    // set by evaluate() for the DSNN
     std::optional<HiddenLayerScore> hidden; // set by evaluate() when asked
 };
+
+struct SnormCohort
+{
+    const std::vector<std::vector<float>>* embeddings = nullptr;
+    const std::vector<int>* labels = nullptr;
+};
+
+inline auto to_snorm_metrics(const statistics::snorm::SnormResult& r) -> SnormMetrics
+{
+    return {r.eer_snorm, r.auc_snorm, r.eer_znorm, r.eer_tnorm, r.mean_cohort_score};
+}
+
+inline auto enrol_count_of(const statistics::IEERScorer& scorer) -> std::size_t
+{
+    if (const auto* gi = dynamic_cast<const statistics::GenuineImpostorEERScorer*>(&scorer))
+        return gi->n_enroll();
+    return 0;
+}
 
 /// Does this run also verify with the last hidden layer? Only a per-fold network declares it.
 inline auto scores_hidden_layer(const ThesisConfig& cfg) -> bool
@@ -125,7 +146,8 @@ EvalMetrics score_embeddings(const std::vector<std::vector<float>>& embeddings,
     const std::vector<int>& labels,
     int n_classes,
     const statistics::IEERScorer& eer_scorer,
-    const std::string& where);
+    const std::string& where,
+    const SnormCohort* cohort = nullptr);
 
 /// The rows of an (N, F) tensor as embeddings.
 inline auto embedding_rows(const nn::Tensor& t) -> std::vector<std::vector<float>>
@@ -141,7 +163,8 @@ inline auto score_hidden_layer(const nn::Tensor& hidden,
     const std::vector<int>& labels,
     int n_classes,
     const statistics::IEERScorer& eer_scorer,
-    const std::string& where) -> HiddenLayerScore
+    const std::string& where,
+    const SnormCohort* cohort = nullptr) -> HiddenLayerScore
 {
     const auto rows = embedding_rows(hidden);
     HiddenLayerScore out;
@@ -151,9 +174,10 @@ inline auto score_hidden_layer(const nn::Tensor& hidden,
         { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
     if (out.zero_embeddings > 0) return out;
     const EvalMetrics m =
-        score_embeddings(rows, labels, n_classes, eer_scorer, where + ", hidden layer");
+        score_embeddings(rows, labels, n_classes, eer_scorer, where + ", hidden layer", cohort);
     out.eer = m.eer;
     out.auc = m.auc;
+    out.snorm = m.snorm;
     return out;
 }
 
@@ -165,21 +189,30 @@ EvalMetrics evaluate(ModelType& model,
     int n_classes,
     const statistics::IEERScorer& eer_scorer,
     const std::string& where,
-    bool score_hidden)
+    bool score_hidden,
+    const std::vector<std::vector<double>>* cohort_inputs = nullptr,
+    const std::vector<int>* cohort_labels = nullptr)
 {
     if (inputs.empty())
         throw std::logic_error("ThesisClassifiers: " + where + " has no evaluation rows");
 
-    const auto N = static_cast<nn::Index>(inputs.size());
-    const auto D = static_cast<nn::Index>(inputs[0].size());
-    nn::Tensor batch = nn::Tensor::zeros(N, D);
-    float* dst = batch.mutable_data_ptr();
-    for (size_t i = 0; i < inputs.size(); ++i)
+    const auto to_tensor = [](const std::vector<std::vector<double>>& rows) -> nn::Tensor
     {
-        float* row_ptr = dst + static_cast<ptrdiff_t>(i) * D;
-        for (nn::Index j = 0; j < D; ++j)
-            row_ptr[j] = static_cast<float>(inputs[i][static_cast<size_t>(j)]);
-    }
+        const auto N = static_cast<nn::Index>(rows.size());
+        const auto D = static_cast<nn::Index>(rows[0].size());
+        nn::Tensor batch = nn::Tensor::zeros(N, D);
+        float* dst = batch.mutable_data_ptr();
+        for (size_t i = 0; i < rows.size(); ++i)
+        {
+            float* row_ptr = dst + static_cast<ptrdiff_t>(i) * D;
+            for (nn::Index j = 0; j < D; ++j)
+                row_ptr[j] = static_cast<float>(rows[i][static_cast<size_t>(j)]);
+        }
+        return batch;
+    };
+
+    const nn::Tensor batch = to_tensor(inputs);
+    const auto N = static_cast<nn::Index>(inputs.size());
 
     nn::Tensor all_logits;
     {
@@ -187,6 +220,9 @@ EvalMetrics evaluate(ModelType& model,
         all_logits = model.forward(batch, false);
     }
     const InferenceEnergy energy = measure_energy(model); // this pass's events
+    const auto layers = measure_layers(model);
+    std::vector<std::vector<float>> test_hidden;
+    if (score_hidden) test_hidden = embedding_rows(model.last_hidden());
     std::vector<std::vector<float>> embeddings(static_cast<size_t>(N));
     for (size_t i = 0; i < static_cast<size_t>(N); ++i)
     {
@@ -194,11 +230,68 @@ EvalMetrics evaluate(ModelType& model,
         for (int j = 0; j < n_classes; ++j)
             embeddings[i][static_cast<size_t>(j)] = all_logits.at(static_cast<nn::Index>(i), j);
     }
-    EvalMetrics m = score_embeddings(embeddings, labels, n_classes, eer_scorer, where);
+
+    // Optional clean-training cohort pass (after capturing test energy/layers/hidden).
+    std::vector<std::vector<float>> cohort_emb;
+    std::vector<std::vector<float>> cohort_hidden;
+    SnormCohort out_cohort;
+    SnormCohort hid_cohort;
+    const bool want_snorm = cohort_inputs != nullptr && cohort_labels != nullptr &&
+                            !cohort_inputs->empty() && enrol_count_of(eer_scorer) > 0;
+    std::size_t cohort_zero_hidden = 0;
+    if (want_snorm)
+    {
+        const nn::Tensor cbatch = to_tensor(*cohort_inputs);
+        nn::Tensor clogits;
+        {
+            ModelEvalScope eval_scope(model);
+            clogits = model.forward(cbatch, false);
+        }
+        cohort_emb.resize(static_cast<size_t>(cbatch.rows()));
+        for (size_t i = 0; i < cohort_emb.size(); ++i)
+        {
+            cohort_emb[i].resize(static_cast<size_t>(n_classes));
+            for (int j = 0; j < n_classes; ++j)
+                cohort_emb[i][static_cast<size_t>(j)] = clogits.at(static_cast<nn::Index>(i), j);
+        }
+        out_cohort = {&cohort_emb, cohort_labels};
+        if (score_hidden)
+        {
+            cohort_hidden = embedding_rows(model.last_hidden());
+            cohort_zero_hidden = static_cast<std::size_t>(std::count_if(cohort_hidden.begin(),
+                cohort_hidden.end(),
+                [](const std::vector<float>& r)
+                { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
+            if (cohort_zero_hidden == 0) hid_cohort = {&cohort_hidden, cohort_labels};
+        }
+    }
+
+    EvalMetrics m = score_embeddings(
+        embeddings, labels, n_classes, eer_scorer, where, want_snorm ? &out_cohort : nullptr);
     m.energy = energy;
-    m.layers = measure_layers(model);
+    m.layers = layers;
     if (score_hidden)
-        m.hidden = score_hidden_layer(model.last_hidden(), labels, n_classes, eer_scorer, where);
+    {
+        HiddenLayerScore hs;
+        hs.zero_embeddings = static_cast<std::size_t>(std::count_if(test_hidden.begin(),
+            test_hidden.end(),
+            [](const std::vector<float>& r)
+            { return std::all_of(r.begin(), r.end(), [](float v) { return v == 0.0F; }); }));
+        hs.cohort_zero_embeddings = cohort_zero_hidden;
+        if (hs.zero_embeddings == 0)
+        {
+            const EvalMetrics hm = score_embeddings(test_hidden,
+                labels,
+                n_classes,
+                eer_scorer,
+                where + ", hidden layer",
+                want_snorm ? &hid_cohort : nullptr);
+            hs.eer = hm.eer;
+            hs.auc = hm.auc;
+            hs.snorm = hm.snorm;
+        }
+        m.hidden = hs;
+    }
     return m;
 }
 
@@ -208,7 +301,8 @@ EvalMetrics score_embeddings(const std::vector<std::vector<float>>& embeddings,
     const std::vector<int>& labels,
     int n_classes,
     const statistics::IEERScorer& eer_scorer,
-    const std::string& where)
+    const std::string& where,
+    const SnormCohort* cohort)
 {
     const auto N = static_cast<nn::Index>(embeddings.size());
 
@@ -245,6 +339,17 @@ EvalMetrics score_embeddings(const std::vector<std::vector<float>>& embeddings,
         throw std::logic_error("ThesisClassifiers: " + where +
                                ": EER/AUC came out non-finite (EER " + std::to_string(m.eer) +
                                ", AUC " + std::to_string(m.auc) + ")");
+    if (cohort != nullptr && cohort->embeddings != nullptr && cohort->labels != nullptr &&
+        !cohort->embeddings->empty())
+    {
+        const std::size_t n_enroll = enrol_count_of(eer_scorer);
+        if (n_enroll > 0)
+        {
+            const auto sr = statistics::snorm::score_fold(
+                embeddings, labels, *cohort->embeddings, *cohort->labels, n_enroll);
+            m.snorm = to_snorm_metrics(sr);
+        }
+    }
     return m;
 }
 
@@ -467,7 +572,8 @@ auto with_classifier(const FoldContext& ctx, Fn&& fn)
             ctx.n_speakers,
             ctx.depth,
             ctx.cfg.experiment.seed,
-            ctx.cfg.training.activation);
+            ctx.cfg.training.activation,
+            ctx.cfg.classifier.residual_shortcut.get());
         return fn(model);
     }
     // The profile declares the band only when lambda > 0 and alpha only with tdBN on
@@ -486,7 +592,8 @@ auto with_classifier(const FoldContext& ctx, Fn&& fn)
         ctx.cfg.experiment.seed,
         rate_reg,
         tdbn_alpha,
-        DsnnNeuron{t.snn_time_steps, t.membrane_reset, t.surrogate});
+        DsnnNeuron{t.snn_time_steps, t.membrane_reset, t.surrogate},
+        ctx.cfg.classifier.residual_shortcut.get());
     return fn(model);
 }
 
@@ -545,6 +652,7 @@ void set_fold_metrics(FoldResult& fr, const EvalMetrics& em)
     fr.specificity = em.specificity;
     fr.eer = em.eer;
     fr.auc = em.auc;
+    fr.snorm = em.snorm;
     fr.energy = em.energy;
     fr.test_layers = em.layers;
     fr.hidden = em.hidden;
@@ -733,6 +841,9 @@ std::vector<InnerCandidate> train_inner_candidates(const FoldContext& ctx,
             std::vector<std::vector<double>> val_feats;
             std::vector<int> val_labels;
             gather_subset_std(Xn, ctx.labels, inner_val, val_feats, val_labels);
+            std::vector<std::vector<double>> cohort_feats;
+            std::vector<int> cohort_labels;
+            gather_subset_std(Xn, ctx.labels, inner_train, cohort_feats, cohort_labels);
 
             with_classifier(ctx,
                 [&](auto& model)
@@ -751,7 +862,9 @@ std::vector<InnerCandidate> train_inner_candidates(const FoldContext& ctx,
                         ctx.scorer,
                         "outer fold " + std::to_string(outer_idx) + ", inner validation fold " +
                             std::to_string(ii),
-                        /*score_hidden=*/false);
+                        /*score_hidden=*/false,
+                        &cohort_feats,
+                        &cohort_labels);
                     auto& cand = candidates[static_cast<size_t>(ii)];
                     cand.score = selection_score(m);
                     cand.state = model.state_dict();
@@ -843,6 +956,9 @@ void run_one_outer_fold(const FoldContext& ctx,
     std::vector<std::vector<double>> test_feats;
     std::vector<int> test_labels;
     gather_test_rows(ctx, Xn, scaler, outer_test_indices, test_feats, test_labels);
+    std::vector<std::vector<double>> cohort_feats;
+    std::vector<int> cohort_labels;
+    gather_subset_std(Xn, ctx.labels, outer_train_indices, cohort_feats, cohort_labels);
 
     // ── Inner loop: train one candidate per inner fold, keep the best ──
     const auto train_t0 = std::chrono::steady_clock::now();
@@ -871,7 +987,9 @@ void run_one_outer_fold(const FoldContext& ctx,
                 ctx.n_speakers,
                 ctx.scorer,
                 "nested outer test fold " + std::to_string(outer_idx),
-                /*score_hidden=*/false);
+                /*score_hidden=*/false,
+                &cohort_feats,
+                &cohort_labels);
             save_fold_model(model.state_dict(), ctx, fr);
             return m;
         });
@@ -931,22 +1049,31 @@ FoldResult run_flat_fold(const FoldContext& ctx,
     std::vector<std::vector<double>> test_feats;
     std::vector<int> test_labels;
     gather_test_rows(ctx, Xn, scaler, test_indices, test_feats, test_labels);
+    // Clean training rows serve as the S-norm cohort (never test or degraded rows).
+    std::vector<std::vector<double>> cohort_feats;
+    std::vector<int> cohort_labels;
+    gather_subset_std(Xn, ctx.labels, train_indices, cohort_feats, cohort_labels);
 
     FoldResult fr;
     fr.fold = static_cast<int>(outer_idx);
     if (ctx.cfg.classifier.type == "cosine")
     {
         // No network: the standardized features are the embedding. The training rows
-        // serve only the scaler above.
+        // serve the scaler and the S-norm cohort.
         const auto infer_t0 = std::chrono::steady_clock::now();
         std::vector<std::vector<float>> emb(test_feats.size());
         for (size_t i = 0; i < test_feats.size(); ++i)
             emb[i].assign(test_feats[i].begin(), test_feats[i].end());
+        std::vector<std::vector<float>> cemb(cohort_feats.size());
+        for (size_t i = 0; i < cohort_feats.size(); ++i)
+            cemb[i].assign(cohort_feats[i].begin(), cohort_feats[i].end());
+        const SnormCohort cohort{&cemb, &cohort_labels};
         const EvalMetrics em = score_embeddings(emb,
             test_labels,
             ctx.n_speakers,
             ctx.scorer,
-            "flat test fold " + std::to_string(outer_idx) + " (cosine)");
+            "flat test fold " + std::to_string(outer_idx) + " (cosine)",
+            &cohort);
         fr.train_ms = 0.0;
         fr.infer_ms =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - infer_t0)
@@ -971,7 +1098,9 @@ FoldResult run_flat_fold(const FoldContext& ctx,
                 ctx.n_speakers,
                 ctx.scorer,
                 "flat test fold " + std::to_string(outer_idx),
-                scores_hidden_layer(ctx.cfg));
+                scores_hidden_layer(ctx.cfg),
+                &cohort_feats,
+                &cohort_labels);
             fr.infer_ms = std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - infer_t0)
                               .count();

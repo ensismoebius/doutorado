@@ -60,8 +60,12 @@ def neuron_words(changed):
 
 def neuron_arms(results=NN / "results/thesis/p00neuron"):
     """{signal: [{"label", "neuron" ("" in the initial one), "mean", "sd"}]}, the lowest mean first."""
+    sys.path.insert(0, str(NN / "scripts/pipeline"))
+    from parameter_decisions import require_same_seed_rule
+    summary_files = sorted(results.glob("*_summary.json"))
+    require_same_seed_rule(summary_files, "16_p00neuron")
     scores, configs = collections.defaultdict(list), {}
-    for path in sorted(results.glob("*_summary.json")):
+    for path in summary_files:
         run = json.loads(path.read_text(encoding="utf-8"))
         arm, cell = path.name.removeprefix("e05_e05_p00n_").split("_ae_", 1)
         key = (P00.signal_of(run["config"]), arm, cell.rpartition("_rep")[0])
@@ -78,7 +82,7 @@ def neuron_arms(results=NN / "results/thesis/p00neuron"):
         if (arm == "base") != (not changed) or len(changed) > 1:
             fail(f"{results}: {arm} {cell} changes {sorted(changed)}; an arm changes one thing.")
         found[signal].append({"label": P01.extractor_label(configs[signal, arm, cell]), "neuron": neuron_words(changed) if changed else "",
-                              "mean": statistics.mean(values), "sd": statistics.pstdev(values)})  # pstdev: as the tables of Phase 00
+                              "mean": statistics.mean(values), "sd": statistics.stdev(values)})  # sample SD (P6-F2)
     return {s: sorted(rows, key=lambda r: r["mean"]) for s, rows in found.items()}
 
 

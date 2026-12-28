@@ -33,6 +33,7 @@
 #include "initializers/kaiming_snn.hpp"
 #include "layers/dense/Linear.hpp"
 #include "tensor/Tensor.hpp"
+#include "utility/SeedMix.hpp"
 
 namespace thesis
 {
@@ -47,13 +48,15 @@ class ThesisAnnClassifier : public Module<nn::Backend>
         int output_dim,
         int depth,
         std::uint32_t seed,
-        const std::string& activation)
+        const std::string& activation,
+        bool residual_shortcut)
         : fc_in_(std::make_shared<LinearImpl<nn::Backend>>(input_dim, hidden_dim)),
           act_in_(make_activation(activation)),
           fc_out_(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, output_dim)),
           in_dim_(input_dim),
           hidden_dim_(hidden_dim),
           out_dim_(output_dim),
+          residual_shortcut_(residual_shortcut),
           nonlinearity_(activation == "relu" ? meeting01::Nonlinearity::Comparison
                                              : meeting01::Nonlinearity::ComparisonAndMultiply)
     {
@@ -64,11 +67,14 @@ class ThesisAnnClassifier : public Module<nn::Backend>
             hidden_fc_.push_back(std::make_shared<LinearImpl<nn::Backend>>(hidden_dim, hidden_dim));
             hidden_act_.push_back(make_activation(activation));
         }
-        kaimingSNNInitializer(fc_in_, seed + 1U, "e05_dsnn");
-        kaimingSNNInitializer(fc_out_, seed + 2U, "e05_dsnn");
+        kaimingSNNInitializer(
+            fc_in_, nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 0), "e05_dsnn");
+        kaimingSNNInitializer(
+            fc_out_, nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 1), "e05_dsnn");
         for (size_t i = 0; i < hidden_fc_.size(); ++i)
-            kaimingSNNInitializer(
-                hidden_fc_[i], seed + 100U + static_cast<unsigned int>(i), "e05_dsnn");
+            kaimingSNNInitializer(hidden_fc_[i],
+                nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 2 + i),
+                "e05_dsnn");
     }
 
     auto forward(const Tensor& input, bool requires_grad = true) -> Tensor override
@@ -80,7 +86,7 @@ class ThesisAnnClassifier : public Module<nn::Backend>
             const Tensor skip = h;
             Tensor b =
                 hidden_act_[i]->forward(hidden_fc_[i]->forward(h, requires_grad), requires_grad);
-            h = b.add(skip);
+            h = residual_shortcut_ ? b.add(skip) : b;
         }
         if (!requires_grad) last_hidden_ = h;
         return fc_out_->forward(h, requires_grad);
@@ -91,9 +97,16 @@ class ThesisAnnClassifier : public Module<nn::Backend>
         Tensor g = fc_out_->backward(grad_output);
         for (size_t i = hidden_fc_.size(); i-- > 0;)
         {
-            const Tensor skip_grad = g;
-            g = hidden_fc_[i]->backward(hidden_act_[i]->backward(g));
-            g.add_inplace(skip_grad);
+            if (residual_shortcut_)
+            {
+                const Tensor skip_grad = g;
+                g = hidden_fc_[i]->backward(hidden_act_[i]->backward(g));
+                g.add_inplace(skip_grad);
+            }
+            else
+            {
+                g = hidden_fc_[i]->backward(hidden_act_[i]->backward(g));
+            }
         }
         return fc_in_->backward(act_in_->backward(g));
     }
@@ -120,11 +133,21 @@ class ThesisAnnClassifier : public Module<nn::Backend>
         for (size_t i = 0; i < hidden_fc_.size(); ++i)
             merge("hidden_fc." + std::to_string(i) + ".", hidden_fc_[i]->state_dict());
         merge("fc_out.", fc_out_->state_dict());
+        Tensor flag(1, 1);
+        flag.at(0, 0) = residual_shortcut_ ? 1.0F : 0.0F;
+        out["residual_shortcut"] = flag;
         return out;
     }
 
     void load_state_dict(const std::map<std::string, Tensor>& sd) override
     {
+        const auto it = sd.find("residual_shortcut");
+        if (it == sd.end())
+            throw std::invalid_argument(
+                "ThesisAnnClassifier: state_dict missing residual_shortcut flag");
+        const bool saved = it->second.at(0, 0) >= 0.5F;
+        if (saved != residual_shortcut_)
+            throw std::invalid_argument("ThesisAnnClassifier: residual_shortcut mismatch on load");
         auto load_prefix = [&sd](const std::string& prefix, auto& layer)
         {
             std::map<std::string, Tensor> sub;
@@ -176,9 +199,12 @@ class ThesisAnnClassifier : public Module<nn::Backend>
         {
             add_dense_fc(e, 1.0, H, H, true);
             add_nonlinearity(e, H, nonlinearity_);
-            e.fp_adds += H; // the skip add: two operands read, one sum written
-            e.access(e.rd_in, 2.0 * H, H);
-            e.access(e.wr_out, H, H);
+            if (residual_shortcut_)
+            {
+                e.fp_adds += H; // the skip add: two operands read, one sum written
+                e.access(e.rd_in, 2.0 * H, H);
+                e.access(e.wr_out, H, H);
+            }
         }
         add_dense_fc(e, 1.0, H, C, true);
         return e;
@@ -195,6 +221,7 @@ class ThesisAnnClassifier : public Module<nn::Backend>
     int in_dim_ = 0;
     int hidden_dim_ = 0;
     int out_dim_ = 0;
+    bool residual_shortcut_ = true;
     meeting01::Nonlinearity nonlinearity_; ///< what one activation costs in the energy ledger
     double last_batch_ = 0.0;
 };

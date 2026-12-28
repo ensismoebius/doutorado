@@ -28,6 +28,7 @@
 #include "layers/spiking/LifBPTT.hpp"
 #include "layers/spiking/ThresholdDependentBatchNorm.hpp"
 #include "tensor/Tensor.hpp"
+#include "utility/SeedMix.hpp"
 
 namespace thesis
 {
@@ -116,7 +117,8 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         std::uint32_t seed,
         std::optional<FiringRateBand> rate_reg,
         std::optional<float> tdbn_alpha,
-        const DsnnNeuron& neuron)
+        const DsnnNeuron& neuron,
+        bool residual_shortcut)
         : time_steps_(neuron.time_steps),
           fc_in_(std::make_shared<LinearImpl<nn::Backend>>(input_dim, hidden_dim)),
           lif_in_(make_dsnn_lif(neuron)),
@@ -124,7 +126,8 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
           hidden_dim_(hidden_dim),
           out_dim_(output_dim),
           rate_reg_(rate_reg),
-          use_tdbn_(tdbn_alpha.has_value())
+          use_tdbn_(tdbn_alpha.has_value()),
+          residual_shortcut_(residual_shortcut)
     {
         if (rate_reg_ && rate_reg_->lambda <= 0.0f)
             throw std::invalid_argument(
@@ -155,11 +158,14 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
                         static_cast<size_t>(hidden_dim), kSnnVth, time_steps_, *tdbn_alpha));
         }
 
-        kaimingSNNInitializer(fc_in_, seed + 1U, "e05_dsnn");
-        kaimingSNNInitializer(fc_out_, seed + 2U, "e05_dsnn");
+        kaimingSNNInitializer(
+            fc_in_, nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 0), "e05_dsnn");
+        kaimingSNNInitializer(
+            fc_out_, nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 1), "e05_dsnn");
         for (size_t i = 0; i < hidden_fc_.size(); ++i)
-            kaimingSNNInitializer(
-                hidden_fc_[i], seed + 100U + static_cast<unsigned int>(i), "e05_dsnn");
+            kaimingSNNInitializer(hidden_fc_[i],
+                nn::seed::tagged_seed(nn::seed::Tag::ClassifierLayer, seed, 2 + i),
+                "e05_dsnn");
     }
 
     // input: (B, D). Returns logits (B, output_dim) = mean over the T steps of fc_out's output.
@@ -210,7 +216,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
             if (cache_spikes) spikes_hidden_[i] = b; // spike train of hidden LIF i
             events_.block_spikes.push_back(static_cast<double>(b.sum()));
             if (!requires_grad) events_.silent_share.push_back(silent_share_of(b));
-            h = b.add(skip); // residual connection
+            h = residual_shortcut_ ? b.add(skip) : b;
         }
         events_.out_in = static_cast<double>(h.sum());
         if (!requires_grad) last_hidden_ = mean_over_steps(h, B);
@@ -251,15 +257,22 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
         Tensor g = fc_out_->backward(grad_t);
         for (size_t i = hidden_fc_.size(); i-- > 0;)
         {
-            // Reverse of h = b + skip: dL/dh_out flows to both paths. Copy it for
-            // the identity skip BEFORE any in-place mutation of g, then propagate
-            // the block path and add the skip gradient back (identity, no params).
-            const Tensor skip_grad = g;                 // deep copy (value-semantics backend)
-            add_firing_rate_grad(g, spikes_hidden_[i]); // band penalty on hidden LIF i
-            g = hidden_lif_[i]->backward(g);
-            if (use_tdbn_) g = tdbn_hidden_[i]->backward(g); // through tdBN (reverse of fwd)
-            g = hidden_fc_[i]->backward(g);
-            g.add_inplace(skip_grad); // + residual skip path
+            if (residual_shortcut_)
+            {
+                const Tensor skip_grad = g;                 // deep copy (value-semantics backend)
+                add_firing_rate_grad(g, spikes_hidden_[i]); // band penalty on hidden LIF i
+                g = hidden_lif_[i]->backward(g);
+                if (use_tdbn_) g = tdbn_hidden_[i]->backward(g); // through tdBN (reverse of fwd)
+                g = hidden_fc_[i]->backward(g);
+                g.add_inplace(skip_grad); // + residual skip path
+            }
+            else
+            {
+                add_firing_rate_grad(g, spikes_hidden_[i]); // band penalty on hidden LIF i
+                g = hidden_lif_[i]->backward(g);
+                if (use_tdbn_) g = tdbn_hidden_[i]->backward(g); // through tdBN (reverse of fwd)
+                g = hidden_fc_[i]->backward(g);
+            }
         }
         add_firing_rate_grad(g, spikes_in_); // band penalty on input LIF
         g = lif_in_->backward(g);
@@ -321,11 +334,21 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
             merge("hidden_lif." + std::to_string(i) + ".", hidden_lif_[i]->state_dict());
         }
         merge("fc_out.", fc_out_->state_dict());
+        Tensor flag(1, 1);
+        flag.at(0, 0) = residual_shortcut_ ? 1.0F : 0.0F;
+        out["residual_shortcut"] = flag;
         return out;
     }
 
     void load_state_dict(const std::map<std::string, Tensor>& sd) override
     {
+        const auto it = sd.find("residual_shortcut");
+        if (it == sd.end())
+            throw std::invalid_argument(
+                "ThesisDsnnClassifier: state_dict missing residual_shortcut flag");
+        const bool saved = it->second.at(0, 0) >= 0.5F;
+        if (saved != residual_shortcut_)
+            throw std::invalid_argument("ThesisDsnnClassifier: residual_shortcut mismatch on load");
         auto load_prefix = [&sd](const std::string& prefix, auto& layer)
         {
             std::map<std::string, Tensor> sub;
@@ -585,6 +608,7 @@ class ThesisDsnnClassifier : public Module<nn::Backend>
 
     // tdBN layers (only constructed when use_tdbn_): one before each LIF.
     bool use_tdbn_ = false;
+    bool residual_shortcut_ = true;
     std::shared_ptr<ThresholdDependentBatchNormImpl<nn::Backend>> tdbn_in_;
     std::vector<std::shared_ptr<ThresholdDependentBatchNormImpl<nn::Backend>>> tdbn_hidden_;
 };

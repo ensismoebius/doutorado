@@ -15,10 +15,17 @@
 #define NN_STATISTICS_EER_SCORER_HPP
 
 #include <limits>
+#include <utility>
 #include <vector>
 
 namespace statistics
 {
+
+/// Shared EER sweep (descending score, linear interpolation at FAR == FRR).
+[[nodiscard]] auto eer_from_trials(std::vector<std::pair<float, bool>> trials) -> double;
+
+/// Shared Wilcoxon-Mann-Whitney AUC (ties count 0.5).
+[[nodiscard]] auto mann_whitney_auc(const std::vector<std::pair<float, bool>>& trials) -> double;
 
 // ── Interface ─────────────────────────────────────────────────────────────────
 

@@ -12,12 +12,17 @@ namespace thesis
 {
 
 inline constexpr const char* kThesisUsage =
-    "usage: thesis --config <profile.json> [--repeat <k> | --warm-feature-cache]\n"
-    "  --repeat k            run only repetition k (0 <= k < experiment.repeats), with the\n"
-    "                        seed and the _rep<k> output names the full run gives it\n"
-    "  --warm-feature-cache  per-fold profile only: extract every handcrafted candidate of\n"
-    "                        its ranked signal into THESIS_FEATURE_CACHE and stop (no fold,\n"
-    "                        no output files; FeatureDiskCache.hpp)";
+    "usage: thesis --config <profile.json> [--repeat <k> | --warm-feature-cache] "
+    "[--warm-feature-cache | --warm-degraded-cache] "
+    "[--score-only-choices <fold_choices.json>]\n"
+    "  --repeat k                 run only repetition k (0 <= k < experiment.repeats), with the\n"
+    "                             seed and the _rep<k> output names the full run gives it\n"
+    "  --warm-feature-cache       per-fold profile only: extract every handcrafted candidate of\n"
+    "                             its ranked signal into THESIS_FEATURE_CACHE and stop (no fold,\n"
+    "                             no output files; FeatureDiskCache.hpp)\n"
+    "  --score-only-choices path  per-fold dysphonia only: load each fold's chosen saved model\n"
+    "                             from fold_choices.json and score degraded test rows (no "
+    "training)";
 
 struct ThesisCli
 {
@@ -26,6 +31,10 @@ struct ThesisCli
     std::optional<int> repeat;
     /// Fill the feature cache and stop (FeatureDiskCache.hpp); excludes --repeat.
     bool warm_feature_cache = false;
+    /// Fill the degraded-voice cache and stop (DegradedVoiceCache.hpp); excludes --repeat.
+    bool warm_degraded_cache = false;
+    /// Optional fold_choices.json for score-only evaluation of saved fold models.
+    std::optional<std::string> score_only_choices;
 };
 
 /**
@@ -56,7 +65,14 @@ inline auto parse_cli(int argc, const char* const argv[]) -> ThesisCli
             cli.warm_feature_cache = true;
             continue;
         }
-        if (arg != "--config" && arg != "--repeat") refuse("unknown argument \"" + arg + "\"");
+        if (arg == "--warm-degraded-cache")
+        {
+            if (cli.warm_degraded_cache) refuse("--warm-degraded-cache given twice");
+            cli.warm_degraded_cache = true;
+            continue;
+        }
+        if (arg != "--config" && arg != "--repeat" && arg != "--score-only-choices")
+            refuse("unknown argument \"" + arg + "\"");
         if (i + 1 >= argc) refuse(arg + " needs a value");
         const std::string value = argv[++i];
         if (arg == "--config")
@@ -65,6 +81,12 @@ inline auto parse_cli(int argc, const char* const argv[]) -> ThesisCli
             if (value.empty()) refuse("--config is empty");
             cli.config_path = value;
             have_config = true;
+        }
+        else if (arg == "--score-only-choices")
+        {
+            if (cli.score_only_choices.has_value()) refuse("--score-only-choices given twice");
+            if (value.empty()) refuse("--score-only-choices is empty");
+            cli.score_only_choices = value;
         }
         else
         {
@@ -78,6 +100,14 @@ inline auto parse_cli(int argc, const char* const argv[]) -> ThesisCli
     if (!have_config) refuse("--config is required");
     if (cli.warm_feature_cache && cli.repeat.has_value())
         refuse("--warm-feature-cache runs no repetition; it takes no --repeat");
+    if (cli.warm_feature_cache && cli.score_only_choices.has_value())
+        refuse("--warm-feature-cache takes no --score-only-choices");
+    if (cli.warm_degraded_cache && cli.warm_feature_cache)
+        refuse("--warm-degraded-cache and --warm-feature-cache cannot be combined");
+    if (cli.warm_degraded_cache && cli.repeat.has_value())
+        refuse("--warm-degraded-cache runs no repetition; it takes no --repeat");
+    if (cli.warm_degraded_cache && cli.score_only_choices.has_value())
+        refuse("--warm-degraded-cache takes no --score-only-choices");
     return cli;
 }
 

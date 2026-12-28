@@ -4,6 +4,7 @@
 #include <functional>
 #include <optional>
 #include <random>
+#include <stdexcept>
 #include <string>
 
 #include "tensor/Tensor.hpp"
@@ -43,22 +44,22 @@ inline auto xavierInitializer(int in_features,
     std::optional<unsigned int> seed = std::nullopt,
     const std::string& sampler_default_type = "") -> void
 {
-    // Handle zero dimensions gracefully
-    if (in_features == 0 || out_features == 0)
+    // Refuse invalid dimensions rather than silently leaving weights uninitialized (N6).
+    if (in_features <= 0 || out_features <= 0)
     {
-        return;
+        throw std::invalid_argument("xavierInitializer: in_features and out_features must be > 0");
     }
 
     // Check dimensions match expected shape
     if (weights.rows() != static_cast<nn::Index>(out_features) ||
         weights.cols() != static_cast<nn::Index>(in_features))
     {
-        return;
+        throw std::invalid_argument("xavierInitializer: weights shape mismatch");
     }
     if (bias.rows() != static_cast<nn::Index>(out_features) ||
         bias.cols() != static_cast<nn::Index>(1))
     {
-        return;
+        throw std::invalid_argument("xavierInitializer: bias shape mismatch");
     }
 
     // Xavier limit: sqrt(6 / (in_features + out_features))

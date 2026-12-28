@@ -397,7 +397,9 @@ class PerFoldProfiles(unittest.TestCase):
                                   "pfbiomex": 4 * 2 * 3 + 3 * 8,
                                   "pfworld": 5 * 2 * 15, "pfbxworld": 3 * 2 * 15,
                                   "pftdbn": 2 * 7 * 2 + 2 * 4 * 2,
-                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 3 + 2})
+                                  "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 3 + 2,
+                                  # 2 networks x (3 + 2 signals) x 2 texts x (0 blocks, and 1, 2, 4, 8 with and without the shortcut)
+                                  "pfskip": 2 * (3 + 2) * 2 * (1 + 2 * 4)})
 
     def test_the_autoencoder_choice_ranks_every_tested_autoencoder(self):
         """pfae: the 12 autoencoders of the per-fold cells first, unchanged and in their order; then the 33
@@ -554,7 +556,9 @@ class PerFoldProfiles(unittest.TestCase):
                 self.assertNotIn(key, prof["training"], name)
             self.assertFalse(prof["paraconsistent"]["enabled"], name)
             grid = {k: v for k, v in prof["selection"].items() if k in GEN.SELECTION_GRID}
-            want = {} if prof["classifier"]["type"] == "cosine" else GEN.SELECTION_GRID
+            want = {} if prof["classifier"]["type"] == "cosine" else dict(GEN.SELECTION_GRID)
+            if name.startswith(("pfskip_", "pfbxskip_")):  # one width and one number of blocks each: the shortcut is what varies
+                want.update(hidden_widths=[128], residual_blocks=[int(re.search(r"_b(\d)", name)[1])])
             self.assertEqual(grid, want, name)
         self.assertEqual(GEN.SELECTION_GRID["hidden_widths"], [64, 128, 256])
         self.assertEqual(GEN.SELECTION_GRID["residual_blocks"], [0, 1, 2])
@@ -891,7 +895,7 @@ class Phase01Tables(unittest.TestCase):
         self.assertEqual(rows[0]["configuration"],
                          "Fusão tardia (pronunciada) · estímulos vistos · $k$-fold plano · padronizado")
         self.assertEqual(rows[0]["mean_eer"], "0.0600")     # mean of 0.05, 0.06, 0.07
-        self.assertEqual(rows[0]["std_eer"], "0.0082")      # population sd of the three
+        self.assertEqual(rows[0]["std_eer"], "0.0100")      # sample sd of the three (P6-F2)
         for t in ("controls", "dysphonia", "extractors", "energy"):
             self.assertTrue(self.read(t), t)
 
@@ -1462,8 +1466,8 @@ class CrossProfileSignificance(unittest.TestCase):
 
     def test_paired_between_profiles_that_share_the_folds(self):
         r = self.run_sig(pairing="paired")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("wilcoxon(paired)", r.stdout)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("repeated k-fold splits as independent", r.stderr)
 
     def add_per_fold(self, name, eers):
         """A per-fold profile on the same split as a and b: no nested_cv (the selection owns
@@ -1562,7 +1566,7 @@ class TdbnAblationRule(unittest.TestCase):
     def test_the_cells_are_the_22_of_the_profiles(self):
         cells = list(TDBN_REPORT.cells())
         self.assertEqual(len(cells), 7 * 2 + 4 * 2)
-        names = {f"{p}_{arm}_{s}_{t}.json" for p, _, _, s, t in cells for arm in ("none", "tdbn")}
+        names = {f"{p}_{arm}_{s}_{t}.json" for p, _, _, _, s, t in cells for arm in ("none", "tdbn")}
         self.assertEqual(names, set(os.listdir(os.path.join(GEN.PROFILES, "pftdbn"))))
 
     def test_verdict(self):

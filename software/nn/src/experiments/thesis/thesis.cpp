@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "lib/include/DegradeVoices.hpp"
+#include "lib/include/DegradedVoiceCache.hpp"
 #include "lib/include/FeatureDiskCache.hpp"
 #include "lib/include/FoldCheckpoint.hpp"
 #include "lib/include/ParaconsistentSubsets.hpp"
@@ -276,6 +277,22 @@ auto main(int argc, char* argv[]) -> int
         if (cli.warm_feature_cache && !selects)
             throw std::invalid_argument(
                 "thesis: --warm-feature-cache needs a per-fold profile (selection.enabled)");
+        if (cli.warm_degraded_cache &&
+            !(cfg.degradation.enabled.declared() && cfg.degradation.enabled))
+            throw std::invalid_argument(
+                "thesis: --warm-degraded-cache needs a profile with degradation.enabled=true");
+        auto degraded_cache = thesis::DegradedVoiceCache::from_env();
+        if (cli.warm_degraded_cache &&
+            (!degraded_cache || degraded_cache->mode() != thesis::DegradedVoiceCache::Mode::Write))
+            throw std::invalid_argument(
+                "thesis: --warm-degraded-cache needs THESIS_DEGRADED_CACHE with MODE=write");
+        if (cli.score_only_choices && !selects)
+            throw std::invalid_argument(
+                "thesis: --score-only-choices needs a per-fold profile (selection.enabled)");
+        std::optional<std::map<std::string, thesis::FoldChoice>> fold_choices;
+        if (cli.score_only_choices)
+            fold_choices =
+                thesis::load_fold_choices(*cli.score_only_choices, cfg.experiment.seed_rule.get());
 
         // ── 2. Load dataset (once — identical across repeats) ────────────────
         auto view = thesis::load_dataset(cfg.dataset);
@@ -301,6 +318,17 @@ auto main(int argc, char* argv[]) -> int
             flushProgressAsync();
             return EXIT_SUCCESS;
         }
+        if (cli.warm_degraded_cache)
+        {
+            thesis::ThesisDatasetView tmp = view;
+            degraded_cache->apply(view, tmp, cfg.degradation);
+            nn::progress::ProgressManager::instance().log(
+                "[Thesis] warm degraded cache: " + std::to_string(tmp.samples.size()) +
+                " sample(s) cached for profile=" + cfg.degradation.profile.get());
+            nn::progress::ProgressManager::instance().shutdown();
+            flushProgressAsync();
+            return EXIT_SUCCESS;
+        }
 
         // Handcrafted and PCA features are deterministic (no seed involved), so extract
         // once and share across repeats. AE-based extraction trains a network per
@@ -318,7 +346,10 @@ auto main(int argc, char* argv[]) -> int
         if (selects && degrades)
         {
             degraded_view = view;
-            thesis::degrade_voices(*degraded_view, cfg.degradation);
+            if (degraded_cache)
+                degraded_cache->apply(view, *degraded_view, cfg.degradation);
+            else
+                thesis::degrade_voices(*degraded_view, cfg.degradation);
         }
 
         // Simulated dysphonia: the same extractor over the degraded voices. The clean
@@ -327,7 +358,16 @@ auto main(int argc, char* argv[]) -> int
         std::optional<std::vector<thesis::FeatureSet>> degraded_features;
         if (!selects && degrades)
         {
-            thesis::degrade_voices(view, cfg.degradation);
+            if (degraded_cache)
+            {
+                thesis::ThesisDatasetView tmp = view;
+                degraded_cache->apply(view, tmp, cfg.degradation);
+                view = std::move(tmp);
+            }
+            else
+            {
+                thesis::degrade_voices(view, cfg.degradation);
+            }
             degraded_features = thesis::extract_features(view, cfg, /*on_model_trained=*/nullptr);
         }
         std::vector<thesis::ThesisConfig> finished; // whose saved folds can go
@@ -355,6 +395,25 @@ auto main(int argc, char* argv[]) -> int
 
             if (selects)
             {
+                if (fold_choices)
+                {
+                    const statistics::GenuineImpostorEERScorer scorer(kEnrolUtterancesPerSpeaker);
+                    std::optional<thesis::PerFoldDegradation> deg;
+                    if (degraded_view)
+                        deg = thesis::PerFoldDegradation{&*degraded_view,
+                            rep_cfg.degradation.scope.get() == "probes",
+                            kEnrolUtterancesPerSpeaker};
+                    std::vector<thesis::ClassificationResult> results;
+                    results.push_back(thesis::run_per_fold_score_only(view,
+                        rep_cfg,
+                        scorer,
+                        deg ? &*deg : nullptr,
+                        candidate_cache,
+                        *fold_choices,
+                        rep));
+                    write_outputs(rep_cfg, view, results, {});
+                    continue;
+                }
                 run_once_per_fold(rep_cfg,
                     view,
                     degraded_view ? &*degraded_view : nullptr,

@@ -57,6 +57,8 @@ add_executable(thesis_classifiers_gtest
     thesis_protocol_gtest.cpp
     thesis_per_fold_gtest.cpp
     thesis_dsnn_eval_mode_gtest.cpp
+    thesis_seed_rule_gtest.cpp
+    thesis_skip_gtest.cpp
 )
 
 target_include_directories(thesis_classifiers_gtest

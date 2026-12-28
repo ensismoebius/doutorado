@@ -134,7 +134,9 @@ auto selection_json(const FoldSelection& s) -> nlohmann::json
             {"weight_decay", p.weight_decay},
             {"param_count", p.param_count},
             {"inner_eer", p.inner_eer},
-            {"mean_inner_eer", p.mean_inner_eer}});
+            {"mean_inner_eer", p.mean_inner_eer},
+            {"inner_eer_snorm", p.inner_eer_snorm},
+            {"mean_inner_eer_snorm", p.mean_inner_eer_snorm}});
         if (p.inner_eer_hidden.empty()) continue;
         nlohmann::json hidden = nlohmann::json::array();
         for (const auto& e : p.inner_eer_hidden) hidden.push_back(optional_json(e));
@@ -175,9 +177,26 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
         fj["test_layer_silent_share"] = silent;
     }
     if (fold.hidden)
-        fj["hidden_layer"] = {{"eer", optional_json(fold.hidden->eer)},
+    {
+        nlohmann::json hj = {{"eer", optional_json(fold.hidden->eer)},
             {"auc", optional_json(fold.hidden->auc)},
-            {"zero_embeddings", fold.hidden->zero_embeddings}};
+            {"zero_embeddings", fold.hidden->zero_embeddings},
+            {"cohort_zero_embeddings", fold.hidden->cohort_zero_embeddings},
+            {"model_path", fold.hidden->model_path}};
+        if (fold.hidden->snorm)
+            hj["snorm"] = {{"eer_snorm", fold.hidden->snorm->eer_snorm},
+                {"auc_snorm", fold.hidden->snorm->auc_snorm},
+                {"eer_znorm", fold.hidden->snorm->eer_znorm},
+                {"eer_tnorm", fold.hidden->snorm->eer_tnorm},
+                {"mean_cohort_score", fold.hidden->snorm->mean_cohort_score}};
+        fj["hidden_layer"] = std::move(hj);
+    }
+    if (fold.snorm)
+        fj["snorm"] = {{"eer_snorm", fold.snorm->eer_snorm},
+            {"auc_snorm", fold.snorm->auc_snorm},
+            {"eer_znorm", fold.snorm->eer_znorm},
+            {"eer_tnorm", fold.snorm->eer_tnorm},
+            {"mean_cohort_score", fold.snorm->mean_cohort_score}};
     if (fold.selection) fj["selection"] = selection_json(*fold.selection);
     return fj;
 }

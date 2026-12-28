@@ -65,7 +65,7 @@ auto running_mean(const ThesisDsnnClassifier& m) -> nn::Tensor
 auto warmed_tdbn_dsnn() -> ThesisDsnnClassifier
 {
     ThesisDsnnClassifier m(
-        kIn, kHidden, kOut, /*depth=*/2, 42u, std::nullopt, 1.0f, record_neuron());
+        kIn, kHidden, kOut, /*depth=*/2, 42u, std::nullopt, 1.0f, record_neuron(), true);
     const nn::Tensor train = make_batch(16, 1.5f);
     for (int k = 0; k < 20; ++k) (void) m.forward(train, true); // accumulate running stats
     return m;
@@ -128,7 +128,7 @@ TEST(DsnnEvalMode, TheScopeRestoresTrainingMode)
 TEST(DsnnLayerStats, OneEntryPerLifLayerAfterAnEvaluationPass)
 {
     ThesisDsnnClassifier m(
-        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron());
+        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron(), true);
     (void) m.forward(make_batch(5, 2.0f), false);
     const auto stats = m.layer_spike_stats();
     ASSERT_EQ(stats.size(), 3u); // input LIF + 2 residual blocks
@@ -145,7 +145,7 @@ TEST(DsnnLayerStats, ZeroInputLeavesEveryNeuronSilent)
 {
     // Kaiming init sets the biases to 0, so a zero input gives a zero current and no spike.
     ThesisDsnnClassifier m(
-        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron());
+        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron(), true);
     (void) m.forward(make_batch(4, 0.0f), false);
     for (const auto& s : m.layer_spike_stats())
     {
@@ -157,7 +157,7 @@ TEST(DsnnLayerStats, ZeroInputLeavesEveryNeuronSilent)
 TEST(DsnnLayerStats, RefusedAfterATrainingPass)
 {
     ThesisDsnnClassifier m(
-        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron());
+        kIn, kHidden, kOut, /*depth=*/2, 7u, std::nullopt, std::nullopt, record_neuron(), true);
     (void) m.forward(make_batch(4, 2.0f), true);
     EXPECT_THROW((void) m.layer_spike_stats(), std::logic_error);
 }
@@ -188,7 +188,8 @@ TEST(DsnnNeuronOptions, EachOptionReachesTheNetwork)
     const nn::Tensor x = make_batch(5, 2.0f);
     const auto trained_grad = [&](const DsnnNeuron& n)
     {
-        ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n);
+        ThesisDsnnClassifier m(
+            kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n, true);
         const nn::Tensor y = m.forward(x, true);
         nn::Tensor g(y.rows(), y.cols());
         for (nn::Index i = 0; i < g.rows(); ++i)
@@ -197,7 +198,8 @@ TEST(DsnnNeuronOptions, EachOptionReachesTheNetwork)
     };
     const auto logits = [&](const DsnnNeuron& n)
     {
-        ThesisDsnnClassifier m(kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n);
+        ThesisDsnnClassifier m(
+            kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, n, true);
         return m.forward(x, false);
     };
     const auto max_diff = [](const nn::Tensor& a, const nn::Tensor& b)
@@ -279,8 +281,8 @@ void expect_hidden_feeds_the_output(ModelT& m)
 TEST(LastHiddenLayer, IsWhatTheOutputLayerReads)
 {
     ThesisDsnnClassifier dsnn(
-        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron());
+        kIn, kHidden, kOut, /*depth=*/3, 7u, std::nullopt, std::nullopt, record_neuron(), true);
     expect_hidden_feeds_the_output(dsnn);
-    ThesisAnnClassifier ann(kIn, kHidden, kOut, /*depth=*/3, 7u, "relu");
+    ThesisAnnClassifier ann(kIn, kHidden, kOut, /*depth=*/3, 7u, "relu", true);
     expect_hidden_feeds_the_output(ann);
 }

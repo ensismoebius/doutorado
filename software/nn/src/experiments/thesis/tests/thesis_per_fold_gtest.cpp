@@ -112,6 +112,7 @@ ThesisConfig per_fold_cfg(const std::string& type)
         pca_candidate(2), pca_candidate(4), handcrafted_candidate()};
     if (type != "cosine")
     {
+        c.classifier.residual_shortcut = true;
         c.training.epochs = 2;
         c.training.optimizer_type = "adam";
         c.training.gradient_clip_norm = 0.0f;

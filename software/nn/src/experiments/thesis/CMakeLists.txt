@@ -11,6 +11,7 @@ set(THESIS_LIB_SOURCES
     lib/src/VoiceDegradation.cpp
     lib/src/VoiceDysphonia.cpp
     lib/src/DegradeVoices.cpp
+    lib/src/DegradedVoiceCache.cpp
     lib/src/ParaconsistentSubsets.cpp
     lib/src/ThesisPerFold.cpp
     lib/src/FeatureDiskCache.cpp

@@ -40,8 +40,90 @@ SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", 
 BLOCKING = ("rerun", "gap")
 
 
+SEED_RULE = "mixed-v2"
+LEGACY_SEED_RULE = "additive-v1"
+KNOWN_SEED_RULES = (LEGACY_SEED_RULE, SEED_RULE)
+
+
 class DecisionError(RuntimeError):
     """A choice or a result that cannot be read as this file expects, with the remedy."""
+
+
+def seed_rule_of(path_or_data) -> str:
+    """Return the seed_rule recorded in a summary/profile JSON (missing = additive-v1)."""
+    d = _json(path_or_data) if isinstance(path_or_data, (str, pathlib.Path)) else path_or_data
+    exp = d.get("config", d).get("experiment", {})
+    rule = exp.get("seed_rule")
+    if rule is None:
+        return LEGACY_SEED_RULE
+    if rule not in KNOWN_SEED_RULES:
+        raise DecisionError(
+            f"{path_or_data}: unknown experiment.seed_rule {rule!r} "
+            f"(expected one of {KNOWN_SEED_RULES})."
+        )
+    return rule
+
+
+def require_same_seed_rule(paths, label: str = "") -> str:
+    """Refuse reading two seed rules together, naming one file of each, and print the rule."""
+    by_rule: dict[str, pathlib.Path] = {}
+    for p in paths:
+        path = pathlib.Path(p)
+        if not path.is_file():
+            continue
+        rule = seed_rule_of(path)
+        by_rule.setdefault(rule, path)
+    if not by_rule:
+        return LEGACY_SEED_RULE
+    if len(by_rule) > 1:
+        detail = ", ".join(f"{r}: {p}" for r, p in sorted(by_rule.items()))
+        raise DecisionError(f"Mixed seed rules ({detail}). Do not combine results from two rules.")
+    (rule,) = by_rule.keys()
+    prefix = f"[{label}] " if label else ""
+    print(f"{prefix}seed_rule={rule}")
+    return rule
+
+
+def residual_shortcut_of(path_or_data) -> bool:
+    """Return classifier.residual_shortcut recorded in a summary/profile JSON (missing = True)."""
+    d = _json(path_or_data) if isinstance(path_or_data, (str, pathlib.Path)) else path_or_data
+    clf = d.get("config", d).get("classifier", {})
+    val = clf.get("residual_shortcut")
+    if val is None:
+        return True
+    if not isinstance(val, bool):
+        raise DecisionError(f"{path_or_data}: classifier.residual_shortcut must be bool, got {val!r}.")
+    return val
+
+
+def require_same_residual_shortcut(paths, label: str = "") -> bool:
+    """Refuse reading summaries that mix residual_shortcut=True and False."""
+    by_flag: dict[bool, pathlib.Path] = {}
+    for p in paths:
+        path = pathlib.Path(p)
+        if not path.is_file():
+            continue
+        flag = residual_shortcut_of(path)
+        by_flag.setdefault(flag, path)
+    if not by_flag:
+        return True
+    if len(by_flag) > 1:
+        detail = ", ".join(f"{f}: {p}" for f, p in sorted(by_flag.items()))
+        raise DecisionError(f"Mixed residual_shortcut flags ({detail}). Do not mix skip and plain.")
+    (flag,) = by_flag.keys()
+    prefix = f"[{label}] " if label else ""
+    print(f"{prefix}residual_shortcut={flag}")
+    return flag
+
+
+def require_seed_rule(paths, expected: str = SEED_RULE) -> None:
+    """Refuse summary JSONs missing experiment.seed_rule or disagreeing on it."""
+    rule = require_same_seed_rule(paths)
+    if rule != expected:
+        raise DecisionError(
+            f"experiment.seed_rule is {rule!r}, expected {expected!r}. "
+            "Re-run with the mixed-v2 seed rule."
+        )
 
 
 @dataclasses.dataclass(frozen=True)
@@ -184,6 +266,40 @@ def _thesis(phase):
     return Dependent(phase, f"results/thesis/{phase}/*_summary.json", network_of_summary, NETWORK_BEFORE)
 
 
+def skip_of_summary(path):
+    """residual_shortcut and residual_blocks of a per-fold network summary."""
+    d = _json(path)
+    config = d["config"]
+    if config["classifier"]["type"] == "cosine":
+        return {}
+    m = re.search(r"_rep(\d+)_summary\.json$", path.name)
+    if not m:
+        raise DecisionError(f"{path}: no repetition in its name; teach skip_of_summary() to read it.")
+    rep = m[1]
+    base = config["dataset"]["source"]
+    signal = config["dataset"]["modality"]
+    clf = config["classifier"]["type"]
+    sc = config["classifier"].get("residual_shortcut")
+    if sc is None:
+        sc = True
+    text = config["classifier"]["text_mode"]
+    offered_blocks = tuple(int(b) for b in config["selection"]["residual_blocks"])
+    out = {}
+    for fm in d["results"][0]["fold_models"]:
+        out[f"{base}/{signal}/{text}/{clf}/rep{rep}/fold{fm['fold']}"] = {
+            "residual_shortcut": bool(sc),
+            "residual_blocks": offered_blocks,
+        }
+    return out
+
+
+SKIP_BEFORE = {"residual_shortcut": True, "residual_blocks": (0, 1, 2)}
+
+
+def _thesis_skip(phase):
+    return Dependent(phase, f"results/thesis/{phase}/*_summary.json", skip_of_summary, SKIP_BEFORE)
+
+
 DECISIONS = (
     Decision("window", ("window_size",), (
         Dependent("00_meeting01_prevalidate_gridunesp", "results/meeting01_prevalidation/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
@@ -199,6 +315,7 @@ DECISIONS = (
         Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
         for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld"))),
     Decision("pfneuron", tuple(NETWORK_BEFORE), tuple(map(_thesis, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
+    Decision("pfskip", tuple(SKIP_BEFORE), tuple(map(_thesis_skip, ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn")))),
 )
 
 
@@ -265,7 +382,7 @@ def compare(decision, dependent, chosen, root=NN):
         return State(decision.key, dependent.key, "open")
     files = sorted(root.glob(dependent.files))
     if not files:
-        raise DecisionError(f"no file {dependent.files}: {dependent.key} was moved or never ran. Fetch it, or correct DECISIONS.")
+        return State(decision.key, dependent.key, "not_run")
     seen, differ, missing = set(), {}, set()
     for path in files:
         for cell, ran in _recorded(dependent.read, path, path.stat().st_mtime_ns).items():
@@ -294,6 +411,8 @@ def in_words(s):
     """One line for a State."""
     if s.state == "open":
         return f"{s.dependent}: \"{s.decision}\" has not chosen yet"
+    if s.state == "not_run":
+        return f"{s.dependent}: not run yet (choice of \"{s.decision}\" is already recorded)"
     if s.state == "ok":
         return f"{s.dependent}: all {s.cells} cells ran with what \"{s.decision}\" chose"
     if s.state == "rerun":

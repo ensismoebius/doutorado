@@ -6,6 +6,8 @@
 #include <stdexcept>
 #include <string>
 
+#include "utility/SeedMix.hpp"
+
 namespace thesis
 {
 
@@ -24,15 +26,9 @@ namespace
 // many trials another stimulus consumed, nor on the order subjects are loaded in.
 auto stream_seed(std::uint32_t seed, int subject_id, int stimulus_id) -> std::uint32_t
 {
-    std::uint64_t h = 1469598103934665603ULL; // FNV-1a
-    for (std::uint64_t x : {static_cast<std::uint64_t>(seed),
-             static_cast<std::uint64_t>(static_cast<std::uint32_t>(subject_id)),
-             static_cast<std::uint64_t>(static_cast<std::uint32_t>(stimulus_id))})
-    {
-        h ^= x;
-        h *= 1099511628211ULL;
-    }
-    return static_cast<std::uint32_t>(h ^ (h >> 32U));
+    return nn::seed::mix_seed({static_cast<std::uint64_t>(seed),
+        static_cast<std::uint64_t>(static_cast<std::uint32_t>(subject_id)),
+        static_cast<std::uint64_t>(static_cast<std::uint32_t>(stimulus_id))});
 }
 
 auto where(int subject_id) -> std::string

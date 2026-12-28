@@ -92,10 +92,13 @@ METRICS = ("eer", "auc", "accuracy", "f1")
 # compared through outer_cv() below, not as a key.
 SPLIT_KEYS = (
     ("dataset", "root"), ("dataset", "max_samples"),
-    ("experiment", "seed"), ("experiment", "repeats"), ("experiment", "seed_deterministic"),
+    ("experiment", "seed"), ("experiment", "seed_rule"), ("experiment", "repeats"),
+    ("experiment", "seed_deterministic"),
     ("training", "k_folds"),
     ("classifier", "text_mode"),
 )
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from parameter_decisions import LEGACY_SEED_RULE, KNOWN_SEED_RULES  # noqa: E402
 
 
 def outer_cv(prof):
@@ -118,6 +121,12 @@ def split_signature(prof):
     sig = {}
     for block, key in SPLIT_KEYS:
         if block == "experiment" and key == "seed_deterministic" and prof["experiment"]["repeats"] == 1:
+            continue
+        if block == "experiment" and key == "seed_rule":
+            rule = prof["experiment"].get("seed_rule", LEGACY_SEED_RULE)
+            if rule not in KNOWN_SEED_RULES:
+                fail(f"experiment.seed_rule {rule!r} is unknown (expected one of {KNOWN_SEED_RULES})")
+            sig[f"{block}.{key}"] = rule
             continue
         sig[f"{block}.{key}"] = prof[block][key]
     sig["outer_cv"] = outer_cv(prof)
@@ -217,6 +226,8 @@ def compare(ref, cur, pairing, k_folds):
         return "corrected-t(paired)", p, d, join_notes(note, why)
     if pairing == "paired":
         keys = sorted(ref)
+        if len({rep for rep, _ in keys}) > 1:
+            fail("--pairing paired treats repeated k-fold splits as independent; use --pairing corrected")
         r = np.asarray([ref[k] for k in keys], float)
         c = np.asarray([cur[k] for k in keys], float)
         d, note = cohens_d(c, r)
@@ -251,9 +262,10 @@ def finite_p(p, test):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profiles-dir", required=True)
-    ap.add_argument("--results-dir", required=True,
-                    help="Directory holding the profiles' e05_<run_tag>[_rep<k>]_metrics.csv.")
+    ap.add_argument("--profiles-dir", required=True, action="append",
+                    help="Directory holding profile JSONs (may be repeated when comparing across phases).")
+    ap.add_argument("--results-dir", required=True, action="append",
+                    help="Directory holding the profiles' e05_<run_tag>[_rep<k>]_metrics.csv (may be repeated).")
     ap.add_argument("--metric", required=True, choices=METRICS)
     ap.add_argument("--reference", required=True,
                     help="'best' (best mean of --metric) or the run_tag of one profile.")
@@ -263,7 +275,7 @@ def main() -> int:
     ap.add_argument("--out", help="Also write the comparison table to this CSV.")
     args = ap.parse_args()
 
-    paths = sorted(glob.glob(os.path.join(args.profiles_dir, "*.json")))
+    paths = sorted(p for d in args.profiles_dir for p in glob.glob(os.path.join(d, "*.json")))
     if len(paths) < 2:
         fail(f"{len(paths)} profile(s) in {args.profiles_dir}; a comparison needs at least 2")
     profiles = {}
@@ -277,8 +289,15 @@ def main() -> int:
             profiles[tag] = prof
     if len(profiles) < 2:
         fail(f"--select {args.select!r} keeps {len(profiles)} profile(s); a comparison needs 2")
-    conds = {tag: read_condition(args.results_dir, prof, args.metric)
-             for tag, prof in profiles.items()}
+
+    def _read_from_dirs(prof):
+        tag = prof["experiment"]["run_tag"]
+        for rd in args.results_dir:
+            if glob.glob(os.path.join(rd, f"e05_{tag}*_metrics.csv")):
+                return read_condition(rd, prof, args.metric)
+        return read_condition(args.results_dir[0], prof, args.metric)
+
+    conds = {tag: _read_from_dirs(prof) for tag, prof in profiles.items()}
 
     lower = args.metric in LOWER_IS_BETTER
 

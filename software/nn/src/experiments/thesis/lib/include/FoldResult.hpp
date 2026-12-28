@@ -42,6 +42,17 @@ struct LayerSpikeStats
     double silent_share = 0.0;
 };
 
+// Score-normalization metrics (S-norm, Z-norm, T-norm) computed against the fold's clean
+// training cohort (Matejka et al., Interspeech 2017). Raw EER/AUC stay untouched.
+struct SnormMetrics
+{
+    double eer_snorm = 0.0;
+    double auc_snorm = 0.0;
+    double eer_znorm = 0.0;
+    double eer_tnorm = 0.0;
+    double mean_cohort_score = 0.0;
+};
+
 // Verification with the last hidden layer as the embedding, on the pass that scored the output
 // layer. A sample whose hidden vector is all zero (a DSNN layer it makes no neuron fire in) has no
 // cosine: the set is then not scored, eer and auc stay empty, and the count says why.
@@ -50,6 +61,9 @@ struct HiddenLayerScore
     std::optional<double> eer;
     std::optional<double> auc;
     std::size_t zero_embeddings = 0;
+    std::size_t cohort_zero_embeddings = 0;
+    std::optional<SnormMetrics> snorm;
+    std::string model_path; // saved model whose hidden layer was scored
 };
 
 // One extractor candidate of the per-fold protocol (Thesis-Per-Fold-Protocol.md §6), ranked by
@@ -70,6 +84,9 @@ struct GridPoint
     std::size_t param_count = 0;
     std::vector<double> inner_eer; // one per inner fold, in fold order
     double mean_inner_eer = 0.0;
+    // S-norm inner EER (clean inner-training cohort), parallel to inner_eer.
+    std::vector<double> inner_eer_snorm;
+    double mean_inner_eer_snorm = 0.0;
     // selection.score_hidden_layer only: the same inner models verified with their last hidden
     // layer; an unscorable inner fold (HiddenLayerScore) is empty and rules the point out of the
     // hidden-layer choice.
@@ -105,6 +122,7 @@ struct FoldResult
     double specificity = 0.0; // macro TN/(TN+FP)
     double auc = 0.0;
     std::string model_path;
+    std::optional<SnormMetrics> snorm;
 
     // Per-run stats (mirrors what the Meeting01/Meeting01 pipeline records per run).
     double train_ms = 0.0; // wall-clock to produce this fold's model

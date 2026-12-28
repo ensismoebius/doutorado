@@ -10,7 +10,7 @@
         "_repeats_comment": "2 seeds (42, 43): enough to see whether a family's result is one seed's luck, at a fraction of the grid's 5."
     },
     "dataset": {
-        "dataset_root": "/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases/fsdDataset",
+        "dataset_root": "~/Documentos/academico/UNESP/doutorado/databases/fsdDataset",
         "results_dir": "results/meeting01_prevalidation",
         "window_size": 256,
         "max_loaded_train_samples": 0,
@@ -27,7 +27,7 @@
         "sources": [
             {
                 "name": "fsdd",
-                "root": "/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases/fsdDataset",
+                "root": "~/Documentos/academico/UNESP/doutorado/databases/fsdDataset",
                 "sample_rate": 8000,
                 "cv_num_folds": 6,
                 "_latent_dim_comment": "16 (16:1 vs the 256-sample window): short-speech/traditional AE and LSTM bottlenecks in the literature sit at 8-16 -- see .wiki/Experiments/Meeting01.md.",
@@ -35,7 +35,7 @@
             },
             {
                 "name": "audiomnist",
-                "root": "/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases/audioMNIST_8k",
+                "root": "~/Documentos/academico/UNESP/doutorado/databases/audioMNIST_8k",
                 "sample_rate": 8000,
                 "cv_num_folds": 6,
                 "max_windows_per_recording": 2,
@@ -45,7 +45,7 @@
             {
                 "_comment": "Source: PhysioNet EEG Motor Movement/Imagery Database, https://physionet.org/content/eegmmidb/1.0.0/ (109 subjects, 64 channels, EDF+, one subdirectory per subject: S001/S001R01.edf ...). Downloaded 2026-11-01 (1526 EDF, 3.4 GB). Signal 0 of each .edf is read; verified 2026-11-04 against the headers of all 1526 files to be the EEG channel 'Fc5.', not an annotation/status channel: 1490 files at 160 Hz, 36 at 128 Hz (subjects S088, S092, S100). sample_rate is the rate all windows are cut at: each file is filtered at its own rate and converted (Meeting01Eeg.hpp).",
                 "name": "eegmmidb",
-                "root": "/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases/eegmmidb",
+                "root": "~/Documentos/academico/UNESP/doutorado/databases/eegmmidb",
                 "sample_rate": 160,
                 "cv_num_folds": 6,
                 "max_windows_per_recording": 40,
@@ -55,7 +55,7 @@
             {
                 "_comment": "Source: Siena Scalp EEG Database, https://physionet.org/content/siena-scalp-eeg/1.0.0/ (Detti 2020; 14 subjects, up to 35 channels, 512 Hz, EDF, one subdirectory per subject: PN00/PN00-1.edf ...). Signal 0 of each .edf verified 2026-09-23 against real downloaded headers to be an EEG channel (\"EEG Fp1\"), not a status/EKG channel. Replaces CHB-MIT (2026-09-23): CHB-MIT's 42.6GB total did not fit available disk; Siena is a complete dataset in the same task category (seizure scalp EEG) at 20.3GB.",
                 "name": "siena",
-                "root": "/home/ensismoebius/Documentos/academico/UNESP/doutorado/databases/siena",
+                "root": "~/Documentos/academico/UNESP/doutorado/databases/siena",
                 "_sample_rate_comment": "160, not Siena's native 512 (results_format 13, 2026-11-10): each file is band-passed 0.5-40 Hz at its own 512 Hz, then converted, so a 256-sample window lasts 1.6 s as in eegmmidb. At 512 Hz it lasted 0.5 s and held ~2x39.5x0.5 = 40 independent values, fewer than latent_dim 64: PCA k=64 reconstructed fold 0's test windows with MSE 0.0000. Meeting01Config::validate() now refuses that (Meeting01EegBand.hpp).",
                 "sample_rate": 160,
                 "cv_num_folds": 6,

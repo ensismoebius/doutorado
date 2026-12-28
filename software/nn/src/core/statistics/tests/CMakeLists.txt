@@ -52,3 +52,15 @@ target_link_libraries(eer_scorer_gtest
 )
 
 gtest_discover_tests(eer_scorer_gtest)
+
+add_executable(score_norm_gtest
+    score_norm_gtest.cpp
+)
+
+target_link_libraries(score_norm_gtest
+    PRIVATE
+        statistics
+        google_test
+)
+
+gtest_discover_tests(score_norm_gtest)

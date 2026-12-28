@@ -1,6 +1,7 @@
 #include "../include/Meeting01Cli.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -14,6 +15,28 @@ namespace meeting01
 constexpr const char* kDefaultComparativeProfileStem = "lstm-compare";
 
 static_assert(sizeof(float) == 4, "Experiment requires 32-bit float.");
+
+namespace
+{
+
+auto expand_tilde(const std::string& raw, const std::string& what) -> std::string
+{
+    if (raw.empty() || raw[0] != '~') return raw;
+    if (raw.size() > 1 && raw[1] != '/')
+        throw std::runtime_error(
+            "Meeting01Cli: " + what + " uses unsupported '~user' syntax: \"" + raw + "\"");
+    const char* home = std::getenv("HOME");
+    if (home == nullptr || home[0] == '\0')
+        throw std::runtime_error("Meeting01Cli: cannot expand '~' in " + what + " (\"" + raw +
+                                 "\"): HOME is unset or empty");
+    const std::string out = std::string(home) + raw.substr(1);
+    if (!out.empty() && out[0] == '~')
+        throw std::runtime_error(
+            "Meeting01Cli: " + what + " still begins with '~' after expansion: \"" + out + "\"");
+    return out;
+}
+
+} // namespace
 
 auto has_compare_marker(const std::string& arg) -> bool
 {
@@ -200,6 +223,10 @@ auto load_config(const std::filesystem::path& path, const CliOptions& cli_opts) 
     {
         cfg.dataset.dataset_root = cli_opts.dataset_root;
     }
+    cfg.dataset.dataset_root = expand_tilde(cfg.dataset.dataset_root, "dataset.dataset_root");
+    for (auto& src : cfg.dataset.sources)
+        src.root = expand_tilde(src.root, "dataset.sources[" + src.name + "].root");
+    cfg.dataset.results_dir = expand_tilde(cfg.dataset.results_dir, "dataset.results_dir");
 
     if (cli_opts.cv_fold_set)
     {

@@ -189,9 +189,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfae|pfworld|pfbxworld) ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfworld|pfbxworld) ;;
   *) refuse "THESIS_PHASE must be phase00, p00lvl, p00lvle, p00frm, p00neuron, phase01, biomex, world, bxworld, perfold, pfbiomex," \
-            "pftdbn, pfneuron, pfae, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
+            "pftdbn, pfneuron, pfskip, pfae, pfworld or pfbxworld (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
   refuse "submit as an array (sbatch --array=0-<N-1> ...); see the header of this file"
@@ -222,7 +222,7 @@ REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfworld|pfbxworld)
     export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"
     export THESIS_FEATURE_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_FEATURE_CACHE_MODE=read
@@ -234,9 +234,23 @@ esac
 # The phases whose finished folds are saved (the header, "Going on after a stop"). The path is
 # relative: the program reads it from the job's own working copy, like its results.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfae|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfworld|pfbxworld)
     export THESIS_FOLD_CHECKPOINT="results/thesis/${PHASE}/.folds"
     export THESIS_FOLD_CHECKPOINT_REVISION="$REVISION" ;;
+esac
+
+# Degraded-voice waveform cache (Part 14f/14i): filled once by thesis_warm_degraded_cache.sbatch
+# (phase "warmdegraded"). Scoring phases only read; a missing or corrupt file stops the task.
+# Exported for fixed (phase01|biomex|world|bxworld) and per-fold (perfold|pfbiomex|pfworld|pfbxworld)
+# because all 8 phases share the exact same 38 degraded-voice sets; non-degrading units ignore it.
+case "$PHASE" in
+  phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld)
+    export THESIS_DEGRADED_CACHE="$PWD/results/thesis/degraded_cache"
+    export THESIS_DEGRADED_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
+    export THESIS_DEGRADED_CACHE_MODE=read
+    [[ -d "$THESIS_DEGRADED_CACHE" ]] ||
+      refuse "$THESIS_DEGRADED_CACHE does not exist: run" \
+             "scripts/pipeline/thesis/thesis_warm_degraded_cache.sbatch first (phase warmdegraded)" ;;
 esac
 
 PROFILE_DIR="src/experiments/thesis/profiles/${PHASE}"
@@ -246,7 +260,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
   phase00|p00lvl|p00lvle|p00frm|p00neuron|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfae|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,
@@ -369,16 +383,84 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 BIN="out/build/max-performance/src/experiments/thesis/thesis"
 REVISION="$(<revision.txt)"
+TOTAL_FOLDS="$(python3 - <<'PY'
+import json
+total = 0
+with open("units.txt", encoding="utf-8") as fh:
+    for line in fh:
+        line = line.strip()
+        if not line:
+            continue
+        profile, rep = line.split("\t")
+        p = json.load(open(profile, encoding="utf-8"))
+        k = int(p.get("training", {}).get("k_folds", 0) or 0)
+        reps = int(p["experiment"]["repeats"]) if rep == "-" else 1
+        total += k * reps
+print(total)
+PY
+)"
+DONE_FOLDS=0
 while IFS=$'\t' read -r profile rep; do
   stem="$(basename "$profile" .json)"
   if [[ "$rep" == "-" ]]; then unit="$stem"; args=(); else unit="${stem}.rep${rep}"; args=(--repeat "$rep"); fi
   res="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["dataset"]["results_dir"])' "$profile")"
   log="${res}/logs/${unit}.log"
   mkdir -p "${res}/logs" "${res}/.done" "${res}/.failed"
+  : > "$log"
   echo "[thesis-grid] $(date '+%F %T') start ${unit}"
   start=$SECONDS
+  # Progress watcher: prints flushed "[progress] YYYY-MM-DD HH:MM:SS done/total [restored]" lines
+  # without touching the binary, its exit code, stop signals, log file, or results.
+  WATCH_STOP="$(mktemp)"
+  WATCH_COUNT="$(mktemp)"
+  rm -f "$WATCH_STOP"
+  printf '%s\n' "$DONE_FOLDS" > "$WATCH_COUNT"
+  WATCH_PID=""
+  if (( TOTAL_FOLDS > 0 )); then
+    python3 - "$log" "$WATCH_STOP" "$WATCH_COUNT" "$DONE_FOLDS" "$TOTAL_FOLDS" <<'PY' &
+import datetime, os, re, sys, time
+log_path, stop_path, count_path, done, total = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
+pat_restored = re.compile(r"^\[Thesis\] per-fold \d+: finished before the run was stopped, read from ")
+pat_done = re.compile(r"^\[Thesis\] per-fold \d+: (?:extractor |score-only )")
+pos = 0
+buf = ""
+def drain():
+    global pos, buf, done
+    if not os.path.isfile(log_path):
+        return
+    with open(log_path, "r", encoding="utf-8", errors="replace") as fh:
+        fh.seek(pos)
+        chunk = fh.read()
+        pos = fh.tell()
+    if not chunk:
+        return
+    buf += chunk
+    lines = buf.split("\n")
+    buf = lines.pop()
+    for line in lines:
+        restored = bool(pat_restored.match(line))
+        if restored or pat_done.match(line):
+            done += 1
+            ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            suffix = " restored" if restored else ""
+            print(f"[progress] {ts} {done}/{total}{suffix}", flush=True)
+while not os.path.exists(stop_path):
+    drain()
+    time.sleep(0.5)
+drain()
+with open(count_path, "w", encoding="utf-8") as fh:
+    fh.write(f"{done}\n")
+PY
+    WATCH_PID=$!
+  fi
   rc=0
   "$BIN" --config "$profile" "${args[@]}" > "$log" 2>&1 || rc=$?
+  : > "$WATCH_STOP"
+  if [[ -n "$WATCH_PID" ]]; then
+    wait "$WATCH_PID" || true
+    DONE_FOLDS="$(<"$WATCH_COUNT")"
+  fi
+  rm -f "$WATCH_STOP" "$WATCH_COUNT"
   # Every file the unit's repetitions always write (thesis.cpp: summary and paraconsistent CSV,
   # whatever the phase): e05_<run_tag>_<kind> when the profile has one repetition,
   # e05_<run_tag>_rep<k>_<kind> otherwise -- the writers add "e05_" to a run_tag that already

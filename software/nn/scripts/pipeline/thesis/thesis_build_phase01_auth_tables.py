@@ -176,6 +176,9 @@ def read_runs(prof: dict, results_dir: pathlib.Path, missing: list, protocol: st
     if absent:
         missing.extend(absent)
         return None
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    from parameter_decisions import require_same_seed_rule
+    require_same_seed_rule(files)
     eers, aucs, energies, choices = [], [], [], []
     for f in files:
         summary = json.loads(f.read_text(encoding="utf-8"))
@@ -201,7 +204,7 @@ def read_runs(prof: dict, results_dir: pathlib.Path, missing: list, protocol: st
             choices += [fold_choice(prof, fold, f) for fold in r["fold_models"]]
 
     def spread(v):
-        return statistics.pstdev(v) if len(v) > 1 else None
+        return statistics.stdev(v) if len(v) > 1 else None
 
     return {"n_reps": len(files),
             "mean_eer": statistics.mean(eers), "std_eer": spread(eers),
@@ -506,6 +509,77 @@ def energy_table(sets: dict, out_dir: pathlib.Path) -> None:
     write(table_path(sets, out_dir, "energy"), header, rows)
 
 
+def load_pool_overlay(pool_path: pathlib.Path, base: str, sources: tuple[str, ...]) -> dict[str, dict]:
+    """Read verified fold_choices.json and build clean dsnn/ann cells for `base`."""
+    import importlib.util
+    pool_mod_path = pathlib.Path(__file__).resolve().parent / "20_thesis_pool_choice.py"
+    spec = importlib.util.spec_from_file_location("thesis_pool_choice", pool_mod_path)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    nn_root = pathlib.Path(__file__).resolve().parents[3]
+    mod.verify_choices_file(pool_path, nn_root)
+    payload = json.loads(pool_path.read_text(encoding="utf-8"))
+    all_choices = payload["choices"]
+
+    summary_cache: dict[pathlib.Path, dict] = {}
+    out: dict[str, dict] = {"dsnn": {}, "ann": {}}
+    for clf in ("dsnn", "ann"):
+        for src in sources:
+            for text in ("dep", "indep"):
+                rep_eers: list[float] = []
+                rep_aucs: list[float] = []
+                energies: list[dict] = []
+                choices: list[dict] = []
+                for rep in (0, 1, 2):
+                    fold_eers: list[float] = []
+                    fold_aucs: list[float] = []
+                    rep_energy: list[dict] = []
+                    for f in range(5):
+                        key = f"{base}/{src}/{text}/{clf}/rep{rep}/fold{f}"
+                        if key not in all_choices:
+                            fail(f"{pool_path}: missing pool choice for {key!r}")
+                        c = all_choices[key]
+                        sp = nn_root / c["summary_path"]
+                        if sp not in summary_cache:
+                            summary_cache[sp] = json.loads(sp.read_text(encoding="utf-8"))
+                        r = summary_cache[sp]["results"][0]
+                        fm = r["fold_models"][f]
+                        if c["layer"] == "hidden":
+                            hl = fm["hidden_layer"]
+                            fold_eers.append(finite(hl["eer"], f"{key}.hidden_layer.eer", sp))
+                            fold_aucs.append(finite(hl["auc"], f"{key}.hidden_layer.auc", sp))
+                        else:
+                            fold_eers.append(finite(fm["eer"], f"{key}.eer", sp))
+                            fold_aucs.append(finite(fm["auc"], f"{key}.auc", sp))
+                        if "energy" in fm:
+                            rep_energy.append({k: finite(v, f"{key}.energy.{k}", sp) for k, v in fm["energy"].items()})
+                        choices.append({
+                            "extractor": c.get("extractor_label", str(c.get("extractor_index", ""))),
+                            "grid": (f"{c['hidden_width']}/{c['residual_blocks']}/"
+                                     f"{c['learning_rate']:.0e}/{c['weight_decay']:.0e}"
+                                     f"/{c['arm']}/{c['layer']}"),
+                        })
+                    rep_eers.append(statistics.mean(fold_eers))
+                    rep_aucs.append(statistics.mean(fold_aucs))
+                    if rep_energy:
+                        energies.append({k: statistics.mean(e[k] for e in rep_energy) for k in rep_energy[0]})
+                def _sd(v):
+                    return statistics.stdev(v) if len(v) > 1 else None
+                cell = {
+                    "n_reps": 3,
+                    "mean_eer": statistics.mean(rep_eers),
+                    "std_eer": _sd(rep_eers),
+                    "mean_auc": statistics.mean(rep_aucs),
+                    "std_auc": _sd(rep_aucs),
+                    "choices": choices,
+                }
+                if energies:
+                    cell["energy"] = {k: statistics.mean(e[k] for e in energies) for k in energies[0]}
+                out[clf][(src, text)] = cell
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build the Phase 01 CSV tables.")
     parser.add_argument("--protocol", required=True, choices=sorted(SET_PATTERNS))
@@ -516,6 +590,8 @@ def main() -> int:
                         help="per-fold only, required there: the fixed grid's profiles")
     parser.add_argument("--fixed-results-dir",
                         help="per-fold only, required there: the fixed grid's results")
+    parser.add_argument("--pool-choices",
+                        help="optional per-fold fold_choices.json: override clean dsnn/ann cells from the pool")
     args = parser.parse_args()
     fixed_args = (args.fixed_profiles_dir, args.fixed_results_dir)
     if args.protocol == "per-fold" and None in fixed_args:
@@ -524,9 +600,15 @@ def main() -> int:
     if args.protocol == "fixed" and fixed_args != (None, None):
         fail("--fixed-profiles-dir/--fixed-results-dir belong to --protocol per-fold; the fixed "
              "tables read no other set")
+    if args.pool_choices and args.protocol != "per-fold":
+        fail("--pool-choices belongs to --protocol per-fold")
 
     sets = with_protocol(collect(pathlib.Path(args.profiles_dir), pathlib.Path(args.results_dir),
                                  args.protocol), args.protocol)
+    if args.pool_choices:
+        overlay = load_pool_overlay(pathlib.Path(args.pool_choices), "coretto2017", tuple(SOURCE_ORDER))
+        sets["dsnn"].update(overlay["dsnn"])
+        sets["ann"].update(overlay["ann"])
     out_dir = pathlib.Path(args.tables_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     grid_table(sets, out_dir)
