@@ -102,7 +102,8 @@ auto snorm_to_json(const SnormMetrics& s) -> json
         {"auc_snorm", number(s.auc_snorm)},
         {"eer_znorm", number(s.eer_znorm)},
         {"eer_tnorm", number(s.eer_tnorm)},
-        {"mean_cohort_score", number(s.mean_cohort_score)}};
+        {"mean_cohort_score", number(s.mean_cohort_score)},
+        {"constant_cohorts", s.constant_cohorts}};
 }
 
 auto snorm_from_json(const json& j) -> SnormMetrics
@@ -111,7 +112,8 @@ auto snorm_from_json(const json& j) -> SnormMetrics
         number(j.at("auc_snorm")),
         number(j.at("eer_znorm")),
         number(j.at("eer_tnorm")),
-        number(j.at("mean_cohort_score"))};
+        number(j.at("mean_cohort_score")),
+        j.at("constant_cohorts").get<std::size_t>()};
 }
 
 auto grid_to_json(const GridPoint& p) -> json

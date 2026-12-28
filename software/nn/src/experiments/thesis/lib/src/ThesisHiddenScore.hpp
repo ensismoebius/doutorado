@@ -8,8 +8,8 @@
  * mean, probe, or cohort vector is all-zero (Rule Z, decided 2026-12-28):
  *   - cosine(a, b) == 0.0 whenever a or b is all-zero (both zero -> 0.0, never 1.0),
  *   - the trial stays in the EER/AUC denominator,
- *   - S-norm divides by sd only when sd > 0.0; a constant cohort (sd == 0.0) maps to 0.0 instead of
- *     throwing or dividing by zero,
+ *   - a constant cohort (sd == 0.0) gives the normalized score 0.0 and is counted, as in
+ *     score_norm.hpp,
  *   - zero_embeddings and cohort_zero_embeddings counts are always recorded.
  */
 #pragma once
@@ -67,26 +67,6 @@ inline auto cosine_or_zero(const std::vector<float>& a, const std::vector<float>
     return c;
 }
 
-/// Speaker-equal weighted cohort stats allowing sd == 0 (constant cohort -> sd = 0.0, no throw).
-inline auto safe_cohort_stats(const std::vector<double>& scores,
-    const statistics::snorm::CohortWeights& cw) -> statistics::snorm::CohortStats
-{
-    double mean = 0.0;
-    for (std::size_t i = 0; i < scores.size(); ++i) mean += cw.weights[i] * scores[i];
-    double var = 0.0;
-    for (std::size_t i = 0; i < scores.size(); ++i)
-    {
-        const double d = scores[i] - mean;
-        var += cw.weights[i] * d * d;
-    }
-    return {mean, std::sqrt(var)};
-}
-
-inline auto safe_norm(double s, const statistics::snorm::CohortStats& st) -> double
-{
-    return (st.sd > 0.0) ? (s - st.mean) / st.sd : 0.0;
-}
-
 /// Score hidden-layer trials under Rule Z (raw EER/AUC + optional S-norm).
 /// Caller passes the zero counts already computed; caller uses score_embeddings() when both are 0
 /// for bit-exact parity with the pre-Rule-Z path.
@@ -124,6 +104,7 @@ inline auto score_with_zeros(const std::vector<std::vector<float>>& test_emb,
     std::vector<double> cscores;
     if (want_snorm) cscores.resize(cohort_emb->size());
     double cohort_mean_sum = 0.0;
+    std::size_t constant_cohorts = 0;
 
     for (int spk : speaker_order)
     {
@@ -139,7 +120,8 @@ inline auto score_with_zeros(const std::vector<std::vector<float>>& test_emb,
         {
             for (std::size_t i = 0; i < cohort_emb->size(); ++i)
                 cscores[i] = cosine_or_zero(avg, (*cohort_emb)[i]);
-            const auto st = safe_cohort_stats(cscores, cw);
+            const auto st = statistics::snorm::cohort_stats_or_constant(cscores, cw);
+            if (st.sd == 0.0) ++constant_cohorts;
             cohort_mean_sum += st.mean;
             z_stats[spk] = st;
         }
@@ -158,7 +140,8 @@ inline auto score_with_zeros(const std::vector<std::vector<float>>& test_emb,
             {
                 for (std::size_t i = 0; i < cohort_emb->size(); ++i)
                     cscores[i] = cosine_or_zero(probe, (*cohort_emb)[i]);
-                t_st = safe_cohort_stats(cscores, cw);
+                t_st = statistics::snorm::cohort_stats_or_constant(cscores, cw);
+                if (t_st.sd == 0.0) ++constant_cohorts;
             }
             for (int e_spk : speaker_order)
             {
@@ -167,8 +150,8 @@ inline auto score_with_zeros(const std::vector<std::vector<float>>& test_emb,
                 tr_raw.emplace_back(static_cast<float>(s), is_gen);
                 if (want_snorm)
                 {
-                    const double sz = safe_norm(s, z_stats.at(e_spk));
-                    const double st = safe_norm(s, t_st);
+                    const double sz = statistics::snorm::norm_or_zero(s, z_stats.at(e_spk));
+                    const double st = statistics::snorm::norm_or_zero(s, t_st);
                     tr_z.emplace_back(static_cast<float>(sz), is_gen);
                     tr_t.emplace_back(static_cast<float>(st), is_gen);
                     tr_s.emplace_back(static_cast<float>(0.5 * (sz + st)), is_gen);
@@ -187,6 +170,7 @@ inline auto score_with_zeros(const std::vector<std::vector<float>>& test_emb,
         sm.eer_znorm = statistics::eer_from_trials(std::move(tr_z));
         sm.eer_tnorm = statistics::eer_from_trials(std::move(tr_t));
         sm.mean_cohort_score = cohort_mean_sum / static_cast<double>(speaker_order.size());
+        sm.constant_cohorts = constant_cohorts;
         out.snorm = sm;
     }
     return out;

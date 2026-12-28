@@ -86,7 +86,12 @@ struct SnormCohort
 
 inline auto to_snorm_metrics(const statistics::snorm::SnormResult& r) -> SnormMetrics
 {
-    return {r.eer_snorm, r.auc_snorm, r.eer_znorm, r.eer_tnorm, r.mean_cohort_score};
+    return {r.eer_snorm,
+        r.auc_snorm,
+        r.eer_znorm,
+        r.eer_tnorm,
+        r.mean_cohort_score,
+        r.constant_cohorts};
 }
 
 inline auto enrol_count_of(const statistics::IEERScorer& scorer) -> std::size_t

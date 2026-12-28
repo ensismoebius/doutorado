@@ -463,6 +463,7 @@ TEST(ThesisHiddenRuleZ, ZeroProbeEnrolCohortStayFiniteAndBitExactWhenNoZeros)
     auto r4 = hidden_rule_z::score_with_zeros(emb_nz, lbl, 1U, &cohort_zero, &cohort_lbl, 0U, 2U);
     EXPECT_DOUBLE_EQ(value_of(r4.eer), 0.0);
     EXPECT_EQ(r4.cohort_zero_embeddings, 2U);
+    EXPECT_EQ(value_of(r4.snorm).constant_cohorts, 4U); // 2 enrolments + 2 probes
     EXPECT_TRUE(std::isfinite(value_of(r4.snorm).eer_snorm));
 
     // 5) No zero at all -> matches score_norm::score_fold bit-for-bit
@@ -472,6 +473,7 @@ TEST(ThesisHiddenRuleZ, ZeroProbeEnrolCohortStayFiniteAndBitExactWhenNoZeros)
     EXPECT_DOUBLE_EQ(value_of(r5.auc), ref.auc_raw);
     EXPECT_DOUBLE_EQ(value_of(r5.snorm).eer_snorm, ref.eer_snorm);
     EXPECT_DOUBLE_EQ(value_of(r5.snorm).auc_snorm, ref.auc_snorm);
+    EXPECT_EQ(value_of(r5.snorm).constant_cohorts, ref.constant_cohorts);
 }
 
 // ─── Hidden-layer energy (Part 28 item 2) ──────────────────────────────────

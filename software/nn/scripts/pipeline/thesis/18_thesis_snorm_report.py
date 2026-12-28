@@ -15,6 +15,8 @@ PRE-REGISTERED (2026-12-27, BEFORE ANY RUN WITH S-NORM):
   - Family A (clean): 2 bases x {dsnn, ann, cosine} = 6 tests, Holm.
   - Family B (whisper, DSNN): 2 bases x {voice, earlypron, latepron} x {probes, test} = 12 tests,
     averaged over the 4 whisper levels, Holm.
+- A network that gives one output for every input leaves the cohort without spread (sd = 0): its S-norm
+  score is 0 and the program counts it. The folds with that are counted in described.folds_constant_cohort.
 - Described, not tested: Z-norm and T-norm alone, imagined fusion (Coretto only),
   mean cohort score per fold, and inner-fold raw vs S-norm EER bias check.
 
@@ -65,6 +67,8 @@ def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> di
     sn = container.get("snorm")
     if sn is None:
         raise DecisionError(f"{where}: missing snorm metrics; refusing to average")
+    if "constant_cohorts" not in sn:
+        raise DecisionError(f"{where}: missing constant_cohorts (made by a program older than 2026-12-28)")
     return sn
 
 
@@ -138,6 +142,7 @@ def run_report(
     z_deltas: list[float] = []
     t_deltas: list[float] = []
     inner_biases: list[float] = []
+    constant_folds = 0
 
     clean_bases = (
         ("coretto", "pf01", perfold_dir, CORETTO_SOURCES),
@@ -157,6 +162,7 @@ def run_report(
                         seen.append(sp)
                         for f in FOLDS:
                             sn = require_snorm_cell(fms[f], f"{stem} rep{rep} fold{f}")
+                            constant_folds += int(sn["constant_cohorts"]) > 0
                             per_cell_raw[(rep, f)].append(raw_eers[f])
                             per_cell_sn[(rep, f)].append(float(sn["eer_snorm"]))
                             cohort_means.append(float(sn["mean_cohort_score"]))
@@ -215,6 +221,7 @@ def run_report(
                         seen.append(sp)
                         for f in FOLDS:
                             sn = require_snorm_cell(fms[f], f"{stem} rep{rep} fold{f}")
+                            constant_folds += int(sn["constant_cohorts"]) > 0
                             per_lvl_raw[(rep, f)].append(raw_eers[f])
                             per_lvl_sn[(rep, f)].append(float(sn["eer_snorm"]))
                 for k in sorted(per_lvl_raw):
@@ -255,6 +262,7 @@ def run_report(
             "mean_tnorm_delta": float(np.mean(t_deltas)),
             "mean_cohort_score": float(np.mean(cohort_means)),
             "mean_inner_eer_minus_snorm": float(np.mean(inner_biases)),
+            "folds_constant_cohort": constant_folds,
         },
     }
 

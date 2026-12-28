@@ -4,6 +4,13 @@
  *
  * Uses speaker-equal-weighted mean and weighted population variance over all cohort recordings
  * (each speaker carries total weight 1 / n_speakers), with speaker weights computed ONCE per fold.
+ *
+ * A cohort whose scores are all equal (a network that gives one output for every input) cannot
+ * scale a score. Equal means up to kMinCohortSpread, the rounding of the cosines. score_fold()
+ * then gives the normalized score 0.0, keeps the trial and counts the case in
+ * SnormResult::constant_cohorts, so a collapsed network is reported and does not stop the run; its
+ * raw EER is unaffected. The single-score functions stay strict and throw.
+ *
  * Reuses statistics::eer_from_trials / mann_whitney_auc so raw EER/AUC share one definition.
  */
 #pragma once
@@ -21,6 +28,12 @@
 
 namespace statistics::snorm
 {
+
+/// Cohort scores closer than this (largest minus smallest) are equal: the cosines come from float
+/// unit vectors, so equal inputs give scores up to about 1e-7 apart, and whether that ends as an sd
+/// of 0 or of 1e-17 depends on the CPU. Measured 2026-12-28: at most 3e-8 in collapsed networks
+/// (9030 cohorts), at least 0.33 in healthy ones (5418 cohorts).
+inline constexpr double kMinCohortSpread = 1e-6;
 
 struct CohortStats
 {
@@ -59,6 +72,8 @@ struct SnormResult
     double eer_znorm = 0.0;
     double eer_tnorm = 0.0;
     double mean_cohort_score = 0.0;
+    /// Enrolments and probes whose cohort scores were all equal (normalized score 0.0).
+    std::size_t constant_cohorts = 0;
 };
 
 inline void require_finite(double v, const char* what)
@@ -74,8 +89,9 @@ inline void require_positive_sd(double sd, const char* what)
         throw std::invalid_argument(std::string("score_norm: zero or negative sd for ") + what);
 }
 
-/// Speaker-equal-weighted mean and population sd using precomputed CohortWeights.
-inline auto cohort_stats(const std::vector<double>& scores, const CohortWeights& cw) -> CohortStats
+/// Speaker-equal-weighted mean and population sd; a constant cohort gives sd == 0 exactly.
+inline auto cohort_stats_or_constant(const std::vector<double>& scores, const CohortWeights& cw)
+    -> CohortStats
 {
     if (scores.empty() || scores.size() != cw.weights.size())
         throw std::invalid_argument(
@@ -88,6 +104,9 @@ inline auto cohort_stats(const std::vector<double>& scores, const CohortWeights&
     }
     require_finite(mean, "cohort mean");
 
+    const auto [lowest, highest] = std::minmax_element(scores.begin(), scores.end());
+    if (*highest - *lowest < kMinCohortSpread) return {mean, 0.0};
+
     double var = 0.0;
     for (std::size_t i = 0; i < scores.size(); ++i)
     {
@@ -95,8 +114,23 @@ inline auto cohort_stats(const std::vector<double>& scores, const CohortWeights&
         var += cw.weights[i] * d * d;
     }
     const double sd = std::sqrt(var);
-    require_positive_sd(sd, "cohort");
+    require_finite(sd, "cohort sd");
     return {mean, sd};
+}
+
+/// The same, refusing a constant cohort.
+inline auto cohort_stats(const std::vector<double>& scores, const CohortWeights& cw) -> CohortStats
+{
+    const CohortStats st = cohort_stats_or_constant(scores, cw);
+    require_positive_sd(st.sd, "cohort");
+    return st;
+}
+
+/// (s - mean) / sd, or 0.0 for a constant cohort; the caller counts those.
+inline auto norm_or_zero(double s, const CohortStats& st) -> double
+{
+    require_finite(s, "score");
+    return st.sd > 0.0 ? (s - st.mean) / st.sd : 0.0;
 }
 
 /// Convenience overload computing CohortWeights directly.
@@ -199,6 +233,7 @@ inline auto score_fold(const std::vector<std::vector<float>>& test_emb,
     std::map<int, CohortStats> z_stats;
     std::vector<double> cscores(unit_cohort.size());
     double cohort_mean_sum = 0.0;
+    std::size_t constant_cohorts = 0;
 
     for (int spk : speaker_order)
     {
@@ -213,7 +248,8 @@ inline auto score_fold(const std::vector<std::vector<float>>& test_emb,
         auto u = l2_normalized_copy(avg);
         for (std::size_t i = 0; i < unit_cohort.size(); ++i)
             cscores[i] = dot_cosine(u, unit_cohort[i]);
-        const auto st = cohort_stats(cscores, cw);
+        const auto st = cohort_stats_or_constant(cscores, cw);
+        if (st.sd == 0.0) ++constant_cohorts;
         cohort_mean_sum += st.mean;
         tmpl[spk] = std::move(u);
         z_stats[spk] = st;
@@ -228,14 +264,15 @@ inline auto score_fold(const std::vector<std::vector<float>>& test_emb,
             const auto u_probe = l2_normalized_copy(test_emb[idxs[p]]);
             for (std::size_t i = 0; i < unit_cohort.size(); ++i)
                 cscores[i] = dot_cosine(u_probe, unit_cohort[i]);
-            const auto t_st = cohort_stats(cscores, cw);
+            const auto t_st = cohort_stats_or_constant(cscores, cw);
+            if (t_st.sd == 0.0) ++constant_cohorts;
 
             for (int e_spk : speaker_order)
             {
                 const double s = dot_cosine(u_probe, tmpl.at(e_spk));
                 const bool is_gen = (e_spk == spk);
-                const double sz = z_norm(s, z_stats.at(e_spk));
-                const double st = t_norm(s, t_st);
+                const double sz = norm_or_zero(s, z_stats.at(e_spk));
+                const double st = norm_or_zero(s, t_st);
                 const double ss = 0.5 * (sz + st);
                 tr_raw.emplace_back(static_cast<float>(s), is_gen);
                 tr_z.emplace_back(static_cast<float>(sz), is_gen);
@@ -253,6 +290,7 @@ inline auto score_fold(const std::vector<std::vector<float>>& test_emb,
     res.eer_znorm = statistics::eer_from_trials(std::move(tr_z));
     res.eer_tnorm = statistics::eer_from_trials(std::move(tr_t));
     res.mean_cohort_score = cohort_mean_sum / static_cast<double>(speaker_order.size());
+    res.constant_cohorts = constant_cohorts;
     return res;
 }
 

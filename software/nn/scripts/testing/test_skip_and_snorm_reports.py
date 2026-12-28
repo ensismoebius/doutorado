@@ -118,7 +118,7 @@ def _make_snorm_fixture(pf: pathlib.Path, pfbx: pathlib.Path, effect: float = 0.
                         raw = 0.35 + rng.normal(0.0, 0.005, size=5)
                         sn = raw - effect + rng.normal(0.0, 0.002, size=5)
                         snorms = [
-                            {"eer_snorm": float(sn[f]), "auc_snorm": 0.7, "eer_znorm": float(sn[f]), "eer_tnorm": float(sn[f]), "mean_cohort_score": 0.1}
+                            {"eer_snorm": float(sn[f]), "auc_snorm": 0.7, "eer_znorm": float(sn[f]), "eer_tnorm": float(sn[f]), "mean_cohort_score": 0.1, "constant_cohorts": 0}
                             for f in range(5)
                         ]
                         _write_unit(rdir, stem, rep, raw.tolist(), raw.tolist(), snorms)
@@ -135,7 +135,7 @@ def _make_snorm_fixture(pf: pathlib.Path, pfbx: pathlib.Path, effect: float = 0.
                         raw = 0.40 + rng.normal(0.0, 0.005, size=5)
                         sn = raw - effect + rng.normal(0.0, 0.002, size=5)
                         snorms = [
-                            {"eer_snorm": float(sn[f]), "auc_snorm": 0.65, "eer_znorm": float(sn[f]), "eer_tnorm": float(sn[f]), "mean_cohort_score": 0.05}
+                            {"eer_snorm": float(sn[f]), "auc_snorm": 0.65, "eer_znorm": float(sn[f]), "eer_tnorm": float(sn[f]), "mean_cohort_score": 0.05, "constant_cohorts": 0}
                             for f in range(5)
                         ]
                         _write_unit(rdir, stem, rep, raw.tolist(), raw.tolist(), snorms)

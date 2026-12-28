@@ -308,14 +308,14 @@ TEST(ScoreOnlyMode, TheHiddenLayerTakesThePlaceOfTheOutputLayer)
     thesis::FoldResult fold;
     fold.eer = 0.4;
     fold.auc = 0.6;
-    fold.snorm = thesis::SnormMetrics{0.41, 0.61, 0.0, 0.0, 0.0};
+    fold.snorm = thesis::SnormMetrics{0.41, 0.61, 0.0, 0.0, 0.0, 3};
     EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // not scored
     fold.hidden = thesis::HiddenLayerScore{};
     fold.hidden->zero_embeddings = 3;
     EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // silent recordings
     fold.hidden->eer = 0.1;
     fold.hidden->auc = 0.9;
-    fold.hidden->snorm = thesis::SnormMetrics{0.11, 0.91, 0.0, 0.0, 0.0};
+    fold.hidden->snorm = thesis::SnormMetrics{0.11, 0.91, 0.0, 0.0, 0.0, 7};
     EXPECT_THROW(thesis::score_by_hidden_layer(fold), std::runtime_error); // missing hidden energy
     thesis::InferenceEnergy he;
     he.nj = 1.25;

@@ -51,6 +51,9 @@ struct SnormMetrics
     double eer_znorm = 0.0;
     double eer_tnorm = 0.0;
     double mean_cohort_score = 0.0;
+    /// Enrolments and probes whose cohort scores were all equal (score_norm.hpp): above 0 the
+    /// network gave one output for every input and the normalized EER says nothing.
+    std::size_t constant_cohorts = 0;
 };
 
 // Verification with the last hidden layer as the embedding, on the pass that scored the output

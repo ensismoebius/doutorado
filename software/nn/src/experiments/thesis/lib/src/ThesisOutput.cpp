@@ -188,7 +188,8 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
                 {"auc_snorm", fold.hidden->snorm->auc_snorm},
                 {"eer_znorm", fold.hidden->snorm->eer_znorm},
                 {"eer_tnorm", fold.hidden->snorm->eer_tnorm},
-                {"mean_cohort_score", fold.hidden->snorm->mean_cohort_score}};
+                {"mean_cohort_score", fold.hidden->snorm->mean_cohort_score},
+                {"constant_cohorts", fold.hidden->snorm->constant_cohorts}};
         if (fold.hidden->energy) hj["energy"] = energy_json(*fold.hidden->energy);
         fj["hidden_layer"] = std::move(hj);
     }
@@ -197,7 +198,8 @@ auto build_fold_entry_json(const FoldResult& fold) -> nlohmann::json
             {"auc_snorm", fold.snorm->auc_snorm},
             {"eer_znorm", fold.snorm->eer_znorm},
             {"eer_tnorm", fold.snorm->eer_tnorm},
-            {"mean_cohort_score", fold.snorm->mean_cohort_score}};
+            {"mean_cohort_score", fold.snorm->mean_cohort_score},
+            {"constant_cohorts", fold.snorm->constant_cohorts}};
     if (fold.selection) fj["selection"] = selection_json(*fold.selection);
     if (fold.network)
     {
