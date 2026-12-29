@@ -734,8 +734,6 @@
 
 		\par Cada modelo recebe uma janela de \tn{prelim.pre.window} amostras consecutivas de um sinal. A janela é padronizada com a média e o desvio-padrão dela própria. O modelo comprime a janela em uma camada de código de $d$ valores e a reconstrói a partir desse código. O erro de reconstrução é o erro quadrático médio (EQM) entre a janela e a reconstrução. Como as janelas são padronizadas, um preditor que devolve sempre a janela média do treino tem EQM perto de 1 (\tn{prelim.main.fsdd.mean.mse} no FSDD).
 
-		\par \pendenteMarca{[PENDENTE: comparação de janelas de 64, 128, 256, 512 e 1024 amostras]}
-
 		\par O estudo usa quatro bases. O FSDD \cite{jackson2018fsdd} e o AudioMNIST \cite{becker2024audiomnist} trazem dígitos falados. O EEGMMIDB \cite{schalk2004bci2000,goldberger2000physiobank} e a base de Siena \cite{detti2020siena} trazem \ac{EEG} de escalpo, do qual o estudo lê o primeiro canal de cada registro. A camada de código tem $d = \tn{prelim.main.fsdd.latent}$ valores nas bases de fala e $d = \tn{prelim.main.eegmmidb.latent}$ nas bases de \ac{EEG}.
 
 		\par A validação cruzada separa locutores e sujeitos. O grupo é o locutor, nas bases de fala, e o sujeito, nas bases de \ac{EEG}. Os grupos são ordenados e divididos em \tn{prelim.main.folds} blocos. Na dobra $f$, o bloco $f$ é o teste, o bloco $f+1$ é a validação e os demais blocos são o treino. Nenhum grupo aparece em dois conjuntos da mesma dobra. No FSDD e no EEGMMIDB, as dobras 0 e 1 serviram ao desenvolvimento do método, e os resultados usam só as outras \tn{prelim.main.fsdd.nfolds}. No AudioMNIST e em Siena, os resultados usam as \tn{prelim.main.audiomnist.nfolds} dobras.
@@ -747,6 +745,59 @@
 			\item a \ac{PCA} \cite{jolliffe2006principal} com $k = d$ componentes, ajustada nas janelas de treino e de validação da dobra. São as mesmas janelas em que os \textit{autoencoders} fazem o treino final, e as janelas de teste ficam de fora. A pré-validação da \autoref{apend:estudoPreliminar:sec:seq} usa a mesma \ac{PCA}.
 		\end{itemize}
 		Os dois \textit{autoencoders} treinam no máximo \tn{prelim.main.epochs} épocas, e cada dobra se repete com \tn{prelim.main.seeds} sementes.
+
+	\section{Escolha do comprimento da janela}
+	\label{apend:estudoPreliminar:sec:janela}
+
+		\par O estudo começou com janelas de \tn{prelim.pre.window} amostras sem ter medido outro comprimento. Um teste comparou depois cinco comprimentos: 64, 128, 256, 512 e 1024 amostras. Nas bases de fala, com \tn{prelim.window.voice.rate} amostras por segundo, eles vão de \tn{prelim.window.voice.first} a \tn{prelim.window.voice.last} milissegundos de sinal. Nas bases de \ac{EEG}, com \tn{prelim.window.eeg.rate} amostras por segundo, vão de \tn{prelim.window.eeg.first} a \tn{prelim.window.eeg.last} segundos.
+
+		\par A camada de código cresce junto com a janela. Para uma janela de $M$ amostras, ela tem $d = M/16$ valores na fala e $d = M/4$ no \ac{EEG}. Com 64 amostras de fala, por exemplo, o código tem 4 valores; com 1024, tem 64. Todos os comprimentos têm assim a mesma taxa de compressão.
+
+		\par Cada dobra escolhe o seu comprimento pelo erro de validação. Para cada comprimento, o \ac{SNN}-AE e o \ac{ANN}-AE treinam com os grupos de treino e reconstroem as janelas dos grupos de validação. A média dos erros das duas redes, nas \tn{prelim.main.seeds} repetições, é a pontuação do comprimento. A dobra fica com o comprimento de menor pontuação, e o erro de teste não entra na escolha.
+
+		% Colunas: base,folds,error64,chosen64,...,error1024,chosen1024
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: erro de validação por comprimento da janela]{EQM de validação do estudo preliminar por comprimento da janela, em amostras: média do \ac{SNN}-AE e do \ac{ANN}-AE nas dobras de resultado. Entre parênteses, o número de dobras que escolheram o comprimento. O traço marca o comprimento que não foi testado na base.}
+			\label{tab:estudoPreliminarJanela}
+			\tableZebraStripe
+			\footnotesize
+			\begin{tabular}{@{}lrrrrrr@{}}
+				\tableHeaderRow \textbf{Base} & \hd{\textbf{Dobras}} & \hd{\textbf{64}} & \hd{\textbf{128}} & \hd{\textbf{256}} & \hd{\textbf{512}} & \hd{\textbf{1024}} \\
+				\csvreader[late after line=\\, late after last line=\\]{tables/prelim_window_choice.csv}{}%
+					{\csvcoli & \csvcolii & \dec{\csvcoliii} (\csvcoliv) & \dec{\csvcolv} (\csvcolvi) & \dec{\csvcolvii} (\csvcolviii) & \dec{\csvcolix} (\csvcolx) & \ifcsvstrcmp{\csvcolxi}{}{---}{\dec{\csvcolxi} (\csvcolxii)}}%
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{12\_\allowbreak meeting01\_\allowbreak window\_\allowbreak choice.py}).}
+		\end{table}
+
+		\par As janelas curtas tiveram os menores erros de validação nas quatro bases (\autoref{tab:estudoPreliminarJanela}). Das \tn{prelim.window.folds} dobras, \tn{prelim.window.chosen.64} escolheram 64 amostras, \tn{prelim.window.chosen.128} escolheram 128 e \tn{prelim.window.chosen.256} escolheu 256. A janela de 1024 amostras foi testada só no FSDD e no EEGMMIDB, e teve o maior erro nas duas.
+
+		\par Essa escolha tem dois limites. O primeiro é que 64 amostras é o menor comprimento testado: uma janela ainda mais curta pode ter erro menor. O segundo vem da padronização. A média e o desvio-padrão de cada janela não passam pela camada de código, e o modelo os recebe prontos. Um trecho de 1024 amostras tem um par desses valores quando é uma única janela, e \tn{prelim.window.pieces} pares quando é cortado em janelas de 64. A padronização favorece, portanto, as janelas curtas.
+
+		\par O comprimento muda a comparação com a \ac{PCA}. A \autoref{tab:estudoPreliminarJanelaTeste} traz o erro de teste em cada comprimento, lido depois da escolha.
+
+		% Colunas: base,length,groups,pca,ann,snn,ann_minus_pca,ann_wins
+		\begin{table}[!htb]
+			\centering
+			\caption[Estudo preliminar: erro de teste por comprimento da janela]{EQM de teste do estudo preliminar por comprimento da janela, em amostras: média dos grupos de teste (locutores ou sujeitos) das dobras de resultado. ``Diferença'' é o erro do \ac{ANN}-AE menos o da \ac{PCA}. A última coluna conta os grupos em que o \ac{ANN}-AE errou menos que a \ac{PCA}. Em Siena, com 256 amostras, os erros diferem um pouco dos da \autoref{tab:estudoPreliminarEqm}, que faz a média das dobras, porque as dobras dessa base têm números diferentes de sujeitos.}
+			\label{tab:estudoPreliminarJanelaTeste}
+			\tableZebraStripe
+			\footnotesize
+			\begin{tabular}{@{}lrrrrrr@{}}
+				\tableHeaderRow \textbf{Base} & \hd{\textbf{Janela}} & \hd{\textbf{PCA}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{Diferença}} & \hd{\textbf{Grupos}} \\
+				\csvreader[late after line=\\, late after last line=\\]{tables/prelim_window_test.csv}{}%
+					{\csvcoli & \csvcolii & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \csvcolviii/\csvcoliii}%
+				\bottomrule
+			\end{tabular}
+			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{12\_\allowbreak meeting01\_\allowbreak window\_\allowbreak choice.py}).}
+		\end{table}
+
+		\par A vantagem da \ac{PCA} sobre o \ac{ANN}-AE cresce com o comprimento nas quatro bases. No FSDD, por exemplo, a diferença vai de $\tn{prelim.window.fsdd.64.dpca}$ com 64 amostras a $\tn{prelim.window.fsdd.1024.dpca}$ com 1024. No \ac{EEG}, a \ac{PCA} erra menos que o \ac{ANN}-AE em todos os grupos e em todos os comprimentos. Na fala com 64 amostras, a diferença entre os dois é menor que 0,01: o \ac{ANN}-AE errou menos em \tn{prelim.window.fsdd.64.annwins} dos \tn{prelim.window.fsdd.groups} locutores do FSDD e em \tn{prelim.window.audiomnist.64.annwins} dos \tn{prelim.window.audiomnist.groups} do AudioMNIST. O \ac{SNN}-AE tem erro médio maior que o da \ac{PCA} em todos os comprimentos.
+
+		\par A \ac{PCA} não entra na pontuação. O comprimento escolhido é, portanto, o melhor para as duas redes. A \ac{PCA} tem no FSDD o seu menor erro com 1024 amostras ($\tn{prelim.window.fsdd.1024.pca}$).
+
+		\par \pendenteMarca{[PENDENTE: Tabelas~\ref{tab:estudoPreliminarEqm} e~\ref{tab:estudoPreliminarDif} com o comprimento de cada dobra]}
 
 	\section{A PCA contra os dois \textit{autoencoders}}
 	\label{apend:estudoPreliminar:sec:pca}

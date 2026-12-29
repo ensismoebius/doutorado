@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""16_thesis_autoencoder_quality.py -- which autoencoder builds the best feature vector? The two tables of ch. 4.
+"""16_thesis_autoencoder_quality.py -- which autoencoder builds the best feature vector? The four tables of ch. 4.
 
 Quality is D_penalized (paraconsistent feature engineering): a distance, so the lowest is the best. The tables of
-Phase 00 list every configuration of one family and signal; none of them answers three questions side by side:
+Phase 00 list every configuration of one family and signal; none of them answers these questions side by side:
 
   tables/ae_quality.csv         the best extractor of each kind on the whole Coretto base, with the SNN-AE twice: as every
                                 experiment ran it, and with the best other neuron (surrogate gradient or membrane reset)
@@ -10,6 +10,10 @@ Phase 00 list every configuration of one family and signal; none of them answers
   tables/ae_quality_folds.csv   the ANN-AE against the SNN-AE when only the training speakers of a fold are read, on both
                                 bases: the configuration of each with the lowest mean over the 15 folds, and in how many
                                 folds the best ANN-AE scored lower than the best SNN-AE
+  tables/ae_depth.csv           what more encoder layers do when nothing else changes: the ANN-AE and the latency SNN-AE with 8
+                                values in the code layer, the only size tested with every depth from 2 to 6 layers
+  tables/ae_against_others.csv  the best autoencoder of each fold against the best handcrafted extractor and the best PCA of
+                                the same fold: the comparison that decides which vector the networks receive
 
 Nothing is trained and nothing is typed: the values come from results/thesis/{phase00,p00depth,p00neuron,pfae}.
 thesis_build_text_numbers.py reads the same functions, so the prose and the tables cannot disagree.
@@ -98,9 +102,10 @@ def whole_base(phase00=None):
         for r in aes:
             if r["label"] in initial and abs(initial[r["label"]] - r["mean_d_penalized"]) > TOLERANCE:
                 fail(f"{signal}, {r['label']}: {initial[r['label']]:.4f} in p00neuron and {r['mean_d_penalized']:.4f} in phase00.")
-        found[signal] = {"hc": row(ranked[f"hc_{signal}"][0]), "pca": row(ranked[f"pca_{signal}"][0]),
+        found[signal] = {"hc": {**row(ranked[f"hc_{signal}"][0]), "loso": ranked[f"hc_{signal}"][0]["loso_sd"]}, "pca": row(ranked[f"pca_{signal}"][0]),
                          "ann": row(next(r for r in aes if r["label"].startswith("ANN-AE"))),
                          "snn": row(next(r for r in aes if r["label"].startswith("SNN-AE"))),
+                         "snn2": row(next(r for r in ranked[f"ae_{signal}"] if r["label"].startswith("SNN-AE"))),  # two layers, as the alternatives
                          "other": next(r for r in arms[signal] if r["neuron"])}
     return found
 
@@ -151,6 +156,57 @@ def within_folds():
     return found
 
 
+DEPTHS = range(2, 7)
+SIZE = "tiny"  # 8 values in the code layer
+ENCODERS = {"ann": "ann", "snn": "snn_latency"}
+
+
+def by_depth():
+    """{kind: {signal: {layers: [D_penalized of the three repetitions]}}} for the autoencoders of SIZE."""
+    found = {}
+    for kind, name in ENCODERS.items():
+        found[kind] = {}
+        for signal in SIGNALS:
+            found[kind][signal] = {}
+            for layers in DEPTHS:
+                phase, start = ("phase00", "p00_ae") if layers == 2 else ("p00depth", f"p00d_l{layers}_ae")
+                paths = sorted((NN / "results/thesis" / phase).glob(f"e05_e05_{start}_{name}_{SIZE}_{signal}_rep?_summary.json"))
+                if len(paths) != 3:
+                    fail(f"{phase}: {len(paths)} of 3 repetitions of {name} {SIZE} {signal} with {layers} layers.")
+                runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+                if any(len(r["config"]["feature_extraction"]["autoencoder"]["encoder_layer_spec"]) != layers for r in runs):
+                    fail(f"{paths[0]}: the encoder does not have {layers} layers.")
+                found[kind][signal][layers] = [r["best_d_penalized"] for r in runs]
+    return found
+
+
+def against_the_others():
+    """{(base, signal): {"hc"/"pca"/"two"/"ae": mean over the folds of the best of each kind, "wins": folds where the best
+    autoencoder beats the best handcrafted extractor, "wins_two": the same with the autoencoders of two layers and the initial neuron,
+    "pca_wins": folds where the best PCA beats the handcrafted one, "wins_pca": folds where the best autoencoder beats the best PCA, "layers": the encoder layers of the winners, "kinds": their models,
+    "n": candidates of each family}}. The scores are the ones 14_ chooses from."""
+    choice = load("14_thesis_autoencoder_choice")
+    aes, others, _ = choice.ranked(NN)
+    folds = collections.defaultdict(list)
+    for cell, scores in aes.items():
+        family = lambda name, cell=cell: [s for s in others[cell] if s[0].startswith(name)]  # noqa: E731
+        folds[cell[:2]].append({"hc": family("handcrafted"), "pca": family("pca"), "two": scores[:choice.INITIAL], "ae": scores})
+    bases = {"coretto2017": "co", "biomex2021": "bx"}
+    found = {}
+    for (source, signal), rows in folds.items():
+        if len(rows) != FOLDS:
+            fail(f"{source}, {signal}: {len(rows)} of {FOLDS} folds.")
+        best = [{k: min(v, key=lambda s: s[1]) for k, v in r.items()} for r in rows]
+        won = [b["ae"][0] for b in best if b["ae"][1] < b["hc"][1]]
+        found[bases[source], signal] = {
+            **{k: statistics.mean(b[k][1] for b in best) for k in ("hc", "pca", "two", "ae")},
+            "wins": len(won), "wins_two": sum(b["two"][1] < b["hc"][1] for b in best), "pca_wins": sum(b["pca"][1] < b["hc"][1] for b in best),
+            "wins_pca": sum(b["ae"][1] < b["pca"][1] for b in best),
+            "layers": sorted({len(name.split()[2].split("-")) for name in won}), "kinds": sorted({name.split()[1].removeprefix("model=") for name in won}),
+            "n": {k: len(rows[0][k]) for k in ("hc", "pca", "ae")}}
+    return found
+
+
 def configuration(row):
     """A configuration without the name of its kind, which the table has in its own column."""
     label = row["label"].removeprefix("ANN-AE ").removeprefix("SNN-AE ").removeprefix("PCA ").strip()
@@ -183,6 +239,14 @@ def main():
           [[BASES[b][0], SIGNALS[s], configuration({**r["ann"], "neuron": ""}), f"{r['ann']['mean']:.4f}",
             configuration({**r["snn"], "neuron": ""}), f"{r['snn']['mean']:.4f}", f"{r['ann_wins']}/{FOLDS}"]
            for b, signals in folds.items() for s, r in signals.items()])
+    depth = by_depth()
+    write("ae_depth.csv", ["autoencoder", "signal", *(f"layers{k}" for k in DEPTHS)],
+          [[{"ann": "ANN-AE", "snn": "SNN-AE latency"}[kind], SIGNALS[s], *(f"{statistics.mean(v[k]):.4f}" for k in DEPTHS)]
+           for kind, signals in depth.items() for s, v in signals.items()])
+    others = against_the_others()
+    write("ae_against_others.csv", ["base", "signal", "handcrafted", "pca", "autoencoder_two_layers", "autoencoder", "wins"],
+          [[BASES[b][0], SIGNALS[s], *(f"{r[k]:.4f}" for k in ("hc", "pca", "two", "ae")), f"{r['wins']}/{FOLDS}"]
+           for b, (_, _, signals) in BASES.items() for s in signals for r in [others[b, s]]])
 
 
 if __name__ == "__main__":

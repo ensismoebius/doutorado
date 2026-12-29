@@ -32,11 +32,23 @@ meeting01-loso.json):
 
 # command-center: label="Escolher o tamanho da janela" after="windowval" makes="software/nn/results/decisions/window.json" cost="segundos"
 
+With --tables DIR it writes instead the two tables of the thesis's appendix, on the folds that enter the results:
+
+    prelim_window_choice.csv   base; validation error (mean over folds) and folds that chose each length
+    prelim_window_test.csv     base, length; test error of the PCA, the ANN-AE and the SNN-AE, mean over the
+                               held-out speakers or subjects, ANN-AE minus PCA, and in how many of them the
+                               ANN-AE erred less. Read after the choice; it does not enter it.
+
+The PCA is fitted here for every length (03_ stores it only for the chosen one), with k in the same proportion.
+
 Usage, from software/nn: ~/.venv/bin/python scripts/pipeline/meeting01/12_meeting01_window_choice.py
+                         ~/.venv/bin/python scripts/pipeline/meeting01/12_meeting01_window_choice.py --tables DIR
                          ~/.venv/bin/python scripts/pipeline/meeting01/12_meeting01_window_choice.py --self-test
 """
 import argparse
-import itertools
+import collections
+import csv
+import importlib.util
 import json
 import pathlib
 import statistics
@@ -45,7 +57,7 @@ import sys
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
 sys.path.insert(1, str(pathlib.Path(__file__).resolve().parent))
-from meeting01_results import RESULTS_FORMAT  # noqa: E402
+from meeting01_results import RESULTS_FORMAT, ResultsError, is_headline_fold  # noqa: E402
 from parameter_decisions import DecisionError, write_choice  # noqa: E402
 
 LENGTHS = (64, 128, 256, 512, 1024)
@@ -154,6 +166,73 @@ def run(root):
     return values, kept
 
 
+SHOWN = {"fsdd": "FSDD", "audiomnist": "AudioMNIST", "eegmmidb": "EEGMMIDB", "siena": "Siena"}
+
+
+def choice_rows(scores):
+    """Rows of prelim_window_choice.csv; scores: {(base, fold): {length: validation error}}."""
+    rows = []
+    for b in ALL_BASES:
+        folds = [s for (base, _), s in sorted(scores.items()) if base == b]
+        chosen = collections.Counter(choose(s) for s in folds)
+        row = {"base": SHOWN[b], "folds": len(folds)}
+        for m in LENGTHS:
+            tested = [s[m] for s in folds if m in s]
+            if tested and len(tested) != len(folds):
+                raise DecisionError(f"{b}: {m} samples tested in {len(tested)} of {len(folds)} folds; the means would not compare.")
+            row |= {f"error{m}": f"{statistics.fmean(tested):.4f}" if tested else "", f"chosen{m}": chosen[m] if tested else ""}
+        rows.append(row)
+    return rows
+
+
+def test_errors(root, base, fold, length, baselines, profile):
+    """{model: {speaker or subject: mean test error}} of one fold, with the PCA fitted here."""
+    folder, tag = ("meeting01", "meeting01_loso") if length == IN_USE else ("meeting01_window", f"meeting01_window{length}")
+    result = baselines._process_fold(root / "results" / folder, tag, base, fold, profile)
+    errors = collections.defaultdict(lambda: collections.defaultdict(list))
+    one_code = profile.encodings[0]  # the references are the same number under every encoding
+    for r in result.family_rows + [r for r in result.reference_rows if r["encoding"] == one_code]:
+        if r["split"] == "test":
+            errors[r["model"]][r["speaker_id"]].append(float(r["mse"]))
+    means = {model: {who: statistics.fmean(e) for who, e in people.items()} for model, people in errors.items()}
+    if len({frozenset(people) for people in means.values()}) != 1:
+        raise DecisionError(f"{base}/fold{fold}, {length} samples: the models were not tested on the same people.")
+    return means
+
+
+def test_row(base, length, folds):
+    """A row of prelim_window_test.csv; folds: what test_errors gives, one per fold."""
+    people = [(f["pca"][who], f["ann-ae"][who], f["snn-ae"][who]) for f in folds for who in sorted(f["pca"])]
+    pca, ann, snn = zip(*people)
+    return {"base": SHOWN[base], "length": length, "groups": len(pca), "pca": f"{statistics.fmean(pca):.4f}",
+            "ann": f"{statistics.fmean(ann):.4f}", "snn": f"{statistics.fmean(snn):.4f}",
+            "ann_minus_pca": f"{statistics.fmean(a - p for a, p in zip(ann, pca)):.4f}",
+            "ann_wins": sum(a < p for a, p in zip(ann, pca))}
+
+
+def write_tables(root, out):
+    """The appendix's tables: the validation errors that chose the length, and the test errors at every length."""
+    spec = importlib.util.spec_from_file_location("baselines", pathlib.Path(__file__).with_name("03_meeting01_pca_mean_baselines.py"))
+    baselines = importlib.util.module_from_spec(spec)
+    sys.modules["baselines"] = baselines  # its dataclasses look their module up
+    spec.loader.exec_module(baselines)
+    profile = baselines.load_profile(root / "src/experiments/meeting01/profiles/meeting01-loso.json")
+    cells_used = [(b, f) for b, f in sorted(EXPECTED_LENGTHS) if is_headline_fold(b, f)]
+    scores = {(b, f): {m: score(root / SCORES / name(m, b, f), m, b, f) for m in lengths_for(b, f)} for b, f in cells_used}
+    tests = []
+    for b in ALL_BASES:
+        for m in LENGTHS:
+            folds = [test_errors(root, b, f, m, baselines, profile) for base, f in cells_used if base == b and m in lengths_for(b, f)]
+            if folds:
+                tests.append(test_row(b, m, folds))
+    for file, rows in (("prelim_window_choice.csv", choice_rows(scores)), ("prelim_window_test.csv", tests)):
+        with (out / file).open("w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+        print(f"[window-choice] {out / file}: {len(rows)} rows")
+
+
 def self_test():
     """Made-up scores with known answers."""
     import tempfile
@@ -189,16 +268,25 @@ def self_test():
             except DecisionError:
                 continue
             raise AssertionError("a score that does not reproduce, or is missing, has to be refused")
+    rows = choice_rows({(b, 2): {64: 0.5, 256: 0.25} for b in ALL_BASES} | {("siena", 3): {64: 0.1, 256: 0.75}})
+    if rows[3] != {"base": "Siena", "folds": 2, "error64": "0.3000", "chosen64": 1, "error128": "", "chosen128": "", "error256": "0.5000",
+                   "chosen256": 1, "error512": "", "chosen512": "", "error1024": "", "chosen1024": ""}:
+        raise AssertionError(f"choice_rows: {rows[3]}")
+    row = test_row("fsdd", 64, [{"pca": {"1": 0.5, "2": 0.2}, "ann-ae": {"1": 0.4, "2": 0.4}, "snn-ae": {"1": 0.6, "2": 0.6}}])
+    if (row["ann_minus_pca"], row["ann_wins"], row["groups"], row["pca"]) != ("0.0500", 1, 2, "0.3500"):
+        raise AssertionError(f"test_row: {row}")
     print("[window-choice] self-test passed")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Choose the window length of the preliminary study in each fold.")
     ap.add_argument("--self-test", action="store_true")
-    if ap.parse_args().self_test:
+    ap.add_argument("--tables", type=pathlib.Path, metavar="DIR", help="write the appendix's two tables in DIR and choose nothing")
+    args = ap.parse_args()
+    if args.self_test:
         self_test()
     else:
         try:
-            run(NN)
-        except DecisionError as e:
+            write_tables(NN, args.tables) if args.tables else run(NN)
+        except (DecisionError, ResultsError) as e:
             sys.exit(f"[window-choice] ERROR: {e}")

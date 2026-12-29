@@ -136,8 +136,10 @@ Usage (thesis_check_text_numbers.sh runs this):
 from __future__ import annotations
 
 import argparse
+import collections
 import csv
 import importlib.util
+import itertools
 import json
 import math
 import pathlib
@@ -149,6 +151,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from parameter_decisions import DecisionError, require_applied, require_current_profiles  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
+THESIS_TABLES = HERE.parents[4] / "documentation/00-thesis/monography/tables"
 
 
 def load(name: str):
@@ -543,7 +546,8 @@ def json_level(path: pathlib.Path) -> int:
 
 
 def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
-    tables = P00.collect(profiles, results)
+    # The configurations of Phase 00 itself; the deeper autoencoders and the other neurons are compared in autoencoder_quality().
+    tables = P00.collect([profiles], [results])
     cols = (("dpen", "mean_d_penalized"), ("d", "mean_d_truth"), ("alpha", "mean_alpha"),
             ("beta", "mean_beta"), ("loso", "loso_sd"))
 
@@ -2002,18 +2006,95 @@ def memory_price(n: Numbers, results_root: pathlib.Path) -> None:
     n.count("memp.net.kb", math.ceil(widest * word_bytes / 1024))
 
 
+PRELIM_WINDOWS = (64, 128, 256, 512, 1024)
+
+
+def prelim_window(n: Numbers, tables: pathlib.Path, paper_config: pathlib.Path) -> None:
+    """prelim.window.*: the window length of the preliminary study (appendix, sec:janela), read from the two tables that
+    12_meeting01_window_choice.py --tables writes. .folds and .chosen.<M>: folds of the results, and how many took each length;
+    .<ds>.<M>.{val,pca,ann,snn,dpca,annwins}: validation error, test errors, ANN-AE minus PCA, groups where the ANN-AE erred less;
+    .<voice|eeg>.{first,last}: the shortest and the longest window, in ms (voice) and s (EEG)."""
+    shown = {"FSDD": "fsdd", "AudioMNIST": "audiomnist", "EEGMMIDB": "eegmmidb", "Siena": "siena"}
+    chosen, folds = collections.Counter(), 0
+    with (tables / "prelim_window_choice.csv").open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            folds += int(row["folds"])
+            for m in PRELIM_WINDOWS:
+                if row[f"error{m}"]:
+                    n.num(f"prelim.window.{shown[row['base']]}.{m}.val", float(row[f"error{m}"]))
+                    chosen[m] += int(row[f"chosen{m}"])
+    if sum(chosen.values()) != folds:
+        fail(f"prelim_window_choice.csv: {sum(chosen.values())} choices for {folds} folds")
+    n.count("prelim.window.folds", folds)
+    for m in PRELIM_WINDOWS:
+        n.count(f"prelim.window.chosen.{m}", chosen[m])
+    groups: dict[str, set[int]] = {}
+    with (tables / "prelim_window_test.csv").open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            key = f"prelim.window.{shown[row['base']]}.{row['length']}"
+            for column, short in (("pca", "pca"), ("ann", "ann"), ("snn", "snn"), ("ann_minus_pca", "dpca")):
+                n.num(f"{key}.{short}", float(row[column]))
+            n.count(f"{key}.annwins", int(row["ann_wins"]))
+            groups.setdefault(shown[row["base"]], set()).add(int(row["groups"]))
+    for ds, sizes in groups.items():
+        if len(sizes) != 1:
+            fail(f"prelim_window_test.csv: {ds} was tested on {sorted(sizes)} groups, by length; the errors would not compare")
+        n.count(f"prelim.window.{ds}.groups", sizes.pop())
+    rates = dict(re.findall(r"\\newcommand\{\\cfgRate(\w+)\}\{(\d+)\}", paper_config.read_text(encoding="utf-8")))
+    if rates["Fsdd"] != rates["Audiomnist"] or rates["Eegmmidb"] != rates["Siena"]:
+        fail(f"{paper_config}: the text gives one sample rate to each kind of signal, the study has {rates}")
+    n.count("prelim.window.voice.rate", int(rates["Fsdd"]))
+    n.count("prelim.window.eeg.rate", int(rates["Eegmmidb"]))
+    for place, m in (("first", PRELIM_WINDOWS[0]), ("last", PRELIM_WINDOWS[-1])):
+        n.num(f"prelim.window.voice.{place}", 1000 * m / int(rates["Fsdd"]), 0)
+        n.num(f"prelim.window.eeg.{place}", m / int(rates["Eegmmidb"]), 1)
+    n.count("prelim.window.pieces", PRELIM_WINDOWS[-1] // PRELIM_WINDOWS[0])
+
+
 def autoencoder_quality(n: Numbers) -> None:
-    """aeq.*: which autoencoder builds the best feature vector (ch. 4, tab:aeQualidade and tab:aeDobras). The values are
-    those of 16_thesis_autoencoder_quality.py, which writes the two tables: the best other neuron of the SNN-AE against
-    its initial one and against the ANN-AE, and the ANN-AE against the SNN-AE inside each fold."""
+    """aeq.*: which autoencoder builds the best feature vector (ch. 4, sec:aeQualidade). The values are those of
+    16_thesis_autoencoder_quality.py, which writes the four tables: the best of each kind on the whole base, what more encoder
+    layers do, the ANN-AE against the SNN-AE inside each fold, and the best autoencoder of each fold against the best
+    handcrafted extractor."""
     quality = load("16_thesis_autoencoder_quality")
     n.count("aeq.alternatives", quality.alternatives())
     n.count("aeq.folds", quality.FOLDS)
     for s, best in quality.whole_base().items():
-        n.num(f"aeq.{s}.gain", best["snn"]["mean"] - best["other"]["mean"])
+        printed = {kind: round(row["mean"], 4) for kind, row in best.items()}  # differences of the printed values, as a reader does them
+        for kind, row in best.items():
+            n.num(f"aeq.{s}.{kind}.dpen", row["mean"])
+        n.text(f"aeq.{s}.ann.label", quality.configuration(best["ann"]))
+        n.num(f"aeq.{s}.ann.sd", best["ann"]["sd"])
+        n.num(f"aeq.{s}.gain", printed["snn2"] - printed["other"])  # both with two encoder layers
+        n.num(f"aeq.{s}.gain.abs", abs(printed["snn2"] - printed["other"]))
         n.num(f"aeq.{s}.gain.sd", best["other"]["sd"])
-        n.num(f"aeq.{s}.gap", best["other"]["mean"] - best["ann"]["mean"])
+        n.num(f"aeq.{s}.gap", printed["snn"] - printed["ann"])
+        n.num(f"aeq.{s}.pcagap", printed["pca"] - printed["ann"])
+        n.num(f"aeq.{s}.hcgap.sigmas", (best["ann"]["mean"] - best["hc"]["mean"]) / best["hc"]["loso"], 1)
         n.text(f"aeq.{s}.other.neuron", best["other"]["neuron"])
+    for kind, signals in quality.by_depth().items():
+        for s, layers in signals.items():
+            for k, values in layers.items():
+                n.num(f"aeq.depth.{kind}.{s}.{k}", statistics.mean(values))
+                n.num(f"aeq.depth.{kind}.{s}.{k}.max", max(values))
+                n.num(f"aeq.depth.{kind}.{s}.{k}.min", min(values))
+            first, last = (round(statistics.mean(layers[k]), 4) for k in (min(layers), max(layers)))
+            n.num(f"aeq.depth.{kind}.{s}.drop", first - last)
+    others = quality.against_the_others()
+    for (b, s), r in others.items():
+        for kind in ("hc", "pca", "two", "ae"):
+            n.num(f"aeq.{b}.{s}.fold.{kind}", r[kind])
+        n.count(f"aeq.{b}.{s}.fold.wins", r["wins"])
+        n.count(f"aeq.{b}.{s}.fold.wins.two", r["wins_two"])
+        n.count(f"aeq.{b}.{s}.fold.wins.pca", r["wins_pca"])
+        for family, k in r["n"].items():
+            n.count(f"aeq.{b}.{s}.n.{family}", k)
+    n.count("aeq.fold.total", quality.FOLDS * len(others))
+    n.count("aeq.fold.kept", sum(quality.FOLDS - r["wins"] for r in others.values()))
+    n.count("aeq.bx.voice.layers.min", min(others["bx", "voice"]["layers"]))
+    n.count("aeq.bx.voice.layers.max", max(others["bx", "voice"]["layers"]))
+    n.text("aeq.bx.voice.kinds", "+".join(others["bx", "voice"]["kinds"]))
+    n.count("aeq.fold.pcawins.elsewhere", sum(r["pca_wins"] for key, r in others.items() if key != ("bx", "voice")))
     for b, signals in quality.within_folds().items():
         for s, r in signals.items():
             n.count(f"aeq.{b}.{s}.annwins", r["ann_wins"])
@@ -2248,6 +2329,28 @@ CLAIMS = [
      "Transformer) reconstructed better than PCA on either development fold",
      lambda v, t: all(v(f"prelim.pre.{d}.{s}.mse") > v(f"prelim.pre.{d}.pca")
                       for d in PRELIM_PRE_DATASETS for s in PRELIM_SEQ)),
+    ("appendix: in every base, the shortest windows had the lowest validation errors and the longest one tested, the highest",
+     lambda v, t: all(max(v(f"prelim.window.{d}.{m}.val") for m in (64, 128)) < v(f"prelim.window.{d}.256.val")
+                      < v(f"prelim.window.{d}.512.val") for d in PRELIM_DATASETS)
+     and all(v(f"prelim.window.{d}.512.val") < v(f"prelim.window.{d}.1024.val") for d in PRELIM_PRE_DATASETS)
+     and v("prelim.window.chosen.512") == v("prelim.window.chosen.1024") == 0),
+    ("ch4: against PCA, the best autoencoder wins every fold of BIOMEX-DB, most folds of Coretto's imagined EEG and fewer than half "
+     "of the folds of its voice and of its pronounced EEG",
+     lambda v, t: all(v(f"aeq.bx.{s}.fold.wins.pca") == v("aeq.folds") for s in ("voice", "eegpron"))
+     and v("aeq.co.eegimag.fold.wins.pca") > v("aeq.folds") / 2 > max(v(f"aeq.co.{s}.fold.wins.pca") for s in ("voice", "eegpron"))),
+    ("appendix: with 64 samples of speech, the ANN-AE and PCA differ by less than 0.01",
+     lambda v, t: all(abs(v(f"prelim.window.{d}.64.dpca")) < 0.01 for d in ("fsdd", "audiomnist"))),
+    ("appendix: in every base, each longer window widens the lead of PCA over the ANN-AE",
+     lambda v, t: all(v(f"prelim.window.{d}.{a}.dpca") < v(f"prelim.window.{d}.{b}.dpca")
+                      for d in PRELIM_DATASETS for a, b in itertools.pairwise(PRELIM_WINDOWS[:5 if d in PRELIM_PRE_DATASETS else 4]))),
+    ("appendix: PCA erred less than the SNN-AE at every length, and than the ANN-AE at every length but 64 samples of AudioMNIST; "
+     "on EEG, than the ANN-AE in every group",
+     lambda v, t: all(v(f"prelim.window.{d}.{m}.pca") < v(f"prelim.window.{d}.{m}.snn")
+                      and (v(f"prelim.window.{d}.{m}.dpca") > 0) == ((d, m) != ("audiomnist", 64))
+                      and (d in ("fsdd", "audiomnist") or v(f"prelim.window.{d}.{m}.annwins") == 0)
+                      for d in PRELIM_DATASETS for m in PRELIM_WINDOWS[:5 if d in PRELIM_PRE_DATASETS else 4])),
+    ("appendix: with 64 samples on FSDD, the ANN-AE erred less than PCA for half of the speakers",
+     lambda v, t: 2 * v("prelim.window.fsdd.64.annwins") == v("prelim.window.fsdd.groups")),
     ("ch3 + appendix: on the four bases PCA erred less than the SNN-AE and the ANN-AE, every "
      "interval above zero and every Holm-corrected p below 0.05",
      lambda v, t: all(v(f"prelim.main.{d}.{m}.dpcalo") > 0
@@ -2521,7 +2624,7 @@ CLAIMS = [
      and v("p00.voice.stab.fold.losses") > 0),
     ("ch9: every extractor that wins a voice fold instead of the winner is Category 1",
      lambda v, t: v("p00.voice.stab.fold.alt.c1") == v("p00.voice.stab.fold.alt")),
-    ("ch9: the best PCA is k = 8 and beats the best autoencoder on the three signals",
+    ("ch4: the best PCA is k = 8 and beats the best autoencoder of two layers on the three signals",
      lambda v, t: all(t(f"p00.{s}.best.pca.label") == "PCA (k = 8)"
                       and v(f"p00.{s}.best.pca.dpen") < v(f"p00.{s}.best.ae.dpen") for s in S3)),
     ("ch9: the handcrafted winner is ahead of the best automated extractor on the three signals",
@@ -2542,9 +2645,15 @@ CLAIMS = [
     ("ch9 EEG caveat: with an autoencoder or PCA and seen phrases the voice beats pronounced EEG",
      lambda v, t: all(v(f"{p}.cmp.voice.dep.{fam}.eer") < v(f"{p}.cmp.eegpron.dep.{fam}.eer")
                       for p in ("p01", "pf01") for fam in ("ae", "pca"))),
-    ("ch9: the three ANN-AE are the first three autoencoders on the three signals",
-     lambda v, t: all(t(f"p00.{s}.ae.{r}.label").startswith("ANN-AE")
-                      for s in S3 for r in (1, 2, 3))),
+    ("ch4: with two layers the three ANN-AE are the first three autoencoders on both EEG signals; on the voice they are the first two "
+     "and the smallest comes after two latency SNN-AE",
+     lambda v, t: all(t(f"p00.{s}.ae.{r}.label").startswith("ANN-AE") for s in ("eegpron", "eegimag") for r in (1, 2, 3))
+     and [t(f"p00.voice.ae.{r}.label").split(" (")[0] for r in range(1, 6)] == ["ANN-AE"] * 2 + ["SNN-AE latency"] * 2 + ["ANN-AE"]
+     and t("p00.voice.ae.5.label") == "ANN-AE (tiny)"),
+    ("ch4: the smallest direct SNN-AE has the lowest alpha on the three signals and, on the EEG, the highest beta",
+     lambda v, t: all(min(range(1, 13), key=lambda r: v(f"p00.{s}.ae.{r}.alpha")) == next(r for r in range(1, 13) if t(f"p00.{s}.ae.{r}.label") == "SNN-AE direct (tiny)") for s in S3)
+     and all(max(range(1, 13), key=lambda r: v(f"p00.{s}.ae.{r}.beta")) == next(r for r in range(1, 13) if t(f"p00.{s}.ae.{r}.label") == "SNN-AE direct (tiny)")
+             for s in ("eegpron", "eegimag"))),
     ("ch8/ch9: SNN-AE encodings rank latency < poisson < direct (mean d_pen) on the three signals",
      lambda v, t: all(v(f"p00.{s}.enc.latency.mean") < v(f"p00.{s}.enc.poisson.mean")
                       < v(f"p00.{s}.enc.direct.mean") for s in S3)),
@@ -2874,15 +2983,29 @@ CLAIMS = [
      and v("rt.bx.padded.early") > v("rt.bx.padded.voice") + v("rt.bx.padded.eeg")
      and max(int(w[4:]) for w in load("00_thesis_generate_profiles").WAVELETS if w.startswith("daub")) == 46
      and v("rt.co.samples.voice") == 4 * 44100 and v("rt.bx.samples.voice") == 44100),
-    ("ch4 autoencoders: another neuron lowers the SNN-AE's distance on the three signals, on the voice by less than the spread "
-     "of the repetitions, and the ANN-AE stays ahead on the three",
-     lambda v, t: all(v(f"aeq.{s}.gain") > 0 and v(f"aeq.{s}.gap") > 0 for s in S3)
-     and v("aeq.voice.gain") < v("aeq.voice.gain.sd") and all(v(f"aeq.{s}.gain") > v(f"aeq.{s}.gain.sd") for s in S3[1:])),
-    ("ch4 autoencoders: inside the folds the ANN-AE wins most of the 15 on every signal of both bases, all of them on BIOMEX-DB "
-     "and on imagined speech; the largest one has the lowest mean on Coretto, the smallest on BIOMEX-DB",
-     lambda v, t: all(v(f"aeq.co.{s}.annwins") > v("aeq.folds") / 2 and t(f"aeq.co.{s}.ann.label") == "ANN-AE (base)" for s in S3)
-     and v("aeq.co.eegimag.annwins") == v("aeq.folds")
-     and all(v(f"aeq.bx.{s}.annwins") == v("aeq.folds") and t(f"aeq.bx.{s}.ann.label") == "ANN-AE (tiny)" for s in S3[:2])),
+    ("ch4 autoencoders: the ANN-AE is ahead of the SNN-AE and the handcrafted extractor ahead of every autoencoder on the three signals",
+     lambda v, t: all(v(f"aeq.{s}.gap") > 0 and v(f"aeq.{s}.hc.dpen") < v(f"aeq.{s}.ann.dpen") for s in S3)),
+    ("ch4 autoencoders: with two layers, the best other neuron lowers the SNN-AE's distance on the voice and on pronounced EEG and raises it "
+     "on imagined EEG, always by less than the spread of the repetitions",
+     lambda v, t: v("aeq.voice.gain") > 0 and v("aeq.eegpron.gain") > 0 > v("aeq.eegimag.gain")
+     and all(v(f"aeq.{s}.gain.abs") < v(f"aeq.{s}.gain.sd") for s in S3)),
+    ("ch4 autoencoders: the best ANN-AE passes the PCA on imagined EEG only, there by less than the spread of its repetitions, one of which "
+     "stays above the PCA",
+     lambda v, t: v("aeq.eegimag.pcagap") > 0 and all(v(f"aeq.{s}.pcagap") < 0 for s in ("voice", "eegpron"))
+     and v("aeq.eegimag.pcagap") < v("aeq.eegimag.ann.sd") and t("aeq.eegimag.ann.label") == "tiny com 6 camadas"
+     and v("aeq.depth.ann.eegimag.6.max") > v("aeq.eegimag.pca.dpen")),
+    ("ch4 autoencoders: with 8 values in the code layer the ANN-AE has its lowest mean with 6 layers on the three signals, and not in steady "
+     "steps on the voice and on pronounced EEG; the latency SNN-AE with 6 layers is worse than with 2 on the three",
+     lambda v, t: all(min(range(2, 7), key=lambda k: v(f"aeq.depth.ann.{s}.{k}")) == 6 for s in S3)
+     and all(v(f"aeq.depth.ann.{s}.3") > v(f"aeq.depth.ann.{s}.2") for s in ("voice", "eegpron"))
+     and all(v(f"aeq.depth.snn.{s}.drop") < 0 for s in S3)),
+    ("ch4 autoencoders: inside the folds the ANN-AE wins 14 or 15 of the 15 on every signal of both bases, and its best configurations "
+     "have 4 to 6 layers",
+     lambda v, t: all(v(f"aeq.{b}.{s}.annwins") >= 14 for b, ss in (("co", S3), ("bx", S3[:2])) for s in ss)
+     and {int(re.search(r"com (\d) camadas", t(f"aeq.{b}.{s}.ann.label"))[1]) for b, ss in (("co", S3), ("bx", S3[:2])) for s in ss} == {4, 5, 6}),
+    ("ch4 autoencoders: an ANN-AE beats the best handcrafted extractor in all the BIOMEX-DB voice folds and in no other fold, and no PCA does in the others",
+     lambda v, t: v("aeq.bx.voice.fold.wins") == v("aeq.folds") and v("aeq.fold.kept") == v("aeq.fold.total") - v("aeq.folds")
+     and t("aeq.bx.voice.kinds") == "ann-ae" and v("aeq.bx.voice.layers.min") >= 3 and v("aeq.fold.pcawins.elsewhere") == 0),
     ("ch4 autoencoders: inside the folds too the best SNN-AE of every signal uses the latency code",
      lambda v, t: all("latency" in t(f"aeq.{b}.{s}.snn.label") for b, ss in (("co", S3), ("bx", S3[:2])) for s in ss)),
 ]
@@ -2976,6 +3099,7 @@ def main() -> int:
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
            pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
            pathlib.Path(args.prelim_config))
+    prelim_window(n, THESIS_TABLES, pathlib.Path(args.prelim_config))
     check_claims(n)
 
     header = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py."]

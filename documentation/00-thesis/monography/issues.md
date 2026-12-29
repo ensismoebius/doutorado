@@ -1,5 +1,8 @@
 # Revisão da tese — problemas encontrados e soluções propostas
 
+> **Este arquivo é o histórico das revisões.** O que ainda falta na tese está em `FIXME.md`, na
+> raiz do repositório (lista única desde 2026-12-29).
+
 Revisão feita em 2026-11-12 sobre o texto em `chapters/` (commit `6012591d`), confrontado com
 as tabelas regeneradas (`tables/phase00_*.csv`, `tables/phase01_auth.csv`) e, onde o texto
 descreve o experimento, com o código em `software/nn/src/experiments/thesis/`.

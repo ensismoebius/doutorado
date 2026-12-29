@@ -94,7 +94,7 @@ The paper's experiment is the nested leave-one-group-out grid of `profiles/meeti
 | `09_meeting01_energy_breakeven.py` | the paper's energy break-even figure and numbers |
 | `10_meeting01_learning_curves.py` | the paper's learning-curve figure (fit gap vs generalization gap) |
 | `11_meeting01_window_profiles.py`, `11_meeting01_window_gridunesp.sbatch`, `11_meeting01_window_join.py` | the window-length test: its profiles, its jobs (at 1024 samples one per repetition), and the step that joins the repetitions of a fold |
-| `12_meeting01_window_validation_gridunesp.sbatch`, `12_meeting01_window_choice.py` | the validation errors of the finished folds, and the length each fold takes |
+| `12_meeting01_window_validation_gridunesp.sbatch`, `12_meeting01_window_choice.py` | the validation errors of the finished folds, and the length each fold takes; `--tables DIR` writes the two tables of the thesis's appendix (validation and test error at every length, PCA included) |
 
 **Shared modules and cluster tooling** (not numbered: used by the chain, or run by hand):
 

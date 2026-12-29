@@ -7,7 +7,9 @@ mas que não foi medido. Nada aqui foi decidido; cada item espera a decisão do 
 
 ## P1 — Qual camada da rede serve de vetor de representação
 
-**Situação: aberta, aguardando decisão.** Registrada em 2026-11-30.
+**Situação: decidida.** Registrada em 2026-11-30. O teste das redes (`pfneuron`) compara a
+camada de saída com a última camada oculta, e cada dobra escolhe uma delas pelo menor EER
+interno. O andamento está em `FIXME.md`, na raiz do repositório.
 
 ### O problema
 

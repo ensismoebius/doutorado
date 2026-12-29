@@ -1818,7 +1818,7 @@ class AutoencoderQuality(unittest.TestCase):
     def test_the_tables_in_the_thesis_are_the_ones_the_results_give(self):
         committed = pathlib.Path(self.q.NN).parents[1] / "documentation/00-thesis/monography/tables"
         self.q.main()
-        for name in ("ae_quality.csv", "ae_quality_folds.csv"):
+        for name in ("ae_quality.csv", "ae_quality_folds.csv", "ae_depth.csv", "ae_against_others.csv"):
             self.assertEqual((self.tmp / name).read_text(encoding="utf-8"), (committed / name).read_text(encoding="utf-8"), name)
 
     def test_an_arm_without_its_repetitions_is_refused(self):

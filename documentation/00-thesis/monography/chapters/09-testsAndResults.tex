@@ -113,7 +113,8 @@
 	escolheram está na \autoref{sec:perfoldEscolhas}.
 
 	\par \textbf{Os extratores automatizados ficam atrás do manual nos três
-	sinais.} O melhor \textit{autoencoder} é o \tn{p00.voice.best.ae.label} na
+	sinais.} Entre os \tn{abl.ae.initial} \textit{autoencoders} da Fase~00, todos com
+	duas camadas no codificador, o melhor é o \tn{p00.voice.best.ae.label} na
 	voz ($\bar{D}_{\text{penalizado}} = \tn{p00.voice.best.ae.dpen}$), o
 	\tn{p00.eegpron.best.ae.label} no \ac{EEG} de fala pronunciada
 	($\tn{p00.eegpron.best.ae.dpen}$) e o \tn{p00.eegimag.best.ae.label} no de
@@ -125,7 +126,7 @@
 	entre o manual e o melhor automatizado vai de $\tn{p00.gapratio.min}$ a
 	$\tn{p00.gapratio.max}$ vezes o $\sigma_{\text{loc}}$ do vencedor manual, o
 	maior dos dois, e $\sigma_{\text{loc}}$ mede
-	justamente quanto $D_{\text{penalizado}}$ muda quando mudam os locutores observados:
+	quanto $D_{\text{penalizado}}$ muda quando mudam os locutores observados:
 	pelo critério paraconsistente, a
 	ordem entre as famílias não depende de quais locutores foram observados.
 
@@ -133,39 +134,37 @@
 	\begin{itemize}
 		\item \textbf{A melhor \ac{PCA} não fica atrás do melhor \textit{autoencoder}.} A
 		melhor \ac{PCA} tem $\bar{D}_{\text{penalizado}}$ menor que o melhor
-		\textit{autoencoder} nos três sinais, por margens da ordem do
-		$\sigma_{\text{rep}}$ dos \textit{autoencoders}. Comparando tamanho a
+		\textit{autoencoder} de duas camadas nos três sinais. Comparando tamanho a
 		tamanho ($k = 8$, $16$ e $32$ contra os latentes \texttt{tiny},
 		\texttt{small} e \texttt{base}), a \ac{PCA} vence
 		\tn{p00.voice.size.pca_wins} das 3 comparações na voz,
 		\tn{p00.eegpron.size.pca_wins} no \ac{EEG} de fala pronunciada e
 		\tn{p00.eegimag.size.pca_wins} no de fala imaginada: no \ac{EEG}, os
 		\textit{autoencoders} vencem a maior parte das comparações tamanho a
-		tamanho. Entre os melhores de cada família, o treino de um modelo não
-		linear não produziu, nesta dimensão e neste orçamento, uma representação
-		mais separável que uma projeção linear.
-		\item \textbf{O \textit{autoencoder} convencional fica à frente do de
-		pulsos.} As três variantes do \ac{ANN}-AE ocupam as três primeiras
-		posições das tabelas de \textit{autoencoder} nos três sinais.
+		tamanho. A \autoref{sec:aeQualidade} repete a comparação com
+		\textit{autoencoders} de três a seis camadas no codificador.
+		\item \textbf{O melhor \textit{autoencoder} é convencional.} No \ac{EEG},
+		as três variantes do \ac{ANN}-AE ocupam as três primeiras posições das
+		tabelas de \textit{autoencoder}. Na voz, elas ocupam as duas primeiras, e a
+		terceira variante (\texttt{tiny}) fica atrás de dois \ac{SNN}-AE com
+		codificação por latência.
 		\item \textbf{Entre as codificações do \ac{SNN}-AE, a de latência é a
 		melhor e a direta, a pior}, em média, nos três sinais.
 	\end{itemize}
 
 	\par \textbf{As codificações não seguem a previsão.} O ruído que cada
 	codificação injeta na entrada previa a ordem \texttt{direct}, \texttt{latency}, \texttt{poisson}, da
-	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{D}_{\text{penalizado}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. Suas variantes menores têm os menores $\bar\alpha$ das tabelas e, no \ac{EEG}, os maiores $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
+	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{D}_{\text{penalizado}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. A sua variante menor (\texttt{tiny}) tem o menor $\bar\alpha$ das tabelas de \textit{autoencoder} nos três sinais e, no \ac{EEG}, o maior $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
 
 	\par Os $\bar\beta$ dos extratores automatizados continuam altos --- de
 	$\tn{p00.voice.ae.beta.min}$ a $\tn{p00.voice.ae.beta.max}$ nos
 	\textit{autoencoders} da voz e de $\tn{p00.voice.pca.beta.min}$ a
 	$\tn{p00.voice.pca.beta.max}$ na \ac{PCA}, contra
 	$\tn{p00.voice.winner.beta}$ do manual ---, o que indica sobreposição
-	grande entre as classes. A \ac{PCA}, que não tem treino, chega a
-	valores iguais aos dos \textit{autoencoders}: uma projeção linear do
-	espectro com a mesma dimensão $k$ também deixa as classes sobrepostas. Isso
-	não exclui que um \textit{autoencoder} com outro orçamento de treino ou
-	outra capacidade separe melhor os locutores; essa possibilidade não foi
-	testada.
+	grande entre as classes. A \ac{PCA}, que não tem treino, tem $\bar\beta$ próximo do dos \textit{autoencoders}: uma projeção linear do
+	espectro com a mesma dimensão $k$ também deixa as classes sobrepostas. Um \textit{autoencoder} treinado por mais
+	épocas ou com outra taxa de aprendizado pode separar melhor os locutores; essa
+	possibilidade não foi testada.
 
 
 	% Espaço após cada longtable deste capítulo. chapters/data/packages.tex fixa
@@ -236,10 +235,12 @@
 		{tab:phase00hc_eegimag}%
 		{Características manuais (EEG de fala imaginada) por $D_{\text{penalizado}}$}
 
-	\subsection{Os \texorpdfstring{\textit{autoencoders}}{autoencoders} comparados entre si}
+	\subsection{Os \texorpdfstring{\textit{autoencoders}}{autoencoders} comparados entre si e com os outros extratores}
 	\label{sec:aeQualidade}
 
-	\par \textbf{Trocar o neurônio não leva o \ac{SNN}-AE à frente do \ac{ANN}-AE.} As \tn{aeq.alternatives} alternativas de neurônio do \ac{SNN}-AE trocam o gradiente substituto ou o reinício do potencial (\autoref{sec:ablacaoRedes}). A \autoref{tab:aeQualidade} põe lado a lado a melhor configuração de cada tipo de extrator. O \ac{SNN}-AE aparece em duas linhas: com o neurônio inicial, usado em todos os experimentos, e com a melhor das alternativas.
+	\par Cada sinal tem \tn{abl.ae.total} \textit{autoencoders}. São os \tn{abl.ae.initial} da Fase~00, os \tn{abl.ae.deep} com três a seis camadas no codificador (\autoref{sec:testeProfundidadeAe}) e os \tn{aeq.alternatives} \ac{SNN}-AE que trocam o gradiente substituto ou o reinício do potencial (\autoref{sec:ablacaoRedes}). Esta subseção compara os \ac{ANN}-AE com os \ac{SNN}-AE, mede o que muda quando o codificador recebe mais camadas e verifica se algum \textit{autoencoder} separa os locutores melhor que o extrator manual.
+
+	\par \textbf{O \ac{ANN}-AE fica à frente do \ac{SNN}-AE.} A \autoref{tab:aeQualidade} põe lado a lado a melhor configuração de cada tipo de extrator, calculada com todos os locutores da base de \citeonline{10.1117/12.2255697}. O \ac{SNN}-AE aparece em duas linhas: com o neurônio inicial, o mesmo da Fase~00, e com a melhor das \tn{aeq.alternatives} alternativas, que têm duas camadas no codificador.
 
 	% Colunas: extractor,{voice,eegpron,eegimag}_{configuration,d_penalized}
 	\par\medskip
@@ -261,7 +262,33 @@
 	\vspace{\TableGap}
 	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
 
-	\par A melhor alternativa reduz a distância do \ac{SNN}-AE em $\tn{aeq.eegpron.gain}$ no \ac{EEG} de fala pronunciada, em $\tn{aeq.eegimag.gain}$ no de fala imaginada e em $\tn{aeq.voice.gain}$ na voz. A redução na voz é menor que o desvio padrão da própria alternativa entre as três repetições ($\tn{aeq.voice.gain.sd}$). Mesmo com ela, a distância do \ac{SNN}-AE fica acima da do \ac{ANN}-AE em $\tn{aeq.voice.gap}$ na voz, $\tn{aeq.eegpron.gap}$ no \ac{EEG} de fala pronunciada e $\tn{aeq.eegimag.gap}$ no de fala imaginada. Além disso, a menor de \tn{aeq.alternatives} medidas tende a parecer melhor do que é, o que favorece o \ac{SNN}-AE nesta comparação.
+	\par A distância do melhor \ac{ANN}-AE é menor que a do melhor \ac{SNN}-AE em $\tn{aeq.voice.gap}$ na voz, em $\tn{aeq.eegpron.gap}$ no \ac{EEG} de fala pronunciada e em $\tn{aeq.eegimag.gap}$ no de fala imaginada. Trocar o neurônio quase não muda a distância do \ac{SNN}-AE. As alternativas têm duas camadas e são comparadas com o melhor \ac{SNN}-AE inicial de duas camadas, que na voz tem distância $\tn{aeq.voice.snn2.dpen}$ (a tabela traz o de quatro). A melhor alternativa reduz a distância em $\tn{aeq.voice.gain.abs}$ na voz e em $\tn{aeq.eegpron.gain.abs}$ no \ac{EEG} de fala pronunciada, e a aumenta em $\tn{aeq.eegimag.gain.abs}$ no de fala imaginada. Nos três sinais, essa mudança é menor que o desvio padrão da alternativa entre as três repetições ($\tn{aeq.voice.gain.sd}$, $\tn{aeq.eegpron.gain.sd}$ e $\tn{aeq.eegimag.gain.sd}$).
+
+	\par O \ac{ANN}-AE com seis camadas é o único \textit{autoencoder} da tabela com distância menor que a da \ac{PCA}, e só no \ac{EEG} de fala imaginada. Essa vantagem não está estabelecida. A distância desse \ac{ANN}-AE vai de $\tn{aeq.depth.ann.eegimag.6.min}$ a $\tn{aeq.depth.ann.eegimag.6.max}$ entre as três repetições, e o maior desses valores está acima do da \ac{PCA} ($\tn{aeq.eegimag.pca.dpen}$). Também nesse sinal o extrator manual continua à frente: a distância do \ac{ANN}-AE supera a dele em $\tn{aeq.eegimag.hcgap.sigmas}$ vezes o $\sigma_{\text{loc}}$ do manual.
+
+	\par \textbf{Com seis camadas, a distância do \ac{ANN}-AE diminui.} A \autoref{tab:aeCamadas} muda só a quantidade de camadas do codificador. A camada de código tem sempre 8 valores (\texttt{tiny}), o único tamanho testado com todas as quantidades, de duas a seis camadas. O \ac{SNN}-AE usa a codificação por latência, a de menor distância média na Fase~00.
+
+	% Colunas: autoencoder,signal,layers2..layers6
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{4pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}llrrrrr@{}}
+		\caption[Distância dos autoencoders por quantidade de camadas]{$\bar{D}_{\text{penalizado}}$ do \ac{ANN}-AE e do \ac{SNN}-AE com 8 valores na camada de código e 2, 3, 4, 5 e 6 camadas no codificador (menor = melhor). Cada valor é a média de três repetições, com todos os locutores da base de \citeonline{10.1117/12.2255697}} \label{tab:aeCamadas} \\
+		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{5}} & \hd{\textbf{6}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{5}} & \hd{\textbf{6}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/ae_depth.csv}{}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii}}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
+
+	\par O \ac{ANN}-AE tem a menor distância com seis camadas nos três sinais. De duas para seis camadas, ela diminui $\tn{aeq.depth.ann.voice.drop}$ na voz, $\tn{aeq.depth.ann.eegpron.drop}$ no \ac{EEG} de fala pronunciada e $\tn{aeq.depth.ann.eegimag.drop}$ no de fala imaginada. A queda não é gradual: na voz e no \ac{EEG} de fala pronunciada, a distância com três camadas é maior que com duas. No \ac{SNN}-AE, a distância com seis camadas é maior que com duas nos três sinais. Cada média resume só três repetições, e nenhum teste de significância foi feito com elas.
 
 	\par \textbf{A ordem se mantém quando só os locutores de treino são usados, e nas duas bases.} Cada uma das \tn{aeq.folds} dobras da Fase~01 calcula a distância dos \textit{autoencoders} com os seus locutores de treino (\autoref{sec:fase01}). A \autoref{tab:aeDobras} compara, nessas dobras, os \ac{ANN}-AE com os \ac{SNN}-AE de neurônio inicial.
 
@@ -269,7 +296,7 @@
 	\par\medskip
 	{\footnotesize\setlength{\tabcolsep}{2.5pt}
 	\tableZebraStripe
-	\begin{longtable}{@{}lllrlrr@{}}
+	\begin{longtable}{@{}lY{0.16\textwidth}Y{0.15\textwidth}rY{0.18\textwidth}rr@{}}
 		\caption[ANN-AE e SNN-AE dentro de cada dobra]{\ac{ANN}-AE e \ac{SNN}-AE pela distância calculada em cada dobra, só com os locutores de treino. Para cada tipo, a configuração de menor média nas \tn{aeq.folds} dobras e essa média. A última coluna conta as dobras em que o melhor \ac{ANN}-AE teve distância menor que o melhor \ac{SNN}-AE. $\bar{D}$ abrevia $\bar{D}_{\text{penalizado}}$} \label{tab:aeDobras} \\
 		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{$\bar{D}$}} & \hd{\textbf{Dobras}} \\
 		\endfirsthead
@@ -285,11 +312,33 @@
 	\vspace{\TableGap}
 	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
 
-	\par Na base de \citeonline{10.1117/12.2255697}, o \ac{ANN}-AE tem a menor distância em \tn{aeq.co.voice.annwins} das \tn{aeq.folds} dobras na voz, em \tn{aeq.co.eegpron.annwins} no \ac{EEG} de fala pronunciada e em \tn{aeq.co.eegimag.annwins} no de fala imaginada. Na BIOMEX-DB, ele vence em todas as dobras, nos dois sinais. O melhor tamanho depende da base: o maior (\texttt{base}) tem a menor média na primeira, e o menor (\texttt{tiny}), na BIOMEX-DB. Entre os \ac{SNN}-AE, a menor média é sempre de uma configuração com a codificação por latência.
+	\par Nas cinco linhas, o \ac{ANN}-AE de menor média tem de quatro a seis camadas, e o \ac{SNN}-AE de menor média usa a codificação por latência.
 
-	\par Todos esses \textit{autoencoders} têm duas camadas no codificador.
+	\par \textbf{Na voz da BIOMEX-DB, um \textit{autoencoder} supera o extrator manual.} Cada dobra da Fase~01 fica com o extrator de menor $D_{\text{penalizado}}$, calculado só com os seus locutores de treino. Na voz, concorrem \tn{aeq.bx.voice.n.hc} extratores manuais, \tn{aeq.bx.voice.n.pca} \ac{PCA} e \tn{aeq.bx.voice.n.ae} \textit{autoencoders}; em cada \ac{EEG}, são \tn{aeq.bx.eegpron.n.hc}, \tn{aeq.bx.eegpron.n.pca} e \tn{aeq.bx.eegpron.n.ae}. A \autoref{tab:aeContraManual} compara o melhor extrator de cada família.
 
-	\par \pendenteMarca{[PENDENTE: as duas tabelas desta seção já incluem os codificadores de 3 a 6 camadas (\autoref{sec:testeProfundidadeAe}); reescrever o texto da seção com elas]}
+	% Colunas: base,signal,handcrafted,pca,autoencoder_two_layers,autoencoder,wins
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{4pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}llrrrrr@{}}
+		\caption[Melhor autoencoder e melhor extrator manual em cada dobra]{Menor $D_{\text{penalizado}}$ de cada família de extratores em uma dobra, em média nas \tn{aeq.folds} dobras (menor = melhor). A coluna ``AE, 2 camadas'' considera só os \tn{abl.ae.initial} \textit{autoencoders} da Fase~00, e a coluna ``AE, todos'', os \tn{abl.ae.total}. A última coluna conta as dobras em que o melhor dos \tn{abl.ae.total} \textit{autoencoders} teve distância menor que o melhor extrator manual} \label{tab:aeContraManual} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, 2 camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, 2 camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/ae_against_others.csv}{}%
+			{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \csvcolvii}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{16\_\allowbreak thesis\_\allowbreak autoencoder\_\allowbreak quality.py}).}
+
+	\par Na voz da BIOMEX-DB, o melhor \textit{autoencoder} de duas camadas vence o melhor extrator manual em \tn{aeq.bx.voice.fold.wins.two} das \tn{aeq.folds} dobras. Quando os \textit{autoencoders} mais profundos também concorrem, o vencedor das \tn{aeq.bx.voice.fold.wins} dobras é sempre um \ac{ANN}-AE com \tn{aeq.bx.voice.layers.min} a \tn{aeq.bx.voice.layers.max} camadas. Nessas dobras, as redes de autenticação recebem o vetor desse \ac{ANN}-AE. Nas outras \tn{aeq.fold.kept} dobras, elas recebem o vetor do extrator manual. O experimento não explica por que a vantagem do \textit{autoencoder} sobre o extrator manual aparece só na voz da BIOMEX-DB.
+
+	\par Contra a \ac{PCA}, o melhor \textit{autoencoder} vence nas \tn{aeq.folds} dobras dos dois sinais da BIOMEX-DB. Na base de \citeonline{10.1117/12.2255697}, ele vence em \tn{aeq.co.eegimag.fold.wins.pca} dobras no \ac{EEG} de fala imaginada, em \tn{aeq.co.voice.fold.wins.pca} na voz e em \tn{aeq.co.eegpron.fold.wins.pca} no \ac{EEG} de fala pronunciada.
 
 	\section{Fase 01 --- Autenticação}
 
@@ -1368,13 +1417,18 @@
 	e as duas medidas só concordam em parte.
 
 	\par \emph{Pelo critério paraconsistente} (Fase~00), a extração manual vence
-	com folga nos três sinais: $\tn{p00.voice.winner.dpen}$ contra
-	$\tn{p00.voice.best.ae.dpen}$ do melhor \textit{autoencoder} na voz,
-	$\tn{p00.eegpron.winner.dpen}$ contra $\tn{p00.eegpron.best.ae.dpen}$ no
+	nos três sinais da base de Pressel Coretto: $\tn{p00.voice.winner.dpen}$ contra
+	$\tn{aeq.voice.ann.dpen}$ do melhor \textit{autoencoder} na voz,
+	$\tn{p00.eegpron.winner.dpen}$ contra $\tn{aeq.eegpron.ann.dpen}$ no
 	\ac{EEG} de fala pronunciada, e $\tn{p00.eegimag.winner.dpen}$ contra
-	$\tn{p00.eegimag.best.ae.dpen}$ no de fala imaginada. A \ac{PCA}, que não
-	tem treino, fica ligeiramente à frente do melhor \textit{autoencoder} nos
-	três.
+	$\tn{aeq.eegimag.ann.dpen}$ no de fala imaginada. Nessa
+	comparação, com todos os locutores, a \ac{PCA}, que não tem treino, fica à
+	frente do melhor \textit{autoencoder} na voz e no \ac{EEG} de fala
+	pronunciada. Quando a comparação é refeita em cada dobra, só com os locutores
+	de treino, a extração manual vence também no \ac{EEG} da BIOMEX-DB. A exceção
+	é a voz dessa base, em que um \ac{ANN}-AE com \tn{aeq.bx.voice.layers.min} a
+	\tn{aeq.bx.voice.layers.max} camadas no codificador vence o extrator manual
+	nas \tn{aeq.bx.voice.fold.wins} dobras (\autoref{sec:aeQualidade}).
 
 	\par \emph{Pelo desempenho de autenticação} (Fase~01,
 	Tabela~\ref{tab:perfoldExtractors}), nenhuma diferença entre famílias é
@@ -1396,8 +1450,8 @@
 	das \tn{pf01.cmp.cells} combinações, mas nenhuma das diferenças é
 	significativa ($p_{\text{Holm}} \ge \tn{pfsens.pca_ae.pholm.min}$). O treino de um modelo não linear não se justificou diante de
 	uma projeção linear do mesmo espectro. Segundo, o \textit{autoencoder}
-	escolhido foi quase sempre o convencional: na base inteira, a Fase~00
-	escolheu o \tn{p00.voice.best.ae.label} nos três sinais, e nas dobras da
+	escolhido foi quase sempre o convencional: na base inteira, o melhor foi um
+	\ac{ANN}-AE nos três sinais, e nas dobras da
 	comparação o \ac{SNN}-AE (com codificação \texttt{latency}) venceu só
 	\tn{pf01.cmp.ae.snn} das \tn{pf01.cmp.ae.folds} escolhas ---
 	\tn{pf01.cmp.ae.snn.voice} na voz, \tn{pf01.cmp.ae.snn.eegpron} no \ac{EEG}
