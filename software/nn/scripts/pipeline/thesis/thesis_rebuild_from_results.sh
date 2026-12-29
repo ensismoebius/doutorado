@@ -151,6 +151,12 @@ step "facts about the bases, the AE-input reference, the EEG band power"
   --out $RES/base_facts.csv
 "$PY" $A/thesis_ae_input_reference.py --db "$DB/database.sqlite" --out $RES/ae_input_reference.csv
 "$PY" $A/thesis_eeg_band_power.py --db "$DB/database.sqlite" --out $RES/eeg_band_power.csv
+# One real recording turned into its feature vector (the step-by-step process figure of ch. 3).
+"$PY" $A/thesis_vector_example.py --db "$DB/database.sqlite" --winners $RES/phase00/winners.json \
+  --out $TABLES/thesis_vector_example.tex
+# The same recording enrolled and compared by the network of one fold; stops if the EER is not the recorded one.
+"$PY" $A/thesis_authentication_example.py --db "$DB/database.sqlite" --results $RES/perfold \
+  --folds $RES/authentication_example/folds.json --out $TABLES/thesis_authentication_example.tex
 # The EEG at DTWPT level 4 (phase pflvl4) against the chosen level: same seeds, folds and network.
 "$PY" $A/thesis_eeg_level_effect.py --level4-results $RES/pflvl4 --results $RES --out $RES/eeg_level_effect.csv
 

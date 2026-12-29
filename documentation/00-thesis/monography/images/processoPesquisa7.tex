@@ -1,0 +1,33 @@
+% O processo da pesquisa, parte 7. Um experimento por faixa: a pergunta à esquerda, os subpassos à direita.
+% Estilo comum dos fluxogramas (visualStyle.tex); números de tables/thesis_numbers.tex (\tn).
+\begin{tikzpicture}[
+    perg/.style={fvec, align=flush center, text width=3.1cm, font=\footnotesize\sffamily\bfseries},
+    caixa/.style={fproc, align=flush center, text width=5.3cm}]
+\node[fstart, text width=14.95cm, anchor=north west] (e) at (0,0) {Entrada: o extrator e a rede de pulsos (DSNN) que cada dobra escolheu, com o erro (EER) deles};
+\node[perg, anchor=north west, minimum height=5.25cm] (q8) at (0,-1.50) {A DSNN erra menos que outros métodos?};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n8a) at (3.95,-1.50) {\fttl{9a. Rede sem pulsos} A ANN tem as mesmas opções de tamanho que a DSNN. Ela é escolhida e treinada com os mesmos locutores de treino.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n8b) at (9.95,-1.50) {\fttl{9b. Sem rede neural} Os vetores que o extrator produz para duas gravações são comparados direto, pela similaridade do cosseno.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n8c) at (3.95,-4.25) {\fttl{9c. GMM-UBM} Um modelo estatístico clássico de reconhecimento de pessoas pela voz é testado nas mesmas gravações de voz.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n8d) at (9.95,-4.25) {\fttl{9d. Comparar os erros} O EER da DSNN é comparado com o EER de cada um dos três métodos.};
+\draw[farr] (q8.east |- n8a) -- (n8a.west);
+\node[perg, anchor=north west, minimum height=2.10cm] (q9) at (0,-7.25) {Que tipo de extrator erra menos?};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n9a) at (3.95,-7.25) {\fttl{10a. Escolher um de cada tipo} Cada dobra escolhe o melhor extrator manual, a melhor PCA e o melhor \textit{autoencoder}, pelo $D_{\text{penalizado}}$.};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n9b) at (9.95,-7.25) {\fttl{10b. Treinar três DSNN} Cada DSNN recebe os vetores de um dos três extratores. Os três valores de EER são comparados.};
+\draw[farr] (n9a) -- (n9b);
+\draw[farr] (q9.east |- n9a) -- (n9a.west);
+\node[perg, anchor=north west, minimum height=5.10cm] (q10) at (0,-9.85) {Escolher o extrator e a DSNN em cada dobra reduz o erro?};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n10a) at (3.95,-9.85) {\fttl{11a. Fixar o extrator} Todas as dobras usam o extrator de menor $D_{\text{penalizado}}$ na Fase~00, calculado com todos os locutores.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n10b) at (9.95,-9.85) {\fttl{11b. Fixar o tamanho da DSNN} Todas as dobras usam 128 neurônios por camada e um bloco residual. Esses valores foram definidos à mão, sem testar outros.};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n10d) at (3.95,-12.85) {\fttl{11d. Comparar os erros} O EER da DSNN de tamanho fixo é comparado com o EER da DSNN escolhida em cada dobra.};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n10c) at (9.95,-12.85) {\fttl{11c. Treinar e autenticar} Em cada dobra, a DSNN de tamanho fixo é treinada com os locutores de treino e autentica os de teste.};
+\draw[farr] (n10a) -- (n10b);
+\draw[farr] (n10b.south) -- (n10b.south |- n10c.north);
+\draw[farr] (n10c) -- (n10d);
+\draw[farr] (q10.east |- n10a) -- (n10a.west);
+\node[perg, anchor=north west, minimum height=2.90cm] (q11) at (0,-15.45) {O resultado se repete com outras pessoas?};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n11a) at (3.95,-15.45) {\fttl{12a. Usar a BIOMEX-DB} Os \tn{base.biomex.kept} locutores são divididos em 5 dobras, com 36 de treino e 9 de teste. Cada dobra escolhe o seu extrator e a sua DSNN.};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n11b) at (9.95,-15.45) {\fttl{12b. Comparar as respostas} Para cada pergunta, verifica-se se a base de Pressel Coretto e a BIOMEX-DB dão a mesma resposta.};
+\draw[farr] (n11a) -- (n11b);
+\draw[farr] (q11.east |- n11a) -- (n11a.west);
+\node[fstart, text width=14.95cm, anchor=north west] (s) at (0,-18.85) {Saída: a diferença de EER entre os sistemas comparados};
+\end{tikzpicture}

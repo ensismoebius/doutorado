@@ -357,6 +357,16 @@ TABLES_GROUP = Group("Tabelas e testes da tese", {
     "eeg_power": Target("Medir a energia do EEG por frequência", (nn(
         PY, "scripts/analysis/thesis_eeg_band_power.py", "--db", str(CORETTO), "--out", f"{RES}/eeg_band_power.csv"),),
         ("python", "coretto"), (f"software/nn/{RES}/eeg_band_power.csv",), "cerca de 1 min"),
+    "vector_example": Target("Calcular o vetor de uma gravação, passo a passo", (nn(
+        PY, "scripts/analysis/thesis_vector_example.py", "--db", str(CORETTO),
+        "--winners", f"{RES}/phase00/winners.json",
+        "--out", f"{TABLES}/thesis_vector_example.tex"),),
+        ("python", "coretto"), (f"{TAB}/thesis_vector_example.tex",), "poucos segundos"),
+    "authentication_example": Target("Refazer uma autenticação, passo a passo", (nn(
+        PY, "scripts/analysis/thesis_authentication_example.py", "--db", str(CORETTO),
+        "--results", f"{RES}/perfold", "--folds", f"{RES}/authentication_example/folds.json",
+        "--out", f"{TABLES}/thesis_authentication_example.tex"),),
+        ("python", "coretto"), (f"{TAB}/thesis_authentication_example.tex",), "cerca de 1 min"),
 })
 
 

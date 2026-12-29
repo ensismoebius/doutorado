@@ -1,0 +1,116 @@
+% O processo da pesquisa, parte 6: a autenticação dos locutores de teste, com uma gravação real.
+% Estilo comum dos fluxogramas (visualStyle.tex); números de tables/thesis_numbers.tex e
+% tables/thesis_authentication_example.tex (\tn).
+\begin{tikzpicture}[
+    tri/.style={fproc, align=flush center, text width=4.45cm},
+    lar/.style={fproc, align=flush center, text width=15.05cm},
+    cel/.style={draw=white, line width=0.8pt, inner sep=1pt, font=\footnotesize, anchor=north west, align=center},
+    quadro/.style={draw=flowProcessColor, dashed, very thick, rounded corners, inner sep=5pt},
+    titulo/.style={font=\footnotesize\sffamily\bfseries, anchor=north, align=center}]
+\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: o extrator e a DSNN da dobra, e as gravações dos 3 locutores de teste};
+\node[tri, anchor=north west, minimum height=3.55cm] (a1) at (0,-2.75)
+    {\fttl{8a. Montar o vetor} O extrator da dobra transforma cada gravação em um vetor de características. Neste exemplo, são $\tn{vex.bands}~\text{faixas} \times \tn{vex.descriptors}~\text{descritores} = \tn{vex.values}$ números.};
+\node[tri, right=0.6cm of a1, minimum height=3.55cm] (a2)
+    {\fttl{8b. Pôr na mesma escala} De cada número é subtraída a média, e o resultado é dividido pelo desvio-padrão. Os dois vêm das gravações de treino. Uma energia de \tn{aex.raw} vira $\tn{aex.std}$.};
+\node[tri, right=0.6cm of a2, minimum height=3.55cm] (a3)
+    {\fttl{8c. Passar pela DSNN} A rede recebe os \tn{vex.values} números em \tn{aex.steps} passos de tempo. A resposta é a média dos \tn{aex.steps} passos: um vetor de \tn{aex.outputs} números.};
+\node[lar, anchor=north west] (b) at ($(a1.south west)+(0,-0.55cm)$)
+    {\fttl{8d. Cadastrar} A resposta da DSNN para a primeira gravação de cada locutor de teste é guardada. Ela é o cadastro do locutor. As outras gravações de teste são as gravações novas.};
+\coordinate (g) at ($(b.south west)+(0,-0.5cm)$);
+\node[cel, fill=cbBlue, minimum width=2.800cm, minimum height=0.6cm] at ($(g)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Gravação};
+\node[cel, fill=cbBlue, minimum width=12.600cm, minimum height=0.6cm] at ($(g)+(2.800cm,0.000cm)$) {\color{white}\bfseries\sffamily Resposta da DSNN: \tn{aex.outputs} números};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.800cm, minimum height=0.58cm] at ($(g)+(0.000cm,-0.600cm)$) {\textbf{Cadastro \tn{aex.s1}}};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(2.800cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.1}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(3.640cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.2}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(4.480cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.3}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(5.320cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.4}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(6.160cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.5}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.000cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.6}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.840cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.7}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(8.680cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.8}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(9.520cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.9}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(10.360cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.10}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(11.200cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.11}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.040cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.12}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.880cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.13}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(13.720cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.14}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(14.560cm,-0.600cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e1.15}$};
+\node[cel, fill=cbGreen!35, minimum width=2.800cm, minimum height=0.58cm] at ($(g)+(0.000cm,-1.180cm)$) {\textbf{Cadastro \tn{aex.s2}}};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(2.800cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.1}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(3.640cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.2}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(4.480cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.3}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(5.320cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.4}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(6.160cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.5}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.000cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.6}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.840cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.7}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(8.680cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.8}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(9.520cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.9}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(10.360cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.10}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(11.200cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.11}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.040cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.12}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.880cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.13}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(13.720cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.14}$};
+\node[cel, fill=cbGreen!35, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(14.560cm,-1.180cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e2.15}$};
+\node[cel, fill=cbPurple!40, minimum width=2.800cm, minimum height=0.58cm] at ($(g)+(0.000cm,-1.760cm)$) {\textbf{Cadastro \tn{aex.s3}}};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(2.800cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.1}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(3.640cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.2}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(4.480cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.3}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(5.320cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.4}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(6.160cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.5}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.000cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.6}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.840cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.7}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(8.680cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.8}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(9.520cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.9}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(10.360cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.10}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(11.200cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.11}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.040cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.12}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.880cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.13}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(13.720cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.14}$};
+\node[cel, fill=cbPurple!40, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(14.560cm,-1.760cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.e3.15}$};
+\node[cel, fill=cbOrange!55, minimum width=2.800cm, minimum height=0.58cm] at ($(g)+(0.000cm,-2.340cm)$) {\textbf{Nova, de \tn{aex.s1}}};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(2.800cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.1}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(3.640cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.2}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(4.480cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.3}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(5.320cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.4}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(6.160cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.5}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.000cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.6}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(7.840cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.7}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(8.680cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.8}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(9.520cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.9}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(10.360cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.10}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(11.200cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.11}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.040cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.12}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(12.880cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.13}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(13.720cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.14}$};
+\node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(14.560cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.15}$};
+\coordinate (gs) at ($(g)+(7.7cm,-2.920cm)$);
+\node[lar, anchor=north] (d) at ($(gs)+(0,-0.5cm)$)
+    {\fttl{8e. Comparar a gravação nova com os 3 cadastros} A comparação é a similaridade do cosseno entre as duas respostas da DSNN. Ela vale 1 quando os dois vetores têm a mesma direção e diminui quando as direções se afastam. A pessoa é aceita quando a similaridade chega ao limiar, que nesta dobra é $\tn{aex.threshold}$.};
+\coordinate (h) at ($(d.south west)+(0,-0.5cm)$);
+\node[cel, fill=cbBlue, minimum width=6.000cm, minimum height=0.6cm] at ($(h)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Gravações comparadas};
+\node[cel, fill=cbBlue, minimum width=2.900cm, minimum height=0.6cm] at ($(h)+(6.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Similaridade};
+\node[cel, fill=cbBlue, minimum width=2.400cm, minimum height=0.6cm] at ($(h)+(8.900cm,0.000cm)$) {\color{white}\bfseries\sffamily Decisão};
+\node[cel, fill=cbBlue, minimum width=4.100cm, minimum height=0.6cm] at ($(h)+(11.300cm,0.000cm)$) {\color{white}\bfseries\sffamily A decisão está certa?};
+\node[cel, fill=cbSkyBlue!45, minimum width=6.000cm, minimum height=0.58cm] at ($(h)+(0.000cm,-0.600cm)$) {\textbf{Nova de \tn{aex.s1} e cadastro de \tn{aex.s1}}};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.900cm, minimum height=0.58cm] at ($(h)+(6.000cm,-0.600cm)$) {$\tn{aex.cos1}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.400cm, minimum height=0.58cm] at ($(h)+(8.900cm,-0.600cm)$) {\tn{aex.decision1}};
+\node[cel, fill=cbSkyBlue!45, minimum width=4.100cm, minimum height=0.58cm] at ($(h)+(11.300cm,-0.600cm)$) {\tn{aex.verdict1}};
+\node[cel, fill=cbGreen!35, minimum width=6.000cm, minimum height=0.58cm] at ($(h)+(0.000cm,-1.180cm)$) {\textbf{Nova de \tn{aex.s1} e cadastro de \tn{aex.s2}}};
+\node[cel, fill=cbGreen!35, minimum width=2.900cm, minimum height=0.58cm] at ($(h)+(6.000cm,-1.180cm)$) {$\tn{aex.cos2}$};
+\node[cel, fill=cbGreen!35, minimum width=2.400cm, minimum height=0.58cm] at ($(h)+(8.900cm,-1.180cm)$) {\tn{aex.decision2}};
+\node[cel, fill=cbGreen!35, minimum width=4.100cm, minimum height=0.58cm] at ($(h)+(11.300cm,-1.180cm)$) {\tn{aex.verdict2}};
+\node[cel, fill=cbPurple!40, minimum width=6.000cm, minimum height=0.58cm] at ($(h)+(0.000cm,-1.760cm)$) {\textbf{Nova de \tn{aex.s1} e cadastro de \tn{aex.s3}}};
+\node[cel, fill=cbPurple!40, minimum width=2.900cm, minimum height=0.58cm] at ($(h)+(6.000cm,-1.760cm)$) {$\tn{aex.cos3}$};
+\node[cel, fill=cbPurple!40, minimum width=2.400cm, minimum height=0.58cm] at ($(h)+(8.900cm,-1.760cm)$) {\tn{aex.decision3}};
+\node[cel, fill=cbPurple!40, minimum width=4.100cm, minimum height=0.58cm] at ($(h)+(11.300cm,-1.760cm)$) {\tn{aex.verdict3}};
+\coordinate (hs) at ($(h)+(7.7cm,-2.340cm)$);
+\node[lar, anchor=north] (m) at ($(hs)+(0,-0.5cm)$)
+    {\fttl{8f. Medir o erro da dobra (EER)} As \tn{aex.probes} gravações novas são comparadas com os 3 cadastros: \tn{aex.trials} comparações. O limiar não vem do treino: ele é variado, nessas mesmas comparações, até as duas taxas de erro ficarem iguais. Com $\tn{aex.threshold}$, o sistema recusa a própria pessoa em \tn{aex.refused} de \tn{aex.genuine} comparações e aceita outra pessoa em \tn{aex.accepted} de \tn{aex.impostor}:\\[2pt]
+    $\tn{aex.refused} \div \tn{aex.genuine} = \tn{aex.accepted} \div \tn{aex.impostor} = \tn{aex.eer}$.};
+\coordinate (at) at ($(a1.north)+(0,1.35cm)$);
+\begin{scope}[on background layer]\node[quadro, fit=(a1)(a3)(b)(d)(m)(at)] (D) {};\end{scope}
+\node[titulo, font=\footnotesize] at ($(D.north)+(0,-0.08cm)$) {\fttl{8. Autenticar os 3 locutores de teste, que a rede não conhece}Exemplo real: uma dobra com o EEG da fala pronunciada.\\ Os locutores de teste são \tn{aex.s1}, \tn{aex.s2} e \tn{aex.s3}.};
+\node[fstart, text width=15.05cm, anchor=north west] (s) at ($(D.south west)+(0.17cm,-0.5cm)$) {Saída: um EER por dobra. São $5~\text{dobras} \times 3~\text{sorteios} = 15$ valores};
+\draw[farr] (e) -- (e |- D.north); \draw[farr] (a1) -- (a2); \draw[farr] (a2) -- (a3); \draw[farr] (a3.south) -- (a3.south |- b.north);
+\draw[farr] (b.south) -- (b.south |- g); \draw[farr] (gs) -- (d.north); \draw[farr] (d.south) -- (d.south |- h); \draw[farr] (hs) -- (m.north); \draw[farr] (s.north |- D.south) -- (s.north);
+\end{tikzpicture}

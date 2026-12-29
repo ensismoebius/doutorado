@@ -1,0 +1,32 @@
+% O processo da pesquisa, parte 8. Um experimento por faixa: a pergunta à esquerda, os subpassos à direita.
+% Estilo comum dos fluxogramas (visualStyle.tex); números de tables/thesis_numbers.tex (\tn).
+\begin{tikzpicture}[
+    perg/.style={fvec, align=flush center, text width=3.1cm, font=\footnotesize\sffamily\bfseries},
+    caixa/.style={fproc, align=flush center, text width=5.3cm}]
+\node[fstart, text width=14.95cm, anchor=north west] (e) at (0,0) {Entrada: a rede de pulsos (DSNN) treinada em cada dobra e o erro (EER) dela};
+\node[perg, anchor=north west, minimum height=6.30cm] (q12) at (0,-1.50) {A disfonia aumenta o erro?};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n12a) at (3.95,-1.50) {\fttl{13a. Ajustar a disfonia simulada} O programa WORLD altera vogais reais. A intensidade é ajustada até o programa Praat medir a irregularidade desejada.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n12b) at (9.95,-1.50) {\fttl{13b. Medir o efeito do WORLD} Um piloto mede se passar a voz pelo WORLD, sem simular disfonia, já muda o EER.};
+\node[caixa, anchor=north west, minimum height=3.30cm] (n12d) at (3.95,-4.50) {\fttl{13d. Comparar os erros} A DSNN foi treinada com vozes sem alteração. O EER das vozes com sussurro é comparado com o da voz original. O EER das vozes do WORLD é comparado com o da voz que passou pelo WORLD sem disfonia.};
+\node[caixa, anchor=north west, minimum height=3.30cm] (n12c) at (9.95,-4.50) {\fttl{13c. Alterar as vozes de teste} A voz dos locutores de teste é misturada com sussurro ou alterada pelo WORLD. Em um experimento, o cadastro usa a voz original. Em outro, o cadastro também é alterado.};
+\draw[farr] (n12a) -- (n12b);
+\draw[farr] (n12b.south) -- (n12b.south |- n12c.north);
+\draw[farr] (n12c) -- (n12d);
+\draw[farr] (q12.east |- n12a) -- (n12a.west);
+\node[perg, anchor=north west, minimum height=5.65cm] (q13) at (0,-8.30) {Outras mudanças no sistema reduzem o erro?};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n13a) at (3.95,-8.30) {\fttl{14a. Normalização TDBN} A TDBN normaliza a entrada dos neurônios da DSNN. A DSNN é treinada com e sem a TDBN.};
+\node[caixa, anchor=north west, minimum height=2.50cm] (n13b) at (9.95,-8.30) {\fttl{14b. Atalho entre camadas} O atalho soma a entrada de um bloco da DSNN à saída dele. Redes de 1, 2, 4 e 8 blocos são treinadas com e sem o atalho.};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n13c) at (3.95,-11.05) {\fttl{14c. EEG em mais faixas} O EEG é dividido em \tn{lvl.voice.chosen.bands} faixas de frequência, como a voz, em vez de \tn{lvl.eegpron.chosen.bands} ou \tn{lvl.eegimag.chosen.bands}.};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n13d) at (9.95,-11.05) {\fttl{14d. Normalização S-norm} A semelhança entre duas gravações é corrigida pela semelhança de cada uma com as gravações de treino.};
+\draw[farr] (q13.east |- n13a) -- (n13a.west);
+\node[perg, anchor=north west, minimum height=2.10cm] (q14) at (0,-14.45) {O sistema serve para um aparelho portátil?};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n14a) at (3.95,-14.45) {\fttl{15a. Medir o tempo} Uma autenticação é executada em um Raspberry Pi 3. O limite é de \tn{rt.limit.s}\,s.};
+\node[caixa, anchor=north west, minimum height=2.10cm] (n14b) at (9.95,-14.45) {\fttl{15b. Estimar a energia} A energia de uma autenticação é calculada pela quantidade de operações e de acessos à memória.};
+\draw[farr] (q14.east |- n14a) -- (n14a.west);
+\node[perg, anchor=north west, minimum height=2.90cm] (q15) at (0,-17.05) {As diferenças de erro são maiores que o acaso?};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n15a) at (3.95,-17.05) {\fttl{16a. Calcular o valor de $p$} O teste $t$ corrigido compara os 15 valores de EER de dois sistemas. O $p$ é a chance de o acaso, sozinho, produzir uma diferença desse tamanho.};
+\node[caixa, anchor=north west, minimum height=2.90cm] (n15b) at (9.95,-17.05) {\fttl{16b. Corrigir o valor de $p$} Quanto mais comparações, maior a chance de um engano. A correção de Holm aumenta o $p$ para compensar.};
+\draw[farr] (n15a) -- (n15b);
+\draw[farr] (q15.east |- n15a) -- (n15a.west);
+\node[fstart, text width=14.95cm, anchor=north west] (s) at (0,-20.45) {Saída: a resposta de cada pergunta,\ com a diferença de EER e o valor de $p$};
+\end{tikzpicture}

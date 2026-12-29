@@ -47,6 +47,7 @@
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak phase00/}, \texttt{perfold/}, \texttt{phase01/} & Os perfis: um por execução da Fase~00, um por configuração da Fase~01 (protocolo por dobra) e um por configuração da configuração fixa de comparação. \\
 			\raggedright\texttt{thesis} (programa C++) & Executa um perfil: carrega a base, extrai as características, pontua pela engenharia paraconsistente (Fase~00) ou treina e avalia o classificador (Fase~01). Num perfil por dobra, faz em cada dobra a ordenação dos candidatos, a busca interna e o retreino (\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak lib/\allowbreak src/\allowbreak ThesisPerFold.cpp}) e grava as escolhas da dobra junto com o resultado. \\
 			\raggedright\texttt{thesis -{}-warm-feature-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak feature\_\allowbreak cache.sbatch} & Calcula uma vez as características manuais de cada sinal e as guarda num cache em disco, que as execuções por dobra só leem; a chave do cache inclui a revisão do código e uma impressão digital dos dados, e uma entrada ausente interrompe a execução em vez de recalculá-la. \\
+			\raggedright\texttt{thesis -{}-warm-degraded-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak degraded\_\allowbreak cache.sbatch} & Altera uma vez cada voz, em cada tipo e grau de disfonia simulada, e guarda a gravação alterada em disco. As execuções que testam a voz com disfonia só leem esses arquivos. Um arquivo ausente, corrompido ou de outra revisão do código interrompe a execução. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 01\_thesis\_\allowbreak phase00\_\allowbreak rank.py} & Ordena os extratores da Fase~00 por $D_{\text{penalizado}}$, escreve o vencedor de cada sinal e o melhor de cada família, e a posição do vencedor em cada subconjunto de locutores; recusa um conjunto de resultados incompleto e sinaliza empates exatos. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 10\_thesis\_\allowbreak perfold\_\allowbreak significance.sh}, \texttt{03\_thesis\_\allowbreak phase01\_\allowbreak significance.sh} & Executam os testes de significância de cada família de comparações declarada, no protocolo por dobra e na configuração fixa. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_build\_\allowbreak phase00\_\allowbreak paraconsistent\_\allowbreak tables.py}, \texttt{thesis\_build\_\allowbreak phase01\_\allowbreak auth\_\allowbreak tables.py}, \texttt{thesis\_build\_\allowbreak biomex\_\allowbreak tables.py} & Geram as tabelas do \autoref{chap:testsResults} a partir dos resultados; os dois últimos exigem o protocolo (\texttt{-{}-protocol per-fold} ou \texttt{fixed}) e recusam um resultado do outro. \\
@@ -122,13 +123,22 @@
 			rodaram. O envio copia a árvore \texttt{software/nn/} para a pasta
 			\texttt{\textasciitilde/software/nn/} do aglomerado e compila ali o programa; as
 			execuções gravam nos mesmos caminhos relativos que teriam no repositório, e os
-			resultados voltam, pelo mesmo caminho relativo, para \texttt{results/thesis/}. Dois tipos
+			resultados voltam, pelo mesmo caminho relativo, para \texttt{results/thesis/}. Três tipos
 			de arquivo ficam só no aglomerado: as saídas do gerenciador de filas
 			(\texttt{thesis\_run\_<tarefa>.out} e \texttt{.err}), porque o registro de cada execução
-			volta com os resultados, e o cache de características
-			(\texttt{results/\allowbreak thesis/\allowbreak feature\_cache/}), que só existe enquanto
-			as execuções por dobra rodam. A chave desse cache inclui a revisão do código, de modo
-			que um cache de outra revisão não é lido, e uma entrada ausente interrompe a execução.
+			volta com os resultados; o cache de características
+			(\texttt{results/\allowbreak thesis/\allowbreak feature\_cache/}); e as vozes com disfonia
+			simulada (\texttt{results/\allowbreak thesis/\allowbreak degraded\_cache/}). Os dois últimos só
+			existem enquanto as execuções que os leem rodam. A chave de cada arquivo inclui a revisão
+			do código, de modo que um arquivo de outra revisão não é lido, e um arquivo ausente
+			interrompe a execução.
+
+			Uma execução por dobra que é interrompida, por exemplo pelo limite de tempo da fila, não
+			perde as dobras já terminadas. Elas ficam em
+			\texttt{results/\allowbreak thesis/\allowbreak <diretório>/\allowbreak .folds/} e, quando a execução é
+			enviada de novo, ela continua da dobra seguinte. O programa só aceita dobras da mesma
+			revisão do código, dos mesmos dados e da mesma configuração. A pasta volta com os
+			resultados enquanto a execução não termina e é apagada no fim.
 		\end{enumerate}
 
 		\begin{figure}[htb]

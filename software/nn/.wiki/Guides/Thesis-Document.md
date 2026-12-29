@@ -203,11 +203,16 @@ Run them from `images/`. **Every generated figure is a vector PDF** (matplotlib 
 included by `\includegraphics` like any PDF): never pass `rasterized=True` and never save a PNG
 for the thesis. Check with `pdfimages -list <figure>.pdf`, which must list no image. The
 spectrograms of `simulatedDysphonia.pdf` were rasterised until 2026-11-30 (3 embedded images);
-as vector cells the file is 3.7 MB. The TikZ flowcharts (`strategicStructure.tex`, `e05PipelineTwoPhase.tex`,
+as vector cells the file is 3.7 MB. The TikZ flowcharts (`strategicStructure.tex`, `processoPesquisa1.tex` to `processoPesquisa8.tex`,
 `e05Phase00Flow.tex`, `e05Phase01Flow.tex`, all in ch. 8) are compiled with the document.
-`e05PipelineTwoPhase.tex` quotes the profile counts through `\tn{p00.n.*}`, `\tn{p01.n.total}`
-and `\tn{bx.n.total}`, so it follows a change in the profile grid; the other three hold no
-results, only the method, and must be redrawn by hand when the method changes.
+`processoPesquisa1.tex` to `processoPesquisa8.tex` are the map of the whole research (2026-12-29, they replaced
+`e05PipelineTwoPhase.tex`): 16 numbered steps in open sub-steps, each box understood alone by a reader
+outside the field. The order is the one of
+`software/command_center/guide.toml`, and the numbers with a macro come from `\tn{...}` (bands, speakers, time limit).
+Part 1 follows one real recording to its 24 values; `scripts/analysis/thesis_vector_example.py` writes them
+(`tables/thesis_vector_example.tex`, keys `vex.*`) and stops if another extractor wins Phase 00 on the pronounced EEG.
+Parts 4 to 6 follow one real fold (speakers and extractor, network, authentication); `scripts/analysis/thesis_authentication_example.py` rebuilds the
+network in NumPy (`tables/thesis_authentication_example.tex`, keys `cex.*` for the choices and `aex.*` for the authentication) and writes only if its EER is the recorded one. All of them show the method and must be redrawn by hand when the method changes.
 
 ## Still open
 

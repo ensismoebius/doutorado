@@ -58,14 +58,16 @@
 			\label{fig:baseDeSinais}
 		\end{figure}
 
-		\subsection{Conferência da base contra o artigo e contra uma cópia independente}
+		\subsection{Conversão e conferência da base}
 			\label{sec:conferenciaCoretto}
 
-			\par Os experimentos não leem os arquivos \texttt{.mat}, e sim uma base SQLite montada a partir deles por um programa de importação. Um erro nessa importação (um deslocamento de coluna, uma linha trocada de locutor) não interromperia nada: os resultados continuariam plausíveis. Por isso a base foi conferida por dois caminhos que o importador não usa.
+			\par \textbf{As bases são convertidas para SQLite.} Os experimentos leem os mesmos sinais muitas vezes, e a leitura dos arquivos originais demorava demais: para obter uma única tentativa de um arquivo \texttt{.mat}, o programa carrega a matriz inteira do locutor. Por isso, os dados foram convertidos para SQLite, um banco de dados guardado em um único arquivo. O acesso fica mais rápido e mais granular, porque o programa lê só a parte de que precisa: uma tentativa, um canal do \ac{EEG} ou apenas o locutor e o estímulo, sem carregar os sinais. A BIOMEX-DB também foi convertida, pelo mesmo motivo (\autoref{sec:biomex}).
+
+			\par Um programa de importação faz a conversão. Um erro nela (um deslocamento de coluna, uma linha trocada de locutor) não interromperia nada: os resultados continuariam plausíveis. Por isso a base foi conferida por dois caminhos que o importador não usa.
 
 			\par \textbf{Contra o artigo.} As contagens de tentativas por locutor, modalidade e estímulo foram comparadas com as Tabelas~3 e~4 de \citeonline{10.1117/12.2255697}. Todas coincidem, exceto uma: o locutor S01 tem \tn{base.coretto.s01o.base} tentativas pronunciadas de /o/ na base, e o artigo lista \tn{base.coretto.s01o.paper}. São tentativas distintas, vindas de linhas distintas da matriz original, e nenhum bloco de sinal se repete na base. A diferença está entre o artigo e os dados distribuídos, e não na importação.
 
-			\par \textbf{Contra uma cópia independente.} A pasta original dos autores passou a exigir autenticação, o que impede baixá-la de novo. A única outra cópia pública é uma redistribuição apenas do \ac{EEG}, feita por terceiros no repositório Zenodo \cite{pressel2026zenodo}. Cada uma das \tn{base.coretto.trials} tentativas da base foi comparada com a linha correspondente dessa cópia: os seis canais, depois de arredondados para a precisão em que a base os guarda (ponto flutuante de 32 bits), a modalidade, o estímulo e a marcação de piscada. Resultado: \tn{base.coretto.mirror.equal} de \tn{base.coretto.trials} tentativas iguais. Uma primeira comparação, feita sem o arredondamento, acusou diferenças em todos os canais, todas do tamanho do arredondamento para 32 bits, o que mostra que a conferência enxerga diferenças mínimas. Dois limites: a cópia não é dos autores, de modo que a concordância significa que duas derivações independentes coincidem, e não que alguma delas foi certificada; e o áudio, que não tem segunda cópia, não pôde ser conferido.
+			\par \textbf{Contra uma cópia independente.} A pasta original dos autores passou a exigir autenticação. Por isso, esta conferência usou uma cópia do \ac{EEG} da mesma base, obtida no repositório Zenodo \cite{pressel2026zenodo}. Os seis canais, na precisão de 32 bits em que a base os guarda, a modalidade, o estímulo e a marcação de piscada coincidem em \tn{base.coretto.mirror.equal} das \tn{base.coretto.trials} tentativas. A cópia não traz o áudio, que não pôde ser conferido dessa forma.
 
 			\par O \autoref{lst:conferenciaCoretto} descreve as duas conferências e a \autoref{fig:conferenciaCorettoFlow} mostra o fluxo. As Tabelas~3 e~4 do artigo foram transcritas (\tn{base.coretto.paper.cells} contagens, \tn{base.coretto.paper.trials} tentativas), e a transcrição foi conferida pelos totais de linha e de coluna que o próprio artigo imprime.
 
@@ -95,6 +97,8 @@
 		\par \textbf{Quais gravações entram.} Algumas pastas da base distribuída não seguem o protocolo: uma sessão gravada com o nome de outro voluntário, duas gravações completas da mesma sessão, um arquivo cujo nome não é de sessão alguma do protocolo, uma sessão interrompida no meio e regravada. Cada caso tem uma correção que parece óbvia, mas cada correção é um palpite sobre um arquivo, e um palpite errado junta o \ac{EEG} de uma pessoa à voz de outra sem que nada acuse o erro. A regra adotada é, por isso, mecânica: um voluntário entra somente se a sua pasta tiver exatamente uma gravação completa de cada sessão com o seu próprio nome. Gravações sem nenhum dígito (inícios abortados) e sessões gravadas em outro dia, fora do protocolo, são ignoradas. Qualquer outra irregularidade exclui o voluntário inteiro. Entram \tn{base.biomex.kept} dos \tn{base.biomex.recorded} voluntários (\tn{base.biomex.kept.f} mulheres e \tn{base.biomex.kept.m} homens), e saem \tn{base.biomex.excluded.list}.
 
 		\par \textbf{Os pares que saem.} O filtro calcula cada amostra a partir de 788 amostras de cada lado. Em \tn{base.biomex.pairs.edge} voluntários (\tn{base.biomex.pairs.edge.list}) a gravação termina antes dessa margem depois do último dígito, e o filtro leria zeros no lugar do \ac{EEG} no fim dessa época. A regra é a mesma para todos: sai o par cuja época de \ac{EEG} fica a menos de 788 amostras de uma das pontas da sessão. Sai também \tn{base.biomex.pairs.unlabelled} par cujo dígito foi falado, mas não tem rótulo no arquivo de anotação do áudio. Saem, por fim, \tn{base.biomex.pairs.unanalysable} pares (dos voluntários \tn{base.biomex.pairs.unanalysable.list}) cuja janela de voz não tem nenhum trecho que o estimador de $F_0$ do vocoder WORLD \cite{morise2016world} reconheça como vozeado: uma janela só com um zumbido fraco, sem a palavra, e duas com um ``seis'' muito curto. Os perfis de disfonia por edição da fonte (\autoref{sec:disfoniaSimulada}) precisam de uma altura para editar e recusam essas vozes, em vez de deixá-las passar sem degradação; os pares saem da base inteira, e não só desses perfis, para que todos os resultados na BIOMEX-DB usem o mesmo conjunto de pares. A base fica com \tn{base.biomex.pairs} pares.
+
+		\par \textbf{A conversão para SQLite.} Os dados originais da BIOMEX-DB ficam em arquivos separados: o \ac{EEG} em um arquivo por sessão, a voz em um arquivo por série e os rótulos das palavras em outro. Montar um par exige abrir os três, recortar, reamostrar e filtrar os sinais. A conversão faz esse trabalho uma única vez e guarda os pares prontos em uma base SQLite, como a da base de \citeonline{10.1117/12.2255697}. Cada execução lê diretamente o par pronto, o que acelera o acesso aos dados.
 
 		\par \textbf{Conferência.} Um conversor não vê os próprios erros, de modo que a base convertida é conferida contra fontes que o conversor não lê. O \ac{EEG} lido do arquivo EDF é comparado com a exportação em CSV da mesma sessão, gerada por outro programa, exceto em \tn{base.biomex.csv.missing} sessões que não têm exportação. A sequência de dígitos de cada série, tanto nos marcadores quanto nas palavras rotuladas, é comparada com a Tabela~1 do artigo. Cada par é reconstruído dos arquivos originais por outro caminho de leitura. A regra de inclusão e a regra da margem do filtro são reimplementadas na conferência, que precisa chegar aos mesmos voluntários e aos mesmos pares. Resultado: os \tn{base.biomex.pairs} pares são iguais aos reconstruídos dos originais. Um teste de mutação (uma voz trocada, um rótulo alterado e uma época de \ac{EEG} trocada numa cópia da base) mostrou que a conferência acusa cada uma dessas falhas. Nenhuma delas muda uma contagem, de modo que só a comparação par a par as vê. Só uma base que passou na conferência é enviada ao ambiente de execução.
 
@@ -330,15 +334,74 @@
 		\subsection{Protocolo experimental em duas fases}
 			\label{sec:protocoloDuasFases}
 
-			\par O experimento é dividido em duas fases, executadas em sequência. A \textbf{Fase 00} constrói os vetores de características e ordena, por sinal, todos os extratores segundo a engenharia paraconsistente, na base inteira. Essa ordenação descreve as representações --- é dela que vêm as respostas às Questões~1 e~2 --- e define os candidatos, mas não escolhe o extrator com que o classificador é avaliado. Na \textbf{Fase 01}, cada dobra da validação cruzada repete a ordenação só com os seus locutores de treino, escolhe o seu extrator e, por uma busca interna, os hiperparâmetros do classificador, e só então mede o desempenho de autenticação nos locutores de teste, que não participam de escolha alguma (\autoref{sec:fase01}). As duas fases usam o mesmo programa; uma única opção de configuração decide se a execução para após a ordenação paraconsistente (Fase 00) ou treina o classificador (Fase 01). A \autoref{fig:e05PipelineTwoPhase} mostra o encadeamento completo.
+			\par O experimento é dividido em duas fases, executadas em sequência. A \textbf{Fase 00} constrói os vetores de características e ordena, por sinal, todos os extratores segundo a engenharia paraconsistente, na base inteira. Essa ordenação descreve as representações --- é dela que vêm as respostas às Questões~1 e~2 --- e define os candidatos, mas não escolhe o extrator com que o classificador é avaliado. Na \textbf{Fase 01}, cada dobra da validação cruzada repete a ordenação só com os seus locutores de treino, escolhe o seu extrator e, por uma busca interna, os hiperparâmetros do classificador, e só então mede o desempenho de autenticação nos locutores de teste, que não participam de escolha alguma (\autoref{sec:fase01}). As duas fases usam o mesmo programa; uma única opção de configuração decide se a execução para após a ordenação paraconsistente (Fase 00) ou treina o classificador (Fase 01). 
 
-			\begin{figure}[ht]
+			\par As oito figuras seguintes mostram o processo inteiro da pesquisa, dividido em 16 etapas numeradas. A \autoref{fig:processo1} prepara as gravações e acompanha uma delas, com os seus valores reais, até o vetor de características. A \autoref{fig:processo2} mostra como foi escolhida a quantidade de faixas de frequência. A \autoref{fig:processo3} compara os extratores que produzem os vetores. As três figuras seguintes acompanham uma dobra real: a \autoref{fig:processo4} separa os locutores e escolhe o extrator, a \autoref{fig:processo5} escolhe e treina a rede de pulsos, e a \autoref{fig:processo6} autentica os locutores de teste. A \autoref{fig:processo7} e a \autoref{fig:processo8} mostram os experimentos de comparação, cada um ao lado da pergunta que responde. O estudo preliminar do \autoref{apend:estudoPreliminar} usa outras bases de dados e não aparece nas figuras.
+
+			\begin{figure}[htbp]
 				\centering
-				\caption[Pipeline em duas fases]{Encadeamento das duas fases, da replicação na segunda base e do experimento de disfonia com o vocoder WORLD}
-				\input{images/e05PipelineTwoPhase.tex}
+				\caption[O processo da pesquisa, parte 1: do sinal ao vetor]{O processo da pesquisa, parte 1 de 8: preparação das gravações e transformação de uma gravação em um vetor de características}
+				\input{images/processoPesquisa1.tex}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
-				\label{fig:e05PipelineTwoPhase}
+				\label{fig:processo1}
 			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 2: quantidade de faixas]{O processo da pesquisa, parte 2 de 8: escolha da quantidade de faixas de frequência em que cada gravação é dividida}
+				\input{images/processoPesquisa2.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo2}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 3: Fase 00]{O processo da pesquisa, parte 3 de 8: comparação dos extratores de características (Fase~00)}
+				\input{images/processoPesquisa3.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo3}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 4: locutores e extrator da dobra]{O processo da pesquisa, parte 4 de 8: separação dos locutores e escolha do extrator em uma dobra da Fase~01, na base de Pressel Coretto}
+				\input{images/processoPesquisa4.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo4}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 5: rede da dobra]{O processo da pesquisa, parte 5 de 8: escolha e treino da rede de pulsos em uma dobra da Fase~01, na base de Pressel Coretto}
+				\input{images/processoPesquisa5.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo5}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 6: autenticação]{O processo da pesquisa, parte 6 de 8: autenticação dos locutores de teste em uma dobra da Fase~01, na base de Pressel Coretto}
+				\input{images/processoPesquisa6.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo6}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 7: comparações]{O processo da pesquisa, parte 7 de 8: comparação da \ac{DSNN} com outros métodos, com outros extratores, com extrator e rede fixos e com outras pessoas}
+				\input{images/processoPesquisa7.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo7}
+			\end{figure}
+
+			\begin{figure}[htbp]
+				\centering
+				\caption[O processo da pesquisa, parte 8: disfonia e outros testes]{O processo da pesquisa, parte 8 de 8: disfonia simulada, mudanças no sistema, uso em aparelho portátil e teste das diferenças de erro}
+				\input{images/processoPesquisa8.tex}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+				\label{fig:processo8}
+			\end{figure}
+			\FloatBarrier
 
 			\subsubsection{Fase 00 --- construção e ordenação dos vetores de características}
 
@@ -727,7 +790,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{itemize}
 				São \tn{pf01.n.total} configurações, cada uma executada três vezes.
 
-				\par \textbf{A configuração fixa, como comparação.} Antes deste protocolo, a Fase~01 usava o vencedor da Fase~00 na base inteira e um classificador de configuração fixa --- largura 128, um bloco residual, taxa de aprendizado $10^{-3}$ e nenhum decaimento de peso, uma das 36 combinações da busca ---, em \tn{p01.n.total} configurações: os mesmos quatro conjuntos, com a comparação de fontes cruzada com dois fatores a mais, validação plana ou aninhada e características padronizadas ou brutas:
+				\par \textbf{A configuração fixa, como comparação.} Antes deste protocolo, a Fase~01 usava o vencedor da Fase~00 na base inteira e um classificador de configuração fixa, com largura 128, um bloco residual, taxa de aprendizado $10^{-3}$ e nenhum decaimento de peso, uma das 36 combinações da busca. Esses quatro valores foram definidos à mão no início dos experimentos, sem comparação com outros. A configuração fixa foi executada em \tn{p01.n.total} configurações: os mesmos quatro conjuntos, com a comparação de fontes cruzada com dois fatores a mais, validação plana ou aninhada e características padronizadas ou brutas:
 				\begin{equation*}
 					7~\text{fontes} \times 2~\text{modos} \times 2~\text{validações} \times 2~\text{características} = \tn{p01.n.grid} \qquad.
 				\end{equation*} Esses resultados permanecem como comparação: medem quanto a escolha com todos os locutores e a falta de ajuste moveram os números (\autoref{sec:perfoldVsFixed}), e os dois fatores a mais, que o protocolo por dobra não tem, são lidos como ablações.
@@ -1165,7 +1228,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\par Cada execução é descrita por um arquivo de configuração próprio: \tn{p00.n.total} na Fase~00 (um por combinação varrida), \tn{pf01.n.total} na Fase~01 (os quatro conjuntos descritos acima) e \tn{p01.n.total} na configuração fixa de comparação. Todos são escritos por um único programa gerador, e um teste automatizado recusa qualquer arquivo de configuração que o gerador não tenha declarado. Os nomes dos arquivos e programas estão no \autoref{apend:reprodutibilidade}. As configurações da Fase~01 levam a lista de candidatos de cada sinal, que é a das configurações da Fase~00, e as combinações de hiperparâmetros; nenhuma leva um extrator escolhido. Só as configurações fixas de comparação levam o vencedor da Fase~00, que só é conhecido após a execução; por isso elas são escritas depois dela: o gerador lê os vencedores do resultado da Fase~00 e os grava em cada uma, sem valor provisório.
 
-				\par Dois programas automatizam a transição, evitando edição manual (\autoref{fig:e05PipelineTwoPhase}):
+				\par Dois programas automatizam a passagem da Fase~00 para a Fase~01, evitando edição manual (da \autoref{fig:processo3} à \autoref{fig:processo5}):
 				\begin{itemize}
 					\item o \textbf{ordenador} lê os resultados paraconsistentes das \tn{p00.n.total} configurações --- exatamente os arquivos que cada configuração declara, recusando um conjunto incompleto ---, calcula a média de $D_{\text{penalizado}}$ sobre as três repetições, registra o vencedor de cada sinal, o melhor de cada família e a posição do vencedor em cada subconjunto de locutores, e sinaliza explicitamente eventuais empates exatos, para que uma escolha feita por desempate de ordenação não seja confundida com um resultado de mérito;
 					\item o \textbf{gerador de configurações} escreve, ao gerá-las (nenhuma configuração é editada depois), as \tn{pf01.n.total} configurações da Fase~01 e as \tn{pfbx.n.total} da replicação na BIOMEX-DB, com os candidatos do sinal (os da família, nas configurações de comparação de extratores) e as combinações de hiperparâmetros; e as configurações fixas de comparação, \tn{p01.n.total} e \tn{bx.n.total}, com os vencedores --- a voz recebe o vencedor da voz, cada condição do EEG o da sua condição, as configurações de comparação o melhor da família que declaram, e as fontes fundidas o vencedor da voz (sinal dominante em número de amostras), escolha fixada antes da execução. Nos dois protocolos, as fontes fundidas leem a voz com o extrator da voz.

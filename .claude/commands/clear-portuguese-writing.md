@@ -16,6 +16,18 @@ Trigger
 
 Rules
 
+- RULE: READER_UNDERSTANDS_FIRST
+  DO: Put the reader's understanding above length, number of figures and layout. When a step transforms data,
+      show the transformation step by step with ONE real example: what goes in and how many, what is done, what
+      comes out and how many, and per what ("seis descritores por faixa", never only "seis descritores"). Split a
+      figure or a section into as many parts as it needs.
+  AVOID: Compressing two steps into one sentence to save space; a count without its unit of repetition; a real
+      example whose sizes were written from memory (take them from the code or from the data).
+  TEST: A question of the author about a passage means that the passage failed. The answer goes into the text.
+  EXAMPLE (Figure 65, 2026-12-29): "Cada faixa é descrita por seis números" made the author ask how 4 bands give 6
+      descriptors. What works: a table with the 4 bands in the rows and the 6 descriptors in the columns, filled
+      with the values of one real recording, and "4 faixas x 6 descritores = 24 números".
+
 - RULE: NOTHING_FROM_NOWHERE
   DO: Prepare every concept, variable, symbol, acronym and number before it is used. The reader must already
       know, when it appears: what question it answers, what it is (its definition), how it is calculated or
@@ -29,6 +41,34 @@ Rules
       sem surpresas."
   CHECK: For each symbol or term of the passage, search the text for its first occurrence: the definition has
       to be there or before it, in the order in which the document is read.
+
+- RULE: SAY_IT_DO_NOT_POINT_AT_IT
+  DO: Write the thing itself: which data, which method, which quantity, which action. Each sentence, and
+      each box of a figure, must be understood alone, without looking up another box, step, section or
+      paragraph to find out what a word stands for. If the full statement does not fit, cut other content;
+      never replace the content by a pointer.
+  AVOID: Generic references whose meaning is somewhere else:
+      - pointers by number or position: "os passos 5 e 6", "as escolhas do passo 4", "o item anterior",
+        "conforme acima", "o primeiro caso";
+      - empty nouns with no complement: "o teste", "o resultado", "o método", "a comparação", "a escolha",
+        "a configuração", "cada sinal", "outra fonte", "outra cópia", "testes à parte", "análises
+        complementares", "um método clássico";
+      - "o mesmo X" and "os outros X" when X was not named in the same sentence or the one before;
+      - a title that says only the kind of thing ("Comparação", "Preparo") and not what is compared or prepared.
+  TEST: Cover everything except the sentence (or the box) and ask of every noun and of every "esse", "o mesmo",
+      "outro", "cada": QUAL? DE QUÊ? COM O QUÊ? If the answer is not in what is still visible, rewrite. Do it for
+      ALL the sentences or boxes of the passage, not only for the one the author pointed at.
+  EXAMPLE (Figure 65, 2026-12-29): the author asked four times what a box meant. "Cada uma contra uma segunda fonte
+      dos dados" -> which source? "Um nível para cada sinal" -> which signals, level of what? "O mesmo teste, com o
+      vencedor da Fase 00 fixo" -> which test? The correction "Os passos 5 e 6 são repetidos sem as escolhas do
+      passo 4" was a pointer again. What works: "O extrator e a rede neural são iguais em todas as dobras. O erro
+      desse sistema é comparado com o do sistema montado em cada dobra."
+  SAY WHAT IT IS FOR: the box or sentence of a step gives its purpose, not a definition of the tool. "O SQLite é um
+      banco de dados" was cut by the author; what the reader needs is "A conversão acelera a leitura dos dados".
+  ALLOWED: A section reference AFTER the thing was said, for the reader who wants the details; and a pronoun whose
+      noun is in the same sentence.
+  WHY: The author: "Você continua colocando textos que são difíceis de entender pelo leitor, que fazem referências a
+      coisas genéricas, não faça isso." It applies to the thesis, figures, tables, captions, papers and chat.
 
 - RULE: OLD_BEFORE_NEW
   DO: Start the sentence with what the reader already knows (the link to the previous
@@ -269,6 +309,8 @@ Rules
   Evidence: Lei 15.263/2025 and ISO 24495-1 both require testing comprehension with readers.
 
 Checklist before handing over Portuguese prose
+- [ ] Each step that transforms data: one real example, sizes in and out, and "per what"? Split into more parts instead of compressed?
+- [ ] Each sentence and each figure box read ALONE: does every noun answer "qual? de quê? com o quê?" there? No "passo 4", "o mesmo teste", "outra cópia", "testes à parte"?
 - [ ] Every concept, variable, symbol and number: was it prepared before (question, definition, how it is calculated, what its values mean)? First occurrence searched in the text?
 - [ ] For each sentence: which question of the reader does it answer here? None: cut it.
 - [ ] No unused alternatives, design justifications or implementation checks in the text?

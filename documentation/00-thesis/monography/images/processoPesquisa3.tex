@@ -1,0 +1,45 @@
+% O processo da pesquisa, parte 3: a comparação dos extratores (Fase 00).
+% Estilo comum dos fluxogramas (visualStyle.tex); números de tables/thesis_numbers.tex e
+% tables/thesis_vector_example.tex (\tn).
+\begin{tikzpicture}[
+    nome/.style={fvec, align=flush center, text width=2.15cm, font=\footnotesize\sffamily\bfseries},
+    pas/.style={fproc, align=flush center, text width=3.40cm},
+    quadro/.style={draw=flowProcessColor, dashed, very thick, rounded corners, inner sep=5pt},
+    titulo/.style={font=\footnotesize\sffamily\bfseries, anchor=north, align=center}]
+\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: as gravações dos \tn{base.coretto.subjects} locutores da base de Pressel Coretto\\ e a quantidade de faixas escolhida para a voz e para o EEG};
+% 4
+\node[nome, anchor=north west, minimum height=5.1cm] (h0) at (0,-2.95) {4a. Extratores manuais};
+\node[pas, text width=2.6cm, right=0.55cm of h0, minimum height=5.1cm] (h1)
+    {\fttl{Dividir em faixas} A DTWPT divide a voz em \tn{lvl.voice.chosen.bands} faixas e o EEG em \tn{lvl.eegpron.chosen.bands} ou \tn{lvl.eegimag.chosen.bands}. São testadas 23 \textit{wavelets}, os filtros que fazem a divisão.};
+\node[pas, text width=4.3cm, right=0.55cm of h1, minimum height=5.1cm] (h2)
+    {\fttl{Resumir cada faixa} Cada faixa vira seis descritores. Na voz, testa-se também reunir faixas vizinhas antes da conta, nas escalas Bark e Mel. Em metade dos extratores, coeficientes cepstrais substituem a energia.};
+\node[pas, text width=3.3cm, right=0.55cm of h2, minimum height=5.1cm] (h3)
+    {\fttl{Vetor} Sem reunir faixas, a quantidade de números é:\\ voz\\ $\tn{lvl.voice.chosen.bands} \times 6 = \tn{lvl.voice.chosen.values}$\\ EEG, fala pronunciada\\ $\tn{lvl.eegpron.chosen.bands} \times 6 = \tn{lvl.eegpron.chosen.values}$\\ EEG, fala imaginada\\ $\tn{lvl.eegimag.chosen.bands} \times 6 = \tn{lvl.eegimag.chosen.values}$};
+\node[nome, anchor=north west, minimum height=3.6cm] (p0) at ($(h0.south west)+(0,-0.4cm)$) {4b. PCA};
+\node[pas, text width=2.6cm, right=0.55cm of p0, minimum height=3.6cm] (p1)
+    {\fttl{Medir o espectro} A gravação é descrita pela potência que ela tem em 256 frequências.};
+\node[pas, text width=4.3cm, right=0.55cm of p1, minimum height=3.6cm] (p2)
+    {\fttl{Somar com pesos} Cada número do vetor é uma soma das 256 potências, cada uma com um peso. Os pesos são calculados para guardar as maiores diferenças entre as gravações.};
+\node[pas, text width=3.3cm, right=0.55cm of p2, minimum height=3.6cm] (p3)
+    {\fttl{Vetor} As 256 potências viram 8, 16 ou 32 números. Os três tamanhos são testados.};
+\node[nome, anchor=north west, minimum height=4.7cm] (r0) at ($(p0.south west)+(0,-0.4cm)$) {4c. \textit{Auto\-encoders}};
+\node[pas, text width=2.6cm, right=0.55cm of r0, minimum height=4.7cm] (r1)
+    {\fttl{Medir o espectro} A gravação é descrita pela potência que ela tem em 256 frequências.};
+\node[pas, text width=4.3cm, right=0.55cm of r1, minimum height=4.7cm] (r2)
+    {\fttl{Comprimir e reconstruir} Uma rede neural comprime as 256 potências e tenta reconstruí-las. O treino reduz a diferença entre a reconstrução e o original. A parte que comprime tem de 2 a 6 camadas, com pulsos (SNN-AE) ou sem pulsos (ANN-AE).};
+\node[pas, text width=3.3cm, right=0.55cm of r2, minimum height=4.7cm] (r3)
+    {\fttl{Vetor} É a versão comprimida: as 256 potências viram 8, 16 ou 32 números. Os três tamanhos são testados.};
+\node[fproc, align=flush center, text width=15.05cm, anchor=north west] (c4) at ($(r0.south west)+(0,-0.75cm)$)
+    {\fttl{4d. Ordenar os extratores} O $D_{\text{penalizado}}$ é calculado para cada extrator. Ele é baixo quando os vetores de um mesmo locutor são parecidos entre si e os de locutores diferentes não se misturam.};
+\coordinate (ct) at ($(h0.north)+(0,0.95cm)$);
+\begin{scope}[on background layer]\node[quadro, fit=(h0)(h3)(r0)(r3)(c4)(ct)] (C) {}; \node[fill=cbGrey!25, rounded corners, inner sep=3pt, fit=(h0)(h3)(r0)(r3)] (T) {};\end{scope}
+\node[titulo, font=\footnotesize] at ($(C.north)+(0,-0.08cm)$) {\fttl{4. Fase 00: comparar os extratores de características}Um extrator transforma cada gravação em um vetor de características.};
+\node[fstart, text width=7.0cm, anchor=north west] (s1) at ($(C.south west)+(0.17cm,-0.6cm)$)
+    {Todos os extratores:\\ candidatos da Fase 01};
+\node[fstart, text width=7.0cm, anchor=north east] (s2) at ($(C.south east)+(-0.17cm,-0.6cm)$)
+    {Extrator de menor $D_{\text{penalizado}}$:\\ usado no experimento com extrator fixo};
+\draw[farr] (e) -- (e |- C.north);
+\foreach \k in {h,p,r} {\draw[farr] (\k0) -- (\k1); \draw[farr] (\k1) -- (\k2); \draw[farr] (\k2) -- (\k3);}
+\draw[farr] (T.south) -- (T.south |- c4.north);
+\draw[farr] (s1.north |- C.south) -- (s1.north); \draw[farr] (s2.north |- C.south) -- (s2.north);
+\end{tikzpicture}
