@@ -2393,7 +2393,7 @@
 				\par Para os \textit{autoencoders} de pulsos, nenhum dos trabalhos lidos publica uma comparação desse tipo. \citeonline{comsa2021spiking} afirmam que redes de até cinco camadas no total aprenderam os mesmos dados, mas apresentam somente os resultados obtidos com uma camada oculta.
 
 		\subsection{Redes neurais residuais (ResNets)}
-			\par Segundo \citeonline{DBLP:journals/corr/HeZRS15} a ideia-chave por trás das \textit{ResNets} é a inclusão de conexões de salto como ilustrado na  \autoref{fig:residualblock}, também conhecidas como mapeamentos de identidade, permitindo que a saída de uma camada seja adicionada elemento-a-elemento diretamente à entrada de uma camada subsequente. Para que isso aconteça é importante que tanto a saída quanto a entrada tenham a mesma dimensão.
+			\par Segundo \citeonline{DBLP:journals/corr/HeZRS15} a ideia-chave por trás das \textit{ResNets} é a inclusão de conexões residuais (\textit{skip connections}), como ilustrado na \autoref{fig:residualblock}, também conhecidas como mapeamentos de identidade, permitindo que a saída de uma camada seja adicionada elemento-a-elemento diretamente à entrada de uma camada subsequente. Para que isso aconteça é importante que tanto a saída quanto a entrada tenham a mesma dimensão.
 			
 			\begin{figure}[H]
 				\centering
@@ -2420,7 +2420,7 @@
 			
 			\par Em vez de aprender a mapear diretamente de $x$ para $y$, as camadas da rede aprendem a mapear de $x$ para a diferença entre $x$ e $y$, ou seja, para o \textbf{resíduo}. Segundo \citeonline{DBLP:journals/corr/HeZRS15}, essa formulação facilita a otimização de redes profundas: se a transformação desejada estiver perto da identidade, as camadas precisam aprender apenas um resíduo pequeno.
 			
-			\par Quando a entrada e a saída do bloco têm a mesma dimensão, o atalho é a identidade e acrescenta apenas uma soma elemento a elemento, sem parâmetros novos. Uma rede residual desse tipo pode, por isso, ser comparada com uma rede sem atalhos de mesmo número de parâmetros. Quando as dimensões diferem, o atalho precisa de uma projeção, que acrescenta parâmetros e operações.
+			\par Quando a entrada e a saída do bloco têm a mesma dimensão, a conexão residual é a identidade e acrescenta apenas uma soma elemento a elemento, sem parâmetros novos. Uma rede residual desse tipo pode, por isso, ser comparada com uma rede sem conexões residuais e com o mesmo número de parâmetros. Quando as dimensões diferem, a conexão residual precisa de uma projeção, que acrescenta parâmetros e operações.
 			
 			\subsubsection{Aprendizado residual}
 			
@@ -2445,7 +2445,7 @@
 				\end{align*}
 				recuperando exatamente $h$: a camada só precisa aprender o pequeno ajuste $r$, não o estado $h$ inteiro.
 			
-				\par Se à rede não profunda forem adicionadas camadas cuja única função é receber uma entrada e devolvê-la sem modificações (função identidade) então é trivial que uma rede possa atingir grandes profundidades. No entanto segundo \citeonline{DBLP:journals/corr/HeZRS15} em redes profundas os otimizadores têm dificuldade em aprender tais funções identidade levando a degradação do desempenho como mostrado na \autoref{fig:teaser}. Nas redes residuais se os mapeamentos identidade (também chamados de conexões de atalho) forem ótimos os otimizadores podem simplesmente zerar todos os pesos das camadas intermediárias de um bloco residual.
+				\par Se à rede não profunda forem adicionadas camadas cuja única função é receber uma entrada e devolvê-la sem modificações (função identidade) então é trivial que uma rede possa atingir grandes profundidades. No entanto segundo \citeonline{DBLP:journals/corr/HeZRS15} em redes profundas os otimizadores têm dificuldade em aprender tais funções identidade levando a degradação do desempenho como mostrado na \autoref{fig:teaser}. Nas redes residuais se os mapeamentos identidade (as conexões residuais) forem ótimos os otimizadores podem simplesmente zerar todos os pesos das camadas intermediárias de um bloco residual.
 				
 
 				\begin{figure}[ht]

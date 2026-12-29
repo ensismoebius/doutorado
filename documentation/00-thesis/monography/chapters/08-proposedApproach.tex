@@ -240,7 +240,7 @@
 						Neurônio LIF com BPTT & \texttt{LIF(BPTT)} & Camada de neurônios \ac{LIF} treinada por retropropagação através do tempo. \\
 						Ativação ReLU & \texttt{ReLU} & Ativação usada na rede gêmea \ac{ANN} em passagem única. \\
 						Normalização temporal & \texttt{TDBN} & Camada de normalização aplicada entre uma camada linear e uma camada \ac{LIF}. \\
-						Atalho residual & \texttt{+ atalho} & Soma a saída do bloco à sua entrada, quando as duas possuem a mesma largura. \\
+						Conexão residual & \texttt{+ conexão residual} & Soma a saída do bloco à sua entrada, quando as duas possuem a mesma largura. \\
 						Média temporal & \texttt{$\to$ média em $T$} & Calcula a média das saídas ao longo dos $T$ passos de tempo. \\
 						Símbolos dos perfis & $H$, $C$, $d$, $N$, $B$ & Representam, respectivamente, a largura oculta, a dimensão do código, a dimensão de entrada, o número de saídas e o número de blocos residuais. \\
 						\bottomrule
@@ -278,7 +278,7 @@
 
 				\begin{figure}[htb]
 					\centering
-					\caption[Arquiteturas dos classificadores DSNN e ANN gêmea]{Arquiteturas dos classificadores residuais avaliados na Fase~01. O símbolo $d$ indica o número de características de entrada (por exemplo, 96 na voz linear), $H$ indica o número de neurônios de cada camada oculta, $B$ indica o número de blocos residuais e $N$ indica o número de locutores da base (15 na base principal e 45 na BIOMEX-DB). Em cada bloco residual, a camada linear mantém a largura $H$ para permitir a soma elemento a elemento com o atalho identidade. (a) A \ac{DSNN} repete o vetor de entrada por $T = 16$ passos de tempo, usa neurônios \ac{LIF} com limiar de disparo $V_{th} = 1$, inclui camadas \ac{TDBN} opcionais com fator de escala $\alpha = 1$ (ativas somente na ablação \texttt{pftdbn}) e calcula a média das saídas da camada linear final ao longo dos 16 passos. (b) A \ac{ANN} gêmea mantém as mesmas camadas lineares, os mesmos atalhos identidade e os mesmos pesos iniciais, substituindo cada \ac{LIF} por \texttt{ReLU} em passagem única. Nos dois classificadores, o vetor final de $N$ valores representa a gravação e é comparado ao cadastro do locutor pela similaridade de cosseno}
+					\caption[Arquiteturas dos classificadores DSNN e ANN gêmea]{Arquiteturas dos classificadores residuais avaliados na Fase~01. O símbolo $d$ indica o número de características de entrada (por exemplo, 96 na voz linear), $H$ indica o número de neurônios de cada camada oculta, $B$ indica o número de blocos residuais e $N$ indica o número de locutores da base (15 na base principal e 45 na BIOMEX-DB). Em cada bloco residual, a camada linear mantém a largura $H$ para permitir a soma elemento a elemento da conexão residual. (a) A \ac{DSNN} repete o vetor de entrada por $T = 16$ passos de tempo, usa neurônios \ac{LIF} com limiar de disparo $V_{th} = 1$, inclui camadas \ac{TDBN} opcionais com fator de escala $\alpha = 1$ (ativas somente na ablação \texttt{pftdbn}) e calcula a média das saídas da camada linear final ao longo dos 16 passos. (b) A \ac{ANN} gêmea mantém as mesmas camadas lineares, as mesmas conexões residuais e os mesmos pesos iniciais, substituindo cada \ac{LIF} por \texttt{ReLU} em passagem única. Nos dois classificadores, o vetor final de $N$ valores representa a gravação e é comparado ao cadastro do locutor pela similaridade de cosseno}
 					\includegraphics[width=\linewidth]{images/classifierArchitectures}
 					\legend{\raggedright Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak network\_\allowbreak architectures\_\allowbreak figures.py}).}
 					\label{fig:arquiteturaClassificadores}
@@ -295,9 +295,9 @@
 					\setlength{\tabcolsep}{4pt}
 					\begin{tabular}{@{}Y{0.16\textwidth}Y{0.18\textwidth}Y{0.22\textwidth}Y{0.17\textwidth}Y{0.18\textwidth}@{}}
 						\tableHeaderRow \textbf{\textcolor{white}{Rede}} & \textbf{\textcolor{white}{Estágio de entrada}} & \textbf{\textcolor{white}{Bloco residual ($\times B$)}} & \textbf{\textcolor{white}{Estágio de saída}} & \textbf{\textcolor{white}{Parâmetros (fixa: $H{=}128, B{=}1$)}} \\
-						\ac{ANN} gêmea & \texttt{Linear(d$\to$H)} $\to$ \texttt{ReLU} & \texttt{Linear(H$\to$H)} $\to$ \texttt{ReLU} + atalho & \texttt{Linear(H$\to$N)} & 7\,183 a 160\,271 (fixa: 30\,863) \\
-						\ac{DSNN} sem \ac{TDBN} & \texttt{Linear(d$\to$H)} $\to$ \texttt{LIF} & \texttt{Linear(H$\to$H)} $\to$ \texttt{LIF} + atalho & \texttt{Linear(H$\to$N)} $\to$ média em $T$ & 7\,186 a 160\,280 (fixa: 30\,869) \\
-						\ac{DSNN} com \ac{TDBN} & \texttt{Linear(d$\to$H)} $\to$ \ac{TDBN} $\to$ \texttt{LIF} & \texttt{Linear(H$\to$H)} $\to$ \ac{TDBN} $\to$ \texttt{LIF} + atalho & \texttt{Linear(H$\to$N)} $\to$ média em $T$ & 7\,314 a 161\,816 (fixa: 31\,381) \\
+						\ac{ANN} gêmea & \texttt{Linear(d$\to$H)} $\to$ \texttt{ReLU} & \texttt{Linear(H$\to$H)} $\to$ \texttt{ReLU} + conexão residual & \texttt{Linear(H$\to$N)} & 7\,183 a 160\,271 (fixa: 30\,863) \\
+						\ac{DSNN} sem \ac{TDBN} & \texttt{Linear(d$\to$H)} $\to$ \texttt{LIF} & \texttt{Linear(H$\to$H)} $\to$ \texttt{LIF} + conexão residual & \texttt{Linear(H$\to$N)} $\to$ média em $T$ & 7\,186 a 160\,280 (fixa: 30\,869) \\
+						\ac{DSNN} com \ac{TDBN} & \texttt{Linear(d$\to$H)} $\to$ \ac{TDBN} $\to$ \texttt{LIF} & \texttt{Linear(H$\to$H)} $\to$ \ac{TDBN} $\to$ \texttt{LIF} + conexão residual & \texttt{Linear(H$\to$N)} $\to$ média em $T$ & 7\,314 a 161\,816 (fixa: 31\,381) \\
 						\bottomrule
 					\end{tabular}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -324,7 +324,7 @@
 						Ablação de \ac{TDBN}\newline (\texttt{pftdbn/}) & \ac{DSNN} & Braço com \ac{TDBN} desligada ou ligada ($\alpha = 1{,}0$); base (Pressel Coretto ou BIOMEX-DB), fonte e modo de texto & As mesmas 36 combinações por dobra, $T=16$, Adam, 50 épocas, lote 32 e regularização de disparo desligada \\
 						Escolha dos \textit{autoencoders}\newline (\texttt{pfae/}) & \ac{ANN}-AE,\newline \ac{SNN}-AE & Os \tn{abl.ae.total} \textit{autoencoders}: \tn{abl.ae.depth.min} a \tn{abl.ae.depth.max} camadas no codificador, ou duas camadas com os neurônios da \autoref{tab:ablacaoRedesBracos}; base e sinal (\autoref{sec:testeProfundidadeAe}) & Entrada (256), perda EQM, Adam ($10^{-3}$), 100 épocas e lote 32 \\
 						Escolha das redes\newline (\texttt{pfneuron/}, \texttt{p00neuron/}) & \ac{DSNN},\newline \ac{ANN} gêmea,\newline \ac{SNN}-AE & Os itens da \autoref{tab:ablacaoRedesBracos}, um de cada vez; base, fonte e modo de texto (\autoref{sec:ablacaoRedes}) & As mesmas 36 combinações por dobra, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada; no \ac{SNN}-AE, o treino da Fase~00 \\
-						Conexões residuais\newline (\texttt{pfskip/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Com ou sem atalho; $B \in \{0, 1, 2, 4, 8\}$; taxa de aprendizado e decaimento da busca interna; base, sinal e modo de texto (\autoref{sec:testeAtalho}) & $H=128$, extrator escolhido na dobra, $T=16$ na \ac{DSNN}, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada \\
+						Conexões residuais\newline (\texttt{pfskip/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Com ou sem a conexão residual; $B \in \{0, 1, 2, 4, 8\}$; taxa de aprendizado e decaimento da busca interna; base, sinal e modo de texto (\autoref{sec:testeConexaoResidual}) & $H=128$, extrator escolhido na dobra, $T=16$ na \ac{DSNN}, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada \\
 						\bottomrule
 					\end{tabular}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -798,7 +798,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\paragraph{Arquitetura do classificador DSNN.} A \autoref{sec:arquiteturasRedes} e a \autoref{fig:arquiteturaClassificadores} detalham os estágios da \ac{DSNN} e os seus parâmetros treináveis. A rede é um classificador residual de pulsos composto por um estágio de entrada de largura $H$, de zero a dois blocos residuais e uma camada de saída com uma unidade por locutor da base ($N = \tn{base.coretto.subjects}$ na base principal e $N = \tn{base.biomex.kept}$ na BIOMEX-DB). A busca interna escolhe $H$ e o número de blocos residuais. Concretamente, a rede contém:
 				\begin{itemize}
 					\item um \textbf{estágio de entrada} \texttt{Linear}($d \to H$) seguido de um neurônio \ac{LIF}, onde $d$ é a dimensão do vetor de características;
-					\item os \textbf{blocos residuais}, cada um \texttt{Linear}($H \to H$) seguido de \ac{LIF} e envolto por uma conexão de atalho identidade, $h_{\text{saída}} = \text{bloco}(h) + h$. O atalho não tem parâmetros e permite que o gradiente alcance a camada inicial sem se dissipar através da não-linearidade de disparo, seguindo o desenho de \ac{RNP} residual de \citeonline{zheng2021goingdeeper}. Os estágios de entrada e de saída não recebem atalho porque suas larguras diferem de $H$, o que impediria a soma elemento a elemento;
+					\item os \textbf{blocos residuais}, cada um \texttt{Linear}($H \to H$) seguido de \ac{LIF} e envolto por uma conexão residual, $h_{\text{saída}} = \text{bloco}(h) + h$. A conexão residual não tem parâmetros e permite que o gradiente alcance a camada inicial sem se dissipar através da não-linearidade de disparo, seguindo o desenho de \ac{RNP} residual de \citeonline{zheng2021goingdeeper}. Os estágios de entrada e de saída não recebem conexão residual porque suas larguras diferem de $H$, o que impediria a soma elemento a elemento;
 					\item um \textbf{estágio de saída} \texttt{Linear}($H \to N$), cuja saída é a média dos logits sobre os $T = 16$ passos de tempo. O vetor de características é apresentado, constante, em todos os passos.
 				\end{itemize}
 				O treino usa retropropagação através do tempo (\ac{BPTT}) com gradiente substituto. A regularização da taxa de disparo e a \ac{TDBN} permanecem desligadas nos quatro conjuntos (a \ac{TDBN} é ligada somente no braço de ablação \texttt{pftdbn}, \autoref{tab:variacoesPerfis}); o decaimento de peso é um dos hiperparâmetros da busca.
@@ -943,47 +943,47 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\par \textbf{Um limite.} As camadas a mais são testadas só com o neurônio inicial. Um \textit{autoencoder} mais profundo e com outro neurônio não é avaliado.
 
-				\paragraph{As conexões residuais ajudam?}\label{sec:testeAtalho} Os dois classificadores somam a entrada de cada bloco à sua saída. O atalho foi proposto para redes com dezenas de camadas, em que acrescentar camadas piora até o erro de treino (\autoref{fig:teaser}). Os classificadores desta tese têm no máximo dois blocos, e nada garante que o atalho faça diferença neles. Este teste treina a mesma rede com e sem o atalho e compara os erros.
+				\paragraph{As conexões residuais ajudam?}\label{sec:testeConexaoResidual} Os dois classificadores somam a entrada de cada bloco à sua saída. Essa conexão residual foi proposta para redes com dezenas de camadas, em que acrescentar camadas piora até o erro de treino (\autoref{fig:teaser}). Os classificadores desta tese têm no máximo dois blocos, e nada garante que ela faça diferença neles. Este teste treina a mesma rede com e sem a conexão residual e compara os erros.
 
-				\par \textbf{O que muda e o que fica igual.} O atalho não tem parâmetros. As duas versões têm, por isso, as mesmas matrizes, os mesmos pesos iniciais e os mesmos lotes, e diferem em uma única soma:
+				\par \textbf{O que muda e o que fica igual.} A conexão residual não tem parâmetros. As duas versões têm, por isso, as mesmas matrizes, os mesmos pesos iniciais e os mesmos lotes, e diferem em uma única soma:
 				\begin{align*}
-					\text{com atalho:} \quad & h_{\text{saída}} = \text{bloco}(h) + h \\
-					\text{sem atalho:} \quad & h_{\text{saída}} = \text{bloco}(h)
+					\text{com conexão residual:} \quad & h_{\text{saída}} = \text{bloco}(h) + h \\
+					\text{sem conexão residual:} \quad & h_{\text{saída}} = \text{bloco}(h)
 				\end{align*}
-				A \autoref{fig:testeAtalhoFlow} mostra uma dobra do teste.
+				A \autoref{fig:testeConexaoResidualFlow} mostra uma dobra do teste.
 
 				\begin{figure}[H]
 					\centering
 					\caption[Fluxograma do teste das conexões residuais]{O teste das conexões residuais em uma dobra externa}
-					\input{images/testeAtalhoFlow.tex}
+					\input{images/testeConexaoResidualFlow.tex}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
-					\label{fig:testeAtalhoFlow}
+					\label{fig:testeConexaoResidualFlow}
 				\end{figure}
 
-				\par \textbf{As redes testadas.} O número de blocos $B$ é fixado em 0, 1, 2, 4 ou 8. Os valores de 0 a 2 são os da busca interna; 4 e 8 verificam se o atalho passa a ajudar quando a rede fica mais profunda. Com $B = 0$ não há atalho, e as duas versões são a mesma rede, treinada uma só vez. São, portanto, $2 \times 4 + 1 = 9$ opções por rede. O teste usa os sinais isolados, sem fusão: voz e os dois \ac{EEG} na base de \citeonline{10.1117/12.2255697}, voz e \ac{EEG} de fala pronunciada na BIOMEX-DB. O número de configurações é
+				\par \textbf{As redes testadas.} O número de blocos $B$ é fixado em 0, 1, 2, 4 ou 8. Os valores de 0 a 2 são os da busca interna; 4 e 8 verificam se a conexão residual passa a ajudar quando a rede fica mais profunda. Com $B = 0$ não há conexão residual, e as duas versões são a mesma rede, treinada uma só vez. São, portanto, $2 \times 4 + 1 = 9$ opções por rede. O teste usa os sinais isolados, sem fusão: voz e os dois \ac{EEG} na base de \citeonline{10.1117/12.2255697}, voz e \ac{EEG} de fala pronunciada na BIOMEX-DB. O número de configurações é
 				\begin{equation*}
 					5~\text{sinais} \times 2~\text{modos de texto} \times 2~\text{redes} \times 9~\text{opções} = 180 \qquad,
 				\end{equation*}
 				cada uma com três repetições de cinco dobras. A largura fica em 128, e cada versão escolhe a sua taxa de aprendizado e o seu decaimento de peso na busca interna. Cada dobra usa o extrator que ela já escolheu, seja ele manual, \ac{PCA} ou \textit{autoencoder}. Por isso, este teste vem depois da escolha do \textit{autoencoder}.
 
-				\par \textbf{Como o resultado é lido.} Para cada base, rede e valor de $B$ a partir de 1, calcula-se a \ac{EER} sem o atalho menos a \ac{EER} com ele, em média sobre os sinais e os modos de texto. O teste $t$ corrigido usa as 15 diferenças, uma por dobra e repetição, e a correção de Holm cobre as
+				\par \textbf{Como o resultado é lido.} Para cada base, rede e valor de $B$ a partir de 1, calcula-se a \ac{EER} sem a conexão residual menos a \ac{EER} com ela, em média sobre os sinais e os modos de texto. O teste $t$ corrigido usa as 15 diferenças, uma por dobra e repetição, e a correção de Holm cobre as
 				\begin{equation*}
 					2~\text{bases} \times 2~\text{redes} \times 4~\text{valores de } B = 16~\text{comparações} \qquad.
 				\end{equation*}
-				O atalho ajuda se a diferença for positiva e $p_{\text{Holm}} < 0{,}05$, e atrapalha se ela for negativa e $p_{\text{Holm}} < 0{,}05$. Nos outros casos, nenhum efeito foi detectado.
+				A conexão residual ajuda se a diferença for positiva e $p_{\text{Holm}} < 0{,}05$, e atrapalha se ela for negativa e $p_{\text{Holm}} < 0{,}05$. Nos outros casos, nenhum efeito foi detectado.
 
-				\par Uma segunda comparação verifica se a profundidade ajuda. Com o atalho, as redes de 0, 4 e 8 blocos são comparadas com a de um bloco pelo mesmo teste, com a correção de Holm sobre $2 \times 2 \times 3 = 12$ comparações. As duas regras foram escritas antes da execução.
+				\par Uma segunda comparação verifica se a profundidade ajuda. Com a conexão residual, as redes de 0, 4 e 8 blocos são comparadas com a de um bloco pelo mesmo teste, com a correção de Holm sobre $2 \times 2 \times 3 = 12$ comparações. As duas regras foram escritas antes da execução.
 
-				\par \textbf{Um limite.} A \ac{TDBN} fica desligada, como no restante da tese. Em uma \ac{DSNN} de oito blocos sem o atalho, a falta de normalização também pode dificultar o treino (\autoref{sec:tdbn}). O resultado vale, portanto, para redes sem a \ac{TDBN}.
+				\par \textbf{Um limite.} A \ac{TDBN} fica desligada, como no restante da tese. Em uma \ac{DSNN} de oito blocos sem a conexão residual, a falta de normalização também pode dificultar o treino (\autoref{sec:tdbn}). O resultado vale, portanto, para redes sem a \ac{TDBN}.
 
 				\par Essas comparações usam os locutores de teste e, por isso, não escolhem a configuração das redes. A escolha segue a regra dos outros itens. Nos sinais isolados, as \tn{abl.skip.options} opções entram na mesma lista das alternativas da \autoref{tab:ablacaoRedesBracos}, e a lista de cada rede passa a ter
 				\begin{align*}
 					\text{\ac{DSNN}:} \quad & \tn{abl.dsnn.configs} + \tn{abl.skip.options} = \tn{abl.dsnn.pool}~\text{configurações} \\
 					\text{rede gêmea:} \quad & \tn{abl.ann.configs} + \tn{abl.skip.options} = \tn{abl.ann.pool}~\text{configurações} \qquad.
 				\end{align*}
-				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, o atalho não foi testado, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}. Todas as redes comparadas em uma dobra recebem o vetor do mesmo extrator.
+				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, a conexão residual não foi testada, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}. Todas as redes comparadas em uma dobra recebem o vetor do mesmo extrator.
 
-				\par \textbf{Um limite da escolha.} As configurações da lista não passam por buscas do mesmo tamanho. Cada alternativa da \autoref{tab:ablacaoRedesBracos} testa as 36 combinações da busca interna. Cada opção do atalho tem largura e número de blocos fixos e testa só as $2 \times 2 = 4$ combinações de taxa de aprendizado e decaimento de peso. Quem testa mais combinações tem mais chance de encontrar uma \ac{EER} interna baixa, o que favorece as alternativas da tabela. Esse favorecimento pode mudar qual rede é escolhida. Ele não diminui artificialmente a \ac{EER} relatada, que é medida em locutores que não participam da escolha.
+				\par \textbf{Um limite da escolha.} As configurações da lista não passam por buscas do mesmo tamanho. Cada alternativa da \autoref{tab:ablacaoRedesBracos} testa as 36 combinações da busca interna. Cada opção do teste das conexões residuais tem largura e número de blocos fixos e testa só as $2 \times 2 = 4$ combinações de taxa de aprendizado e decaimento de peso. Quem testa mais combinações tem mais chance de encontrar uma \ac{EER} interna baixa, o que favorece as alternativas da tabela. Esse favorecimento pode mudar qual rede é escolhida. Ele não diminui artificialmente a \ac{EER} relatada, que é medida em locutores que não participam da escolha.
 
 				\paragraph{Os fatores da comparação de fontes.} A comparação de fontes combina dois fatores:
 				\begin{itemize}

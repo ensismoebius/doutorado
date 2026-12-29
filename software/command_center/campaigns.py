@@ -46,7 +46,7 @@ def days(limit="3-00:00:00"):
 
 PHASE_LABELS = {
     "pfneuron": "Escolha das redes de autenticação",
-    "pfskip": "Teste do atalho residual (sem tdBN)",
+    "pfskip": "Teste das conexões residuais (sem tdBN)",
     "p00neuron": "Configurações do SNN-AE, base inteira",
     "p00depth": "Autoencoders com mais camadas, base inteira",
     "pfae": "Escolha dos autoencoders",

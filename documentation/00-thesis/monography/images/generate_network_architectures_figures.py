@@ -427,7 +427,7 @@ def build_classifiers(C):
     ax.plot([tap_x, tap_x, px, px], [py_a, skip_y_a, skip_y_a, py_a + 0.030], color=C["green"], lw=1.35, zorder=4)
     ax.scatter([tap_x], [py_a], s=14, color=C["green"], zorder=5)
     draw_arrow(ax, (px, py_a + 0.042), (px, py_a + 0.025), color=C["green"], lw=1.35, head_len=3.8, head_w=2.5)
-    ax.text((tap_x + px) / 2, skip_y_a + 0.020, "atalho identidade: soma entrada e saída do bloco", ha="center", va="center", fontsize=6.0, color=C["green"])
+    ax.text((tap_x + px) / 2, skip_y_a + 0.020, "conexão residual: soma a entrada e a saída do bloco", ha="center", va="center", fontsize=6.0, color=C["green"])
 
     # Output stage
     ax.add_patch(
@@ -521,7 +521,7 @@ def build_classifiers(C):
     ax.plot([tap_x, tap_x, px, px], [py_b, skip_y_b, skip_y_b, py_b + 0.030], color=C["green"], lw=1.35, zorder=4)
     ax.scatter([tap_x], [py_b], s=14, color=C["green"], zorder=5)
     draw_arrow(ax, (px, py_b + 0.042), (px, py_b + 0.025), color=C["green"], lw=1.35, head_len=3.8, head_w=2.5)
-    ax.text((tap_x + px) / 2, skip_y_b + 0.019, "atalho identidade: soma entrada e saída do bloco", ha="center", va="center", fontsize=6.0, color=C["green"])
+    ax.text((tap_x + px) / 2, skip_y_b + 0.019, "conexão residual: soma a entrada e a saída do bloco", ha="center", va="center", fontsize=6.0, color=C["green"])
 
     # Output stage
     ax.add_patch(

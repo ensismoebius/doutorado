@@ -2126,7 +2126,7 @@ def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: 
         fail("pfneuron: a profile does not score the hidden layer")
     n.count("abl.dsnn.configs", layers * sum(not a.startswith("ann") for a in nets))
     n.count("abl.ann.configs", layers * sum(a.startswith("ann") for a in nets))
-    # The options of the residual shortcut join them in the single signals (20_thesis_pool_choice.py): ch3 sec:testeAtalho.
+    # The options of the residual shortcut join them in the single signals (20_thesis_pool_choice.py): ch3 sec:testeConexaoResidual.
     skips: dict[str, set[str]] = {}
     for path in sorted((profiles_root / "pfskip").glob("*.json")):
         profile = json.loads(path.read_text())

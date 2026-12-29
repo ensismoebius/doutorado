@@ -1,16 +1,16 @@
-% Teste do atalho residual. Estilo comum dos fluxogramas (visualStyle.tex).
+% Teste das conexões residuais. Estilo comum dos fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 0.8cm]
 \node[fstart] (start) {entrada: o vetor do extrator escolhido na dobra};
 \node[fproc, text width=10.2cm, below=of start] (fixo)
     {\fttl{1. igual nos dois ramos} largura 128; $B \in \{0, 1, 2, 4, 8\}$ blocos; pesos iniciais, lotes e dobras};
 \node[fproc, text width=4.7cm, below left=0.8cm and -4.9cm of fixo] (com)
-    {\fttl{2a. com atalho} $h_{\text{saída}} = \text{bloco}(h) + h$};
+    {\fttl{2a. com conexão residual} $h_{\text{saída}} = \text{bloco}(h) + h$};
 \node[fproc, text width=4.7cm, below right=0.8cm and -4.9cm of fixo] (sem)
-    {\fttl{2b. sem atalho} $h_{\text{saída}} = \text{bloco}(h)$};
+    {\fttl{2b. sem conexão residual} $h_{\text{saída}} = \text{bloco}(h)$};
 \path (com.south) -- (sem.south) coordinate[pos=0.5] (mid);
 \node[fproc, text width=10.2cm, anchor=north] (busca) at ($(mid)+(0,-0.8cm)$)
     {\fttl{3. busca interna em cada ramo} taxa de aprendizado e decaimento de peso, só com os locutores de treino};
-\node[fstart, below=of busca] (stop) {saída: EER sem atalho $-$ EER com atalho,\\ nos mesmos locutores de teste};
+\node[fstart, below=of busca] (stop) {saída: EER sem conexão residual $-$ EER com conexão residual,\\ nos mesmos locutores de teste};
 
 \draw[farr] (start) -- (fixo);
 \draw[farr] (com |- fixo.south) -- (com);

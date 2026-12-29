@@ -418,22 +418,22 @@ needs = ["exp:warm", "choice_ae"]
 [[step]]
 key = "tables_skip"
 chapter = "Escolher a configuração das redes"
-title = "Ver se o atalho residual ajuda"
+title = "Ver se as conexões residuais ajudam"
 paths = ["scratch"]
 needs = ["exp:pfskip"]
 redo = ["exp:pfskip"]
-what = "Compara o erro da mesma rede com e sem o atalho, com 1, 2, 4 e 8 blocos, nas duas bases. O atalho soma a entrada de cada bloco à saída dele."
-why = "As redes da tese usam o atalho. Este teste mostra se ele diminui o erro, e se uma rede com mais blocos erraria menos."
+what = "Compara o erro da mesma rede com e sem as conexões residuais, com 1, 2, 4 e 8 blocos, nas duas bases. A conexão residual soma a entrada de cada bloco à saída dele."
+why = "As redes da tese usam conexões residuais. Este teste mostra se elas diminuem o erro, e se uma rede com mais blocos erraria menos."
 gives = "Uma tabela com os dois erros e o teste de significância de cada comparação."
 time = "Segundos."
 commands = [["other_pipeline_thesis:17_thesis_skip_report", "--results-dir results/thesis/pfskip --out-dir results/thesis/pfskip_report --tables-dir ../../documentation/00-thesis/monography/tables"]]
 care = "Este erro é o das pessoas de teste. Ele responde à pergunta, mas não escolhe a rede: a escolha é do passo seguinte e usa só as pessoas de treino."
 [[step.read]]
 file = "{repo}/documentation/00-thesis/monography/tables/skip_test.csv"
-title = "Rede com e sem o atalho"
+title = "Rede com e sem as conexões residuais"
 what = "Cada linha é uma base, uma rede e um número de blocos."
-columns = [["eer_skip", "o erro com o atalho"], ["eer_plain", "o erro sem o atalho"], ["delta", "o segundo menos o primeiro. Positivo: o atalho diminuiu o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
-example = "em {base}, {network}, com {blocks} blocos, o erro foi de {eer_skip:pct} com o atalho e de {eer_plain:pct} sem ele, com valor de p corrigido de {p_holm}."
+columns = [["eer_skip", "o erro com as conexões residuais"], ["eer_plain", "o erro sem as conexões residuais"], ["delta", "o segundo menos o primeiro. Positivo: as conexões residuais diminuíram o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da tabela. Abaixo de 0,05, diferença significativa"]]
+example = "em {base}, {network}, com {blocks} blocos, o erro foi de {eer_skip:pct} com as conexões residuais e de {eer_plain:pct} sem elas, com valor de p corrigido de {p_holm}."
 
 [[step]]
 key = "choices"
