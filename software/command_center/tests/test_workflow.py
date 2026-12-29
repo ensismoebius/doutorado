@@ -198,6 +198,7 @@ def test_tables_made_outside_the_centre_are_recognised_by_the_files(tmp_path, mo
     age(table, 60)
     assert workflow.rebuilt(MAIN, history) is None  # the PDF still has the old table
     assert workflow.rebuilt(MAIN, {}) is None
+    assert workflow.rebuilt(MAIN, {"tables:x": {"ok": True, "at": now, "seconds": 5}}) is None  # a record of before the files were kept
 
     sent = PREPARED | {"main": dict.fromkeys("abc", "COMPLETED")}
     fetched = {"main": {"jobs": [f"main-{n}" for n in "abc"], "at": now}}

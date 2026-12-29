@@ -121,10 +121,11 @@ def rebuilt(campaign, history):
     for name in campaign.after:
         group, _, target = name.partition(":")
         makes = discovery.groups()[group].targets[target].makes
-        last = history.get(name, {"files": []})
+        last = history.get(name, {})
         named = [REPO / m for m in makes if not set(m) & set("*?[")]
         # The record lists every file the command declares; what it did not write is older than that run.
-        wrote = [p for p in (REPO / f for f in last["files"]) if p.is_file() and p.stat().st_mtime >= last["at"] - last["seconds"] - 2]
+        # A record of before the centre kept the files (no "files") shows nothing of what was written, like a command that never ran.
+        wrote = [p for p in (REPO / f for f in last.get("files", [])) if p.is_file() and p.stat().st_mtime >= last["at"] - last["seconds"] - 2]
         if not named and not wrote:
             return None
         for path in {*named, *wrote}:

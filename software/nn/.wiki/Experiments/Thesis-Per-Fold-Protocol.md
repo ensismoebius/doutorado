@@ -420,13 +420,13 @@ surrogate), with the handcrafted features still ahead at 1.4920. A test whose re
 reason to keep a value, so the 33 new configurations enter the choice:
 
 1. Phase `pfae/` (10 profiles x 3 repetitions) ranks, on each outer fold's training rows, 81 autoencoders (`pfae_*`,
-   `pfbxae_*`: the 12 every fold has, these 33, and the 36 deeper ones of the next paragraph) and the 141 handcrafted
-   and PCA candidates of the main runs (`pfcl_*`, `pfbxcl_*`, added 2026-12-28: before, the choice read the main
+   `pfbxae_*`: the 12 every fold has, these 33, and the 36 deeper ones of the next paragraph) and the handcrafted
+   and PCA candidates of the main runs (141 for the voice, 49 for the EEG: 4 sub-bands at level 2 leave fewer scales) (`pfcl_*`, `pfbxcl_*`, added 2026-12-28: before, the choice read the main
    runs, which come after it when everything runs from zero). The
    ranking depends only on the base, the signal, the repetition and the fold (checked on the recorded runs: every
    unit of a fold has the same scores), so 75 rankings serve every experiment. It runs the cosine: no network.
 2. `14_thesis_autoencoder_choice.py`: a fold changes its extractor only for a strictly lower D_penalized; a tie keeps
-   the present one, the lowest of the 141 + 12 initial candidates.
+   the present one, the lowest of those and the 12 initial autoencoders.
 3. `parameter_decisions.py` lists the cells whose fold changed, `pfneuron` and `pftdbn` included (their networks
    were trained on that vector). Those run again; the others are the same experiment and stay.
 

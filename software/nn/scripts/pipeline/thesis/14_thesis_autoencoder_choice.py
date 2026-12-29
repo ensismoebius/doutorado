@@ -21,8 +21,9 @@ A configuration that does not answer within 2 s on a Raspberry Pi 3 is not offer
 It is the rule the program applies to its candidates, with the new ones placed after the old. The
 same is done for the comparison that offers autoencoders only. No test error is read.
 
-"Its present extractor" is the lowest of the 153 candidates of the main runs: the 141 handcrafted and
-PCA ones and the 12 initial autoencoders. When the main runs exist, parameter_decisions.py compares
+"Its present extractor" is the lowest of the candidates of the main runs: the handcrafted and PCA ones
+(141 for the voice; 49 for the EEG, whose DTWPT level 2 leaves 4 sub-bands and so fewer scales to group
+them by) and the 12 initial autoencoders. When the main runs exist, parameter_decisions.py compares
 the extractor each one recorded with this choice.
 
 What follows. The choice goes to results/decisions/pfae.json, and parameter_decisions.py lists the
@@ -44,7 +45,8 @@ from parameter_decisions import DecisionError, in_one_line, ranked_folds, requir
 
 RANKED = "results/thesis/pfae"
 RESPONSE_TIME = "results/thesis/response_time/response_time.json"
-INITIAL, ALL, CLASSIC = 12, 81, 141  # autoencoders of the main runs, of pfae, and the handcrafted and PCA candidates
+INITIAL, ALL = 12, 81  # autoencoders of the main runs, and of pfae
+CLASSIC = {"voice": 141, "eegpron": 49, "eegimag": 49}  # the handcrafted and PCA candidates of each signal
 UNITS, FOLDS = 15, 5  # of each list: 5 signals of a base x 3 repetitions
 RULE = ("the fold's present extractor, unless a new autoencoder configuration has a strictly lower D_penalized on the fold's "
         "training speakers; no test error read")
@@ -69,15 +71,17 @@ def ranked(root):
     if len(files) != 2 * UNITS:
         raise DecisionError(f"{root / RANKED} holds {len(files)} of {2 * UNITS} units. Wait for pfae to end and fetch it.")
     require_same_seed_rule(files, "14_pfae")
-    found = {ALL: {}, CLASSIC: {}}
+    autoencoders, others = {}, {}
     for path in files:
         for cell, scores in candidates(path).items():
-            if len(scores) not in found:
-                raise DecisionError(f"{path}: {len(scores)} extractors, expected {ALL} or {CLASSIC}.")
-            found[len(scores)][cell] = scores
-    if not len(found[ALL]) == len(found[CLASSIC]) == UNITS * FOLDS or set(found[ALL]) != set(found[CLASSIC]):
-        raise DecisionError(f"{RANKED} covers {len(found[ALL])} and {len(found[CLASSIC])} of {UNITS * FOLDS} folds, or not the same ones.")
-    return found[ALL], found[CLASSIC], files
+            only_autoencoders = all(name.startswith("autoencoder ") for name, _ in scores)
+            expected = ALL if only_autoencoders else CLASSIC[cell[1]]
+            if len(scores) != expected:
+                raise DecisionError(f"{path}: {len(scores)} extractors, expected {expected}.")
+            (autoencoders if only_autoencoders else others)[cell] = scores
+    if not len(autoencoders) == len(others) == UNITS * FOLDS or set(autoencoders) != set(others):
+        raise DecisionError(f"{RANKED} covers {len(autoencoders)} and {len(others)} of {UNITS * FOLDS} folds, or not the same ones.")
+    return autoencoders, others, files
 
 
 def choose(old, new):
@@ -115,9 +119,9 @@ def main_candidate_order(root: pathlib.Path, source: str, signal: str) -> list[s
 def order_like_main(candidates_list: list[tuple[str, float]], main_order: list[str]) -> list[tuple[str, float]]:
     """Return candidates sorted to match the exact index order of the main profile."""
     pos = {name: i for i, name in enumerate(main_order)}
-    missing = [name for name, _ in candidates_list if name not in pos]
-    if missing:
-        raise DecisionError(f"candidate(s) absent from main profile order: {missing[:3]}")
+    different = sorted({name for name, _ in candidates_list} ^ set(pos))
+    if different:
+        raise DecisionError(f"{len(different)} candidate(s) only in pfae or only in the main profile: {different[:3]}")
     return sorted(candidates_list, key=lambda x: pos[x[0]])
 
 
@@ -130,7 +134,9 @@ def run(root):
     for (source, signal, rep, fold), scores in autoencoders.items():
         initial, new = scores[:INITIAL], scores[INITIAL:]
         if (source, signal) not in order_cache:
-            order_cache[(source, signal)] = main_candidate_order(root, source, signal)
+            # Once the profiles were made again with this choice, the main profile offers some of the new ones too, last.
+            added = {name for name, _ in new}
+            order_cache[(source, signal)] = [n for n in main_candidate_order(root, source, signal) if n not in added]
         all_old = order_like_main(others[source, signal, rep, fold] + initial, order_cache[(source, signal)])
         # "ae": the comparison that offers autoencoders only.
         for family, old in (("all", all_old), ("ae", initial)):

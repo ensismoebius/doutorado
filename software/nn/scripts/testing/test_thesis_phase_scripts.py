@@ -365,9 +365,14 @@ class GeneratedTree(unittest.TestCase):
             _, _, fused = GEN.manifest_winners()
             winners = GEN.load_winners(TRACKED_WINNERS)
             requests = GEN.load_calibration(TRACKED_CALIBRATION)
+            choice = GEN.manifest_autoencoder_choice()
+            taken = None if choice is None else GEN.load_autoencoder_choice(os.path.join(NN, choice[0]))
+            if choice is not None:
+                self.assertEqual(choice[1], GEN.sha256(os.path.join(NN, choice[0])),
+                                 "the autoencoder choice changed after the profiles were generated")
             rows += list(GEN.phase01(winners, fused)) + \
                 list(GEN.biomex(winners, fused)) + list(GEN.pilot(winners, fused)) + \
-                list(GEN.world(winners, fused, requests)) + list(GEN.per_fold(requests))
+                list(GEN.world(winners, fused, requests)) + list(GEN.per_fold(requests, taken))
         differ = []
         for rel, prof in rows:
             with open(os.path.join(GEN.PROFILES, rel), encoding="utf-8") as f:
@@ -424,6 +429,40 @@ class PerFoldProfiles(unittest.TestCase):
                     del p["experiment"]["run_tag"], p["dataset"]["results_dir"]
                 self.assertEqual(got, want)
                 self.assertEqual(other, want)
+
+    def test_the_autoencoders_the_folds_took_are_offered_last_and_only_where_they_won(self):
+        new_voice, new_ae = list(GEN.autoencoder_arms("voice"))[57], list(GEN.autoencoder_arms("eegpron"))[20]
+        old = GEN.extractor_candidates("voice")[0]["feature_extraction"]
+        cells = {"biomex2021/voice/all/rep0/fold0": old, "biomex2021/voice/all/rep0/fold1": new_voice,
+                 "biomex2021/voice/all/rep1/fold1": new_voice, "coretto2017/voice/all/rep0/fold0": old,
+                 "coretto2017/eegpron/ae/rep2/fold4": new_ae}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "pfae.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"cells": {k: {"extractor": GEN.in_one_line(fe)} for k, fe in cells.items()}}, f)
+            taken = GEN.load_autoencoder_choice(path)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"cells": {"biomex2021/voice/all/rep0/fold0": {"extractor": "autoencoder of nobody"}}}, f)
+            with self.assertRaisesRegex(SystemExit, "is no candidate"):
+                GEN.load_autoencoder_choice(path)
+        rows = {rel: prof for rel, prof in GEN.per_fold(GEN.load_calibration(TRACKED_CALIBRATION), taken)}
+        grown = {}
+        for rel, before in self.rows:
+            after = rows[rel]
+            if after == before:
+                continue
+            was, now = (p["selection"]["extractor_candidates"] for p in (before, after))
+            self.assertEqual(now[:len(was)], was, rel)  # what was offered keeps its place
+            grown[rel] = [c["feature_extraction"] for c in now[len(was):]]
+            self.assertEqual(now[-1]["training"], GEN.AE_TRAINING, rel)
+        for rel, fes in grown.items():
+            self.assertEqual(fes, [new_ae] if "cmp-ae" in rel else [new_voice], rel)
+        # The voice winner feeds the two fusions too. The rankings themselves (pfae) and pfskip stay as they are.
+        self.assertEqual({rel.split("/")[0] for rel in grown}, {"perfold", "pfbiomex", "pfbxworld", "pftdbn", "pfneuron"})
+        self.assertEqual(sorted(r for r in grown if r.startswith("perfold/")),
+                         ["perfold/pf01_cmp-ae_eegpron_dep.json", "perfold/pf01_cmp-ae_eegpron_indep.json"])
+        self.assertEqual(sum(r.startswith("pfneuron/pfbxn_") for r in grown), 10 * 3 * 2)
+        self.assertFalse([r for r in grown if "eegpron" in r and "cmp-ae" not in r])
 
     def check_depths(self, initial, deeper):
         """Each initial autoencoder comes back with every depth whose first layer is at most the 256

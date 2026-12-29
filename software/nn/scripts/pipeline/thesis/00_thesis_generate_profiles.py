@@ -115,6 +115,10 @@ configuration beats the fold's winner, the cells that read that winner are run a
               pfbxae_<signal>_dep         BIOMEX-DB: voice, eegpron
               pfcl_/pfbxcl_<signal>_dep   the same signals with the handcrafted and PCA candidates of
                                           the main runs, so the choice needs no main run before it
+14_thesis_autoencoder_choice.py writes the choice to results/decisions/pfae.json. When that file is there, every
+new autoencoder some fold took joins the candidates of that base and signal, after the present ones; the program
+then ranks them in each fold and reaches the same choice, because an autoencoder's training does not depend on the
+place it has in the list. The cmp-ae profiles, which offer autoencoders only, get the ones of that comparison.
 
 Run from software/nn:
     python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py \
@@ -127,12 +131,16 @@ regenerates the tree from them and refuses any difference from the files on disk
 """
 import argparse
 import copy
+import functools
 import hashlib
 import json
 import os
 import shutil
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+from parameter_decisions import in_one_line  # noqa: E402
 NN = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 PROFILES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "src", "experiments",
                                          "thesis", "profiles"))
@@ -632,12 +640,34 @@ def ranked_signal(source):
     return "voice" if SOURCES[source]["modality"] == "fused" else source
 
 
-def extractor_candidates(signal, family=None, dtwpt_level=None):
+def load_autoencoder_choice(path):
+    """{(base, signal, "all" | "ae"): the new autoencoders some fold took}, in the order of autoencoder_arms, from the
+    file of 14_thesis_autoencoder_choice.py. "all": every extractor was offered; "ae": autoencoders only."""
+    with open(path, encoding="utf-8") as f:
+        cells = json.load(f)["cells"]
+    if not cells:
+        raise SystemExit(f"[generate] {path} has no cells: run 14_thesis_autoencoder_choice.py again")
+    taken = {}
+    for cell, chosen in cells.items():
+        base, signal, family, _, _ = cell.split("/")
+        taken.setdefault((base, signal, family), set()).add(chosen["extractor"])
+    new = {}
+    for (base, signal, family), names in taken.items():
+        arms = {in_one_line(fe): fe for fe in autoencoder_arms(signal)}
+        present = {in_one_line(c["feature_extraction"]) for c in extractor_candidates(signal)}
+        unknown = names - set(arms) - present
+        if unknown:
+            raise SystemExit(f"[generate] {path}, {base}/{signal}/{family}: {sorted(unknown)[0]} is no candidate of the profiles")
+        new[base, signal, family] = [fe for name, fe in arms.items() if name in names - present]
+    return new
+
+
+def extractor_candidates(signal, family=None, dtwpt_level=None, new=()):
     """The Phase 00 set of `signal`, in Phase 00 order (the order D_pen ties are broken in);
     family keeps only hc / ae / pca, or is "classic" (hc and pca), or is "pfae": every
     autoencoder of autoencoder_arms. An
     autoencoder carries the budget Phase 00 ranked it at. dtwpt_level overrides the handcrafted
-    level without mutating the global DTWPT_LEVEL table."""
+    level without mutating the global DTWPT_LEVEL table. new: autoencoders a fold took in phase pfae, offered last."""
     if family == "pfae":
         return [{"feature_extraction": fe, "training": dict(AE_TRAINING)} for fe in autoencoder_arms(signal)]
     out = []
@@ -653,19 +683,20 @@ def extractor_candidates(signal, family=None, dtwpt_level=None):
         out.append(cand)
     if not out:
         raise SystemExit(f"[generate] no {family} candidate for {signal}")
-    return out
+    return out + [{"feature_extraction": copy.deepcopy(fe), "training": dict(AE_TRAINING)} for fe in new]
 
 
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
                      base="coretto2017", phase="perfold", tdbn=False,
                      neuron=None, score_hidden=False,
                      residual_shortcut=True, hidden_widths=None, residual_blocks=None,
-                     dtwpt_level=None):
+                     dtwpt_level=None, taken=None):
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
-    own; the selection block lists what each outer fold chooses among."""
+    own; the selection block lists what each outer fold chooses among. taken: load_autoencoder_choice()."""
     signal = ranked_signal(source)
+    new = (taken or {}).get((base, signal, {None: "all", "ae": "ae"}.get(family)), ())
     sel = {"enabled": True, "rank_modality": SOURCES[signal]["modality"],
-           "extractor_candidates": extractor_candidates(signal, family, dtwpt_level=dtwpt_level)}
+           "extractor_candidates": extractor_candidates(signal, family, dtwpt_level=dtwpt_level, new=new)}
     if kind != "cosine":
         sel.update(copy.deepcopy(SELECTION_GRID))
         if hidden_widths is not None:
@@ -701,7 +732,12 @@ def whisper_levels():
                     "seed": DEGRADATION_SEED})
 
 
-def per_fold(requests):
+def per_fold(requests, taken=None):
+    """Every per-fold profile, with the autoencoders the folds took in phase pfae (load_autoencoder_choice) offered too."""
+    return _per_fold(requests, functools.partial(per_fold_profile, taken=taken))
+
+
+def _per_fold(requests, per_fold_profile):
     """The per-fold mirror of every flat, standardized cell of the fixed grid (see the module
     docstring); nested CV is replaced by the selection, and raw features stay a fixed-grid
     ablation."""
@@ -817,6 +853,18 @@ def manifest_calibration(path=None):
     return None
 
 
+def manifest_autoencoder_choice(path=None):
+    """(path of the autoencoder choice relative to software/nn, sha256) as profiles.manifest records it, or None when
+    the profiles were made before the choice."""
+    path = path or os.path.join(PROFILES, "profiles.manifest")
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("# autoencoder choice: "):
+                rel, _, sha = line[len("# autoencoder choice: "):].split()
+                return rel, sha
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -846,13 +894,17 @@ def main(argv=None):
     if args.winners:
         winners = load_winners(args.winners)
         requests = load_calibration(args.calibration)
+        choice = os.path.join(args.decisions_dir, "pfae.json")
+        taken = load_autoencoder_choice(choice) if os.path.isfile(choice) else None
         rows += (list(phase01(winners, args.fused)) + list(biomex(winners, args.fused))
                  + list(pilot(winners, args.fused)) + list(world(winners, args.fused, requests))
-                 + list(per_fold(requests)))
+                 + list(per_fold(requests, taken)))
         rel = os.path.relpath(os.path.abspath(args.winners), NN)
         header.append(f"# winners: {rel} sha256 {sha256(args.winners)} {args.fused}")
         rel = os.path.relpath(os.path.abspath(args.calibration), NN)
         header.append(f"# calibration: {rel} sha256 {sha256(args.calibration)}")
+        if taken is not None:
+            header.append(f"# autoencoder choice: {os.path.relpath(os.path.abspath(choice), NN)} sha256 {sha256(choice)}")
     else:
         header.append("# phase00 only: no Phase 01 or BIOMEX-DB profile before the winners")
     if args.winners:

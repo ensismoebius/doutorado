@@ -277,14 +277,17 @@ class AutoencoderChoice(unittest.TestCase):
             self.assertEqual(len(pd.extractor_of_summary(copy)), 5)
 
     def test_the_choice_needs_the_two_lists_of_every_fold(self):
-        """ranked() on made-up summaries: complete, one unit short, and one list that is neither of the two."""
+        """ranked() on made-up summaries: complete, one unit short, and one list of the wrong size. The EEG has fewer handcrafted ones."""
         def summary(root, name, signal, count, rep):
             path = root / self.mod.RANKED / f"{name}_rep{rep}_summary.json"
             path.parent.mkdir(parents=True, exist_ok=True)
-            fe = {"strategy": "pca", "pca": {}}
+            kind = "autoencoder" if count == 81 else "pca"
+            eeg = signal != "voice"
+            dataset = {"source": name, "modality": "eeg" if eeg else "voice", **({"eeg_condition": "pronounced"} if eeg else {})}
             path.write_text(json.dumps({
-                "config": {"experiment": {"seed_rule": pd.SEED_RULE}, "dataset": {"source": name, "modality": "voice"},
-                           "selection": {"rank_modality": signal, "extractor_candidates": [{"feature_extraction": {**fe, "pca": {"k": i}}} for i in range(count)]}},
+                "config": {"experiment": {"seed_rule": pd.SEED_RULE}, "dataset": dataset,
+                           "selection": {"rank_modality": "eeg" if eeg else "voice",
+                                         "extractor_candidates": [{"feature_extraction": {"strategy": kind, kind: {"k": i}}} for i in range(count)]}},
                 "results": [{"fold_models": [{"fold": f, "selection": {"extractors": [{"d_penalized": 1.0 + i} for i in range(count)]}} for f in range(5)]}]}),
                 encoding="utf-8")
             return path
@@ -292,8 +295,9 @@ class AutoencoderChoice(unittest.TestCase):
             root = pathlib.Path(tmp)
             for unit in range(5):
                 for rep in range(3):
-                    for count in (81, 141):
-                        last = summary(root, f"base{unit}_{count}", "voice", count, rep)
+                    signal, classic = ("voice", 141) if unit else ("eegpron", 49)
+                    for count in (81, classic):
+                        last = summary(root, f"base{unit}_{count}", signal, count, rep)
                         d = json.loads(last.read_text(encoding="utf-8"))
                         d["config"]["dataset"]["source"] = f"base{unit}"
                         last.write_text(json.dumps(d), encoding="utf-8")
@@ -308,7 +312,7 @@ class AutoencoderChoice(unittest.TestCase):
             for m in d["results"][0]["fold_models"]:
                 m["selection"]["extractors"].pop()
             last.write_text(json.dumps(d), encoding="utf-8")
-            with self.assertRaisesRegex(pd.DecisionError, "140 extractors, expected 81 or 141"):
+            with self.assertRaisesRegex(pd.DecisionError, "140 extractors, expected 141"):
                 self.mod.ranked(root)
 
 
