@@ -8,6 +8,7 @@
         "residual:2",
         "linear:N_speakers:identity"
       ],
+      "residual_shortcut": true,
       "text_mode": "dependent",
       "type": "dsnn"
     },
@@ -28,7 +29,8 @@
       "repeats": 3,
       "run_tag": "e05_pil_dsnn_voice_control_test_rep2",
       "seed": 44,
-      "seed_deterministic": false
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
     },
     "feature_extraction": {
       "handcrafted": {
@@ -51,6 +53,9 @@
     "paraconsistent": {
       "enabled": false
     },
+    "selection": {
+      "enabled": false
+    },
     "training": {
       "batch_normalization": "none",
       "epochs": 50,
@@ -58,160 +63,244 @@
       "gradient_clip_norm": 0.0,
       "k_folds": 5,
       "learning_rate": 0.0010000000474974513,
+      "membrane_reset": "zero",
       "nested_cv": false,
       "optimizer_type": "adam",
       "samples_per_batch": 32,
+      "snn_time_steps": 16,
       "standardize_features": true,
+      "surrogate": "exponential",
       "weight_decay": 0.0
     }
   },
-  "config_hash": 14708093205821088571,
+  "config_hash": 16566047108454145226,
   "dataset": {
     "n_samples": 1974,
     "n_stimuli": 11,
     "n_subjects": 15
   },
   "modality": "voice",
+  "protocol": "fixed",
   "results": [
     {
       "ci95_accuracy": null,
-      "ci95_eer": 0.11814795539793958,
+      "ci95_eer": 0.13552419190883552,
       "energy": {
-        "accesses": 354706.94040877273,
-        "fp_adds": 116548.45027036307,
+        "accesses": 344114.3283480652,
+        "fp_adds": 113007.32810956519,
         "fp_macs": 16399.0,
-        "mem_nj": 4797.205376841209,
-        "nj": 4988.386809763124,
-        "nj_as_executed": 9803.582164601834,
-        "nj_sram1m": 35661.87547379918,
-        "nj_sram32k": 7285.320241097367,
-        "nj_sram8k": 3738.2508370096402,
-        "ops_nj": 191.18143292191385,
-        "spikes": 1496.1734844922637
+        "mem_nj": 4657.073052200973,
+        "nj": 4844.718555801073,
+        "nj_as_executed": 9659.913910639783,
+        "nj_sram1m": 34599.07833840662,
+        "nj_sram32k": 7069.9320705614045,
+        "nj_sram8k": 3628.7887870807517,
+        "ops_nj": 187.64550360009974,
+        "spikes": 1444.2450946545423
       },
       "feature_set": "handcrafted-lfcc",
-      "final_sops": 81426,
+      "final_sops": 87981,
       "fold_models": [
         {
           "energy": {
-            "accesses": 331310.72988505755,
-            "fp_adds": 108741.42528735632,
+            "accesses": 328871.0977011494,
+            "fp_adds": 107922.02298850575,
             "fp_macs": 16399.0,
-            "mem_nj": 4480.122204301075,
-            "nj": 4663.504243956248,
-            "nj_as_executed": 9478.69959879496,
-            "nj_sram1m": 33314.455028160926,
-            "nj_sram32k": 6809.596637356323,
-            "nj_sram8k": 3496.4893385057476,
-            "ops_nj": 183.38203965517243,
-            "spikes": 1419.8563218390805
+            "mem_nj": 4449.867432332221,
+            "nj": 4632.432289803485,
+            "nj_as_executed": 9447.627644642194,
+            "nj_sram1m": 33069.6746275862,
+            "nj_sram32k": 6759.986811494253,
+            "nj_sram8k": 3471.2758344827585,
+            "ops_nj": 182.56485747126442,
+            "spikes": 1397.655172413793
           },
           "epochs_run": 50,
-          "final_train_loss": 0.00724100973457098,
+          "final_train_loss": 0.007421349175274372,
           "fold": 0,
-          "infer_ms": 12.617711,
+          "infer_ms": 77.835821,
           "model_path": "results/thesis/pilot/models/e05_pil_dsnn_voice_control_test_rep2/handcrafted-lfcc/fold_0.bin",
-          "train_ms": 10354.912656
+          "snorm": {
+            "auc_snorm": 0.5626175575390718,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4502923976608187,
+            "eer_tnorm": 0.4444444444444444,
+            "eer_znorm": 0.4444444444444444,
+            "mean_cohort_score": 0.4765537222036391
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3006269082255747,
+            0.3818219064295977
+          ],
+          "train_ms": 8060.671351
         },
         {
           "energy": {
-            "accesses": 361075.052631579,
-            "fp_adds": 118671.74736842106,
+            "accesses": 350796.43157894735,
+            "fp_adds": 115218.35789473684,
             "fp_macs": 16399.0,
-            "mem_nj": 4884.387660441426,
-            "nj": 5077.690757809848,
-            "nj_as_executed": 9892.886112648557,
-            "nj_sram1m": 36300.808360526324,
-            "nj_sram32k": 7414.804150000002,
-            "nj_sram8k": 3804.0536236842113,
-            "ops_nj": 193.30309736842108,
-            "spikes": 1512.5
+            "mem_nj": 4757.496730050933,
+            "nj": 4947.356084787776,
+            "nj_as_executed": 9762.551439626486,
+            "nj_sram1m": 35269.50251263158,
+            "nj_sram32k": 7205.787986315789,
+            "nj_sram8k": 3697.8236705263153,
+            "ops_nj": 189.8593547368421,
+            "spikes": 1416.0315789473684
           },
           "epochs_run": 50,
-          "final_train_loss": 0.007613540627062321,
+          "final_train_loss": 0.007717347703874111,
           "fold": 1,
-          "infer_ms": 14.260044,
+          "infer_ms": 101.745783,
           "model_path": "results/thesis/pilot/models/e05_pil_dsnn_voice_control_test_rep2/handcrafted-lfcc/fold_1.bin",
-          "train_ms": 9812.15745
+          "snorm": {
+            "auc_snorm": 0.8766049929937945,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.20320855614973263,
+            "eer_tnorm": 0.20855614973262032,
+            "eer_znorm": 0.20855614973262032,
+            "mean_cohort_score": 0.44196892732831655
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.32733861019736843,
+            0.3640830592105263
+          ],
+          "train_ms": 7916.426997
         },
         {
           "energy": {
-            "accesses": 372555.05027932965,
-            "fp_adds": 122505.38547486033,
+            "accesses": 345899.2458100559,
+            "fp_adds": 113612.24581005587,
             "fp_macs": 16399.0,
-            "mem_nj": 5038.441329969363,
-            "nj": 5235.573543935844,
-            "nj_as_executed": 10050.768898774555,
-            "nj_sram1m": 37452.63724189944,
-            "nj_sram32k": 7648.2332195530735,
-            "nj_sram8k": 3922.6827167597767,
-            "ops_nj": 197.13221396648046,
-            "spikes": 1557.7150837988827
+            "mem_nj": 4676.353135700127,
+            "nj": 4864.600484862138,
+            "nj_as_executed": 9679.795839700846,
+            "nj_sram1m": 34778.1719301676,
+            "nj_sram32k": 7106.232265363129,
+            "nj_sram8k": 3647.2398072625697,
+            "ops_nj": 188.24734916201118,
+            "spikes": 1474.9664804469273
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0071175857447087765,
+          "final_train_loss": 0.007158774882555008,
           "fold": 2,
-          "infer_ms": 12.959029,
+          "infer_ms": 103.480025,
           "model_path": "results/thesis/pilot/models/e05_pil_dsnn_voice_control_test_rep2/handcrafted-lfcc/fold_2.bin",
-          "train_ms": 9786.299391
+          "snorm": {
+            "auc_snorm": 0.5527505165289256,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.48011363636363635,
+            "eer_tnorm": 0.48011363636363635,
+            "eer_znorm": 0.48295454545454547,
+            "mean_cohort_score": 0.4290840160890528
+          },
+          "test_layer_silent_share": [
+            0.0078125,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3176146778980447,
+            0.4025837988826816
+          ],
+          "train_ms": 9443.951217
         },
         {
           "energy": {
-            "accesses": 361667.4011627907,
-            "fp_adds": 118877.3953488372,
+            "accesses": 352699.0581395349,
+            "fp_adds": 115875.16279069768,
             "fp_macs": 16399.0,
-            "mem_nj": 4888.203403975995,
-            "nj": 5081.709820255064,
-            "nj_as_executed": 9896.905175093774,
-            "nj_sram1m": 36360.24653255814,
-            "nj_sram32k": 7426.854439534884,
-            "nj_sram8k": 3810.180427906977,
-            "ops_nj": 193.50641627906978,
-            "spikes": 1535.7906976744187
+            "mem_nj": 4771.7236046511625,
+            "nj": 4962.23328255814,
+            "nj_as_executed": 9777.42863739685,
+            "nj_sram1m": 35460.41549186046,
+            "nj_sram32k": 7244.490840697675,
+            "nj_sram8k": 3717.5002593023255,
+            "ops_nj": 190.50967790697678,
+            "spikes": 1480.8488372093022
           },
           "epochs_run": 50,
-          "final_train_loss": 0.007477398496121168,
+          "final_train_loss": 0.0075627220794558525,
           "fold": 3,
-          "infer_ms": 12.301747,
+          "infer_ms": 106.448622,
           "model_path": "results/thesis/pilot/models/e05_pil_dsnn_voice_control_test_rep2/handcrafted-lfcc/fold_3.bin",
-          "train_ms": 9685.6187
+          "snorm": {
+            "auc_snorm": 0.6125835930114492,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.40828402366863903,
+            "eer_tnorm": 0.40828402366863903,
+            "eer_znorm": 0.40828402366863903,
+            "mean_cohort_score": 0.43510326201408306
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3258879905523256,
+            0.3971827307412791
+          ],
+          "train_ms": 10127.490973
         },
         {
           "energy": {
-            "accesses": 346926.46808510635,
-            "fp_adds": 113946.29787234042,
+            "accesses": 342305.8085106383,
+            "fp_adds": 112408.85106382979,
             "fp_macs": 16399.0,
-            "mem_nj": 4694.872285518188,
-            "nj": 4883.455682858614,
-            "nj_as_executed": 9698.651037697324,
-            "nj_sram1m": 34881.23020585106,
-            "nj_sram32k": 7127.112759042553,
-            "nj_sram8k": 3657.848078191489,
-            "ops_nj": 188.58339734042556,
-            "spikes": 1455.0053191489362
+            "mem_nj": 4629.924358270418,
+            "nj": 4816.970636993824,
+            "nj_as_executed": 9632.165991832531,
+            "nj_sram1m": 34417.62712978724,
+            "nj_sram32k": 7033.16244893617,
+            "nj_sram8k": 3610.1043638297874,
+            "ops_nj": 187.04627872340427,
+            "spikes": 1451.723404255319
           },
           "epochs_run": 50,
-          "final_train_loss": 0.007054303772747517,
+          "final_train_loss": 0.006983806844800711,
           "fold": 4,
-          "infer_ms": 14.893441,
+          "infer_ms": 93.988211,
           "model_path": "results/thesis/pilot/models/e05_pil_dsnn_voice_control_test_rep2/handcrafted-lfcc/fold_4.bin",
-          "train_ms": 9475.055849
+          "snorm": {
+            "auc_snorm": 0.7469539810080351,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.32432432432432434,
+            "eer_tnorm": 0.3027027027027027,
+            "eer_znorm": 0.33513513513513515,
+            "mean_cohort_score": 0.43352377536115494
+          },
+          "test_layer_silent_share": [
+            0.0078125,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.31444273603723405,
+            0.3944065824468085
+          ],
+          "train_ms": 8824.790903
         }
       ],
       "mean_accuracy": null,
-      "mean_auc": 0.6645504240330901,
-      "mean_eer": 0.3778263009919357,
+      "mean_auc": 0.6714944124753336,
+      "mean_eer": 0.3654616710269841,
       "mean_f1": null,
-      "mean_infer_ms": 13.4063944,
+      "mean_infer_ms": 96.6996924,
       "mean_precision": null,
       "mean_recall": null,
       "mean_specificity": null,
-      "mean_spike_rate": 0.3384764790534973,
-      "mean_train_ms": 9822.8088092,
+      "mean_spike_rate": 0.3387989103794098,
+      "mean_train_ms": 8874.6662882,
       "param_count": 30869,
       "std_accuracy": null,
-      "std_auc": 0.12241531011434034,
-      "std_eer": 0.09516817711542008,
+      "std_auc": 0.14055484810147356,
+      "std_eer": 0.1091647354841078,
       "std_f1": null,
       "std_specificity": null
     }

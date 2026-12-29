@@ -20,7 +20,8 @@
       "repeats": 3,
       "run_tag": "e05_pil_cosine_voice_raw_rep0",
       "seed": 42,
-      "seed_deterministic": false
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
     },
     "feature_extraction": {
       "handcrafted": {
@@ -43,19 +44,23 @@
     "paraconsistent": {
       "enabled": false
     },
+    "selection": {
+      "enabled": false
+    },
     "training": {
       "k_folds": 5,
       "nested_cv": false,
       "standardize_features": true
     }
   },
-  "config_hash": 3108979049724903161,
+  "config_hash": 4128887572747895011,
   "dataset": {
     "n_samples": 1974,
     "n_stimuli": 11,
     "n_subjects": 15
   },
   "modality": "voice",
+  "protocol": "fixed",
   "results": [
     {
       "ci95_accuracy": null,
@@ -65,36 +70,76 @@
         {
           "epochs_run": 0,
           "fold": 0,
-          "infer_ms": 0.848508,
+          "infer_ms": 7.822135,
           "model_path": "",
+          "snorm": {
+            "auc_snorm": 0.6527335640138409,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.38235294117647056,
+            "eer_tnorm": 0.39705882352941174,
+            "eer_znorm": 0.3764705882352941,
+            "mean_cohort_score": -0.0652209770779005
+          },
           "train_ms": 0.0
         },
         {
           "epochs_run": 0,
           "fold": 1,
-          "infer_ms": 0.177189,
+          "infer_ms": 7.724915,
           "model_path": "",
+          "snorm": {
+            "auc_snorm": 0.6902244319176499,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.38461538461538464,
+            "eer_tnorm": 0.35798816568047337,
+            "eer_znorm": 0.40532544378698226,
+            "mean_cohort_score": 0.08816403779597028
+          },
           "train_ms": 0.0
         },
         {
           "epochs_run": 0,
           "fold": 2,
-          "infer_ms": 0.199189,
+          "infer_ms": 8.469498,
           "model_path": "",
+          "snorm": {
+            "auc_snorm": 0.6173366970486112,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4166666666666667,
+            "eer_tnorm": 0.4166666666666667,
+            "eer_znorm": 0.4166666666666667,
+            "mean_cohort_score": 0.08024052602536684
+          },
           "train_ms": 0.0
         },
         {
           "epochs_run": 0,
           "fold": 3,
-          "infer_ms": 0.169576,
+          "infer_ms": 7.829678,
           "model_path": "",
+          "snorm": {
+            "auc_snorm": 0.46819226608977826,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.5232558139534884,
+            "eer_tnorm": 0.5232558139534884,
+            "eer_znorm": 0.5290697674418605,
+            "mean_cohort_score": 0.00161016291713915
+          },
           "train_ms": 0.0
         },
         {
           "epochs_run": 0,
           "fold": 4,
-          "infer_ms": 0.190877,
+          "infer_ms": 8.325484,
           "model_path": "",
+          "snorm": {
+            "auc_snorm": 0.5563038714390066,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4486486486486487,
+            "eer_tnorm": 0.4540540540540541,
+            "eer_znorm": 0.4486486486486487,
+            "mean_cohort_score": 0.09087355277389812
+          },
           "train_ms": 0.0
         }
       ],
@@ -102,7 +147,7 @@
       "mean_auc": 0.5946234101953973,
       "mean_eer": 0.43605895886800605,
       "mean_f1": null,
-      "mean_infer_ms": 0.3170678,
+      "mean_infer_ms": 8.034342,
       "mean_precision": null,
       "mean_recall": null,
       "mean_specificity": null,
