@@ -8,6 +8,7 @@
         "residual:2",
         "linear:N_speakers:identity"
       ],
+      "residual_shortcut": true,
       "text_mode": "dependent",
       "type": "dsnn"
     },
@@ -32,7 +33,8 @@
       "repeats": 3,
       "run_tag": "e05_p01w_latepron_probes_rough-j2_rep1",
       "seed": 43,
-      "seed_deterministic": false
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
     },
     "feature_extraction": {
       "handcrafted": {
@@ -55,6 +57,9 @@
     "paraconsistent": {
       "enabled": false
     },
+    "selection": {
+      "enabled": false
+    },
     "training": {
       "batch_normalization": "none",
       "epochs": 50,
@@ -62,160 +67,239 @@
       "gradient_clip_norm": 0.0,
       "k_folds": 5,
       "learning_rate": 0.0010000000474974513,
+      "membrane_reset": "zero",
       "nested_cv": false,
       "optimizer_type": "adam",
       "samples_per_batch": 32,
+      "snn_time_steps": 16,
       "standardize_features": true,
+      "surrogate": "exponential",
       "weight_decay": 0.0
     }
   },
-  "config_hash": 8689546328206772470,
+  "config_hash": 5744353935180281954,
   "dataset": {
     "n_samples": 1974,
     "n_stimuli": 11,
     "n_subjects": 15
   },
   "modality": "fused",
+  "protocol": "fixed",
   "results": [
     {
       "ci95_accuracy": null,
-      "ci95_eer": 0.08547628630504754,
+      "ci95_eer": 0.09718127347190306,
       "energy": {
-        "accesses": 355277.40916060837,
-        "fp_adds": 112576.6838918291,
+        "accesses": 374562.21913658484,
+        "fp_adds": 119015.34089861251,
         "fp_macs": 28687.0,
-        "mem_nj": 5011.478763420726,
-        "nj": 5255.234634169642,
-        "nj_as_executed": 16298.936311588996,
-        "nj_sram1m": 35771.49678680975,
-        "nj_sram32k": 7349.304053961081,
-        "nj_sram8k": 3796.529962354998,
-        "ops_nj": 243.75587074891502,
-        "spikes": 1378.1314291412498
+        "mem_nj": 5270.966473678682,
+        "nj": 5521.153760274181,
+        "nj_as_executed": 16564.855437693535,
+        "nj_sram1m": 37706.40920025398,
+        "nj_sram32k": 7741.431669327195,
+        "nj_sram8k": 3995.8094779613475,
+        "ops_nj": 250.1872865954994,
+        "spikes": 1450.5430311316788
       },
       "feature_set": "handcrafted-lfcc-fused-late",
-      "final_sops": 93894,
+      "final_sops": 103831,
       "fold_models": [
         {
           "energy": {
-            "accesses": 357916.32960893854,
-            "fp_adds": 113461.1843575419,
+            "accesses": 372672.27374301676,
+            "fp_adds": 118381.05027932962,
             "fp_macs": 28687.0,
-            "mem_nj": 5045.173604253019,
-            "nj": 5289.8120651468735,
-            "nj_as_executed": 16333.513742566229,
-            "nj_sram1m": 36036.27142178771,
-            "nj_sram32k": 7402.965053072626,
-            "nj_sram8k": 3823.80175698324,
-            "ops_nj": 244.63846089385478,
-            "spikes": 1397.2346368715084
+            "mem_nj": 5247.271420075689,
+            "nj": 5496.82600555055,
+            "nj_as_executed": 16540.527682969907,
+            "nj_sram1m": 37516.781959776534,
+            "nj_sram32k": 7703.0000603351955,
+            "nj_sram8k": 3976.2773229050276,
+            "ops_nj": 249.55458547486035,
+            "spikes": 1434.6480446927374
           },
           "epochs_run": 50,
-          "final_train_loss": 0.002312313998118043,
+          "final_train_loss": 0.0020876454655081034,
           "fold": 0,
-          "infer_ms": 28.879808,
+          "infer_ms": 132.103547,
           "model_path": "results/thesis/world/models/e05_p01w_latepron_probes_rough-j2_rep1/handcrafted-lfcc-fused-late/fold_0.bin",
-          "train_ms": 15475.557139
+          "snorm": {
+            "auc_snorm": 0.9675555268595041,
+            "eer_snorm": 0.09090909090909091,
+            "eer_tnorm": 0.09375,
+            "eer_znorm": 0.09659090909090909,
+            "mean_cohort_score": 0.31805528187930915
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.015625
+          ],
+          "test_layer_spike_rate": [
+            0.3382670652932961,
+            0.36224467527932963
+          ],
+          "train_ms": 15101.835886
         },
         {
           "energy": {
-            "accesses": 343398.26436781604,
-            "fp_adds": 108616.18390804598,
+            "accesses": 350008.1494252873,
+            "fp_adds": 110822.98850574713,
             "fp_macs": 28687.0,
-            "mem_nj": 4848.67864664442,
-            "nj": 5088.47697710419,
-            "nj_as_executed": 16132.178654523545,
-            "nj_sram1m": 34579.624767241374,
-            "nj_sram32k": 7107.763617816091,
-            "nj_sram8k": 3673.7809741379306,
-            "ops_nj": 239.79833045977014,
-            "spikes": 1348.5344827586207
+            "mem_nj": 4937.6449499443825,
+            "nj": 5179.64761661105,
+            "nj_as_executed": 16223.349294030402,
+            "nj_sram1m": 35242.817609195394,
+            "nj_sram32k": 7242.165655172414,
+            "nj_sram8k": 3742.08416091954,
+            "ops_nj": 242.0026666666667,
+            "spikes": 1373.2183908045977
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0023192702792584896,
+          "final_train_loss": 0.002140720607712865,
           "fold": 1,
-          "infer_ms": 28.566734,
+          "infer_ms": 140.531799,
           "model_path": "results/thesis/world/models/e05_p01w_latepron_probes_rough-j2_rep1/handcrafted-lfcc-fused-late/fold_1.bin",
-          "train_ms": 15547.206401
+          "snorm": {
+            "auc_snorm": 0.9321158647105092,
+            "eer_snorm": 0.1286549707602339,
+            "eer_tnorm": 0.1286549707602339,
+            "eer_znorm": 0.14619883040935672,
+            "mean_cohort_score": 0.3530163920152054
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0078125
+          ],
+          "test_layer_spike_rate": [
+            0.3131847162356322,
+            0.3573320761494253
+          ],
+          "train_ms": 15178.690954
         },
         {
           "energy": {
-            "accesses": 361479.59562841535,
-            "fp_adds": 114655.1256830601,
+            "accesses": 398703.9453551913,
+            "fp_adds": 127085.98907103825,
             "fp_macs": 28687.0,
-            "mem_nj": 5090.869539925965,
-            "nj": 5336.699463423232,
-            "nj_as_executed": 16380.401140842587,
-            "nj_sram1m": 36393.7894863388,
-            "nj_sram32k": 7475.421836065574,
-            "nj_sram8k": 3860.625879781421,
-            "ops_nj": 245.8299234972678,
-            "spikes": 1422.0218579234972
+            "mem_nj": 5590.32135730654,
+            "nj": 5848.5674458311305,
+            "nj_as_executed": 16892.269123250484,
+            "nj_sram1m": 40128.64062404372,
+            "nj_sram32k": 8232.324995628416,
+            "nj_sram8k": 4245.285542076503,
+            "ops_nj": 258.24608852459016,
+            "spikes": 1569.0054644808743
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0022569047287106514,
+          "final_train_loss": 0.0022797645069658756,
           "fold": 2,
-          "infer_ms": 29.806998,
+          "infer_ms": 132.183675,
           "model_path": "results/thesis/world/models/e05_p01w_latepron_probes_rough-j2_rep1/handcrafted-lfcc-fused-late/fold_2.bin",
-          "train_ms": 15403.45068
+          "snorm": {
+            "auc_snorm": 0.8016820987654321,
+            "eer_snorm": 0.3,
+            "eer_tnorm": 0.2972222222222222,
+            "eer_znorm": 0.29444444444444445,
+            "mean_cohort_score": 0.3220608312106424
+          },
+          "test_layer_silent_share": [
+            0.0078125,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.36327324538934425,
+            0.40284270406420764
+          ],
+          "train_ms": 15035.47949
         },
         {
           "energy": {
-            "accesses": 351739.38251366117,
-            "fp_adds": 111387.9781420765,
+            "accesses": 356654.0546448087,
+            "fp_adds": 113035.1912568306,
             "fp_macs": 28687.0,
-            "mem_nj": 4967.805050237969,
-            "nj": 5210.375537669664,
-            "nj_as_executed": 16254.077215089017,
-            "nj_sram1m": 35416.50873879781,
-            "nj_sram32k": 7277.358137704918,
-            "nj_sram8k": 3759.9643125683056,
-            "ops_nj": 242.57048743169403,
-            "spikes": 1344.9071038251366
+            "mem_nj": 5030.590692755156,
+            "nj": 5274.804852317998,
+            "nj_as_executed": 16318.506529737351,
+            "nj_sram1m": 35909.61962404371,
+            "nj_sram32k": 7377.2952524590155,
+            "nj_sram8k": 3810.754706010928,
+            "ops_nj": 244.21415956284156,
+            "spikes": 1380.3169398907103
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0024795180652290583,
+          "final_train_loss": 0.002218938199803233,
           "fold": 3,
-          "infer_ms": 29.629509,
+          "infer_ms": 139.784664,
           "model_path": "results/thesis/world/models/e05_p01w_latepron_probes_rough-j2_rep1/handcrafted-lfcc-fused-late/fold_3.bin",
-          "train_ms": 15462.997618
+          "snorm": {
+            "auc_snorm": 0.899429012345679,
+            "eer_snorm": 0.19166666666666668,
+            "eer_tnorm": 0.18888888888888888,
+            "eer_znorm": 0.19722222222222222,
+            "mean_cohort_score": 0.3814748044299528
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0078125
+          ],
+          "test_layer_spike_rate": [
+            0.32119033896857924,
+            0.3527925418374317
+          ],
+          "train_ms": 15130.330587
         },
         {
           "energy": {
-            "accesses": 361853.4736842105,
-            "fp_adds": 114762.94736842105,
+            "accesses": 394772.6725146199,
+            "fp_adds": 125751.48538011695,
             "fp_macs": 28687.0,
-            "mem_nj": 5104.866976042256,
-            "nj": 5350.809127504245,
-            "nj_as_executed": 16394.5108049236,
-            "nj_sram1m": 36431.28951988304,
-            "nj_sram32k": 7483.011625146198,
-            "nj_sram8k": 3864.4768883040933,
-            "ops_nj": 245.94215146198835,
-            "spikes": 1377.9590643274853
+            "mem_nj": 5549.00394831164,
+            "nj": 5805.922881060178,
+            "nj_as_executed": 16849.624558479532,
+            "nj_sram1m": 39734.18618421052,
+            "nj_sram32k": 8152.372383040935,
+            "nj_sram8k": 4204.645657894737,
+            "ops_nj": 256.918932748538,
+            "spikes": 1495.5263157894738
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0021207802928984165,
+          "final_train_loss": 0.00203159311786294,
           "fold": 4,
-          "infer_ms": 27.755345,
+          "infer_ms": 140.880442,
           "model_path": "results/thesis/world/models/e05_p01w_latepron_probes_rough-j2_rep1/handcrafted-lfcc-fused-late/fold_4.bin",
-          "train_ms": 15692.925074
+          "snorm": {
+            "auc_snorm": 0.8258928571428571,
+            "eer_snorm": 0.24404761904761904,
+            "eer_tnorm": 0.23809523809523808,
+            "eer_znorm": 0.25595238095238093,
+            "mean_cohort_score": 0.2703523981899458
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0234375
+          ],
+          "test_layer_spike_rate": [
+            0.36266732913011696,
+            0.36757012975146197
+          ],
+          "train_ms": 15287.239842
         }
       ],
       "mean_accuracy": null,
-      "mean_auc": 0.8697973447666423,
-      "mean_eer": 0.2154339447102605,
+      "mean_auc": 0.8874928671747317,
+      "mean_eer": 0.19169495708969392,
       "mean_f1": null,
-      "mean_infer_ms": 28.927678800000002,
+      "mean_infer_ms": 137.0968254,
       "mean_precision": null,
       "mean_recall": null,
       "mean_specificity": null,
-      "mean_spike_rate": 0.3620877504348755,
-      "mean_train_ms": 15516.427382400001,
+      "mean_spike_rate": 0.35486607551574706,
+      "mean_train_ms": 15146.715351799998,
       "param_count": 43157,
       "std_accuracy": null,
-      "std_auc": 0.05826663662446825,
-      "std_eer": 0.06885114792590802,
+      "std_auc": 0.06699267624811109,
+      "std_eer": 0.07827951499393813,
       "std_f1": null,
       "std_specificity": null
     }

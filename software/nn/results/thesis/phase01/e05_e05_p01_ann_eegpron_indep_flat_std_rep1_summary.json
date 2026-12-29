@@ -8,6 +8,7 @@
         "residual:2",
         "linear:N_speakers:identity"
       ],
+      "residual_shortcut": true,
       "text_mode": "independent",
       "type": "ann"
     },
@@ -23,7 +24,8 @@
       "repeats": 3,
       "run_tag": "e05_p01_ann_eegpron_indep_flat_std_rep1",
       "seed": 43,
-      "seed_deterministic": false
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
     },
     "feature_extraction": {
       "handcrafted": {
@@ -50,6 +52,7 @@
       "enabled": false
     },
     "training": {
+      "activation": "relu",
       "epochs": 50,
       "gradient_clip_norm": 0.0,
       "k_folds": 5,
@@ -61,7 +64,7 @@
       "weight_decay": 0.0
     }
   },
-  "config_hash": 707652303375465421,
+  "config_hash": 5093645351675997627,
   "dataset": {
     "n_samples": 1974,
     "n_stimuli": 11,
@@ -72,7 +75,7 @@
   "results": [
     {
       "ci95_accuracy": null,
-      "ci95_eer": 0.13726120873358083,
+      "ci95_eer": 0.13470783585967874,
       "energy": {
         "accesses": 22582.0,
         "fp_adds": 655.0,
@@ -103,11 +106,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.10480009019374847,
+          "final_train_loss": 0.09327102452516556,
           "fold": 0,
-          "infer_ms": 0.551655,
+          "infer_ms": 6.430216,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_eegpron_indep_flat_std_rep1/handcrafted-lfcc/fold_0.bin",
-          "train_ms": 780.345316
+          "snorm": {
+            "auc_snorm": 0.8821621621621621,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.21621621621621623,
+            "eer_tnorm": 0.21081081081081082,
+            "eer_znorm": 0.2,
+            "mean_cohort_score": 0.4672171252291319
+          },
+          "train_ms": 742.921116
         },
         {
           "energy": {
@@ -124,11 +135,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.08744392544031143,
+          "final_train_loss": 0.0854773297905922,
           "fold": 1,
-          "infer_ms": 0.483131,
+          "infer_ms": 6.530727,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_eegpron_indep_flat_std_rep1/handcrafted-lfcc/fold_1.bin",
-          "train_ms": 781.191227
+          "snorm": {
+            "auc_snorm": 0.8776489795918367,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.18285714285714286,
+            "eer_tnorm": 0.1657142857142857,
+            "eer_znorm": 0.18571428571428572,
+            "mean_cohort_score": 0.4915825665106331
+          },
+          "train_ms": 739.717862
         },
         {
           "energy": {
@@ -145,11 +164,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.08115233480930328,
+          "final_train_loss": 0.07816307246685028,
           "fold": 2,
-          "infer_ms": 0.557972,
+          "infer_ms": 5.526073,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_eegpron_indep_flat_std_rep1/handcrafted-lfcc/fold_2.bin",
-          "train_ms": 768.868175
+          "snorm": {
+            "auc_snorm": 0.890021672110131,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.24861878453038674,
+            "eer_tnorm": 0.2541436464088398,
+            "eer_znorm": 0.2430939226519337,
+            "mean_cohort_score": 0.4778842312456395
+          },
+          "train_ms": 737.947443
         },
         {
           "energy": {
@@ -166,11 +193,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.11096943914890289,
+          "final_train_loss": 0.11004072427749634,
           "fold": 3,
-          "infer_ms": 0.561814,
+          "infer_ms": 5.716588,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_eegpron_indep_flat_std_rep1/handcrafted-lfcc/fold_3.bin",
-          "train_ms": 763.25136
+          "snorm": {
+            "auc_snorm": 0.5357595701002295,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4368131868131868,
+            "eer_tnorm": 0.4340659340659341,
+            "eer_znorm": 0.43956043956043955,
+            "mean_cohort_score": 0.5896984947753242
+          },
+          "train_ms": 738.659487
         },
         {
           "energy": {
@@ -187,26 +222,34 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.08949660509824753,
+          "final_train_loss": 0.08552185446023941,
           "fold": 4,
-          "infer_ms": 0.492865,
+          "infer_ms": 5.237409,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_eegpron_indep_flat_std_rep1/handcrafted-lfcc/fold_4.bin",
-          "train_ms": 774.224707
+          "snorm": {
+            "auc_snorm": 0.9085135723617361,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.17771084337349397,
+            "eer_tnorm": 0.1927710843373494,
+            "eer_znorm": 0.1686746987951807,
+            "mean_cohort_score": 0.4892532305593505
+          },
+          "train_ms": 745.501695
         }
       ],
       "mean_accuracy": null,
-      "mean_auc": 0.8669117292028062,
-      "mean_eer": 0.2179390354055867,
+      "mean_auc": 0.8251929647605438,
+      "mean_eer": 0.2474147406211574,
       "mean_f1": null,
-      "mean_infer_ms": 0.5294874,
+      "mean_infer_ms": 5.8882026,
       "mean_precision": null,
       "mean_recall": null,
       "mean_specificity": null,
-      "mean_train_ms": 773.576157,
+      "mean_train_ms": 740.9495205999999,
       "param_count": 21647,
       "std_accuracy": null,
-      "std_auc": 0.14144893767716052,
-      "std_eer": 0.11056390252236117,
+      "std_auc": 0.16623295854020825,
+      "std_eer": 0.10850716069312878,
       "std_f1": null,
       "std_specificity": null
     }

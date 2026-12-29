@@ -8,6 +8,7 @@
         "residual:2",
         "linear:N_speakers:identity"
       ],
+      "residual_shortcut": true,
       "text_mode": "dependent",
       "type": "ann"
     },
@@ -28,7 +29,8 @@
       "repeats": 3,
       "run_tag": "e05_p01_ann_lateimag_dep_flat_std_rep2",
       "seed": 44,
-      "seed_deterministic": false
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
     },
     "feature_extraction": {
       "handcrafted": {
@@ -55,6 +57,7 @@
       "enabled": false
     },
     "training": {
+      "activation": "relu",
       "epochs": 50,
       "gradient_clip_norm": 0.0,
       "k_folds": 5,
@@ -66,7 +69,7 @@
       "weight_decay": 0.0
     }
   },
-  "config_hash": 875300775075905704,
+  "config_hash": 2475728037642216401,
   "dataset": {
     "n_samples": 1974,
     "n_stimuli": 11,
@@ -77,7 +80,7 @@
   "results": [
     {
       "ci95_accuracy": null,
-      "ci95_eer": 0.11415569304342227,
+      "ci95_eer": 0.0868084739011513,
       "energy": {
         "accesses": 44254.0,
         "fp_adds": 655.0,
@@ -108,11 +111,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.001400064560584724,
+          "final_train_loss": 0.001131812809035182,
           "fold": 0,
-          "infer_ms": 0.707871,
+          "infer_ms": 6.420252,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_lateimag_dep_flat_std_rep2/handcrafted-lfcc-fused-late/fold_0.bin",
-          "train_ms": 1191.263486
+          "snorm": {
+            "auc_snorm": 0.8957627988098902,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.1871345029239766,
+            "eer_tnorm": 0.2046783625730994,
+            "eer_znorm": 0.18128654970760233,
+            "mean_cohort_score": 0.45098280614611924
+          },
+          "train_ms": 1071.754618
         },
         {
           "energy": {
@@ -129,11 +140,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0012042627204209566,
+          "final_train_loss": 0.0010224290890619159,
           "fold": 1,
-          "infer_ms": 0.809325,
+          "infer_ms": 6.156256,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_lateimag_dep_flat_std_rep2/handcrafted-lfcc-fused-late/fold_1.bin",
-          "train_ms": 1192.580513
+          "snorm": {
+            "auc_snorm": 0.837684806542938,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.232620320855615,
+            "eer_tnorm": 0.25133689839572193,
+            "eer_znorm": 0.23796791443850268,
+            "mean_cohort_score": 0.34861161043620176
+          },
+          "train_ms": 1058.524375
         },
         {
           "energy": {
@@ -150,11 +169,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0012945131165906787,
+          "final_train_loss": 0.0012404293520376086,
           "fold": 2,
-          "infer_ms": 0.780777,
+          "infer_ms": 6.05445,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_lateimag_dep_flat_std_rep2/handcrafted-lfcc-fused-late/fold_2.bin",
-          "train_ms": 1222.571832
+          "snorm": {
+            "auc_snorm": 0.6686144111570248,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3664772727272727,
+            "eer_tnorm": 0.36363636363636365,
+            "eer_znorm": 0.375,
+            "mean_cohort_score": 0.39776903302943767
+          },
+          "train_ms": 1070.92779
         },
         {
           "energy": {
@@ -171,11 +198,19 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.001122396788559854,
+          "final_train_loss": 0.001148540060967207,
           "fold": 3,
-          "infer_ms": 0.68349,
+          "infer_ms": 6.411056,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_lateimag_dep_flat_std_rep2/handcrafted-lfcc-fused-late/fold_3.bin",
-          "train_ms": 1232.06847
+          "snorm": {
+            "auc_snorm": 0.7642589545183992,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3076923076923077,
+            "eer_tnorm": 0.2958579881656805,
+            "eer_znorm": 0.3076923076923077,
+            "mean_cohort_score": 0.46230771207738425
+          },
+          "train_ms": 1070.849166
         },
         {
           "energy": {
@@ -192,26 +227,34 @@
             "spikes": 0.0
           },
           "epochs_run": 50,
-          "final_train_loss": 0.0012915098341181874,
+          "final_train_loss": 0.0012302781688049436,
           "fold": 4,
-          "infer_ms": 0.722014,
+          "infer_ms": 6.128827,
           "model_path": "results/thesis/phase01/models/e05_p01_ann_lateimag_dep_flat_std_rep2/handcrafted-lfcc-fused-late/fold_4.bin",
-          "train_ms": 1240.863984
+          "snorm": {
+            "auc_snorm": 0.8390942293644996,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.2594594594594595,
+            "eer_tnorm": 0.25405405405405407,
+            "eer_znorm": 0.2648648648648649,
+            "mean_cohort_score": 0.3296585521725455
+          },
+          "train_ms": 1067.115939
         }
       ],
       "mean_accuracy": null,
-      "mean_auc": 0.8401783063049839,
-      "mean_eer": 0.2373746189720231,
+      "mean_auc": 0.7965371894672797,
+      "mean_eer": 0.2797439707346828,
       "mean_f1": null,
-      "mean_infer_ms": 0.7406954,
+      "mean_infer_ms": 6.234168200000001,
       "mean_precision": null,
       "mean_recall": null,
       "mean_specificity": null,
-      "mean_train_ms": 1215.869657,
+      "mean_train_ms": 1067.8343776,
       "param_count": 43151,
       "std_accuracy": null,
-      "std_auc": 0.09684424212359546,
-      "std_eer": 0.09195240982121472,
+      "std_auc": 0.09168591885938059,
+      "std_eer": 0.06992422502377187,
       "std_f1": null,
       "std_specificity": null
     }
