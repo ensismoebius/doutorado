@@ -126,7 +126,7 @@ EXPERIMENTS = {
         ("Pergunta", "O atalho residual diminui o erro das redes? E uma rede com mais blocos erra menos?"),
         ("O que é o atalho", "Uma soma: a entrada de cada bloco da rede é somada à saída dele. Ele foi criado para redes com dezenas de camadas."),
         ("O que faz", "Treina a mesma rede com e sem o atalho, com 1, 2, 4 e 8 blocos, e também sem nenhum bloco. Usa a rede de pulsos e a rede sem pulsos, "
-                      "com a voz e o EEG separados, nas duas bases."),
+                      "com a voz e o EEG separados, nas duas bases. Cada dobra usa o extrator que já escolheu, clássico ou autoencoder."),
         ("Como escolhe", "O erro nas pessoas de teste responde à pergunta. A escolha de cada dobra usa só as pessoas de treino."),
         ("Limite", "A normalização tdBN fica desligada, como no resto da tese. O resultado vale para redes sem ela."),
     ),

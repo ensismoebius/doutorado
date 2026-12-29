@@ -11,11 +11,11 @@ Phase 00 list every configuration of one family and signal; none of them answers
                                 bases: the configuration of each with the lowest mean over the 15 folds, and in how many
                                 folds the best ANN-AE scored lower than the best SNN-AE
 
-Nothing is trained and nothing is typed: the values come from results/thesis/{phase00,p00neuron,perfold,pfbiomex}.
+Nothing is trained and nothing is typed: the values come from results/thesis/{phase00,p00depth,p00neuron,pfae}.
 thesis_build_text_numbers.py reads the same functions, so the prose and the tables cannot disagree.
 
 It refuses: a profile without its three repetitions; an initial SNN-AE that scored differently in p00neuron and in
-Phase 00 (they are the same training); a fold ranked differently in two units of the same cell.
+Phase 00 (they are the same training); a result made with another profile than today's.
 
 Usage, from software/nn: ~/.venv/bin/python scripts/pipeline/thesis/16_thesis_autoencoder_quality.py
 """
@@ -43,8 +43,9 @@ def load(name):
 P00, P01, NEURONS = (load(n) for n in ("thesis_build_phase00_paraconsistent_tables", "thesis_build_phase01_auth_tables",
                                        "13_thesis_neuron_ablation_tables"))
 SIGNALS = {"voice": "Voz", "eegpron": "EEG (fala pronunciada)", "eegimag": "EEG (fala imaginada)"}
-BASES = {"co": ("Pressel Coretto", "perfold", "pf01", tuple(SIGNALS)), "bx": ("BIOMEX-DB", "pfbiomex", "pfbx01", ("voice", "eegpron"))}
+BASES = {"co": ("Pressel Coretto", "pfae", tuple(SIGNALS)), "bx": ("BIOMEX-DB", "pfbxae", ("voice", "eegpron"))}
 FOLDS = 15  # 5 folds x 3 repetitions
+WHOLE_BASE = ("phase00", "p00depth")  # the autoencoders with 2 encoder layers, and with 3 to 6
 TOLERANCE = 0.005  # as 14_: the poisson code gives slightly other numbers on another kind of processor
 
 
@@ -88,11 +89,11 @@ def neuron_arms(results=NN / "results/thesis/p00neuron"):
 
 def whole_base(phase00=None):
     """{signal: {kind: {"label", "neuron", "mean", "sd"}}} of the best of each kind on the whole Coretto base."""
-    ranked = phase00 or P00.collect([NN / "src/experiments/thesis/profiles/phase00"], [NN / "results/thesis/phase00"])
+    ranked = phase00 or P00.collect([NN / f"src/experiments/thesis/profiles/{d}" for d in WHOLE_BASE], [NN / f"results/thesis/{d}" for d in WHOLE_BASE])
     arms, found = neuron_arms(), {}
     for signal in SIGNALS:
         row = lambda r: {"label": r["label"], "neuron": "", "mean": r["mean_d_penalized"], "sd": r["std_d_penalized"]}  # noqa: E731
-        aes = ranked[f"ae_{signal}"]
+        aes = sorted((r for group in ("ae", "deeper") for r in ranked[f"{group}_{signal}"]), key=lambda r: r["mean_d_penalized"])
         initial = {r["label"]: r["mean"] for r in arms[signal] if not r["neuron"]}
         for r in aes:
             if r["label"] in initial and abs(initial[r["label"]] - r["mean_d_penalized"]) > TOLERANCE:
@@ -115,20 +116,28 @@ def alternatives():
 def within_folds():
     """{base: {signal: {"ann"/"snn": {"label", "mean"}, "ann_wins"}}} from the ranking each fold made on its training speakers."""
     found = {}
-    for base, (_, phase, prefix, signals) in BASES.items():
+    sys.path.insert(0, str(NN / "scripts/pipeline"))
+    from parameter_decisions import NETWORK_BEFORE, require_same_seed_rule
+    for base, (_, prefix, signals) in BASES.items():
         found[base] = {}
         for signal in signals:
             folds = {}
-            for path in sorted((NN / f"results/thesis/{phase}").glob(f"e05_e05_{prefix}_dsnn_{signal}_*_rep?_summary.json")):
+            paths = sorted((NN / "results/thesis/pfae").glob(f"e05_e05_{prefix}_{signal}_dep_rep?_summary.json"))
+            require_same_seed_rule(paths, "16_pfae")
+            for path in paths:
                 run = json.loads(path.read_text(encoding="utf-8"))
-                labels = [P01.chosen_label(c["feature_extraction"]) for c in run["config"]["selection"]["extractor_candidates"]]
+                offered = [c["feature_extraction"] for c in run["config"]["selection"]["extractor_candidates"]]
+                # The initial neuron only, as the table says: the ANN-AEs and the SNN-AEs, with every number of layers.
+                initial = [all(fe["autoencoder"].get(k, NETWORK_BEFORE[k]) == NETWORK_BEFORE[k] for k in ("surrogate", "membrane_reset")) for fe in offered]
+                labels = [P01.extractor_label(fe) for fe in offered]
                 rep = path.name.removesuffix("_summary.json")[-1]
                 for k, fold in enumerate(run["results"][0]["fold_models"]):
-                    scores = {label: e["d_penalized"] for label, e in zip(labels, fold["selection"]["extractors"], strict=True) if "-AE" in label}
-                    if folds.setdefault((rep, k), scores) != scores:
-                        fail(f"{path}, fold {k}: ranked differently in the other text mode.")
+                    kept = [(label, e["d_penalized"]) for label, e, ok in zip(labels, fold["selection"]["extractors"], initial, strict=True) if ok]
+                    folds[rep, k] = dict(kept)
+                    if len(folds[rep, k]) != len(kept):
+                        fail(f"{path}: two autoencoders have the same name.")
             if len(folds) != FOLDS:
-                fail(f"{phase}, {signal}: {len(folds)} of {FOLDS} folds.")
+                fail(f"{prefix}, {signal}: {len(folds)} of {FOLDS} folds.")
             row = {"ann_wins": 0}
             for kind in ("ann", "snn"):
                 mean = {label: statistics.mean(s[label] for s in folds.values()) for label in next(iter(folds.values()))

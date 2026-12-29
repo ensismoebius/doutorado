@@ -35,6 +35,10 @@ import json
 import math
 import os
 import statistics
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E402
 
 MARGIN = 0.01
 REPEATS = 3
@@ -47,6 +51,11 @@ TEST_OVER_TRAIN = 1.0 / (FOLDS - 1)   # one fold tests, the other four train
 
 
 def fold_eers(results, name):
+    summaries = [os.path.join(results, f"e05_e05_{name}_rep{rep}_summary.json") for rep in range(REPEATS)]
+    try:
+        require_same_seed_rule([p for p in summaries if os.path.exists(p)], name)  # and each was made with its profile of today
+    except DecisionError as e:
+        raise SystemExit(f"[pilot] {e}") from e
     out = {}
     for rep in range(REPEATS):
         path = os.path.join(results, f"e05_e05_{name}_rep{rep}_metrics.csv")

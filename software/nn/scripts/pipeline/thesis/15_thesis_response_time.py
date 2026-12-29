@@ -77,7 +77,10 @@ RUNS = tuple(
         *((f"{short}_{s}_autoencoders", base, f"pfae/{'pfae' if short == 'coretto' else 'pfbxae'}_{s}_dep", None) for s in ("voice", "eegpron")),
         *((f"{short}_{s}", base, f"{folder}/{prefix}_dsnn_{s}_dep", None) for s in SOURCES),
         (f"{short}_dsnn_t32", base, f"pfneuron/{'pfn' if short == 'coretto' else 'pfbxn'}_t32_latepron_dep", f"{short}_latepron"),
-        (f"{short}_ann", base, f"{folder}/{prefix}_ann_latepron_dep", f"{short}_latepron")))
+        (f"{short}_ann", base, f"{folder}/{prefix}_ann_latepron_dep", f"{short}_latepron"),
+        # The deepest networks of the shortcut test: they compete in the pool of each fold (20_), on one signal only.
+        *((f"{short}_{net}_b8", base, f"pfskip/{'pfskip' if short == 'coretto' else 'pfbxskip'}_{net}_voice_dep_b8_skip", f"{short}_voice")
+          for net in ("dsnn", "ann"))))
 
 
 def fail(message):

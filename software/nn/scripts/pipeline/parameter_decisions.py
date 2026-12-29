@@ -64,8 +64,74 @@ def seed_rule_of(path_or_data) -> str:
     return rule
 
 
+PROFILES = "src/experiments/thesis/profiles"  # beside results/thesis, one folder per phase
+# What a run writes in its own way: its repetition's name and seed, and where it wrote.
+OF_THE_RUN = (("experiment", "run_tag"), ("experiment", "seed"), ("dataset", "results_dir"))
+
+
+def _comparable(value):
+    """Numbers as six digits: the program records single precision (0.2 comes out as 0.20000000298), a profile says 0.2."""
+    if isinstance(value, dict):
+        return {k: _comparable(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_comparable(v) for v in value]
+    return float(f"{value:.6g}") if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+
+
+def _differences(profile, run, where=""):
+    if isinstance(profile, dict) and isinstance(run, dict):
+        for key in sorted({*profile, *run}):
+            name = f"{where}.{key}" if where else key
+            if key not in run or key not in profile:
+                yield f"{name} is only in the {'profile' if key in profile else 'result'}"
+            else:
+                yield from _differences(profile[key], run[key], name)
+    elif profile != run:
+        yield f"{where}: the profile says {str(profile)[:90]}, the result was made with {str(run)[:90]}"
+
+
+def require_run_of_profile(path, profile) -> None:
+    """Refuse a thesis summary made with another configuration than its profile has today.
+
+    The tables take the names (which extractor, which network) from the profile and the numbers from the summary. A profile
+    written again after a choice, with its old results still in the folder, gave a table that says "5 layers" beside the EER of
+    the network with 2 (found on 2026-12-29, before it reached the thesis). Both are found by the same name, so nothing failed.
+    """
+    run = _json(pathlib.Path(path))["config"]
+    here, there = ({b: {k: v for k, v in block.items() if (b, k) not in OF_THE_RUN} if isinstance(block, dict) else block
+                    for b, block in _comparable(d).items()} for d in (profile, run))
+    if "seed_rule" not in there["experiment"]:
+        # Only a run that trains nothing gives the same numbers under both rules (the sweeps of the DTWPT levels and frames).
+        trains = profile["classifier"]["enabled"] or profile["feature_extraction"]["strategy"] != "handcrafted"
+        if not trains:
+            here["experiment"].pop("seed_rule", None)
+    different = list(_differences(here, there))
+    if different:
+        raise DecisionError(f"{path} was not made with the profile of today ({len(different)} differences; {different[0]}). "
+                            "Run it again, or write the profiles again if the choice behind them is the old one.")
+
+
+def require_current_profiles(paths) -> None:
+    """require_run_of_profile() for the summaries of a program's folder: <program>/results/thesis/<phase>/*_summary.json. A
+    folder of results with no program around it (a copy, a test) has no profile to be compared with."""
+    for path in map(pathlib.Path, paths):
+        phase = path.resolve().parent
+        if phase.parent.name != "thesis" or phase.parent.parent.name != "results":
+            continue
+        profiles = phase.parents[2] / PROFILES
+        if not profiles.is_dir():
+            continue
+        name = re.fullmatch(r"e05_e05_(.+?)(?:_rep\d+)?_summary\.json", path.name)
+        profile = profiles / phase.name / f"{name[1]}.json" if name else None
+        if profile is None or not profile.is_file():
+            raise DecisionError(f"{path} has no profile ({profile}): it belongs to no experiment of today. Move it out of the folder.")
+        require_run_of_profile(path, _json(profile))
+
+
 def require_same_seed_rule(paths, label: str = "") -> str:
-    """Refuse reading two seed rules together, naming one file of each, and print the rule."""
+    """Refuse reading two seed rules together, naming one file of each, and print the rule. Every program that reads thesis
+    results calls this, so it is also where each result is compared with its profile."""
+    paths = list(paths)
     by_rule: dict[str, pathlib.Path] = {}
     for p in paths:
         path = pathlib.Path(p)
@@ -78,6 +144,7 @@ def require_same_seed_rule(paths, label: str = "") -> str:
     if len(by_rule) > 1:
         detail = ", ".join(f"{r}: {p}" for r, p in sorted(by_rule.items()))
         raise DecisionError(f"Mixed seed rules ({detail}). Do not combine results from two rules.")
+    require_current_profiles(p for p in paths if pathlib.Path(p).is_file())
     (rule,) = by_rule.keys()
     prefix = f"[{label}] " if label else ""
     print(f"{prefix}seed_rule={rule}")
@@ -248,6 +315,14 @@ def extractor_of_summary(path):
             for (source, signal, rep, fold), m in ranked_folds(path)}
 
 
+def extractor_of_shortcut_test(path):
+    """As extractor_of_summary, for pfskip: it offers the handcrafted extractors and every other one that won a fold, so
+    each of its folds has to end with the extractor chosen among all."""
+    offered = [c["feature_extraction"] for c in _json(path)["config"]["selection"]["extractor_candidates"]]
+    return {f"{source}/{signal}/all/{rep}/{fold}": {"extractor": in_one_line(offered[m["selection"]["extractor_index"]])}
+            for (source, signal, rep, fold), m in ranked_folds(path)}
+
+
 def ranked_folds(path):
     """[((base, signal the extractors are ranked on, repetition, fold), the fold's record)] of a summary."""
     d = _json(path)
@@ -320,9 +395,11 @@ DECISIONS = (
         Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE)),
         measured_by="windowval"),
     # The networks' own choice (pfneuron, pftdbn) was measured on the vectors of these extractors, so it depends on them too.
-    Decision("pfae", ("extractor",), tuple(
-        Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
-        for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld"))),
+    # So do those of the shortcut test: until 2026-12-29 it was left out here and ran on another vector in BIOMEX-DB voice.
+    Decision("pfae", ("extractor",), (
+        *(Dependent(phase, f"results/thesis/{phase}/*_summary.json", extractor_of_summary, {})
+          for phase in ("pfneuron", "pftdbn", "perfold", "pfbiomex", "pfworld", "pfbxworld")),
+        Dependent("pfskip", "results/thesis/pfskip/*_summary.json", extractor_of_shortcut_test, {}))),
     # pftdbn is not listed: like the arms of pfneuron, it changes one item of the initial network and is compared with it.
     Decision("pfneuron", tuple(NETWORK_BEFORE), tuple(map(_thesis, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),
     Decision("pfskip", tuple(SKIP_BEFORE), tuple(map(_thesis_skip, ("perfold", "pfbiomex", "pfworld", "pfbxworld")))),

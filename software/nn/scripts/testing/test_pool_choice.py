@@ -229,6 +229,26 @@ def main() -> None:
         except DecisionError:
             pass
 
+    # 7. A shortcut network that read another vector (other extractor, or another training of it) stops the choice:
+    #    it may not leave the pool in silence.
+    for change in (lambda c, s: c["extractor_candidates"][0]["feature_extraction"]["handcrafted"].update(wavelet="db4"),
+                   lambda c, s: s["extractors"][0].update(d_penalized=1.2)):
+        with tempfile.TemporaryDirectory() as td:
+            r = pathlib.Path(td)
+            pfn, sk, out = r / "results/thesis/pfneuron", r / "results/thesis/pfskip", r / "results/thesis/pool_choice"
+            pfn.mkdir(parents=True); sk.mkdir(parents=True)
+            _populate(r, pfn, sk)
+            path = next(iter(sorted(sk.glob("*pfbxskip_dsnn_voice_dep_b2_plain_rep0_summary.json"))))
+            d = json.loads(path.read_text(encoding="utf-8"))
+            for fm in d["results"][0]["fold_models"]:
+                change(d["config"]["selection"], fm["selection"])
+            path.write_text(json.dumps(d), encoding="utf-8")
+            try:
+                pool_mod.build_pool(pfn, sk, out, nn_root=r)
+                raise AssertionError("expected DecisionError on networks that read different vectors")
+            except DecisionError as e:
+                assert "one vector" in str(e), e
+
     print("OK: all part-14c pool choice tests passed (real profile names, hidden layer, NaN, config check, relative paths, stale model)")
 
 

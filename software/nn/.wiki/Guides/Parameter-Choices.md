@@ -68,3 +68,26 @@ know which network the fold chose ([protocol, section 9](../Experiments/Thesis-P
 
 Tests: `scripts/testing/test_parameter_decisions.py` (made-up cases, and every reader over the
 committed results).
+
+## A number only counts beside the profile it was made with
+
+**The problem.** The tables take the *name* of what ran (which extractor, which network) from the profile and the *number*
+from the result. The two are joined by the file name. When a profile is written again after a choice and the old result is
+still in the folder, the join still works, and the table says something false:
+
+| | profile of today | result in the folder | the table said |
+|---|---|---|---|
+| `p01_cmp-ae_voice_dep` | ANN-AE, 5 encoder layers | made with 2 layers, EER 0.2859 | "5 layers: 0.2859" |
+
+Nothing failed. It was found on 2026-12-29, before the table reached the thesis.
+
+**The check.** `require_run_of_profile()` in `parameter_decisions.py` compares the configuration each summary recorded with
+the profile, field by field. Only the repetition's name, its seed and the output folder may differ. `require_same_seed_rule()`,
+which the programs that read thesis results call, runs it on every file; so do `thesis_cross_profile_significance.py`, which also
+checks that `metrics.csv` and the summary give the same mean, and `thesis_build_text_numbers.py`, on every folder the thesis lists.
+
+**What it does not see.** Two runs of the same profile by different versions of the program (inside one phase, the `.done`
+marks of the job script refuse that), and a results folder copied away from its program, which has no profile beside it.
+
+**Order.** `test_no_experiment_comes_before_a_choice_it_depends_on` (command centre) reads `DECISIONS` and fails when an
+experiment of the guide does not wait for the step that makes a choice it depends on.

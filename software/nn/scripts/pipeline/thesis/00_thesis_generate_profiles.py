@@ -665,7 +665,8 @@ def ranked_signal(source):
 
 def load_autoencoder_choice(path):
     """{(base, signal, "all" | "ae"): the new autoencoders some fold took}, in the order of autoencoder_arms, from the
-    file of 14_thesis_autoencoder_choice.py. "all": every extractor was offered; "ae": autoencoders only."""
+    file of 14_thesis_autoencoder_choice.py. "all": every extractor was offered; "ae": autoencoders only. One key more,
+    "shortcut": the winners of "all" that are not handcrafted, for phase pfskip."""
     with open(path, encoding="utf-8") as f:
         cells = json.load(f)["cells"]
     if not cells:
@@ -682,6 +683,12 @@ def load_autoencoder_choice(path):
         if unknown:
             raise SystemExit(f"[generate] {path}, {base}/{signal}/{family}: {sorted(unknown)[0]} is no candidate of the profiles")
         new[base, signal, family] = [fe for name, fe in arms.items() if name in names - present]
+        if family == "all":
+            # The shortcut test starts from the handcrafted extractors and needs every other winner, so that its networks
+            # read the same vector as the networks they compete with (20_thesis_pool_choice.py).
+            classic = {in_one_line(c["feature_extraction"]) for c in extractor_candidates(signal, "hc")}
+            every = {in_one_line(c["feature_extraction"]): c["feature_extraction"] for c in extractor_candidates(signal)} | arms
+            new[base, signal, "shortcut"] = [fe for name, fe in every.items() if name in names - classic]
     return new
 
 
@@ -706,7 +713,8 @@ def extractor_candidates(signal, family=None, dtwpt_level=None, new=()):
         out.append(cand)
     if not out:
         raise SystemExit(f"[generate] no {family} candidate for {signal}")
-    return out + [{"feature_extraction": copy.deepcopy(fe), "training": dict(AE_TRAINING)} for fe in new]
+    return out + [{"feature_extraction": copy.deepcopy(fe), **({"training": dict(AE_TRAINING)} if fe["strategy"] == "autoencoder" else {})}
+                  for fe in new]
 
 
 def per_fold_profile(name, source, kind, text, degradation=None, family=None,
@@ -717,7 +725,7 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
     """A profile of the per-fold protocol: no extractor and no network hyperparameters of its
     own; the selection block lists what each outer fold chooses among. taken: load_autoencoder_choice()."""
     signal = ranked_signal(source)
-    new = (taken or {}).get((base, signal, {None: "all", "ae": "ae"}.get(family)), ())
+    new = (taken or {}).get((base, signal, "shortcut" if phase == "pfskip" else {None: "all", "ae": "ae"}.get(family)), ())
     sel = {"enabled": True, "rank_modality": SOURCES[signal]["modality"],
            "extractor_candidates": extractor_candidates(signal, family, dtwpt_level=dtwpt_level, new=new)}
     if kind != "cosine":
@@ -813,6 +821,7 @@ def _per_fold(requests, per_fold_profile):
                 yield per_fold_profile(f"{prefix}_{sig}_dep", sig, "cosine", "dep", family=family,
                                        base=base, phase="pfae")
     # pfskip: residual shortcut ablation without tdBN (180 profiles = 540 units).
+    # It offers the handcrafted extractors, and the others that won a fold in phase pfae (per_fold_profile, "shortcut").
     # Single arm at B=0 (no shortcut: skip and plain are identical); two arms at B in {1,2,4,8}.
     for prefix, base, signals in (("pfskip", "coretto2017", tuple(SIGNALS)),
                                   ("pfbxskip", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):

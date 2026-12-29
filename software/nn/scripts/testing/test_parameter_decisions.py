@@ -23,7 +23,7 @@ import parameter_decisions as pd  # noqa: E402
 
 
 # Experiments that are still on the cluster: their results reach git when they end. Remove a name when it is committed.
-ON_THE_CLUSTER = {"pfneuron"}
+ON_THE_CLUSTER = {"pfneuron", "pfskip"}
 
 
 def dependents_here(decision):
@@ -314,6 +314,42 @@ class AutoencoderChoice(unittest.TestCase):
             last.write_text(json.dumps(d), encoding="utf-8")
             with self.assertRaisesRegex(pd.DecisionError, "140 extractors, expected 141"):
                 self.mod.ranked(root)
+
+
+class ResultsOfAnotherProfile(unittest.TestCase):
+    """The names come from the profile and the numbers from the summary: a summary of another profile may not be read."""
+
+    def tree(self, root, change=None, name="p01_cmp-ae_voice_dep"):
+        profile = json.loads((NN / f"src/experiments/thesis/profiles/phase01/{name}.json").read_text(encoding="utf-8"))
+        run = json.loads(json.dumps(profile))
+        run["experiment"].update(run_tag=f"e05_{name}_rep1", seed=43)
+        run["training"]["learning_rate"] = 0.0010000000474974513  # as the program records 0.001
+        _write_json(root / f"src/experiments/thesis/profiles/phase01/{name}.json", profile)
+        if change:
+            change(run)
+        path = root / f"results/thesis/phase01/e05_e05_{name}_rep1_summary.json"
+        _write_json(path, {"config": run})
+        return path
+
+    def test_the_same_configuration_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(pd.require_same_seed_rule([self.tree(pathlib.Path(tmp))]), pd.SEED_RULE)
+
+    def test_another_extractor_network_or_seed_rule_is_refused(self):
+        def layers(run):
+            run["feature_extraction"]["autoencoder"]["encoder_layer_spec"] = ["linear:64:leaky", "linear:32:identity"]
+        for change, says in ((layers, "encoder_layer_spec"), (lambda r: r["training"].update(learning_rate=0.002), "learning_rate"),
+                             (lambda r: r["experiment"].pop("seed_rule"), "seed_rule"), (lambda r: r["classifier"].pop("residual_shortcut"), "residual_shortcut")):
+            with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(pd.DecisionError, says):
+                    pd.require_same_seed_rule([self.tree(pathlib.Path(tmp), change)])
+
+    def test_a_result_without_a_profile_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            path = self.tree(pathlib.Path(tmp))
+            (pathlib.Path(tmp) / "src/experiments/thesis/profiles/phase01/p01_cmp-ae_voice_dep.json").unlink()
+            with self.assertRaisesRegex(pd.DecisionError, "no experiment of today"):
+                pd.require_same_seed_rule([path])
 
 
 class ParameterDecisionsRealResults(unittest.TestCase):

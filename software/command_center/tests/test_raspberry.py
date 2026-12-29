@@ -61,7 +61,7 @@ def write_report(script, slowest=300.0, too_slow=()):
 
 def test_every_table_has_a_name_in_words():
     names = [r[0] for r in raspberry.measurement().RUNS]
-    assert len({raspberry.label_of(n) for n in names}) == len(names) == 16
+    assert len({raspberry.label_of(n) for n in names}) == len(names) == 20
 
 
 def test_the_next_step_in_each_situation(device):
@@ -69,7 +69,7 @@ def test_the_next_step_in_each_situation(device):
     assert raspberry.look()[3].action == "raspberry:build"
     device.PROGRAM.with_name("away").rename(device.PROGRAM)
     tables, now, found, step, weak = raspberry.look()
-    assert step.action == "raspberry:missing" and "16 ainda não medidas" in step.help and {r.state for r in tables} == {"missing"}
+    assert step.action == "raspberry:missing" and "20 ainda não medidas" in step.help and {r.state for r in tables} == {"missing"}
     for name, *_ in device.RUNS:
         write_table(device, name)
     write_table(device, "coretto_voice", program="another")
@@ -95,7 +95,7 @@ def test_during_a_measurement_it_only_reads_and_refuses_to_connect(device):
     device.PROGRESS.write_text(json.dumps({"pid": os.getpid(), "runs": names, "started": time.time(), "run": names[1], "rows": 7, "of": 82}))
     tables, now, found, step, weak = raspberry.look()
     assert [r.state for r in tables[:3]] == ["done", "running", "queued"] and tables[1].fact == "7 de 82"
-    assert step.state == "running" and not step.action and "Tabela 2 de 16" in step.help
+    assert step.state == "running" and not step.action and "Tabela 2 de 20" in step.help
     with pytest.raises(raspberry_pi.PiError, match="medição em andamento"):
         raspberry.try_access()
     device.PROGRESS.write_text(json.dumps({"pid": 2**22 + 1, "runs": names, "started": 0, "run": names[1], "rows": 7, "of": 82}))
@@ -167,7 +167,7 @@ def test_the_tab_follows_and_offers_the_next_step(device, app):
     panel, asked = PiPanel(), []
     panel.wanted.connect(asked.extend)
     read_now(app, panel)
-    assert panel.next.button.text() == "Medir o que falta" and panel.bar.isHidden() and panel.tables.topLevelItemCount() == 16
+    assert panel.next.button.text() == "Medir o que falta" and panel.bar.isHidden() and panel.tables.topLevelItemCount() == 20
     panel.next.button.click()
     assert asked == ["raspberry:missing"]
     names = [r[0] for r in device.RUNS]

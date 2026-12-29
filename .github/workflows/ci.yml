@@ -48,8 +48,15 @@ jobs:
     - name: Run pipeline script tests
       run: python3 scripts/testing/test_thesis_phase_scripts.py
 
-    - name: Run parameter-choice tests (every result ran with what its test chose)
-      run: python3 scripts/testing/test_parameter_decisions.py && python3 scripts/pipeline/parameter_decisions.py --check
+    - name: Run parameter-choice tests
+      run: python3 scripts/testing/test_parameter_decisions.py
+
+    # A choice is committed before the experiments that depend on it have run again (days on the grid), and until they are home
+    # this says "rerun". It warns here instead of hiding the steps below; the scripts that write the tables and the numbers of
+    # the thesis refuse to run meanwhile (require_applied). Remove continue-on-error when the re-run of 2026-12 is home.
+    - name: Every result ran with what its test chose (warning while a re-run is on the grid)
+      continue-on-error: true
+      run: python3 scripts/pipeline/parameter_decisions.py --check
 
     - name: Run databases-directory test (profiles, scripts and deploy name one directory)
       run: python3 scripts/testing/test_databases_dir.py

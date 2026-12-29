@@ -16,6 +16,20 @@ Trigger
 
 Rules
 
+- RULE: NOTHING_FROM_NOWHERE
+  DO: Prepare every concept, variable, symbol, acronym and number before it is used. The reader must already
+      know, when it appears: what question it answers, what it is (its definition), how it is calculated or
+      where it comes from, and what its values mean. The order is: the problem, the name and the definition,
+      the calculation with a small example, and only then its use. If the definition is many pages back, add a
+      short recap or a reference to its section at the first use in the chapter.
+  AVOID: A letter or a term that surprises the reader. Example (2026-12-29): "$p_{\text{Holm}} \ge 0{,}05$" was
+      used about 40 times in chapters 3 to 5 and the text never said what $p$ is. The first correction still
+      failed: it said what $p$ means and gave "$p = 0{,}02$", but not how that number is calculated.
+  WHY: The author's rule: "nenhum conceito ou variável deve surgir do nada. A leitura deve ser sempre fluida e
+      sem surpresas."
+  CHECK: For each symbol or term of the passage, search the text for its first occurrence: the definition has
+      to be there or before it, in the order in which the document is read.
+
 - RULE: OLD_BEFORE_NEW
   DO: Start the sentence with what the reader already knows (the link to the previous
       sentence) and end it with the new information, where the emphasis falls.
@@ -255,6 +269,7 @@ Rules
   Evidence: Lei 15.263/2025 and ISO 24495-1 both require testing comprehension with readers.
 
 Checklist before handing over Portuguese prose
+- [ ] Every concept, variable, symbol and number: was it prepared before (question, definition, how it is calculated, what its values mean)? First occurrence searched in the text?
 - [ ] For each sentence: which question of the reader does it answer here? None: cut it.
 - [ ] No unused alternatives, design justifications or implementation checks in the text?
 - [ ] No announcement of items without naming them ("duas escolhas, descritas a seguir")?

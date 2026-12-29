@@ -98,7 +98,7 @@ SPLIT_KEYS = (
     ("classifier", "text_mode"),
 )
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from parameter_decisions import LEGACY_SEED_RULE, KNOWN_SEED_RULES  # noqa: E402
+from parameter_decisions import DecisionError, LEGACY_SEED_RULE, KNOWN_SEED_RULES, require_run_of_profile  # noqa: E402
 
 
 def outer_cv(prof):
@@ -149,6 +149,13 @@ def read_condition(results_dir, prof, metric):
         if not os.path.isfile(path):
             fail(f"{path} is missing: run this profile (all {prof['experiment']['repeats']} "
                  f"repetitions) first")
+        summary = path.removesuffix("_metrics.csv") + "_summary.json"
+        if not os.path.isfile(summary):
+            fail(f"{summary} is missing: it says with which configuration {os.path.basename(path)} was made")
+        try:
+            require_run_of_profile(summary, prof)
+        except DecisionError as e:
+            fail(str(e))
         with open(path, newline="") as fh:
             reader = csv.DictReader(fh)
             if reader.fieldnames is None or metric not in reader.fieldnames:
@@ -158,6 +165,12 @@ def read_condition(results_dir, prof, metric):
         if len(sets) != 1:
             fail(f"{path}: {len(sets)} feature sets {sorted(sets)}; a thesis run classifies "
                  f"exactly one")
+        if metric in ("eer", "auc"):  # the two files of one run say the same; an old one beside a new one does not
+            with open(summary, encoding="utf-8") as fh:
+                said = json.load(fh)["results"][0][f"mean_{metric}"]
+            here = sum(float(r[metric]) for r in rows) / len(rows)
+            if not abs(here - said) <= 1e-5:
+                fail(f"{path}: mean {metric} {here:.6f}, and {os.path.basename(summary)} says {said:.6f}: they are of two runs")
         for r in rows:
             try:
                 v = float(r[metric])

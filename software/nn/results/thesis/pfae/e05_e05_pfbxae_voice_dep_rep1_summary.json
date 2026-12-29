@@ -1,0 +1,4410 @@
+{
+  "classifier": "cosine",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "text_mode": "dependent",
+      "type": "cosine"
+    },
+    "dataset": {
+      "max_samples": 0,
+      "modality": "voice",
+      "results_dir": "results/thesis/pfae",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+      "source": "biomex2021"
+    },
+    "degradation": {
+      "enabled": false
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "e05_pfbxae_voice_dep_rep1",
+      "seed": 43,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": true,
+      "extractor_candidates": [
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "subtract",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "fast_sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "sigmoid",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "piecewise_linear",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "model": "ann-ae"
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "direct",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "voltage_threshold": 1.0
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "latency",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        },
+        {
+          "feature_extraction": {
+            "autoencoder": {
+              "ae_loss_type": "mse",
+              "decoder_layer_spec": [
+                "linear:16:leaky",
+                "linear:32:leaky",
+                "linear:64:leaky",
+                "linear:128:leaky",
+                "linear:256:leaky",
+                "linear:output:identity"
+              ],
+              "encoder_layer_spec": [
+                "linear:256:leaky",
+                "linear:128:leaky",
+                "linear:64:leaky",
+                "linear:32:leaky",
+                "linear:16:leaky",
+                "linear:8:identity"
+              ],
+              "encoding": "poisson",
+              "firing_rate_max": 0.800000011920929,
+              "firing_rate_min": 0.10000000149011612,
+              "firing_rate_reg_lambda": 0.5,
+              "membrane_reset": "zero",
+              "model": "snn-ae",
+              "surrogate": "exponential",
+              "time_steps": 16,
+              "voltage_threshold": 0.20000000298023224
+            },
+            "strategy": "autoencoder"
+          },
+          "training": {
+            "epochs": 100,
+            "gradient_clip_norm": 0.0,
+            "learning_rate": 0.0010000000474974513,
+            "optimizer_type": "adam",
+            "samples_per_batch": 32
+          }
+        }
+      ],
+      "rank_modality": "voice"
+    },
+    "training": {
+      "k_folds": 5,
+      "standardize_features": true
+    }
+  },
+  "config_hash": 1651829676732678073,
+  "dataset": {
+    "n_samples": 6294,
+    "n_stimuli": 10,
+    "n_subjects": 45
+  },
+  "modality": "voice",
+  "protocol": "per-fold",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.057796206298994554,
+      "feature_set": "per-fold-voice",
+      "fold_models": [
+        {
+          "epochs_run": 0,
+          "fold": 0,
+          "infer_ms": 47.226409,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 58,
+            "extractor_label": "autoencoder-ann",
+            "extractors": [
+              {
+                "d_penalized": 1.5206277800306653,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5138917358258304,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5483822819164181,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.710635621618512,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.681492613250823,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6418152825650123,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7545980826253573,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.610022581984787,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6218938246893246,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7533635045660463,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7660951732555759,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7972372799642353,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7344383557634881,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6206490617802731,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6286682689770668,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7469491220418008,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7673025204389667,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8039848625282133,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7785884909235166,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6625903917140628,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6388711157855376,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.746107573300976,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6452882323101563,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.63160149608115,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7250358147371747,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7468790447434412,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.792780359373966,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7215584576658052,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6397784053508135,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6360799718689791,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7052752235200848,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6274872544405259,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6258391807582457,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7527376311429248,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7740583454862282,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7980694758679687,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7258648156215686,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6313886407773144,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6367985880071885,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6921744732259931,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6211362417264161,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.62723612159521,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7526074161261485,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7708306530812095,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.797007985771593,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6000716907334072,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5361783895734573,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5412300166045423,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.806970977535224,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.684855135639165,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6253770283246058,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7392317250526124,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.660216452964188,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6372039157298173,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.737017438874483,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7512484822307313,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.784266272109746,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4787589773258671,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4726720772417152,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5234149009205695,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.8445584292834407,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7574677681197626,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6419503870381935,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7114387663871646,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.602831855412914,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5985999459395026,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.688005911600875,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7310750594803859,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7648499026053575,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4944380004700895,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4918568452416148,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9435131108162798,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.892708059989589,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.759319875367948,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6342582127345244,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6954282850702007,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6970014747240738,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4770744217667156,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.897162128244759,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7090463163172926,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6546222933247727,
+                "label": "autoencoder-snn"
+              }
+            ],
+            "fold_ms": 8098603.717243,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.7412600781053162,
+            "eer_snorm": 0.3253968253968254,
+            "eer_tnorm": 0.33015873015873015,
+            "eer_znorm": 0.3238095238095238,
+            "mean_cohort_score": 0.013019883717770119
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 1,
+          "infer_ms": 47.356934,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 70,
+            "extractor_label": "autoencoder-ann",
+            "extractors": [
+              {
+                "d_penalized": 1.5076479678199117,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.514745899675619,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5369168865612475,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7509805865319612,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6647315249712875,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6376632515457652,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.704042763822583,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6257578919288356,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6212660328579167,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.724280793441553,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7697748040435761,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7975885480041107,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6724348183181634,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.627186819771992,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6247214707043416,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7554616422621956,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7606525588504343,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7974305148852727,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7622345717707684,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6530198906974434,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6507021581077423,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.694651710433424,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6096845723664754,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6144175249869992,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7066385273911784,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7488819511416742,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7901040595425068,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.703842196935523,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.652804590994196,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6350999904914036,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.695901286684631,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6230148008998162,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6287725528718626,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7462680927109206,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7698481348165012,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.802487395389953,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7582758338192486,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6635762196827921,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.640912144673195,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7112580252681504,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6342162711183774,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6343512185732199,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7325771675052046,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7596626978746266,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7952981299277777,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.56331438119229,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4840503823672238,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5384927144488179,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7770385465411012,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6664120503867597,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6360972548025776,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7324115619690041,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6400061811538096,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.626509167510035,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.712601050768138,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7516775233494009,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.783130687350686,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5547070425661724,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5075987361687087,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5040434888682028,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.934255385551519,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.748664828023134,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6749296271410086,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7666640069117827,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6059930250659604,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5719976100685393,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6885050312001453,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7138345693432495,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7613657751250722,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5002437791278642,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.466510248070913,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9437256931563258,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8837442737006418,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7185141023375476,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6197639140252538,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.690069375945152,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7299199146737119,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4900531015920444,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9523898994895785,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6454123322076168,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6947319562562773,
+                "label": "autoencoder-snn"
+              }
+            ],
+            "fold_ms": 7593925.846787,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.7813888888888889,
+            "eer_snorm": 0.2841269841269841,
+            "eer_tnorm": 0.2851190476190476,
+            "eer_znorm": 0.28888888888888886,
+            "mean_cohort_score": 0.01406499131432058
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 2,
+          "infer_ms": 40.242753,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 77,
+            "extractor_label": "autoencoder-ann",
+            "extractors": [
+              {
+                "d_penalized": 1.507651283778798,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5276781569662914,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5503122939725187,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.8074363463241878,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6718173600204242,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6355306466600652,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7109068253595676,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5842925422954144,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6321862673269423,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7436964530315577,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.771004831368076,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.797153536036022,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.726456948099459,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6358232782503266,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6411131293182695,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7869718763342557,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7668189699528176,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7948997384436807,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8007344568843042,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6459403446515322,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6412947127510975,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.759691683136997,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6616133855961723,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.637093985888059,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.724126163860072,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7619260220017119,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.800607166955973,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7704521872106076,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6437743559065945,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6395511468189277,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7279636035744803,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6401376788774455,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6264809710275943,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.736695049134903,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7767753543824478,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8052657718917386,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7590349122062772,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6726822903225713,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6465589696038534,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7135743206550216,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6203507620268844,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6328811436493436,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.728685521135488,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7781642642415174,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7948299974736173,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5709324922326966,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4988889626298167,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.552357965008836,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7772128290061278,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6848759134660312,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6254304430914361,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7495199302025677,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6318643778032285,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6358208563469068,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7203206656572632,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7849908670289913,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7863207857586063,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4535121344221074,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4728776473262266,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.531771828029042,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.875126416004944,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7930697955119415,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6473430996595169,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7709556751473705,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6127747510932953,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6155422166880482,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7119312414670163,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.75578050045761,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.759792134264563,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.506288953080468,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.501189424309712,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.940009227685571,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.873783550548643,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7200291100004876,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.635423473145865,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6672533126596012,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7166392897948615,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4404999466646606,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9825312038391172,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7167235262580787,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7036257218078028,
+                "label": "autoencoder-snn"
+              }
+            ],
+            "fold_ms": 7944262.60893,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.6537487402368355,
+            "eer_snorm": 0.3904761904761905,
+            "eer_tnorm": 0.3878968253968254,
+            "eer_znorm": 0.3898809523809524,
+            "mean_cohort_score": 0.015794449785156966
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 3,
+          "infer_ms": 40.365349,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 77,
+            "extractor_label": "autoencoder-ann",
+            "extractors": [
+              {
+                "d_penalized": 1.5137230093044156,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5313483527594025,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5353073022340296,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7082330099583023,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6060082448005888,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6246314749906914,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7052908887968905,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5679391547325974,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.621198133811904,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7240935071871772,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7625034188321842,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7940894666199654,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6376202330932943,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6044780096324671,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6178582477396641,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7221950027744093,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.756673377454547,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7961909112679173,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8394873577872168,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6620395704146622,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6085838151543213,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7052553147323255,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6333490703947882,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6108622878314713,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7097523178381948,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.761308931218844,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.785632604154254,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6997413405255937,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6260850954576924,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.608938747895896,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6955362429775893,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.591703625119362,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6113399277339866,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7483469074486229,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7848219837384278,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.798959916107732,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.720638199356241,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.632050822970985,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6198791366585075,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.73458891227996,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6236062364358208,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6218371225191215,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.74313854235103,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7814899808155262,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.789429382565049,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5078429915963767,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4597784877011861,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5308388111320879,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7409024952632244,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6510589947322862,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6064983998003384,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7084254221727941,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6392090545642013,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.617257504538883,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7579027874358588,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7596369309836184,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.789249432282406,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4507645850645154,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4796389769213534,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5346658575366985,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.8575172028907778,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7034373477305444,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.612897784330454,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7091637778335715,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6344616039554027,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5744056852342418,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6937380763175796,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7104411359304288,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7567205803438772,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4536778550631475,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4859799168083139,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9314246720814965,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.898204142812455,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.746915131106381,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6158368190411525,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6922922503642943,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6958007697226989,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.3628402619314348,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.93292892161338,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7111117491321985,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.661694959546063,
+                "label": "autoencoder-snn"
+              }
+            ],
+            "fold_ms": 8036344.393135,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.6833647536411214,
+            "eer_snorm": 0.3801751592356688,
+            "eer_tnorm": 0.37898089171974525,
+            "eer_znorm": 0.3821656050955414,
+            "mean_cohort_score": 0.00870210744263397
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 4,
+          "infer_ms": 40.445336,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 69,
+            "extractor_label": "autoencoder-ann",
+            "extractors": [
+              {
+                "d_penalized": 1.516262405006784,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5705517035309178,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.570390135940582,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7307683877327813,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.653590556022478,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6697191805571612,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7040521925431205,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6636466518372077,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6642448678516846,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7422065268182088,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.78573179055012,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.804690542940444,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6836580842516748,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.65802297038061,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6482468955537248,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7824677130556044,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7835750833090709,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8151179385414178,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7865884406197352,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6368400572464512,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6705946241768208,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7232371641355664,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.636312002233977,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.645154249515647,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7518006914159276,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.780710234721795,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.808651310076215,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7284890433612332,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6703728988771862,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6433130177186142,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7429496489856802,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6835822922980326,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6483591168705118,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7522995760513447,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.791971260399468,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8096193282911754,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8303435285150567,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.665032429031118,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.663958610746885,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.730687998295696,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6538599666108256,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6479257203441975,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.771333047714214,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7885285808928557,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.8077423613352852,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5418091587603013,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5368211521183355,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5588275541876868,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.7979890255981694,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6792609333984314,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6501854105837648,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7523055245999315,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6675970688598565,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6554315885682787,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7542952211818283,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7623672067350082,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.797346801360933,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.562628663340227,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.4831446186521384,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5519626325561804,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.8371017796452738,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7361366900595903,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.654698541035878,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7361679626690523,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6515735367582138,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6159687514304177,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7114342879263444,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7552149417503529,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7829380649762083,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.4694460580009499,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.5278535151336419,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9802933196992039,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.9239604359409206,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7373246532626643,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.6730528572249714,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7306969789307953,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.723251484782565,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.5310325605824409,
+                "label": "autoencoder-ann"
+              },
+              {
+                "d_penalized": 1.9900003584582915,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.721173257346139,
+                "label": "autoencoder-snn"
+              },
+              {
+                "d_penalized": 1.7113865019926817,
+                "label": "autoencoder-snn"
+              }
+            ],
+            "fold_ms": 8009857.232877,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.760969387755102,
+            "eer_snorm": 0.30158730158730157,
+            "eer_tnorm": 0.29365079365079366,
+            "eer_znorm": 0.30793650793650795,
+            "mean_cohort_score": 0.022238591145162974
+          },
+          "train_ms": 0.0
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.7221939502037173,
+      "mean_eer": 0.3400055606106561,
+      "mean_f1": null,
+      "mean_infer_ms": 43.1273562,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_train_ms": 0.0,
+      "std_accuracy": null,
+      "std_auc": 0.05322005829174308,
+      "std_eer": 0.04655484370538666,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "e05_pfbxae_voice_dep_rep1",
+  "seed": 43,
+  "text_mode": "dependent"
+}

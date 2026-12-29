@@ -2458,6 +2458,80 @@
 			
 				\par O bloco residual mostrado na \autoref{fig:residuo} torna mais fácil para a rede se aproximar de funções identidade pois basta a mesma zerar os pesos constituintes das camadas representadas por $f(\cdot)$. $f(\cdot)$ é flexível e portanto pode ter $n$ camadas constituintes, essa estrutura pode ser usada múltiplas vezes sozinha ou em conjunto com outras estruturas em uma rede.
 				
+		\subsection{Como saber se uma diferença é maior que o acaso}
+			\label{sec:valorP}
+
+			\par A \ac{EER}, a taxa de erro da autenticação, muda de uma dobra para outra. Cada dobra é uma divisão dos locutores entre treino e teste, e os locutores de teste mudam. Por isso, duas configurações podem ter médias diferentes mesmo que nenhuma seja melhor. Para saber se a diferença é maior do que o acaso produziria, faz-se um \textbf{teste estatístico}.
+
+			\par O teste começa com uma suposição: as duas configurações erram o mesmo, e a diferença observada vem só do acaso. Essa suposição se chama \textbf{hipótese nula}. O resultado do teste é um número entre 0 e 1, o \textbf{valor de $p$}. A letra vem de probabilidade: $p$ é a probabilidade de surgir uma diferença igual à observada ou maior, se a hipótese nula for verdadeira. Com $p = 0{,}02$, isso aconteceria em 2 de cada 100 casos.
+
+			\par Quanto menor o valor de $p$, mais difícil é explicar a diferença só pelo acaso. O limite adotado aqui é o usual, $0{,}05$: uma diferença com valor de $p$ menor que ele é chamada de \textbf{significativa}.
+
+			\par \textbf{Como o valor de $p$ é calculado.} O ponto de partida é a diferença de \ac{EER} entre as duas configurações em cada dobra. A \autoref{tab:valorP} traz dois casos com 5 dobras. A diferença média é de 6 pontos percentuais nos dois, mas no caso irregular a vantagem some em duas dobras.
+
+			\begin{table}[H]
+				\centering
+				\caption[Duas comparações com a mesma diferença média]{Diferença de EER por dobra, em pontos percentuais, em duas comparações com a mesma diferença média}
+				\label{tab:valorP}
+				\tableZebraStripe
+				\begin{tabular}{@{}lcccccc@{}}
+					\tableHeaderRow \textbf{Caso} & \hd{\textbf{Dobra 1}} & \hd{\textbf{Dobra 2}} & \hd{\textbf{Dobra 3}} & \hd{\textbf{Dobra 4}} & \hd{\textbf{Dobra 5}} & \hd{\textbf{Média}} \\
+					Regular & $8$ & $5$ & $7$ & $4$ & $6$ & $6$ \\
+					Irregular & $14$ & $-2$ & $11$ & $-3$ & $10$ & $6$ \\
+					\bottomrule
+				\end{tabular}
+				\legend{Fonte: Elaborado pelo autor, 2026.}
+			\end{table}
+
+			\par O \textbf{teste $t$} compara a diferença média com o quanto ela oscila entre as dobras. A forma usada nesta tese é a corrigida para a validação cruzada \cite{nadeau2003inference}:
+			\begin{equation}
+				\label{eq:testeT}
+				t = \frac{\bar{d}}{\sqrt{\left(\frac{1}{n} + \frac{n_{\text{teste}}}{n_{\text{treino}}}\right) s_d^2}} \qquad,
+			\end{equation}
+			em que $\bar{d}$ é a média das diferenças, $s_d^2$ é a variância delas, $n$ é o número de diferenças, e $n_{\text{teste}}$ e $n_{\text{treino}}$ são os tamanhos do teste e do treino em cada dobra. A razão entre os dois entra na conta porque as dobras compartilham locutores de treino. Com 5 dobras, cada uma testa uma parte e treina com as outras quatro, e a razão é $1/4$.
+
+			\par No caso regular, a variância e o valor de $t$ são
+			\begin{align*}
+				s_d^2 &= \frac{(8-6)^2 + (5-6)^2 + (7-6)^2 + (4-6)^2 + (6-6)^2}{5 - 1} = \frac{10}{4} = 2{,}5 \qquad,\\
+				t &= \frac{6}{\sqrt{\left(\frac{1}{5} + \frac{1}{4}\right) \times 2{,}5}} = \frac{6}{\sqrt{1{,}125}} \approx \frac{6}{1{,}06} \approx 5{,}66 \qquad.
+			\end{align*}
+			No caso irregular, eles são
+			\begin{align*}
+				s_d^2 &= \frac{(14-6)^2 + (-2-6)^2 + (11-6)^2 + (-3-6)^2 + (10-6)^2}{5 - 1} = \frac{250}{4} = 62{,}5 \qquad,\\
+				t &= \frac{6}{\sqrt{\left(\frac{1}{5} + \frac{1}{4}\right) \times 62{,}5}} = \frac{6}{\sqrt{28{,}125}} \approx \frac{6}{5{,}30} \approx 1{,}13 \qquad.
+			\end{align*}
+
+			\par O valor de $p$ sai do valor de $t$. A distribuição $t$ de Student é uma curva que dá a probabilidade de o acaso produzir um $t$ desse tamanho ou maior, em qualquer dos dois sentidos. A forma da curva depende do número de diferenças, por meio dos \textbf{graus de liberdade}, que valem $n - 1 = 4$. Para $t = 5{,}66$, ela é de $0{,}005$, ou 5 vezes em 1000, e a diferença é significativa. Para $t = 1{,}13$, ela é de $0{,}32$, ou 32 vezes em 100, e os mesmos 6 pontos podem ser só acaso.
+
+			\par Quando se fazem várias comparações, aumenta a chance de alguma parecer significativa por acaso. A \textbf{correção de Holm} \cite{holm1979simple} compensa isso. Ela ordena os valores de $p$ do menor para o maior e multiplica cada um pelo número de comparações que restam. O conjunto de comparações corrigidas juntas é uma \textbf{família}. Em uma família de três comparações, de valores $0{,}0064$, $0{,}0229$ e $0{,}2546$:
+			\begin{align*}
+				3 \times 0{,}0064 &= 0{,}0192 \qquad,\\
+				2 \times 0{,}0229 &= 0{,}0458 \qquad,\\
+				1 \times 0{,}2546 &= 0{,}2546 \qquad.
+			\end{align*}
+			As duas primeiras continuam abaixo de $0{,}05$. O valor corrigido é escrito $p_{\text{Holm}}$. Ele nunca fica menor que o da comparação anterior na ordem, nem maior que 1.
+
+			\par Um valor acima de $0{,}05$ não prova que as configurações são iguais. Ele indica que os dados não bastam para afirmar que são diferentes.
+
+			\par \textbf{Intervalo de confiança.} A diferença média foi medida em poucas dobras, e outras dobras dariam outro valor. Falta saber até onde a diferença verdadeira pode estar. O \textbf{intervalo de confiança de 95\,\%} responde com uma faixa em torno da média. Se o experimento fosse repetido muitas vezes, 95\,\% das faixas calculadas assim conteriam a diferença verdadeira.
+
+			\par A faixa vai da média menos uma margem até a média mais essa margem. A margem é o denominador da \autoref{eq:testeT}, que mede a oscilação, multiplicado por um valor da distribuição $t$. Com 4 graus de liberdade, esse valor é $2{,}78$: o acaso só produz um $t$ mais distante de zero em 5\,\% das vezes. No caso regular, a margem e a faixa são
+			\begin{align*}
+				2{,}78 \times 1{,}06 &\approx 2{,}9 \qquad,\\
+				6 - 2{,}9 &= 3{,}1 \qquad,\\
+				6 + 2{,}9 &= 8{,}9 \qquad.
+			\end{align*}
+			No caso irregular, elas são
+			\begin{align*}
+				2{,}78 \times 5{,}30 &\approx 14{,}7 \qquad,\\
+				6 - 14{,}7 &= -8{,}7 \qquad,\\
+				6 + 14{,}7 &= 20{,}7 \qquad.
+			\end{align*}
+
+			\par A faixa regular, de $3{,}1$ a $8{,}9$ pontos, não contém o zero, e a diferença é significativa. A irregular, de $-8{,}7$ a $20{,}7$, contém o zero: os dados aceitam até que a vantagem seja da outra configuração.
+
+			\par Quando cada valor é a média de um locutor, em vez da medida de uma dobra, a razão $n_{\text{teste}}/n_{\text{treino}}$ sai da conta.
+
 	\section{Estado da arte}
 		\label{sec:trabalhosMaisRecentes}
 

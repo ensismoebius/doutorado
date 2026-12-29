@@ -7,8 +7,9 @@ For each (base, source, text_mode, network, rep, fold), collects every trained s
   - for single signals, all 9 pfskip options ({(skip, 0)} U ({skip, plain} x {1, 2, 4, 8})),
     output layer only (score_hidden_layer=false in pfskip).
 Pool sizes: single signals DSNN 23 (7x2 + 9), ANN 15 (3x2 + 9); fusions DSNN 14 (7x2), ANN 6 (3x2).
-Fusions have no pfskip runs and are marked pfskip_status = "not_tested". Where the fold's extractor is not a
-handcrafted one, the pfskip networks stay out of its pool ("other_extractor"): they were trained on other vectors.
+Fusions have no pfskip runs and are marked pfskip_status = "not_tested". Every network of a fold has to have read the same
+vector: the same extractor, with the same D_penalized on the training speakers. Otherwise the choice stops; until 2026-12-29
+the pfskip networks of such a fold were left out of the pool instead, which hid that they had to run again.
 
 The fold picks the candidate with the lowest mean_inner_eer (training speakers only; outer test EER
 is NEVER read for selection). Non-finite or out-of-[0, 1] inner EER is refused. All stored paths
@@ -29,6 +30,9 @@ NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
 from parameter_decisions import NETWORK, DecisionError, in_one_line, require_same_seed_rule, write_choice  # noqa: E402
 
+# Two trainings of one autoencoder on the same speakers and seed gave the same D_penalized to the last bit on the grid (81 of 81
+# SNN-AE runs of p00neuron against phase00, poisson code included, 2026-12-29).
+SAME_VECTOR = 1e-6
 REPS = (0, 1, 2)
 FOLDS = (0, 1, 2, 3, 4)
 TEXTS = ("dep", "indep")
@@ -224,6 +228,7 @@ def _candidate_records(
         "run_tag": run_tag,
         "extractor_index": ex_idx,
         "extractor_label": ex_label,
+        "extractor_d_penalized": float(_require(extractors[ex_idx], "d_penalized", where)),
         "extractor": in_one_line(_require(_require(cfg, "selection", where), "extractor_candidates", where)[ex_idx]["feature_extraction"]),
         "residual_shortcut": bool(_require(clf, "residual_shortcut", where)),
         "classifier_type": ctype,
@@ -329,12 +334,14 @@ def build_pool(
                             if len(cands) != expected_size:
                                 raise DecisionError(f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}: expected {expected_size} candidates, got {len(cands)}")
                             # The paraconsistent ranking chooses the fold's extractor; the networks compete on its vectors.
-                            # pfskip offers handcrafted extractors only: where another kind won the fold, its networks stay out.
-                            extractor = cands[0]["extractor"]
-                            if any(c["extractor"] != extractor for c in cands if c["phase"] == "pfneuron"):
-                                raise DecisionError(f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}: the pfneuron arms chose different extractors")
-                            cands = [c for c in cands if c["extractor"] == extractor]
-                            skip_status = "not_tested" if not has_skip else "included" if any(c["phase"] == "pfskip" for c in cands) else "other_extractor"
+                            first = cands[0]
+                            for c in cands:
+                                if c["extractor"] != first["extractor"] or abs(c["extractor_d_penalized"] - first["extractor_d_penalized"]) > SAME_VECTOR:
+                                    raise DecisionError(
+                                        f"{base}/{src}/{text}/{net}/rep{rep}/fold{f}: {c['stem']} read the vector of {c['extractor']} (D_penalized "
+                                        f"{c['extractor_d_penalized']:.6f}) and {first['stem']} that of {first['extractor']} ({first['extractor_d_penalized']:.6f}). "
+                                        "Networks of one fold compete on one vector: write the profiles again after 14_ and run the older of the two phases again.")
+                            skip_status = "included" if has_skip else "not_tested"
                             winner = cands[0]
                             for cand in cands[1:]:
                                 if cand["mean_inner_eer"] < winner["mean_inner_eer"]:
@@ -387,8 +394,7 @@ def build_pool(
                 "residual_blocks": c["residual_blocks"],
             }
             if c["pfskip_status"] != "included":
-                skip_not_tested[k] = {"not_tested": "fusions have no pfskip profiles",
-                                      "other_extractor": "the fold's extractor is not a handcrafted one, and pfskip offers no other"}[c["pfskip_status"]]
+                skip_not_tested[k] = "fusions have no pfskip profiles"
         in_paths = [nn_root / rel for rel in sorted(inputs_hashes)]
         write_choice("pfneuron", "lowest mean_inner_eer across pfneuron+pfskip pool (output before hidden on ties)", pfn_cells, in_paths, root=nn_root)
         write_choice("pfskip", "lowest mean_inner_eer across pfneuron+pfskip pool (fusions not_tested)", skip_cells, in_paths, not_tested=skip_not_tested, root=nn_root)

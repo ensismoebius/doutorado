@@ -34,6 +34,8 @@ def test_exact_tie_matches_main_profile_order() -> None:
                                                 ("biomex2021", "voice"), ("biomex2021", "eegpron")])
 def test_the_two_lists_hold_exactly_the_candidates_of_the_main_profile(source: str, signal: str) -> None:
     order = pfae14.main_candidate_order(NN, source, signal)
+    if (NN / "results/decisions/pfae.json").is_file():  # the profiles written after a choice offer its autoencoders too, last
+        order = order[:pfae14.CLASSIC[signal] + pfae14.INITIAL]
     assert len(set(order)) == len(order) == pfae14.CLASSIC[signal] + pfae14.INITIAL
     scored = [(name, 0.5) for name in order]
     assert pfae14.order_like_main(scored[::-1], order) == scored

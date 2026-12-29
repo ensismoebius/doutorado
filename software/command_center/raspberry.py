@@ -27,7 +27,8 @@ WHAT = {  # the end of a table's name: what it holds
     "voice_autoencoders": "voz: todos os autoencoders", "eegpron_autoencoders": "EEG: todos os autoencoders",
     "voice": "voz: vetores de características e redes", "eegpron": "EEG: vetores de características e redes",
     "earlypron": "fusão precoce: vetores e redes", "latepron": "fusão tardia: vetores e redes",
-    "dsnn_t32": "rede com pulsos, 32 passos de tempo", "ann": "rede sem pulsos"}
+    "dsnn_t32": "rede com pulsos, 32 passos de tempo", "ann": "rede sem pulsos", "dsnn_b8": "rede com pulsos, 8 blocos",
+    "ann_b8": "rede sem pulsos, 8 blocos"}
 KINDS = {"handcrafted": "extração manual", "pca": "PCA", "ann-ae": "ANN-AE", "snn-ae": "SNN-AE"}
 WEAK = "O Raspberry Pi avisou que a fonte de energia ficou fraca em algum momento desde que foi ligado. Use uma de 5 V e 2,5 A."
 WORDS = {"done": "medida", "running": "medindo", "queued": "na fila", "old": "desatualizada", "missing": "falta medir"}

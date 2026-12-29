@@ -320,7 +320,7 @@
 						Ablação de \ac{TDBN}\newline (\texttt{pftdbn/}) & \ac{DSNN} & Braço com \ac{TDBN} desligada ou ligada ($\alpha = 1{,}0$); base (Pressel Coretto ou BIOMEX-DB), fonte e modo de texto & As mesmas 36 combinações por dobra, $T=16$, Adam, 50 épocas, lote 32 e regularização de disparo desligada \\
 						Escolha dos \textit{autoencoders}\newline (\texttt{pfae/}) & \ac{ANN}-AE,\newline \ac{SNN}-AE & Os \tn{abl.ae.total} \textit{autoencoders}: \tn{abl.ae.depth.min} a \tn{abl.ae.depth.max} camadas no codificador, ou duas camadas com os neurônios da \autoref{tab:ablacaoRedesBracos}; base e sinal (\autoref{sec:testeProfundidadeAe}) & Entrada (256), perda EQM, Adam ($10^{-3}$), 100 épocas e lote 32 \\
 						Escolha das redes\newline (\texttt{pfneuron/}, \texttt{p00neuron/}) & \ac{DSNN},\newline \ac{ANN} gêmea,\newline \ac{SNN}-AE & Os itens da \autoref{tab:ablacaoRedesBracos}, um de cada vez; base, fonte e modo de texto (\autoref{sec:ablacaoRedes}) & As mesmas 36 combinações por dobra, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada; no \ac{SNN}-AE, o treino da Fase~00 \\
-						Conexões residuais\newline (\texttt{pfskip/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Com ou sem atalho; $B \in \{0, 1, 2, 4, 8\}$; taxa de aprendizado e decaimento da busca interna; base, sinal e modo de texto (\autoref{sec:testeAtalho}) & $H=128$, extratores manuais, $T=16$ na \ac{DSNN}, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada \\
+						Conexões residuais\newline (\texttt{pfskip/}) & \ac{DSNN},\newline \ac{ANN} gêmea & Com ou sem atalho; $B \in \{0, 1, 2, 4, 8\}$; taxa de aprendizado e decaimento da busca interna; base, sinal e modo de texto (\autoref{sec:testeAtalho}) & $H=128$, extrator escolhido na dobra, $T=16$ na \ac{DSNN}, Adam, 50 épocas, lote 32 e \ac{TDBN} desligada \\
 						\bottomrule
 					\end{tabular}
 					\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -785,7 +785,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 
 				\par Como os locutores de teste nunca estão entre as classes treinadas, as métricas de conjunto fechado não são calculadas nos resultados: elas exigiriam que a identidade de teste estivesse entre essas classes, o que este protocolo proíbe.
 
-				\par Na base principal, cada dobra tem três locutores de teste, de modo que cada sonda gera uma tentativa genuína e duas impostoras. A coorte de verificação de uma dobra tem, assim, três identidades, e cada cadastro é uma única gravação. Isso torna o \ac{EER} por dobra sensível à escolha da gravação de cadastro e aumenta sua variabilidade. Como trabalho futuro, fica a avaliação por \ac{EER} agregado sobre as dobras, com intervalo de confiança, e por análise de sensibilidade à gravação de cadastro. O \autoref{chap:conclusions} retoma essa limitação.
+				\par Na base principal, cada dobra tem três locutores de teste, de modo que cada sonda gera uma tentativa genuína e duas impostoras. A coorte de verificação de uma dobra tem, assim, três identidades, e cada cadastro é uma única gravação. Isso torna o \ac{EER} por dobra sensível à escolha da gravação de cadastro e aumenta sua variabilidade. Como trabalho futuro, fica a avaliação por \ac{EER} agregado sobre as dobras, com intervalo de confiança (\autoref{sec:valorP}), e por análise de sensibilidade à gravação de cadastro. O \autoref{chap:conclusions} retoma essa limitação.
 
 				\par O \autoref{lst:controlesVerificacao} reúne os dois controles e a pontuação comum aos três classificadores, e a \autoref{fig:controlesVerificacaoFlow} mostra o fluxo de uma dobra: o que muda entre os três é só o vetor que chega ao cosseno.
 
@@ -814,7 +814,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\end{align*}
 				O cosseno é maior em A. Depois da normalização, B tem a maior pontuação.
 
-				\par \textbf{Como o efeito é medido.} As redes não são treinadas de novo: as mesmas gravações recebem as duas pontuações, e a \ac{EER} é calculada com cada uma. A \ac{EER} do cosseno sem normalização continua sendo o resultado principal, e só ela participa da busca interna. Sem degradação da voz, a diferença entre as duas é testada para as duas bases e os três classificadores (\ac{DSNN}, rede gêmea e cosseno direto), o que dá $2 \times 3 = 6$ comparações. Com o sussurro simulado, ela é testada na \ac{DSNN} para as duas bases, três fontes (voz e as duas fusões com fala pronunciada) e os dois cenários de degradação, o que dá $2 \times 3 \times 2 = 12$ comparações. As duas famílias usam o teste $t$ corrigido, cada uma com a sua correção de Holm. A regra foi escrita antes da execução.
+				\par \textbf{Como o efeito é medido.} As redes não são treinadas de novo: as mesmas gravações recebem as duas pontuações, e a \ac{EER} é calculada com cada uma. A \ac{EER} do cosseno sem normalização continua sendo o resultado principal, e só ela participa da busca interna. Sem degradação da voz, a diferença entre as duas é testada para as duas bases e os três classificadores (\ac{DSNN}, rede gêmea e cosseno direto), o que dá $2 \times 3 = 6$ comparações. Com o sussurro simulado, ela é testada na \ac{DSNN} para as duas bases, três fontes (voz e as duas fusões com fala pronunciada) e os dois cenários de degradação, o que dá $2 \times 3 \times 2 = 12$ comparações. As duas famílias usam o teste $t$ corrigido, cada uma com a sua correção de Holm (\autoref{sec:valorP}). A regra foi escrita antes da execução.
 
 				\par \textbf{Dois limites.} O grupo de referência só tem vozes sem degradação. \citeonline{matejka2017snorm} mostram que um grupo diferente das gravações testadas traz pouco ganho e pode até piorar o resultado, e esse é o caso da voz disfônica. O segundo limite é que as redes foram treinadas com os locutores do grupo, e os vetores deles podem diferir dos de um locutor desconhecido. O tamanho desse efeito é medido nas dobras internas, sem os locutores de teste.
 
@@ -901,7 +901,7 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 				\begin{equation*}
 					5~\text{sinais} \times 2~\text{modos de texto} \times 2~\text{redes} \times 9~\text{opções} = 180 \qquad,
 				\end{equation*}
-				cada uma com três repetições de cinco dobras. A largura fica em 128, e cada versão escolhe a sua taxa de aprendizado e o seu decaimento de peso na busca interna. O extrator é escolhido em cada dobra entre os manuais.
+				cada uma com três repetições de cinco dobras. A largura fica em 128, e cada versão escolhe a sua taxa de aprendizado e o seu decaimento de peso na busca interna. Cada dobra usa o extrator que ela já escolheu, seja ele manual, \ac{PCA} ou \textit{autoencoder}. Por isso, este teste vem depois da escolha do \textit{autoencoder}.
 
 				\par \textbf{Como o resultado é lido.} Para cada base, rede e valor de $B$ a partir de 1, calcula-se a \ac{EER} sem o atalho menos a \ac{EER} com ele, em média sobre os sinais e os modos de texto. O teste $t$ corrigido usa as 15 diferenças, uma por dobra e repetição, e a correção de Holm cobre as
 				\begin{equation*}
@@ -918,7 +918,9 @@ Cada combinação gera um vetor de características, avaliado pela distância $D
 					\text{\ac{DSNN}:} \quad & \tn{abl.dsnn.configs} + \tn{abl.skip.options} = \tn{abl.dsnn.pool}~\text{configurações} \\
 					\text{rede gêmea:} \quad & \tn{abl.ann.configs} + \tn{abl.skip.options} = \tn{abl.ann.pool}~\text{configurações} \qquad.
 				\end{align*}
-				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, o atalho não foi testado, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}. O mesmo ocorre na dobra cujo extrator não é manual: as redes do teste do atalho foram treinadas com o vetor do melhor extrator manual, e as redes comparadas na dobra têm de receber o mesmo vetor.
+				Cada dobra fica com a de menor \ac{EER} na busca interna. Todas as configurações da lista já foram treinadas, e a escolhida não precisa de um novo treino. Nas fusões, o atalho não foi testado, e a escolha é feita só entre as alternativas da \autoref{tab:ablacaoRedesBracos}. Todas as redes comparadas em uma dobra recebem o vetor do mesmo extrator.
+
+				\par \textbf{Um limite da escolha.} As configurações da lista não passam por buscas do mesmo tamanho. Cada alternativa da \autoref{tab:ablacaoRedesBracos} testa as 36 combinações da busca interna. Cada opção do atalho tem largura e número de blocos fixos e testa só as $2 \times 2 = 4$ combinações de taxa de aprendizado e decaimento de peso. Quem testa mais combinações tem mais chance de encontrar uma \ac{EER} interna baixa, o que favorece as alternativas da tabela. Esse favorecimento pode mudar qual rede é escolhida. Ele não diminui artificialmente a \ac{EER} relatada, que é medida em locutores que não participam da escolha.
 
 				\paragraph{Os fatores da comparação de fontes.} A comparação de fontes combina dois fatores:
 				\begin{itemize}

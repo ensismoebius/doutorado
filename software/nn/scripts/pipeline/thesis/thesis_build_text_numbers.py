@@ -146,7 +146,7 @@ import statistics
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from parameter_decisions import DecisionError, require_applied  # noqa: E402
+from parameter_decisions import DecisionError, require_applied, require_current_profiles  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -2929,6 +2929,10 @@ def main() -> int:
 
     try:
         require_applied()  # no number from a run made with a parameter that its test did not choose
+        root = pathlib.Path(args.level_results).resolve()  # nor from one made with another profile than today's
+        for name, _, source in RESULTS_LAYOUT:
+            if source != "probe":  # the probe keeps its own profiles
+                require_current_profiles(sorted((root / name).glob("*_summary.json")))
     except DecisionError as e:
         if args.draft:
             print(f"[text-numbers] DRAFT WARNING: {e}", file=sys.stderr)

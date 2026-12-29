@@ -187,7 +187,7 @@ def test_the_configuration_is_chosen_before_the_main_runs(tmp_path, monkeypatch)
     order = [e.get("key") or f"exp:{e.get('experiment', '')}" for e in ENTRIES]
     tests, main = ("exp:pfneuron", "exp:pfae", "exp:pfskip"), ("exp:perfold", "exp:pfbiomex")
     assert max(map(order.index, tests)) < order.index("choices") < min(map(order.index, main))
-    assert order.index("exp:pfae") < order.index("choice_ae") < order.index("exp:pfneuron")  # the networks read what the chosen autoencoder writes
+    assert order.index("exp:pfae") < order.index("choice_ae") < min(order.index("exp:pfneuron"), order.index("exp:pfskip"))  # the networks read what the chosen autoencoder writes
     machine = Machine(tmp_path, monkeypatch)
     guide_state.change(way="scratch")
     while guide.current(machine.looks()).state not in guide.OVER:
@@ -196,6 +196,29 @@ def test_the_configuration_is_chosen_before_the_main_runs(tmp_path, monkeypatch)
     machine.fetched["pfskip"]["at"] = machine.clock
     states = {k.step.key: k.state for k in machine.looks()}
     assert states["choices"] == "ready" and states["tables_skip"] == "ready" and states["tables_perfold"] == "locked"
+
+
+def test_no_experiment_comes_before_a_choice_it_depends_on():
+    """Every experiment that parameter_decisions.py ties to a choice waits, directly or not, for the step that makes it.
+    On 2026-12-29 the shortcut test had been sent before the choice of the autoencoder, and 108 tasks had to run again."""
+    steps = {s.key: s for s in guide.steps("scratch", KNOWN)}
+    makes = {"window": "window_choice", "pfae": "choice_ae", "pfneuron": "choices", "pfskip": "choices"}
+    assert {d.key for d in campaigns.parameter_decisions.DECISIONS} == set(makes)
+
+    def waits_for(key, seen):
+        for need in steps[key].needs if key in steps else ():
+            if need not in seen:
+                seen.add(need)
+                waits_for(need, seen)
+        return seen
+    checked = 0
+    for decision in campaigns.parameter_decisions.DECISIONS:
+        for dependent in decision.dependents:
+            key = f"exp:{dependent.key}"
+            if key in steps and not dependent.test:
+                assert makes[decision.key] in waits_for(key, set()), f"{key} does not wait for {makes[decision.key]}"
+                checked += 1
+    assert checked >= 15
 
 
 def test_the_profiles_are_written_again_after_the_autoencoder_choice(tmp_path, monkeypatch):

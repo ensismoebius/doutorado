@@ -52,6 +52,7 @@ from scipy.fft import dct, rfft
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
+from parameter_decisions import require_current_profiles  # noqa: E402  (its folder is put on the path by the module above)
 
 FS = 44100
 FRAME_N = 882   # 20 ms at 44.1 kHz
@@ -408,6 +409,7 @@ def load_baselines_from_summaries(
                     sr = data.get("config", {}).get("experiment", {}).get("seed_rule")
                     if sr != "mixed-v2":
                         raise ValueError(f"{sp}: seed_rule must be 'mixed-v2', got {sr!r}")
+                    require_current_profiles([sp])
                     with mc.open(newline="", encoding="utf-8") as fh:
                         frows = {int(r["fold"]): float(r["eer"]) for r in csv.DictReader(fh)}
                     if set(frows) != {0, 1, 2, 3, 4}:

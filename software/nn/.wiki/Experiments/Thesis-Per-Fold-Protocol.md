@@ -517,8 +517,11 @@ networks for one fold.
 ```
 
 - **Pool.** One signal: 23 networks for the DSNN, 15 for the ANN; a fusion: 14 and 6 (no `pfskip` run). Only the inner
-  EER is read. The fold's extractor is the one the paraconsistent ranking chose; `pfskip` offers handcrafted extractors
-  only, so where another kind won the fold its networks stay out (`pfskip_status: other_extractor`).
+  EER is read. The fold's extractor is the one the paraconsistent ranking chose. `pfskip` offers the handcrafted
+  extractors and every other one that won a fold in `pfae`, so its networks read the same vector as those of `pfneuron`;
+  20_ stops when two networks of a fold do not have the same extractor and `D_penalized`. **Order:** `pfae` → 14_ → 00_
+  → (`pfneuron`, `pfskip`). Until 2026-12-29 `pfskip` offered handcrafted extractors only and was sent before 14_: in
+  BIOMEX-DB voice an autoencoder won 15 of 15 folds, its networks would have left the pool, and those 108 units ran again.
 - **What still trains** in those phases: the cosine control (no network, minutes) and the comparison of extractor
   types (`cmp-*`), which keeps the initial network for the three families.
 - **The clean voice is scored too**, in minutes. Its EER has to be the one the test measured (1e-6), or the unit stops: that

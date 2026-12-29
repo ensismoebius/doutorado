@@ -69,6 +69,11 @@ def write_choices(root, base, source, trained_by, index, reps=(0, 1, 2), ranked_
     return path
 
 
+def offered(profile):
+    """How many extractors a profile offers: 153, and more where the folds took new autoencoders."""
+    return len(json.loads(profile.read_text(encoding="utf-8"))["selection"]["extractor_candidates"])
+
+
 def cut(root, profile, rep, choices):
     out = root / "unit.json"
     models = pu.slice_choices(PROFILES / profile, rep, choices, out, nn_root=root)
@@ -88,7 +93,7 @@ def test_a_unit_gets_its_own_choices_under_the_names_the_program_reads(tmp_path,
     for c in data["choices"].values():
         s = c["selection"]
         assert (s["extractor_index"], s["grid_index"], s["hidden_grid_index"], s["param_count"]) == (3, 0, 1, 640)
-        assert len(s["extractors"]) == 153 and s["grid"][0]["mean_inner_eer_hidden"] is None
+        assert len(s["extractors"]) == offered(PFN / f"{trained}.json") and s["grid"][0]["mean_inner_eer_hidden"] is None
 
 
 def test_a_network_that_compares_by_its_hidden_layer_brings_the_point_that_layer_chose(tmp_path):
@@ -103,13 +108,13 @@ def test_a_unit_with_every_repetition_gets_them_all(tmp_path):
 
 
 def test_a_network_of_the_residual_test_brings_the_ranking_of_every_extractor(tmp_path):
-    """The residual test offers handcrafted extractors only: the ranking comes from the run that offered them all."""
+    """The residual test offers the handcrafted extractors and the other winners only: the ranking comes from the run that offered them all."""
     trained, ranked = SKIP / "pfskip_dsnn_voice_dep_b2_plain.json", PFN / "pfn_base_voice_dep.json"
     lists = [[c["feature_extraction"] for c in json.loads(p.read_text())["selection"]["extractor_candidates"]] for p in (trained, ranked)]
     number = lists[1].index(lists[0][5])
     path = write_choices(tmp_path, "coretto2017", "voice", trained, 5, ranked_by=ranked, ranked_index=number)
     _, data = cut(tmp_path, "perfold/pf01_dysph_voice_test_l50.json", "0", path)
-    assert {(c["selection"]["extractor_index"], len(c["selection"]["extractors"])) for c in data["choices"].values()} == {(number, 153)}
+    assert {(c["selection"]["extractor_index"], len(c["selection"]["extractors"])) for c in data["choices"].values()} == {(number, offered(ranked))}
     other = write_choices(tmp_path, "coretto2017", "voice", trained, 5, ranked_by=ranked, ranked_index=lists[1].index(lists[0][6]))
     with pytest.raises(SystemExit, match="not trained on the vectors of the fold's extractor"):
         cut(tmp_path, "perfold/pf01_dysph_voice_test_l50.json", "0", other)

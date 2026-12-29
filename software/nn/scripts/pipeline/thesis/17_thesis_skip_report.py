@@ -9,6 +9,8 @@ PRE-REGISTERED (2026-12-27, BEFORE ANY RUN OF pfskip):
   Total: 10 x 2 x (1 + 2 x 4) = 180 profiles x 3 repetitions = 540 units.
 - Per fold: extractor chosen on training speakers among HANDCRAFTED candidates only; inner search
   chooses (learning_rate, weight_decay) (2 x 2 of SELECTION_GRID) separately for each arm. Same folds.
+  AMENDED 2026-12-29, before any EER of these units was read: the fold also offers the autoencoders that won a fold in
+  phase pfae, so that both tests of networks read one vector. It changes BIOMEX-DB voice only (108 units, run again).
 - Test 1 (the shortcut question, answers and chooses nothing):
     delta = EER(plain) - EER(skip), averaged over cells of a base inside each (rep, fold) pair;
     Nadeau-Bengio corrected t on the 15 pairs; Holm over 2 networks x 4 depths x 2 bases = 16 tests.

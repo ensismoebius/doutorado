@@ -22,8 +22,12 @@ import argparse
 import csv
 import json
 import os
+import pathlib
 import statistics
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "pipeline"))
+from parameter_decisions import require_current_profiles  # noqa: E402
 
 REPS = (0, 1, 2)
 FOLDS = (0, 1, 2, 3, 4)
@@ -90,6 +94,7 @@ def _load_3reps(l4_dir: str, res_dir: str, now_sub: str, p4: str, pnow: str,
         fn = os.path.join(res_dir, now_sub, f"e05_e05_{pnow}_{src}_{text}_rep{rep}_summary.json")
         if not os.path.isfile(f4) or not os.path.isfile(fn):
             raise SystemExit(f"[eeg-level] missing summary pair for rep{rep}: {f4} / {fn}")
+        require_current_profiles([f4, fn])
         with open(f4, encoding="utf-8") as fh:
             d4 = json.load(fh)
         with open(fn, encoding="utf-8") as fh:

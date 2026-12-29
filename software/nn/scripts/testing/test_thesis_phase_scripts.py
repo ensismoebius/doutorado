@@ -540,12 +540,35 @@ class PerFoldProfiles(unittest.TestCase):
             self.assertEqual(now[-1]["training"], GEN.AE_TRAINING, rel)
         for rel, fes in grown.items():
             self.assertEqual(fes, [new_ae] if "cmp-ae" in rel else [new_voice], rel)
-        # The voice winner feeds the two fusions too. The rankings themselves (pfae) and pfskip stay as they are.
-        self.assertEqual({rel.split("/")[0] for rel in grown}, {"perfold", "pfbiomex", "pfbxworld", "pftdbn", "pfneuron"})
+        # The voice winner feeds the two fusions too. The rankings themselves (pfae) stay as they are.
+        self.assertEqual({rel.split("/")[0] for rel in grown}, {"perfold", "pfbiomex", "pfbxworld", "pftdbn", "pfneuron", "pfskip"})
+        # The shortcut test reads the same winner, in the one signal where it is new.
+        skip = [r for r in grown if r.startswith("pfskip/")]
+        self.assertEqual(len(skip), 2 * 2 * 9)
+        self.assertTrue(all(r.startswith("pfskip/pfbxskip_") and "_voice_" in r for r in skip))
         self.assertEqual(sorted(r for r in grown if r.startswith("perfold/")),
                          ["perfold/pf01_cmp-ae_eegpron_dep.json", "perfold/pf01_cmp-ae_eegpron_indep.json"])
         self.assertEqual(sum(r.startswith("pfneuron/pfbxn_") for r in grown), 10 * 3 * 2)
         self.assertFalse([r for r in grown if "eegpron" in r and "cmp-ae" not in r])
+
+    def test_the_shortcut_test_offers_every_winner_that_is_not_handcrafted(self):
+        """Its networks compete with those of pfneuron, so they have to read the winner's vector, also when an old
+        autoencoder or a PCA wins: those are candidates of pfneuron already, but not of the shortcut test."""
+        offered = [c["feature_extraction"] for c in GEN.extractor_candidates("eegpron")]
+        pca = next(fe for fe in offered if fe["strategy"] == "pca")
+        old_ae = next(fe for fe in offered if fe["strategy"] == "autoencoder")
+        cells = {f"coretto2017/eegpron/all/rep0/fold{i}": {"extractor": GEN.in_one_line(fe)} for i, fe in enumerate((offered[0], pca, old_ae))}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "pfae.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"cells": cells}, f)
+            rows = dict(GEN.per_fold(GEN.load_calibration(TRACKED_CALIBRATION), GEN.load_autoencoder_choice(path)))
+        got = rows["pfskip/pfskip_dsnn_eegpron_dep_b2_skip.json"]["selection"]["extractor_candidates"]
+        classic = GEN.extractor_candidates("eegpron", "hc")
+        self.assertEqual(got[:len(classic)], classic)
+        self.assertEqual(sorted(GEN.in_one_line(c["feature_extraction"]) for c in got[len(classic):]), sorted(map(GEN.in_one_line, (pca, old_ae))))
+        self.assertEqual(["training" in c for c in got[len(classic):]], [c["feature_extraction"]["strategy"] == "autoencoder" for c in got[len(classic):]])
+        self.assertEqual(rows["pfneuron/pfn_base_eegpron_dep.json"]["selection"]["extractor_candidates"], GEN.extractor_candidates("eegpron"))
 
     def check_depths(self, initial, deeper):
         """Each initial autoencoder comes back with every depth whose first layer is at most the 256
@@ -1582,6 +1605,10 @@ class CrossProfileSignificance(unittest.TestCase):
                 f.write(METRICS_HEADER)
                 f.writelines(f"hc,dsnn,{text_mode},{fold},{accuracy},0.5,0.5,0.5,0.5,"
                              f"{eers[3 * k + fold]},0.9,1.0,1.0,m\n" for fold in range(3))
+            run = json.loads(json.dumps(prof))
+            run["experiment"]["run_tag"] += f"_rep{k}"
+            write_json(path.replace("_metrics.csv", "_summary.json"),
+                       {"config": run, "results": [{"mean_eer": sum(eers[3 * k:3 * k + 3]) / 3, "mean_auc": 0.9}]})
 
     def run_sig(self, *extra, pairing="independent", reference="best", metric="eer",
                 select="^e05_"):
@@ -1602,6 +1629,17 @@ class CrossProfileSignificance(unittest.TestCase):
         self.assertEqual([(x["reference"], x["condition"], x["test"]) for x in rows],
                          [("e05_a", "e05_b", "mannwhitneyu(indep)")])
         self.assertLess(float(rows[0]["p_value"]), 0.05)
+
+    def test_numbers_of_another_run_or_profile_are_refused(self):
+        path = os.path.join(self.res, "e05_e05_a_rep1_summary.json")
+        with open(path, encoding="utf-8") as f:
+            good = json.load(f)
+        stale, other = (json.loads(json.dumps(good)) for _ in range(2))
+        stale["results"][0]["mean_eer"] = 0.4
+        other["config"]["training"]["learning_rate"] = 0.5
+        for bad, says in ((stale, "of two runs"), (other, "profile of today")):
+            write_json(path, bad)
+            self.assertIn(says, self.run_sig().stderr)
 
     def test_holm_adjusts_over_the_tested_family(self):
         # Two conditions worse than the reference a: a Holm family of m = 2.
@@ -1643,20 +1681,29 @@ class CrossProfileSignificance(unittest.TestCase):
         """A per-fold profile on the same split as a and b: no nested_cv (the selection owns
         the inner level), outer folds = the flat CV's."""
         self.add(name, "voice", "independent", eers)
+
+        def per_fold(prof):
+            prof["selection"] = {"enabled": True}
+            del prof["training"]["nested_cv"]
+        self.made_with(name, per_fold)
+
+    def made_with(self, name, change):
+        """Change the profile, and the record of its runs with it: they were made with that profile."""
         path = os.path.join(self.p01, f"{name}.json")
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             prof = json.load(f)
-        prof["selection"] = {"enabled": True}
-        del prof["training"]["nested_cv"]
+        change(prof)
         write_json(path, prof)
+        for k in range(2):
+            path = os.path.join(self.res, f"e05_e05_{name}_rep{k}_summary.json")
+            with open(path, encoding="utf-8") as f:
+                run = json.load(f)
+            change(run["config"])
+            write_json(path, run)
 
     def test_a_per_fold_profile_pairs_with_a_flat_one(self):
         for name in ("a", "b"):
-            path = os.path.join(self.p01, f"{name}.json")
-            with open(path) as f:
-                prof = json.load(f)
-            prof["training"]["nested_cv"] = False
-            write_json(path, prof)
+            self.made_with(name, lambda prof: prof["training"].update(nested_cv=False))
         self.add_per_fold("c", [0.20, 0.22, 0.25, 0.21, 0.24, 0.26])
         r = self.run_sig(pairing="corrected", reference="e05_a")
         self.assertEqual(r.returncode, 0, r.stderr)
