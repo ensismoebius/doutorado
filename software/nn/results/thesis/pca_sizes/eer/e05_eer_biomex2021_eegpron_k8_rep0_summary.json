@@ -1,0 +1,295 @@
+{
+  "classifier": "dsnn",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "layer_spec": [
+        "linear:128:relu",
+        "residual:2",
+        "linear:N_speakers:identity"
+      ],
+      "residual_shortcut": true,
+      "text_mode": "dependent",
+      "type": "dsnn"
+    },
+    "dataset": {
+      "eeg_condition": "pronounced",
+      "max_samples": 0,
+      "modality": "eeg",
+      "results_dir": "results/thesis/pca_sizes/eer",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+      "source": "biomex2021"
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "eer_biomex2021_eegpron_k8_rep0",
+      "seed": 42,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "feature_extraction": {
+      "pca": {
+        "n_components": 8
+      },
+      "strategy": "pca"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": false
+    },
+    "training": {
+      "batch_normalization": "none",
+      "epochs": 50,
+      "firing_rate_reg_lambda": 0.0,
+      "gradient_clip_norm": 0.0,
+      "k_folds": 5,
+      "learning_rate": 0.0010000000474974513,
+      "membrane_reset": "zero",
+      "nested_cv": false,
+      "optimizer_type": "adam",
+      "samples_per_batch": 32,
+      "snn_time_steps": 16,
+      "standardize_features": true,
+      "surrogate": "exponential",
+      "weight_decay": 0.0
+    }
+  },
+  "config_hash": 7323653364582158543,
+  "dataset": {
+    "n_samples": 6294,
+    "n_stimuli": 10,
+    "n_subjects": 45
+  },
+  "modality": "eeg",
+  "protocol": "fixed",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.041336004477649284,
+      "energy": {
+        "accesses": 416158.87760294793,
+        "fp_adds": 140927.70088769632,
+        "fp_macs": 5165.0,
+        "mem_nj": 5480.006039484337,
+        "nj": 5643.806406746409,
+        "nj_as_executed": 5868.634406746409,
+        "nj_sram1m": 41779.688127556874,
+        "nj_sram32k": 8486.977919321032,
+        "nj_sram8k": 4325.3891432915525,
+        "ops_nj": 163.80036726207237,
+        "spikes": 1287.3362562398756
+      },
+      "feature_set": "pca",
+      "final_sops": 107939,
+      "fold_models": [
+        {
+          "energy": {
+            "accesses": 406720.2313915858,
+            "fp_adds": 137776.94822006472,
+            "fp_macs": 5165.0,
+            "mem_nj": 5354.44201752547,
+            "nj": 5515.094444224499,
+            "nj_as_executed": 5739.9224442244995,
+            "nj_sram1m": 40832.67556585761,
+            "nj_sram32k": 8295.057054530744,
+            "nj_sram8k": 4227.854740614887,
+            "ops_nj": 160.65242669902915,
+            "spikes": 1259.215210355987
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.2222020626068115,
+          "fold": 0,
+          "infer_ms": 482.788528,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_biomex2021_eegpron_k8_rep0/pca/fold_0.bin",
+          "snorm": {
+            "auc_snorm": 0.7412444962130711,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3160919540229885,
+            "eer_tnorm": 0.3169129720853859,
+            "eer_znorm": 0.3146551724137931,
+            "mean_cohort_score": 0.824834757268433
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.27519626061893204,
+            0.3396549163127023
+          ],
+          "train_ms": 46478.265178
+        },
+        {
+          "energy": {
+            "accesses": 421180.5234248789,
+            "fp_adds": 142600.60743134088,
+            "fp_macs": 5165.0,
+            "mem_nj": 5549.057409557153,
+            "nj": 5714.529937182355,
+            "nj_as_executed": 5939.357937182353,
+            "nj_sram1m": 42283.52487011309,
+            "nj_sram32k": 8589.08299612278,
+            "nj_sram8k": 4377.277761873991,
+            "ops_nj": 165.47252762520193,
+            "spikes": 1294.7980613893376
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.255487084388733,
+          "fold": 1,
+          "infer_ms": 489.119612,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_biomex2021_eegpron_k8_rep0/pca/fold_1.bin",
+          "snorm": {
+            "auc_snorm": 0.6265970169309325,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4360655737704918,
+            "eer_tnorm": 0.43934426229508194,
+            "eer_znorm": 0.42131147540983604,
+            "mean_cohort_score": 0.8077656368780386
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.28735312121365103,
+            0.34487249469911146
+          ],
+          "train_ms": 47014.467363
+        },
+        {
+          "energy": {
+            "accesses": 430012.44122383243,
+            "fp_adds": 145548.31239935587,
+            "fp_macs": 5165.0,
+            "mem_nj": 5666.8903423130305,
+            "nj": 5835.308057127845,
+            "nj_as_executed": 6060.136057127846,
+            "nj_sram1m": 43169.66183719806,
+            "nj_sram32k": 8768.666539291464,
+            "nj_sram8k": 4468.542127053139,
+            "ops_nj": 168.41771481481481,
+            "spikes": 1319.975845410628
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.263638973236084,
+          "fold": 2,
+          "infer_ms": 478.731629,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_biomex2021_eegpron_k8_rep0/pca/fold_2.bin",
+          "snorm": {
+            "auc_snorm": 0.6916907626340296,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.36764705882352944,
+            "eer_tnorm": 0.36499183006535946,
+            "eer_znorm": 0.3756127450980392,
+            "mean_cohort_score": 0.8051625006719866
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.29417962459742353,
+            0.3503398311694847
+          ],
+          "train_ms": 47298.652816
+        },
+        {
+          "energy": {
+            "accesses": 423823.9758454106,
+            "fp_adds": 143489.43961352657,
+            "fp_macs": 5165.0,
+            "mem_nj": 5579.972802100022,
+            "nj": 5746.331955884241,
+            "nj_as_executed": 5971.159955884242,
+            "nj_sram1m": 42548.75673832528,
+            "nj_sram32k": 8642.83867069243,
+            "nj_sram8k": 4404.598912238325,
+            "ops_nj": 166.35915378421902,
+            "spikes": 1316.8582930756843
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.2459561824798584,
+          "fold": 3,
+          "infer_ms": 482.296909,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_biomex2021_eegpron_k8_rep0/pca/fold_3.bin",
+          "snorm": {
+            "auc_snorm": 0.6723395649109317,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3858251633986928,
+            "eer_tnorm": 0.38296568627450983,
+            "eer_znorm": 0.38929738562091504,
+            "mean_cohort_score": 0.7946203835506421
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.2868727040559581,
+            0.35612450935990336
+          ],
+          "train_ms": 47097.302318
+        },
+        {
+          "energy": {
+            "accesses": 399057.21612903225,
+            "fp_adds": 135223.19677419355,
+            "fp_macs": 5165.0,
+            "mem_nj": 5249.667625926007,
+            "nj": 5407.767639313103,
+            "nj_as_executed": 5632.595639313104,
+            "nj_sram1m": 40063.82162629032,
+            "nj_sram32k": 8139.244335967742,
+            "nj_sram8k": 4148.672174677419,
+            "ops_nj": 158.1000133870968,
+            "spikes": 1245.8338709677419
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.2664473056793213,
+          "fold": 4,
+          "infer_ms": 488.705656,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_biomex2021_eegpron_k8_rep0/pca/fold_4.bin",
+          "snorm": {
+            "auc_snorm": 0.6875061944010651,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3780687397708674,
+            "eer_tnorm": 0.3801145662847791,
+            "eer_znorm": 0.3780687397708674,
+            "mean_cohort_score": 0.8199736260634349
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.2678025768649194,
+            0.3405147429435484
+          ],
+          "train_ms": 47346.435266
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.6817904557273835,
+      "mean_eer": 0.37543084317315073,
+      "mean_f1": null,
+      "mean_infer_ms": 484.3284668,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_spike_rate": 0.30309621095657346,
+      "mean_train_ms": 47047.024588199994,
+      "param_count": 23475,
+      "std_accuracy": null,
+      "std_auc": 0.03776778408005393,
+      "std_eer": 0.03329615127170731,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "eer_biomex2021_eegpron_k8_rep0",
+  "seed": 42,
+  "strategy": "pca",
+  "text_mode": "dependent"
+}

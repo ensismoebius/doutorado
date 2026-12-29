@@ -1,0 +1,101 @@
+{
+  "experiment": {
+    "run_tag": "rank_biomex2021_voice",
+    "seed": 42,
+    "seed_rule": "mixed-v2",
+    "repeats": 3,
+    "seed_deterministic": false
+  },
+  "dataset": {
+    "source": "biomex2021",
+    "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+    "results_dir": "results/thesis/pca_sizes/rank",
+    "modality": "voice",
+    "max_samples": 0
+  },
+  "paraconsistent": {
+    "enabled": false
+  },
+  "classifier": {
+    "type": "cosine",
+    "text_mode": "dependent",
+    "enabled": true
+  },
+  "selection": {
+    "enabled": true,
+    "rank_modality": "voice",
+    "extractor_candidates": [
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 2
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 3
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 4
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 6
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 8
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 12
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 16
+          }
+        }
+      },
+      {
+        "feature_extraction": {
+          "strategy": "pca",
+          "pca": {
+            "n_components": 32
+          }
+        }
+      }
+    ]
+  },
+  "degradation": {
+    "enabled": false
+  },
+  "training": {
+    "k_folds": 5,
+    "standardize_features": true
+  }
+}
