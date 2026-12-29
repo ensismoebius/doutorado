@@ -101,6 +101,9 @@ every arm is scored on the output layer AND the last hidden layer (selection.sco
   p00neuron/  p00n_<arm>_ae_snn_<encoding>_<size>_<signal>: the reset and the surrogate again, on every
               Phase 00 SNN-AE (AE_NEURON_ARMS); no subtract arm for "direct", which runs one step
 
+  p00depth/   p00d_l<layers>_ae_<ann|snn_encoding>_<size>_<signal>: every autoencoder with 3 to 6 encoder layers
+              (AE_DEPTHS) on the whole base; 01_ ranks them with phase00 (decided 2026-12-29)
+
 Autoencoder configurations inside each fold (decided 2026-12-26: a parameter test has to reach the
 experiments that use the parameter). The per-fold candidates hold 12 autoencoders: 3 ANN-AEs and 9
 SNN-AEs, all with 2 encoder layers and, in the SNN-AE, the initial reset and surrogate. This phase
@@ -135,12 +138,12 @@ import functools
 import hashlib
 import json
 import os
-import shutil
+import pathlib
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from parameter_decisions import in_one_line  # noqa: E402
+from parameter_decisions import DecisionError, cells_of, in_one_line  # noqa: E402
 NN = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 PROFILES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "src", "experiments",
                                          "thesis", "profiles"))
@@ -367,18 +370,38 @@ def snn_ae_arms(signal):
             yield arm, ext_name, fe
 
 
+def deeper_autoencoders(signal):
+    """(layers, extractor name, feature_extraction) of every autoencoder with more encoder layers than the 2 of SIZES."""
+    del signal  # the same ones for the three signals
+    for layers in AE_DEPTHS:
+        sizes = [size for size, (_, latent) in SIZES.items() if latent * 2 ** (layers - 1) <= AE_INPUT]
+        for size in sizes:
+            yield layers, f"ae_ann_{size}", autoencoder("ann-ae", size, layers=layers)
+        for enc in ENCODINGS:
+            for size in sizes:
+                yield layers, f"ae_snn_{enc}_{size}", autoencoder("snn-ae", size, enc, layers=layers)
+
+
 def autoencoder_arms(signal):
     """The feature_extraction of every autoencoder phase pfae ranks: the 12 every fold has, in their
     order, then the SNN-AEs with another reset or surrogate, then the deeper autoencoders."""
     yield from (fe for name, fe in phase00_extractors(signal) if name.startswith("ae_"))
     yield from (fe for arm, _, fe in snn_ae_arms(signal) if arm != "base")
-    for layers in AE_DEPTHS:
-        sizes = [size for size, (_, latent) in SIZES.items() if latent * 2 ** (layers - 1) <= AE_INPUT]
-        for size in sizes:
-            yield autoencoder("ann-ae", size, layers=layers)
-        for enc in ENCODINGS:
-            for size in sizes:
-                yield autoencoder("snn-ae", size, enc, layers=layers)
+    yield from (fe for _, _, fe in deeper_autoencoders(signal))
+
+
+def phase00_depth():
+    for signal in SIGNALS:
+        for layers, ext_name, fe in deeper_autoencoders(signal):
+            name = f"p00d_l{layers}_{ext_name}_{signal}"
+            yield f"p00depth/{name}.json", {
+                "experiment": experiment(name), "dataset": dataset(signal, "p00depth"),
+                "feature_extraction": fe,
+                "paraconsistent": {"enabled": True, "speaker_subsets": True,
+                                   "fold_k": FOLD_K, "fold_seed": SEED,
+                                   "fold_repeats": REPEATS},
+                "classifier": {"enabled": False},
+                "training": dict(AE_TRAINING)}
 
 
 def phase00_neuron():
@@ -865,6 +888,31 @@ def manifest_autoencoder_choice(path=None):
     return None
 
 
+def remove_others(phases, keep):
+    """Remove, from the folders of these phases, every file that is not in keep (paths relative to PROFILES)."""
+    for phase in phases:
+        for folder, _, files in os.walk(os.path.join(PROFILES, phase), topdown=False):
+            for name in files:
+                path = os.path.join(folder, name)
+                if os.path.relpath(path, PROFILES) not in keep:
+                    os.remove(path)
+            if not os.listdir(folder):
+                os.rmdir(folder)
+
+
+def write_if_changed(path, text):
+    """Write the file only when its content changes; return whether it did. The command centre compares the date of the
+    profiles with that of the program installed on the grid: an untouched profile must not ask for a new installation."""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            if f.read() == text:
+                return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -889,13 +937,19 @@ def main(argv=None):
 
     # Build everything before touching the tree: a refusal leaves the profiles as they were.
     rows = list(phase00()) + list(phase00_levels()) + list(phase00_frames())
-    rows += list(phase00_neuron())
+    rows += list(phase00_neuron()) + list(phase00_depth())
     header = ["# Written by scripts/pipeline/thesis/00_thesis_generate_profiles.py; do not edit."]
     if args.winners:
         winners = load_winners(args.winners)
         requests = load_calibration(args.calibration)
         choice = os.path.join(args.decisions_dir, "pfae.json")
-        taken = load_autoencoder_choice(choice) if os.path.isfile(choice) else None
+        taken = None
+        if os.path.isfile(choice):
+            try:
+                cells_of(pathlib.Path(choice))
+            except DecisionError as e:
+                raise SystemExit(f"[generate] {e} Nothing was written.") from None
+            taken = load_autoencoder_choice(choice)
         rows += (list(phase01(winners, args.fused)) + list(biomex(winners, args.fused))
                  + list(pilot(winners, args.fused)) + list(world(winners, args.fused, requests))
                  + list(per_fold(requests, taken)))
@@ -907,54 +961,18 @@ def main(argv=None):
             header.append(f"# autoencoder choice: {os.path.relpath(os.path.abspath(choice), NN)} sha256 {sha256(choice)}")
     else:
         header.append("# phase00 only: no Phase 01 or BIOMEX-DB profile before the winners")
-    if args.winners:
-        pfskip_choice = os.path.join(args.decisions_dir, "pfskip.json")
-        if os.path.isfile(pfskip_choice):
-            dec = json.loads(open(pfskip_choice, encoding="utf-8").read())
-            vals = list(dec.get("cells", {}).values())
-            if not vals:
-                raise SystemExit(f"[generate] {pfskip_choice} has empty cells")
-            first = vals[0]
-            sc = first.get("residual_shortcut")
-            rb = first.get("residual_blocks")
-            if sc is None or rb is None:
-                raise SystemExit(f"[generate] {pfskip_choice}: missing residual_shortcut/residual_blocks")
-            # Never silently drop per-fold choices: a global profile can apply them only when uniform.
-            if not all(v.get("residual_shortcut") == sc for v in vals) or not all(v.get("residual_blocks") == rb for v in vals):
-                raise SystemExit(
-                    f"[generate] {pfskip_choice} has per-fold choices that differ across cells; "
-                    "a global profile cannot carry them without silent loss. Pass a per-fold choice file "
-                    "to the C++ program instead (see part-13.md item 6b)."
-                )
-            header.append(f"# decision pfskip residual_shortcut: {sc}")
-            header.append(f"# decision pfskip residual_blocks: {rb}")
-            rows = [
-                (rel, {
-                    **p,
-                    "classifier": {**p["classifier"], "residual_shortcut": bool(sc)},
-                    **({"selection": {**p["selection"], "residual_blocks": [int(rb)]}} if "selection" in p else {}),
-                })
-                if rel.startswith(("perfold/", "pfbiomex/", "pfworld/", "pfbxworld/", "pftdbn/"))
-                and p.get("classifier", {}).get("type") in ("dsnn", "ann")
-                else (rel, p)
-                for rel, p in rows
-            ]
     seen = set()
     for rel, _ in rows:
         if rel in seen:
             raise SystemExit(f"[generate] {rel} would be written twice")
         seen.add(rel)
 
-    for sub in ("phase00", "p00lvl", "p00lvle", "p00frm", "p00neuron", "phase01", "biomex", "pilot",
-                "pfskip", *WORLD_GRIDS, *PER_FOLD_DIRS):
-        shutil.rmtree(os.path.join(PROFILES, sub), ignore_errors=True)
-    for sub in sorted({rel.split("/")[0] for rel, _ in rows}):
-        os.makedirs(os.path.join(PROFILES, sub))
+    remove_others(("phase00", "p00lvl", "p00lvle", "p00frm", "p00neuron", "p00depth", "phase01", "biomex", "pilot",
+                   "pfskip", *WORLD_GRIDS, *PER_FOLD_DIRS), seen)
     written = ["debug.json"]  # hand-written, outside the grid
+    changed = 0
     for rel, prof in rows:
-        with open(os.path.join(PROFILES, rel), "w", encoding="utf-8") as f:
-            json.dump(prof, f, indent=2)
-            f.write("\n")
+        changed += write_if_changed(os.path.join(PROFILES, rel), json.dumps(prof, indent=2) + "\n")
         written.append(rel)
     with open(os.path.join(PROFILES, "profiles.manifest"), "w", encoding="utf-8") as f:
         f.write("\n".join(header) + "\n")
@@ -964,15 +982,16 @@ def main(argv=None):
     nlv = sum(r.split("/")[0] in ("p00lvl", "p00lvle") for r in written)
     nfr = sum(r.startswith("p00frm/") for r in written)
     nne = sum(r.startswith("p00neuron/") for r in written)
+    nde = sum(r.startswith("p00depth/") for r in written)
     n01 = sum(r.startswith("phase01/") for r in written)
     nbx = sum(r.startswith("biomex/") for r in written)
     npi = sum(r.startswith("pilot/") for r in written)
     nw = {g: sum(r.startswith(f"{g}/") for r in written) for g in WORLD_GRIDS}
     npf = sum(r.split("/")[0] in PER_FOLD_DIRS for r in written)
     print(f"[generate] {n00} Phase 00 + {nlv} level-sweep + {nfr} frame-test + {nne} SNN-AE neuron + "
-          f"{n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
+          f"{nde} deeper autoencoder + {n01} Phase 01 + {nbx} BIOMEX-DB + {npi} pilot + "
           f"{nw['world']} WORLD + {nw['bxworld']} BIOMEX-DB WORLD + {npf} per-fold profiles "
-          f"-> {PROFILES}")
+          f"-> {PROFILES} ({changed} new or changed)")
 
 
 if __name__ == "__main__":

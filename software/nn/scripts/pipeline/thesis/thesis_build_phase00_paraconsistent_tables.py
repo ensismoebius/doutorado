@@ -48,8 +48,9 @@ c2 by the cepstral coefficient name ("LFCC", "BFCC", "MFCC").
 
 Usage:
     python3 scripts/pipeline/thesis/thesis_build_phase00_paraconsistent_tables.py \\
-        --profiles-dir src/experiments/thesis/profiles/phase00 \\
-        --results-dir results/thesis/phase00 \\
+        --profiles-dir src/experiments/thesis/profiles/phase00 src/experiments/thesis/profiles/p00depth \\
+                       src/experiments/thesis/profiles/p00neuron \\
+        --results-dir results/thesis/phase00 results/thesis/p00depth results/thesis/p00neuron \\
         --tables-dir ../../documentation/00-thesis/monography/tables
 """
 
@@ -81,6 +82,21 @@ C1_SCALE = {"lfcc": "Linear", "bark": "Bark", "mel": "Mel"}
 C2_SCALE = {"lfcc": "LFCC", "bark": "BFCC", "mel": "MFCC"}
 SIGNALS = ("voice", "eegpron", "eegimag")
 DETERMINISTIC = {"hc", "pca"}
+# What an SNN-AE of p00neuron changes in the initial one, in words: the arm of its name, and the value in its profile.
+# No label may hold a comma: csvsimple drops such a row from the PDF without an error.
+NEURON_WORDS = {"subtract": "reinício por subtração do limiar", "fastsigmoid": "sigmoide rápida",
+                "sigmoid": "sigmoide", "linear": "linear por partes"}
+SURROGATE_ARMS = {"fast_sigmoid": "fastsigmoid", "sigmoid": "sigmoid", "piecewise_linear": "linear"}
+
+
+def neuron_of(ae: dict) -> str:
+    """What this autoencoder changes in the neuron of the initial SNN-AE, in words; "" when nothing."""
+    changed = []
+    if ae.get("membrane_reset", "zero") != "zero":
+        changed.append(NEURON_WORDS[ae["membrane_reset"]])
+    if ae.get("surrogate", "exponential") != "exponential":
+        changed.append(NEURON_WORDS[SURROGATE_ARMS[ae["surrogate"]]])
+    return " e ".join(changed)
 
 
 def signal_of(prof: dict) -> str:
@@ -94,6 +110,14 @@ def parse_profile(name: str, modality: str) -> Dict[str, str]:
     """name is the profile stem, e.g. 'p00_ae_snn_direct_base_eeg' or
     'p00_hc_daub10_bark_c1_voice' or 'p00_pca_k16_eeg'.
     Returns {'group': 'ae'|'hc'|'pca', 'label': str}."""
+    deeper = re.match(r"^p00d_l(\d+)_(ae_.+)$", name)
+    if deeper:
+        initial = parse_profile(f"p00_{deeper.group(2)}", modality)["label"]
+        return {"group": "deeper", "label": f"{initial[:-1]} com {deeper.group(1)} camadas)"}
+    neuron = re.match(r"^p00n_([a-z]+)_(ae_.+)$", name)
+    if neuron:
+        initial = parse_profile(f"p00_{neuron.group(2)}", modality)["label"]
+        return {"group": "neuron", "label": f"{initial} com {NEURON_WORDS[neuron.group(1)]}"}
     body = name[len("p00_"):]
     suffix = f"_{modality}"
     assert body.endswith(suffix), f"{body} does not end with {suffix}"
@@ -130,16 +154,21 @@ def expected_summaries(results_dir: pathlib.Path, prof: dict) -> List[pathlib.Pa
     return [results_dir / f"e05_{t}_summary.json" for t in tags]
 
 
-def collect(profiles_dir: pathlib.Path,
-            results_dir: pathlib.Path) -> Dict[str, List[Dict[str, object]]]:
-    profiles = sorted(profiles_dir.glob("*.json"))
-    if not profiles:
-        raise SystemExit(f"[phase00-tables] no profiles in {profiles_dir}")
+def collect(profiles_dirs: List[pathlib.Path],
+            results_dirs: List[pathlib.Path]) -> Dict[str, List[Dict[str, object]]]:
+    """The tables of phase00, p00depth and p00neuron, ranked together: {"<group>_<signal>": rows}. The initial arm of
+    p00neuron is the training phase00 already has (16_ checks that they agree), so it is not ranked twice."""
+    found = []
+    for profiles_dir, results_dir in zip(profiles_dirs, results_dirs, strict=True):
+        here = [p for p in sorted(profiles_dir.glob("*.json")) if not p.stem.startswith("p00n_base_")]
+        if not here:
+            raise SystemExit(f"[phase00-tables] no profiles in {profiles_dir}")
+        found += [(path, results_dir) for path in here]
     by_profile: Dict[str, List[dict]] = {}
     subsets_of: Dict[str, Dict[str, float]] = {}
     signal_by: Dict[str, str] = {}
     missing: List[pathlib.Path] = []
-    for prof_path in profiles:
+    for prof_path, results_dir in found:
         prof = json.loads(prof_path.read_text(encoding="utf-8"))
         files = expected_summaries(results_dir, prof)
         subs = [f.with_name(f.name.replace("_summary.json", "_paraconsistent_subsets.csv"))
@@ -259,17 +288,18 @@ def write_table(key: str, rows: List[dict], out_dir: pathlib.Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build ranked phase00 d_truth CSV tables.")
-    parser.add_argument("--profiles-dir", required=True)
-    parser.add_argument("--results-dir", required=True)
+    parser.add_argument("--profiles-dir", required=True, nargs="+", type=pathlib.Path)
+    parser.add_argument("--results-dir", required=True, nargs="+", type=pathlib.Path)
     parser.add_argument("--tables-dir", required=True)
     args = parser.parse_args()
 
-    results_dir = pathlib.Path(args.results_dir)
+    if len(args.profiles_dir) != len(args.results_dir):
+        parser.error("--profiles-dir and --results-dir need the same number of folders")
     tables_dir = pathlib.Path(args.tables_dir)
     tables_dir.mkdir(parents=True, exist_ok=True)
 
-    tables = collect(pathlib.Path(args.profiles_dir), results_dir)
-    keys = tuple(f"{g}_{s}" for g in ("ae", "hc", "pca") for s in SIGNALS)
+    tables = collect(args.profiles_dir, args.results_dir)
+    keys = tuple(f"{g}_{s}" for g in ("ae", "deeper", "neuron", "hc", "pca") for s in SIGNALS)
     empty = [k for k in keys if k not in tables]
     if empty:
         print(f"[phase00-tables] no profile in groups {empty}: every group the thesis typesets "

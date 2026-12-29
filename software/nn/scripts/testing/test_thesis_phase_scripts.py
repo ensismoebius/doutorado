@@ -13,8 +13,10 @@ from the tracked winners.json.
 
 Run:  python3 scripts/testing/test_thesis_phase_scripts.py
 """
+import contextlib
 import csv
 import importlib.util
+import io
 import json
 import re
 import os
@@ -26,6 +28,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PIPELINE_DIR = os.path.join(os.path.dirname(HERE), "pipeline", "thesis")
@@ -55,6 +58,7 @@ def _load(path, name):
 
 GEN = _load(GENERATE, "thesis_generate_profiles")
 RANK_MOD = _load(RANK, "thesis_phase00_rank")
+TABLES_MOD = _load(TABLES, "thesis_phase00_tables")
 TDBN_REPORT = _load(os.path.join(PIPELINE_DIR, "12_thesis_tdbn_ablation_report.py"),
                     "thesis_tdbn_ablation_report")
 
@@ -210,6 +214,56 @@ class PhaseScripts(unittest.TestCase):
             self.assertEqual(winners[sig]["by_family"]["pca"]["label"], "pca/k8")
             self.assertEqual(winners[sig]["by_family"]["ae"]["label"], "autoencoder/ann-ae/latent8")
 
+    def others(self, scores):
+        """Alternative autoencoders {profile name: D_penalized}, in the folders of their phases; the arguments that rank them too."""
+        rows = {os.path.basename(rel)[:-5]: prof for rel, prof in (*GEN.phase00_depth(), *GEN.phase00_neuron())}
+        folders = {"p00d": [os.path.join(self.tmp, x) for x in ("p00depth", "res_depth")],
+                   "p00n": [os.path.join(self.tmp, x) for x in ("p00neuron", "res_neuron")]}
+        for name, d in scores.items():
+            profiles, results = folders[name[:4]]
+            write_json(os.path.join(profiles, f"{name}.json"), rows[name])
+            write_para(results, rows[name], d)
+        return rows, ["--profiles-dir", self.p00, *(f[0] for f in folders.values()), "--results-dir", self.res, *(f[1] for f in folders.values()),
+                      "--out", self.winners, "--stability-out", self.stability]
+
+    def test_rank_takes_a_deeper_autoencoder_or_another_neuron_when_it_is_the_best(self):
+        rows, args = self.others({"p00d_l4_ae_ann_base_voice": 0.21, "p00d_l3_ae_ann_tiny_eegpron": 9.0, "p00n_linear_ae_snn_latency_small_eegpron": 0.22,
+                                  # The initial arm repeats phase00: it must not be ranked, whatever it scored.
+                                  "p00n_base_ae_snn_latency_small_eegimag": 0.01})
+        r = subprocess.run([sys.executable, RANK, *args], check=False, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(self.winners) as f:
+            winners = json.load(f)
+        best = {sig: winners[sig]["by_family"]["ae"] for sig in SIGNALS}
+        self.assertEqual({sig: b["label"] for sig, b in best.items()},
+                         {"voice": "autoencoder/ann-ae/latent32/layers4", "eegpron": "autoencoder/snn-ae/latency/latent16/surrogate-piecewise_linear",
+                          "eegimag": "autoencoder/ann-ae/latent8"})
+        self.assertEqual(best["voice"]["feature_extraction"], rows["p00d_l4_ae_ann_base_voice"]["feature_extraction"])
+        self.assertEqual(GEN.load_winners(self.winners), winners)
+        cell = next(p for rel, p in GEN.phase01(winners, "voice") if rel.endswith("p01_cmp-ae_voice_dep.json"))
+        self.assertEqual(cell["feature_extraction"], rows["p00d_l4_ae_ann_base_voice"]["feature_extraction"])
+
+    def test_every_autoencoder_has_a_name_of_its_own_without_a_comma(self):
+        # csvsimple drops a row with a comma inside a field from the PDF, without an error.
+        auth = _load(AUTH_TABLES, "auth_tables")
+        for name in (RANK_MOD.extractor_label, auth.chosen_label):
+            labels = [name(fe) for fe in GEN.autoencoder_arms("voice")]
+            self.assertEqual(len(set(labels)), 81)
+            self.assertFalse([label for label in labels if "," in label])
+        for rel, prof in (*GEN.phase00_depth(), *GEN.phase00_neuron()):  # the tables of both chapters call it the same
+            stem = os.path.basename(rel)[:-5]
+            if not stem.startswith("p00n_base_"):
+                self.assertEqual(TABLES_MOD.parse_profile(stem, TABLES_MOD.signal_of(prof))["label"], auth.chosen_label(prof["feature_extraction"]), rel)
+
+    def test_generate_refuses_an_autoencoder_choice_made_from_other_results(self):
+        decisions = os.path.join(self.tmp, "decisions")
+        write_json(os.path.join(decisions, "pfae.json"), {"decision": "pfae", "inputs": ["results/thesis/pfae/gone.json"], "inputs_sha256": "0",
+                                                          "cells": {"coretto2017/voice/all/rep0/fold0": {"extractor": "x"}}})
+        r = self.generate("--winners", TRACKED_WINNERS, "--fused", "voice", "--calibration", TRACKED_CALIBRATION, "--decisions-dir", decisions)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("changed or are gone", r.stderr)
+        self.assertIn("Nothing was written", r.stderr)
+
     def test_stability_records_every_subset_of_every_signal(self):
         self.run_rank()
         with open(self.stability, newline="") as f:
@@ -360,7 +414,7 @@ class GeneratedTree(unittest.TestCase):
 
     def test_every_tracked_profile_is_what_the_generator_writes(self):
         rows = list(GEN.phase00()) + list(GEN.phase00_levels()) + list(GEN.phase00_frames())
-        rows += list(GEN.phase00_neuron())
+        rows += list(GEN.phase00_neuron()) + list(GEN.phase00_depth())
         if not self.phase00_only():
             _, _, fused = GEN.manifest_winners()
             winners = GEN.load_winners(TRACKED_WINNERS)
@@ -429,6 +483,35 @@ class PerFoldProfiles(unittest.TestCase):
                     del p["experiment"]["run_tag"], p["dataset"]["results_dir"]
                 self.assertEqual(got, want)
                 self.assertEqual(other, want)
+
+    def test_a_second_run_touches_only_the_profiles_that_change(self):
+        """The date of a profile asks for a new installation on the grid, so an equal profile keeps its date; and the choice
+        of the networks (different in each fold) does not stop the generator: the tasks read it from fold_choices.json."""
+        with tempfile.TemporaryDirectory() as tmp:
+            decisions, tree = os.path.join(tmp, "decisions"), os.path.join(tmp, "profiles")
+            os.makedirs(decisions)
+            with open(os.path.join(decisions, "pfskip.json"), "w", encoding="utf-8") as f:
+                json.dump({"cells": {"a": {"residual_shortcut": True, "residual_blocks": 1},
+                                     "b": {"residual_shortcut": False, "residual_blocks": 4}}}, f)
+            command = ["--winners", TRACKED_WINNERS, "--fused", "voice", "--calibration", TRACKED_CALIBRATION, "--decisions-dir", decisions]
+            with mock.patch.object(GEN, "PROFILES", tree), contextlib.redirect_stdout(io.StringIO()):
+                GEN.main(command)
+                files = [os.path.join(d, n) for d, _, names in os.walk(tree) for n in names if n != "profiles.manifest"]
+                for path in files:
+                    os.utime(path, (1, 1))
+                edited, extra = os.path.join(tree, "perfold", "pf01_dsnn_voice_dep.json"), os.path.join(tree, "perfold", "by_hand.json")
+                with open(edited, encoding="utf-8") as f:
+                    before = f.read()
+                for path in (edited, extra):
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write("{}")
+                GEN.main(command)
+                self.assertEqual([p for p in files if os.path.getmtime(p) != 1], [edited])
+                with open(edited, encoding="utf-8") as f:
+                    self.assertEqual(f.read(), before)
+                self.assertFalse(os.path.exists(extra))
+                GEN.main(["--phase00-only", "--decisions-dir", decisions])
+                self.assertFalse(os.path.exists(os.path.join(tree, "perfold")))
 
     def test_the_autoencoders_the_folds_took_are_offered_last_and_only_where_they_won(self):
         new_voice, new_ae = list(GEN.autoencoder_arms("voice"))[57], list(GEN.autoencoder_arms("eegpron"))[20]
@@ -586,6 +669,23 @@ class PerFoldProfiles(unittest.TestCase):
             want["dataset"]["results_dir"] = "results/thesis/p00neuron"
             want["feature_extraction"]["autoencoder"].update(changes[arm])
             self.assertEqual(prof, want, name)
+
+    def test_the_deeper_autoencoders_of_the_whole_base_are_those_of_the_folds(self):
+        rows = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00_depth()}
+        self.assertEqual(len(rows), 36 * len(SIGNALS))
+        base = {os.path.basename(rel)[:-5]: prof for rel, prof in GEN.phase00()}
+        for sig in SIGNALS:
+            mine = [prof["feature_extraction"] for name, prof in rows.items() if name.endswith(f"_{sig}")]
+            self.assertEqual(mine, list(GEN.autoencoder_arms(sig))[45:])
+        for name, prof in rows.items():  # only the layers change
+            _, layers, cell = name.split("_", 2)
+            want = json.loads(json.dumps(base["p00_" + cell]))
+            want["experiment"]["run_tag"] = prof["experiment"]["run_tag"]
+            want["dataset"]["results_dir"] = "results/thesis/p00depth"
+            for key in ("encoder_layer_spec", "decoder_layer_spec"):
+                want["feature_extraction"]["autoencoder"][key] = prof["feature_extraction"]["autoencoder"][key]
+            self.assertEqual(prof, want, name)
+            self.assertEqual(len(prof["feature_extraction"]["autoencoder"]["encoder_layer_spec"]), int(layers[1:]))
 
     def test_candidates_are_the_phase00_set_in_its_order(self):
         for sig in SIGNALS:
@@ -839,6 +939,12 @@ class Phase00Tables(unittest.TestCase):
         self.res = os.path.join(self.tmp, "results")
         self.tables = os.path.join(self.tmp, "tables")
         self.all00 = phase00_fixture(self.p00, self.res)
+        for rel, prof in (*GEN.phase00_depth(), *GEN.phase00_neuron()):  # one of each per signal is enough
+            name = os.path.basename(rel)[:-5]
+            if name.startswith(("p00d_l3_ae_ann_tiny_", "p00n_linear_ae_snn_latency_small_")):
+                write_json(os.path.join(self.p00, f"{name}.json"), prof)
+                write_para(self.res, prof, 5.0)
+                self.all00[name] = prof
         for name in os.listdir(self.p00):
             prof = self.all00[name[:-len(".json")]]
             d = 0.1 + 0.01 * len(name)
@@ -858,7 +964,7 @@ class Phase00Tables(unittest.TestCase):
     def test_writes_every_group_when_complete(self):
         r = self.run_tables()
         self.assertEqual(r.returncode, 0, r.stderr)
-        for fam in ("ae", "hc", "pca"):
+        for fam in ("ae", "deeper", "neuron", "hc", "pca"):
             for sig in SIGNALS:
                 self.assertTrue(os.path.isfile(os.path.join(self.tables,
                                                             f"phase00_{fam}_{sig}.csv")))

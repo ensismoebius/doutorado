@@ -28,6 +28,7 @@ import subprocess
 import sys
 import time
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -213,8 +214,12 @@ def study_paths():
         "perfis (software/nn/src/experiments/meeting01/profiles), use os resultados guardados.")
 
 
-def _of_commands(step, state, history, since):
-    """How far the commands of a step are. A command counts when it ended well after the steps it reads from."""
+def _of_commands(step, state, history, since, shared=frozenset()):
+    """How far the commands of a step are. A command counts when it ended well after the steps it reads from.
+
+    shared: the commands that other steps run too. They do not date this step: run again by another one, they would
+    make everything that reads this step look old.
+    """
     good = [n for n, _ in step.commands if history.get(n, {}).get("ok") and history[n]["at"] >= since]
     left, bad = [], None
     for name, box in step.commands:  # one that has to run again takes the following ones along: they read what it writes
@@ -233,7 +238,9 @@ def _of_commands(step, state, history, since):
         fact = f"{len(step.commands) - len(left)} de {len(step.commands)} comandos prontos" if len(left) < len(step.commands) else ""
         old = since and any(history.get(n, {}).get("ok") for n, _ in left)
         return "ready", fact or ("há resultados mais novos do que ele" if old else ""), "", 0, tuple(left)
-    return "done", f"em {workflow.day(max(history[n]['at'] for n, _ in step.commands))}", "", max(history[n]["at"] for n, _ in step.commands), ()
+    names = [n for n, _ in step.commands]
+    at = max(history[n]["at"] for n in ([n for n in names if n not in shared] or names))
+    return "done", f"em {workflow.day(at)}", "", at, ()
 
 
 def _of_grid(step, state, facts):
@@ -268,7 +275,10 @@ def facts(way, snap=None, known=None):
 def look(state, facts):  # noqa: PLR0912 -- one rule after the other, in the order in which they win
     """[Look], one for each step of the chosen way."""
     found, by_key = [], {}
-    for step in steps(state["way"], facts["known"]):
+    every = steps(state["way"], facts["known"])
+    times = Counter(name for step in every for name in {n for n, _ in step.commands})
+    shared = frozenset(name for name, count in times.items() if count > 1)
+    for step in every:
         since = max((by_key[k].at for k in step.redo if by_key[k].state != "skipped"), default=0)
         waits = [by_key[k] for k in step.needs if k in by_key and by_key[k].state not in OVER]
         note, at, left = "", 0.0, ()
@@ -290,11 +300,11 @@ def look(state, facts):  # noqa: PLR0912 -- one rule after the other, in the ord
             at = 0 if missing else max(p.stat().st_mtime for p in there)
             status, fact = ("ready", "") if missing else ("done", "já está aqui")
             if missing and step.commands:  # some commands may have ended already
-                state_of, fact, note, _, left = _of_commands(step, state, facts["history"], since)
+                state_of, fact, note, _, left = _of_commands(step, state, facts["history"], since, shared)
                 left = left or step.commands  # they ended well, and the file is gone
                 status = "failed" if state_of == "failed" else "ready"
         elif step.commands:
-            status, fact, note, at, left = _of_commands(step, state, facts["history"], since)
+            status, fact, note, at, left = _of_commands(step, state, facts["history"], since, shared)
             blocked = study_paths() if step.check == "study_paths" else ""
             if blocked and status not in OVER:
                 status, fact, note = "failed", "não roda nesta conta", blocked

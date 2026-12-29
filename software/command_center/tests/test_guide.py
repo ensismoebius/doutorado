@@ -198,6 +198,22 @@ def test_the_configuration_is_chosen_before_the_main_runs(tmp_path, monkeypatch)
     assert states["choices"] == "ready" and states["tables_skip"] == "ready" and states["tables_perfold"] == "locked"
 
 
+def test_the_profiles_are_written_again_after_the_autoencoder_choice(tmp_path, monkeypatch):
+    """The networks are trained with the chosen autoencoders only if the profiles are written again after the choice.
+    The same command also belongs to the step of the winners, whose readers take hours: they must not look old for it."""
+    names = [name for name, _ in next(s for s in guide.steps("scratch", KNOWN) if s.key == "choice_ae").commands]
+    assert names == ["other_pipeline_thesis:14_thesis_autoencoder_choice", "other_pipeline_thesis:00_thesis_generate_profiles"]
+    machine = Machine(tmp_path, monkeypatch)
+    guide_state.change(way="scratch")
+    while guide.current(machine.looks()).state not in guide.OVER:
+        machine.work(guide.current(machine.looks()))
+    for name in names:
+        machine.clock += 10
+        machine.history[name]["at"] = machine.clock
+    states = {k.step.key: k.state for k in machine.looks()}
+    assert {states[k] for k in ("winners", "pilot", "lr_scale", "world_margin", "choice_ae")} == {"done"} and states["choices"] == "ready"
+
+
 def test_the_authors_result_can_take_the_place_of_a_run(tmp_path, monkeypatch):
     machine = Machine(tmp_path, monkeypatch)
     guide_state.change(way="scratch")

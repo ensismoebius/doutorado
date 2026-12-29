@@ -10,6 +10,10 @@ the EEG condition is part of the signal, see EegPairing.hpp) and writes, per sig
 overall winner and the winner of each extractor family (hc, ae, pca; the Phase 01
 comparison profiles p01_cmp-<family>_* run those).
 
+Phase 00 offers autoencoders of 2 encoder layers. Phase p00depth trains the same ones with 3 to 6 on the
+same data, and p00neuron the SNN-AEs with another reset or surrogate. They enter the same ranking (decided
+2026-12-29: the folds may choose any of them, so the whole base has to rank them too).
+
 Selection uncertainty (issues 5 and 8). Every Phase 00 profile also scores its extractor on
 speaker subsets (e05_<tag>_paraconsistent_subsets.csv): each leave-one-speaker-out set, and
 the training speakers of every Phase 01 outer fold. The ranking is redone on each subset and
@@ -26,8 +30,9 @@ is refused -- a winner picked from a partial set is not the Phase 00 winner.
 
 Usage:
     python3 scripts/pipeline/thesis/01_thesis_phase00_rank.py \
-        --profiles-dir src/experiments/thesis/profiles/phase00 \
-        --results-dir  results/thesis/phase00 \
+        --profiles-dir src/experiments/thesis/profiles/phase00 src/experiments/thesis/profiles/p00depth \
+                       src/experiments/thesis/profiles/p00neuron \
+        --results-dir  results/thesis/phase00 results/thesis/p00depth results/thesis/p00neuron \
         --out          results/thesis/phase00/winners.json \
         --stability-out results/thesis/phase00/winner_stability.csv
 
@@ -133,13 +138,18 @@ def extractor_label(fe):
         if transform in ("dtwpt_frames", "dtwpt_frames_delta"):
             return f"{label}/{transform.removeprefix('dtwpt_')}"
         raise ValueError(f"unknown handcrafted.transform {transform!r}")
-    if strategy == "autoencoder":
+    if strategy == "autoencoder":  # only what differs from the initial layers, reset and surrogate is said
         ae = fe["autoencoder"]
         parts = [f"autoencoder/{ae['model']}"]
         if ae["model"] == "snn-ae":
             parts.append(ae["encoding"])
         # last encoder stage width == latent size (tiny/small/base = 8/16/32)
         parts.append(f"latent{ae['encoder_layer_spec'][-1].split(':')[1]}")
+        if len(ae["encoder_layer_spec"]) != 2:
+            parts.append(f"layers{len(ae['encoder_layer_spec'])}")
+        for key, initial in (("membrane_reset", "zero"), ("surrogate", "exponential")):
+            if ae.get(key, initial) != initial:
+                parts.append(f"{key}-{ae[key]}")
         return "/".join(parts)
     if strategy == "pca":
         # k == the AE latent sizes it is compared against (8/16/32)
@@ -150,23 +160,31 @@ def extractor_label(fe):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--profiles-dir", required=True)
-    ap.add_argument("--results-dir", required=True)
+    ap.add_argument("--profiles-dir", required=True, nargs="+", help="The phases to rank together.")
+    ap.add_argument("--results-dir", required=True, nargs="+", help="Their results, in the same order.")
     ap.add_argument("--out", required=True, help="Write winners JSON here.")
     ap.add_argument("--stability-out", required=True,
                     help="Write the per-subset ranking stability CSV here.")
     args = ap.parse_args()
 
-    profiles = sorted(glob.glob(os.path.join(args.profiles_dir, "*.json")))
-    if not profiles:
-        sys.exit(f"No profiles found in {args.profiles_dir}")
+    if len(args.profiles_dir) != len(args.results_dir):
+        ap.error("--profiles-dir and --results-dir need the same number of folders")
+    profiles, results_of = [], {}
+    for profiles_dir, results_dir in zip(args.profiles_dir, args.results_dir):
+        # The initial arm of p00neuron repeats trainings of phase00, which are ranked already.
+        found = [p for p in sorted(glob.glob(os.path.join(profiles_dir, "*.json")))
+                 if not os.path.basename(p).startswith("p00n_base_")]
+        if not found:
+            sys.exit(f"No profiles found in {profiles_dir}")
+        profiles += found
+        results_of.update(dict.fromkeys(found, results_dir))
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     from parameter_decisions import require_same_seed_rule
     summary_paths = []
     for p in profiles:
         with open(p, encoding="utf-8") as fh:
             prof = json.load(fh)
-        for cpath in expected_csvs(args.results_dir, prof):
+        for cpath in expected_csvs(results_of[p], prof):
             summary_paths.append(cpath.replace("_paraconsistent.csv", "_summary.json"))
     require_same_seed_rule(summary_paths, "01_rank")
 
@@ -183,7 +201,7 @@ def main():
                      f"stability needs every profile's subsets. Regenerate the profiles "
                      f"(00_thesis_generate_profiles.py) and re-run.")
 
-        csvs = expected_csvs(args.results_dir, prof)
+        csvs = expected_csvs(results_of[prof_path], prof)
         csvs += [c.replace("_paraconsistent.csv", "_paraconsistent_subsets.csv")
                  for c in csvs]
         absent = [c for c in csvs if not os.path.isfile(c)]
@@ -215,7 +233,7 @@ def main():
     if missing:
         listed = "\n  ".join(missing[:20])
         more = f"\n  ... and {len(missing) - 20} more" if len(missing) > 20 else ""
-        sys.exit(f"{len(missing)} expected result file(s) are missing under {args.results_dir}:"
+        sys.exit(f"{len(missing)} expected result file(s) are missing under {' and '.join(args.results_dir)}:"
                  f"\n  {listed}{more}\nRun those Phase 00 profiles first; the ranking is only "
                  f"defined over the complete set.")
 

@@ -2,7 +2,7 @@
 """thesis_make_smoke_profiles.py — Generate smoke-test copies of every Experiment05 profile.
 
 Mirrors src/experiments/thesis/profiles/{debug.json,phase00/*,phase01/*,biomex/*,pilot/*,world/*,bxworld/*,
- p00neuron/*,perfold/*,pfbiomex/*,pfworld/*,pfbxworld/*,pfneuron/*,pfskip/*,pfae/*,pflvl4/*} into
+ p00neuron/*,p00depth/*,perfold/*,pfbiomex/*,pfworld/*,pfbxworld/*,pfneuron/*,pfskip/*,pfae/*,pflvl4/*} into
 src/experiments/thesis/profiles/smoke/ with the SAME code-path-selecting fields
 (strategy, wavelet, scale, cepstral, modality, fusion_mode, classifier.type,
 nested_cv, standardize_features, …) but tiny run parameters, so a run exercises
@@ -94,6 +94,7 @@ def main():
     sources += sorted(glob.glob(os.path.join(PROFILES, "world", "*.json")))
     sources += sorted(glob.glob(os.path.join(PROFILES, "bxworld", "*.json")))
     sources += sorted(glob.glob(os.path.join(PROFILES, "p00neuron", "*.json")))
+    sources += sorted(glob.glob(os.path.join(PROFILES, "p00depth", "*.json")))
     # The per-fold protocol.
     for sub in ("perfold", "pfbiomex", "pftdbn", "pfneuron", "pfskip", "pfae", "pflvl4", "pfworld", "pfbxworld"):
         sources += sorted(glob.glob(os.path.join(PROFILES, sub, "*.json")))

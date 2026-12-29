@@ -92,8 +92,15 @@ EXPERIMENTS = {
         ("Pergunta", "As mesmas mudanças no neurônio melhoram o SNN-AE?"),
         ("O que é o SNN-AE", "Uma rede de pulsos que aprende a montar o vetor de características da gravação. Ela não reconhece a pessoa."),
         ("O que faz", "Treina o SNN-AE com cada mudança, para a voz e para o EEG, e calcula a pontuação da engenharia paraconsistente de características."),
-        ("Resposta", "Algumas mudanças pontuaram um pouco melhor. Por isso a escolha passou a ser feita também dentro de cada dobra, no experimento "
-                     "\"Escolha dos autoencoders\"."),
+        ("Para que serve", "Eles entram na mesma classificação dos outros extratores. A escolha também é feita dentro de cada dobra, no experimento "
+                           "\"Escolha dos autoencoders\"."),
+    ),
+    "p00depth": (
+        ("Pergunta", "Um autoencoder com mais camadas monta um vetor de características melhor, na base inteira?"),
+        ("O que faz", "Treina os autoencoders da seleção de características com 3 a 6 camadas no codificador, em vez de 2, para a voz e para o EEG, e "
+                      "calcula a pontuação da engenharia paraconsistente de características de cada um."),
+        ("Para que serve", "Eles entram na mesma classificação dos outros extratores. Se um deles for o melhor autoencoder de um sinal, é ele que vai "
+                           "para a comparação entre tipos de extrator."),
     ),
     "pfae": (
         ("Pergunta", "Em cada dobra, algum dos novos autoencoders monta um vetor de características melhor do que o usado hoje?"),

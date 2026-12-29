@@ -90,7 +90,7 @@ else
 fi
 
 step "Phase 00 ranking -> winners.json, winner_stability.csv"
-"$PY" $T/01_thesis_phase00_rank.py --profiles-dir $PROF/phase00 --results-dir $RES/phase00 \
+"$PY" $T/01_thesis_phase00_rank.py --profiles-dir $PROF/phase00 $PROF/p00depth $PROF/p00neuron --results-dir $RES/phase00 $RES/p00depth $RES/p00neuron \
   --out $RES/phase00/winners.json --stability-out $RES/phase00/winner_stability.csv
 
 step "every profile from the winners and the calibration -> $PROF/, profiles.manifest"
@@ -99,7 +99,7 @@ step "every profile from the winners and the calibration -> $PROF/, profiles.man
 
 step "tables of the fixed configuration (Phase 00, Phase 01, BIOMEX-DB)"
 "$PY" $T/thesis_build_phase00_paraconsistent_tables.py \
-  --profiles-dir $PROF/phase00 --results-dir $RES/phase00 --tables-dir $TABLES
+  --profiles-dir $PROF/phase00 $PROF/p00depth $PROF/p00neuron --results-dir $RES/phase00 $RES/p00depth $RES/p00neuron --tables-dir $TABLES
 "$PY" $T/thesis_build_phase01_auth_tables.py --protocol fixed \
   --profiles-dir $PROF/phase01 --results-dir $RES/phase01 --tables-dir $TABLES
 "$PY" $T/thesis_build_biomex_tables.py --protocol fixed \

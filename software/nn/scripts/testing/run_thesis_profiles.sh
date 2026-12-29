@@ -914,8 +914,8 @@ post_process_phase00() {
 
     echo "[post] ranking phase00 → winners.json"
     "$py" scripts/pipeline/thesis/01_thesis_phase00_rank.py \
-        --profiles-dir src/experiments/thesis/profiles/phase00 \
-        --results-dir  results/thesis/phase00 \
+        --profiles-dir src/experiments/thesis/profiles/{phase00,p00depth,p00neuron} \
+        --results-dir results/thesis/{phase00,p00depth,p00neuron} \
         --out          results/thesis/phase00/winners.json \
         --stability-out results/thesis/phase00/winner_stability.csv || { rc=$?; return $rc; }
 
@@ -932,8 +932,8 @@ post_process_phase00() {
 
     echo "[post] regenerating the thesis phase00 tables"
     "$py" scripts/pipeline/thesis/thesis_build_phase00_paraconsistent_tables.py \
-        --profiles-dir src/experiments/thesis/profiles/phase00 \
-        --results-dir results/thesis/phase00 \
+        --profiles-dir src/experiments/thesis/profiles/{phase00,p00depth,p00neuron} \
+        --results-dir results/thesis/{phase00,p00depth,p00neuron} \
         --tables-dir  ../../documentation/00-thesis/monography/tables || { rc=$?; return $rc; }
 
     echo "[post] done — review 'git diff src/experiments/thesis/profiles' before committing"

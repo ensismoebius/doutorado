@@ -445,8 +445,16 @@ The decoder mirrors the encoder, and the feature vector keeps its size. The dept
 wider than the 256 values it reads. Time does not stop it: on the target device an encoder takes tens of
 milliseconds of the 2 s allowed ([Response time](../Guides/Response-Time.md)). Limits to state: each layer is twice as
 wide as the next, so a deeper network also has more weights, and a difference cannot be put down to depth alone;
-a change of depth is not combined with a change of surrogate or reset. The whole-base ranking (Phase 00) has no
-deeper autoencoder yet: if a fold takes one, Phase 00 has to rank them too before its winners are quoted again.
+a change of depth is not combined with a change of surrogate or reset. The whole-base ranking (Phase 00)
+always ranks them too (author's decision, 2026-12-29, after BIOMEX-DB voice folds took deeper ones): phase `p00depth`,
+the same 36 configurations for each of the 3 signals (108 profiles), runs before the winners are chosen.
+`01_thesis_phase00_rank.py` ranks `phase00`, `p00depth` and `p00neuron` together, so any autoencoder that a fold may
+choose can also be the best of the whole base; if it is, the 6 `p01_cmp-ae_*` profiles change and run again.
+
+**What carries each choice to the next runs.** `results/decisions/pfae.json` (`14_`) → the profiles (`00_`, which refuses a
+choice whose results changed) → a new installation. The network of each fold does not go through the profiles: it is in
+`results/thesis/pool_choice/fold_choices.json` (`20_`), sent by `21_`. The comparison phases (`pf01_cmp-*`, `pftdbn`, `pflvl4`)
+keep the initial network on purpose: they change one thing at a time.
 
 The whole-base ranking (Phase 00) does not change: with the 33 configurations added, the ANN-AE is still the best
 autoencoder of the three signals (voice 1.7479 against 1.7642, pronounced EEG 1.7354 against 1.7795, imagined EEG

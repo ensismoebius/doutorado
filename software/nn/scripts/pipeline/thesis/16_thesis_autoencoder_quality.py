@@ -88,7 +88,7 @@ def neuron_arms(results=NN / "results/thesis/p00neuron"):
 
 def whole_base(phase00=None):
     """{signal: {kind: {"label", "neuron", "mean", "sd"}}} of the best of each kind on the whole Coretto base."""
-    ranked = phase00 or P00.collect(NN / "src/experiments/thesis/profiles/phase00", NN / "results/thesis/phase00")
+    ranked = phase00 or P00.collect([NN / "src/experiments/thesis/profiles/phase00"], [NN / "results/thesis/phase00"])
     arms, found = neuron_arms(), {}
     for signal in SIGNALS:
         row = lambda r: {"label": r["label"], "neuron": "", "mean": r["mean_d_penalized"], "sd": r["std_d_penalized"]}  # noqa: E731
@@ -121,7 +121,7 @@ def within_folds():
             folds = {}
             for path in sorted((NN / f"results/thesis/{phase}").glob(f"e05_e05_{prefix}_dsnn_{signal}_*_rep?_summary.json")):
                 run = json.loads(path.read_text(encoding="utf-8"))
-                labels = [P01.extractor_label(c["feature_extraction"]) for c in run["config"]["selection"]["extractor_candidates"]]
+                labels = [P01.chosen_label(c["feature_extraction"]) for c in run["config"]["selection"]["extractor_candidates"]]
                 rep = path.name.removesuffix("_summary.json")[-1]
                 for k, fold in enumerate(run["results"][0]["fold_models"]):
                     scores = {label: e["d_penalized"] for label, e in zip(labels, fold["selection"]["extractors"], strict=True) if "-AE" in label}

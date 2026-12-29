@@ -245,12 +245,23 @@ needs = ["login", "coretto_check"]
 time = "Minutos por configuração."
 
 [[step]]
+experiment = "p00depth"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+time = "De 4 a 20 horas de processador, divididas entre as tarefas."
+
+[[step]]
+experiment = "p00neuron"
+chapter = "Calibrar a disfonia e escolher o extrator"
+needs = ["login", "coretto_check"]
+
+[[step]]
 key = "winners"
 chapter = "Calibrar a disfonia e escolher o extrator"
 title = "Escolher o melhor extrator de cada sinal"
 paths = ["scratch"]
-needs = ["exp:phase00", "calibration"]
-redo = ["exp:phase00", "calibration"]
+needs = ["exp:phase00", "exp:p00depth", "exp:p00neuron", "calibration"]
+redo = ["exp:phase00", "exp:p00depth", "exp:p00neuron", "calibration"]
 what = "Ordena os extratores, isto é, as formas de montar o vetor de características, pela distância penalizada. Depois escreve as configurações dos experimentos seguintes com o vencedor de cada sinal e com a disfonia calibrada."
 why = "Os experimentos com configuração fixa usam o vencedor. Por isso eles só podem ser enviados depois deste passo."
 gives = "A lista de vencedores, as tabelas da Fase 00 e as configurações dos próximos experimentos."
@@ -260,7 +271,7 @@ care = "As configurações mudaram, então o programa que está no grid ficou an
 [[step.read]]
 file = "{repo}/documentation/00-thesis/monography/tables/phase00_hc_voice.csv"
 title = "Extratores clássicos da voz, do melhor para o pior"
-what = "Uma linha por extrator. Há uma tabela dessas para cada tipo de extrator (hc: contas clássicas; ae: redes; pca) e para cada sinal (voice: voz; eegpron: EEG da fala em voz alta; eegimag: EEG da fala imaginada)."
+what = "Uma linha por extrator. Há uma tabela dessas para cada tipo de extrator (hc: contas clássicas; ae: redes; deeper: redes com mais camadas; neuron: redes com outro neurônio; pca) e para cada sinal (voice: voz; eegpron: EEG da fala em voz alta; eegimag: EEG da fala imaginada)."
 columns = [["mean_d_penalized", "a distância penalizada, de 0 a 2. Quanto menor, melhor o vetor separa as pessoas"], ["mean_alpha", "quanto as gravações de uma mesma pessoa se parecem, de 0 a 1. Maior é melhor"], ["mean_beta", "quanto as gravações de pessoas diferentes se misturam, de 0 a 1. Menor é melhor"], ["fold_wins", "em quantas divisões das pessoas esse extrator ficou em primeiro"]]
 example = "o primeiro da lista é {configuration}, com distância penalizada {mean_d_penalized} e {fold_wins} divisões vencidas."
 care = "Compare só linhas do mesmo sinal: a distância da voz não serve para dizer se a voz é melhor do que o EEG."
@@ -383,25 +394,21 @@ needs = ["exp:warm"]
 [[step]]
 key = "choice_ae"
 chapter = "Escolher a configuração das redes"
-title = "Ver o autoencoder que cada dobra escolheu"
+title = "Escolher o autoencoder de cada dobra"
 paths = ["scratch"]
 needs = ["exp:pfae"]
 redo = ["exp:pfae"]
-what = "Lê o teste dos autoencoders e registra se alguma dobra trocou o seu modo de descrever a gravação por um dos autoencoders novos, olhando só as pessoas de treino."
+what = "Lê o teste dos autoencoders e registra se alguma dobra trocou o seu modo de descrever a gravação por um dos autoencoders novos, olhando só as pessoas de treino. Depois escreve de novo as configurações dos próximos experimentos, com os autoencoders escolhidos."
 why = "As redes do próximo teste recebem os números que esse modo produz. Se ele mudasse depois, o teste das redes, que é o mais demorado, teria de ser feito de novo."
-gives = "Na aba Execução, quantas dobras trocaram, e por qual autoencoder."
+gives = "Na aba Execução, quantas dobras trocaram, por qual autoencoder, e quantas configurações mudaram (\"new or changed\")."
 time = "Segundos."
-commands = [["other_pipeline_thesis:14_thesis_autoencoder_choice", ""]]
+commands = [["other_pipeline_thesis:14_thesis_autoencoder_choice", ""], ["other_pipeline_thesis:00_thesis_generate_profiles", "--winners results/thesis/phase00/winners.json --fused voice --calibration results/thesis/dysphonia_calibration/calibration.json"]]
+care = "Se alguma configuração mudou, o programa que está no grid ficou antigo. A etapa Instalar do próximo experimento pede uma instalação nova, e depois dela a memória das características é refeita. Se nada mudou, siga em frente."
 
 [[step]]
 experiment = "pfneuron"
 chapter = "Escolher a configuração das redes"
 needs = ["exp:warm", "choice_ae"]
-
-[[step]]
-experiment = "p00neuron"
-chapter = "Escolher a configuração das redes"
-needs = ["login", "coretto_check"]
 
 [[step]]
 experiment = "pfskip"

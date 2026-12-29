@@ -158,7 +158,7 @@ def fold_choice(prof: dict, fold: dict, f: pathlib.Path) -> dict:
         fail(f"{f}: fold {fold['fold']} ranks {len(sel['extractors'])} extractors and chose "
              f"#{idx}; the profile lists {len(cands)} candidates. The result is not this "
              f"profile's run.")
-    choice = {"extractor": extractor_label(cands[idx]["feature_extraction"]), "grid": None}
+    choice = {"extractor": chosen_label(cands[idx]["feature_extraction"]), "grid": None}
     if "grid_index" in sel:
         g = sel["grid"][sel["grid_index"]]
         choice["grid"] = (f"{g['hidden_width']}/{g['residual_blocks']}/"
@@ -383,6 +383,13 @@ def _phase00_tables():
 P00 = _phase00_tables()
 
 
+def chosen_label(fe: dict) -> str:
+    """extractor_label, and what changes in the neuron when a fold chose an SNN-AE that is not the initial one.
+    Apart from extractor_label, on which 16_thesis_autoencoder_quality.py joins an alternative with its initial one."""
+    neuron = P00.neuron_of(fe["autoencoder"]) if fe["strategy"] == "autoencoder" else ""
+    return extractor_label(fe) + (f" com {neuron}" if neuron else "")
+
+
 def extractor_label(fe: dict) -> str:
     if fe["strategy"] == "handcrafted":
         hc = fe["handcrafted"]
@@ -398,10 +405,13 @@ def extractor_label(fe: dict) -> str:
         if latent not in sizes:
             raise SystemExit(f"[auth-tables] ERROR: autoencoder latent {latent} is not one of "
                              f"the Phase 00 sizes {sorted(sizes)}")
+        size = sizes[latent]
+        if len(ae["encoder_layer_spec"]) != 2:  # the initial number of encoder layers is not said
+            size += f" com {len(ae['encoder_layer_spec'])} camadas"
         if ae["model"] == "ann-ae":
-            return f"ANN-AE ({sizes[latent]})"
+            return f"ANN-AE ({size})"
         if ae["model"] == "snn-ae":
-            return f"SNN-AE {ae['encoding']} ({sizes[latent]})"
+            return f"SNN-AE {ae['encoding']} ({size})"
         raise SystemExit(f"[auth-tables] ERROR: unknown autoencoder model {ae['model']}")
     return f"PCA (k = {fe['pca']['n_components']})"
 
@@ -427,7 +437,7 @@ def extractor_of(sets: dict, r: dict) -> str:
     """The extractor a cell used: the profile's own (fixed), or the folds' choice (per-fold)."""
     if sets["protocol"] == "per-fold":
         return most_chosen([c["extractor"] for c in r["choices"]])
-    return extractor_label(r["profile"]["feature_extraction"])
+    return chosen_label(r["profile"]["feature_extraction"])
 
 
 def selection_table(sets: dict, out_dir: pathlib.Path, stem: str = "perfold_selection") -> None:

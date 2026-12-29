@@ -366,14 +366,17 @@ def write_choice(key, rule, cells, inputs, not_tested=None, root=NN):
 def read_choice(decision, root=NN):
     """{cell: {parameter: value}}, or None while the test has not chosen."""
     path = root / CHOICES / f"{decision.key}.json"
-    if not path.is_file():
-        return None
+    return cells_of(path, root) if path.is_file() else None
+
+
+def cells_of(path, root=NN):
+    """The cells of a choice file, refused when the results it was made from changed or are gone."""
     choice = _json(path)
     inputs = [root / name for name in choice["inputs"]]
     gone = [str(p) for p in inputs if not p.is_file()]
     if not inputs or gone or fingerprint(inputs, root) != choice["inputs_sha256"]:
         raise DecisionError(f"{path} was made from files that changed or are gone ({', '.join(gone[:2]) or 'contents'}). "
-                            f"Run the report of \"{decision.key}\" again.")
+                            f"Run the report of \"{choice['decision']}\" again.")
     return choice["cells"]
 
 

@@ -307,12 +307,12 @@ TAB = rel(MONO / "tables")
 # arguments: tests/test_catalogue.py compares them, so the two cannot drift apart.
 TABLES_GROUP = Group("Tabelas e testes da tese", {
     "ranking": Target("Escolher o melhor extrator de cada sinal", (nn(
-        PY, f"{T}/01_thesis_phase00_rank.py", "--profiles-dir", f"{PROF}/phase00", "--results-dir", f"{RES}/phase00",
-        "--out", f"{RES}/phase00/winners.json", "--stability-out", f"{RES}/phase00/winner_stability.csv"),),
+        PY, f"{T}/01_thesis_phase00_rank.py", "--profiles-dir", f"{PROF}/phase00", f"{PROF}/p00depth", f"{PROF}/p00neuron",
+        "--results-dir", f"{RES}/phase00", f"{RES}/p00depth", f"{RES}/p00neuron", "--out", f"{RES}/phase00/winners.json", "--stability-out", f"{RES}/phase00/winner_stability.csv"),),
         ("python",), (f"software/nn/{RES}/phase00/winner*",), "segundos"),
     "phase00": Target("Montar as tabelas dos extratores (Fase 00)", (nn(
-        PY, f"{T}/thesis_build_phase00_paraconsistent_tables.py", "--profiles-dir", f"{PROF}/phase00",
-        "--results-dir", f"{RES}/phase00", "--tables-dir", TABLES),), ("python",), (f"{TAB}/phase00_*.csv",), "segundos"),
+        PY, f"{T}/thesis_build_phase00_paraconsistent_tables.py", "--profiles-dir", f"{PROF}/phase00", f"{PROF}/p00depth", f"{PROF}/p00neuron",
+        "--results-dir", f"{RES}/phase00", f"{RES}/p00depth", f"{RES}/p00neuron", "--tables-dir", TABLES),), ("python",), (f"{TAB}/phase00_*.csv",), "segundos"),
     "fixed": Target("Montar as tabelas da configuração fixa", (
         nn(PY, f"{T}/thesis_build_phase01_auth_tables.py", "--protocol", "fixed", "--profiles-dir", f"{PROF}/phase01",
            "--results-dir", f"{RES}/phase01", "--tables-dir", TABLES),

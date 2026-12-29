@@ -23,6 +23,7 @@
 #   Thesis-Per-Fold-Protocol.md section 8). The BIOMEX-DB units with T = 32 (pfbxn_t32_*) go with
 #   --partition=medium --time=3-00:00:00: at T = 16 one took up to 10.8 h, and the cost grows with T.
 #   THESIS_PHASE=p00neuron (126 profiles: the SNN-AE half of those ablations) --array=0-13
+#   THESIS_PHASE=p00depth (108 profiles: the autoencoders with 3 to 6 encoder layers, whole base) --array=0-5
 #   THESIS_PHASE=pfae   (10 profiles x 3: in each fold, the 81 autoencoders and the other extractors ranked) --array=0-29
 #   When the system is near Slurm's MaxJobCount a large array is refused whole: submit small groups
 #   with THESIS_UNITS instead (below); the markers are the same.
@@ -188,9 +189,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
-ALL_PHASES="phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld"
+ALL_PHASES="phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld) ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld) ;;
   *) refuse "THESIS_PHASE must be one of: ${ALL_PHASES//|/, } (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
@@ -258,7 +259,7 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
   phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfbxworld) SPLIT_REPEATS=1 ;;
 esac
 POOL_CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pool_choice/fold_choices.json}"

@@ -48,6 +48,7 @@ PHASE_LABELS = {
     "pfneuron": "Escolha das redes de autenticação",
     "pfskip": "Teste do atalho residual (sem tdBN)",
     "p00neuron": "Configurações do SNN-AE, base inteira",
+    "p00depth": "Autoencoders com mais camadas, base inteira",
     "pfae": "Escolha dos autoencoders",
     "perfold": "Autenticação, base de Coretto",
     "pfbiomex": "Autenticação, BIOMEX-DB",
@@ -83,7 +84,7 @@ def _decided_by():
 DECIDED_BY = _decided_by()
 TEXT = ("thesis:numbers", "thesis:pdf")
 AFTER = {  # after phase00 the profiles of the other fixed phases are written again too, which only rebuild does
-    "phase00": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
+    "phase00": ("thesis:rebuild",), "p00depth": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
     "biomex": ("tables:fixed", "tables:significance", *TEXT), "perfold": ("tables:perfold", "tables:significance", *TEXT),
     "pfbiomex": ("tables:perfold", "tables:significance", *TEXT), "pftdbn": ("tables:tdbn", *TEXT),
     "pflvl4": ("other_analysis:thesis_eeg_level_effect", *TEXT),
@@ -242,7 +243,7 @@ def _done(phase, unit):
 # Phases of many units of a few minutes: this many tasks, each running its units one after the other. A task is one
 # place in the cluster's queue, and when the cluster is full a place costs more time than such a unit. The markers are
 # the units' own, so a task sent again skips what is done, whichever task did it.
-TOGETHER = {"phase00": 8, "phase01": 12, "biomex": 8, "world": 10, "bxworld": 10}
+TOGETHER = {"phase00": 8, "p00depth": 6, "phase01": 12, "biomex": 8, "world": 10, "bxworld": 10}
 
 
 def _together(phase, units, args):
