@@ -84,7 +84,7 @@ def _decided_by():
 DECIDED_BY = _decided_by()
 TEXT = ("thesis:numbers", "thesis:pdf")
 AFTER = {  # after phase00 the profiles of the other fixed phases are written again too, which only rebuild does
-    "phase00": ("thesis:rebuild",), "p00depth": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
+    "phase00": ("thesis:rebuild",), "p00depth": ("thesis:rebuild",), "p00neuron": ("thesis:rebuild",), "phase01": ("tables:fixed", "tables:significance", *TEXT),
     "biomex": ("tables:fixed", "tables:significance", *TEXT), "perfold": ("tables:perfold", "tables:significance", *TEXT),
     "pfbiomex": ("tables:perfold", "tables:significance", *TEXT), "pftdbn": ("tables:tdbn", *TEXT),
     "pflvl4": ("other_analysis:thesis_eeg_level_effect", *TEXT),

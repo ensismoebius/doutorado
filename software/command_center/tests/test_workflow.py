@@ -227,7 +227,7 @@ def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
     main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra", decided_by=("main",), after=("tables:x",))
     differ = State("main", "later", "rerun", 2, ("voice: surrogate exponential, chosen sigmoid",))
     snap = replace(facts((main, later), {}, committed=("main", "later")), chosen=(differ, State("main", "local study", "rerun", 1, ("x",))))
-    assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo: outro valor foi escolhido")
+    assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo: valor antigo")
     assert "chosen sigmoid" in workflow.next_step(workflow.steps(later, snap)).help
     assert workflow.overall(main, snap)[0] == "before"
     assert [label for label, _ in workflow.missing_in_text("dobra", snap)] == ["Later", "local study"]
@@ -308,3 +308,80 @@ def test_how_long_says_only_what_is_known():
 
 def test_a_duration_is_told_in_the_unit_of_a_person():
     assert [workflow.lasting(s) for s in (30, 60, 5400, 7200, 100000, 172800)] == ["menos de 1 min", "1 min", "90 min", "2 h", "28 h", "2 dias"]
+
+
+def moved_to(snap, key, folder):
+    """The same facts, with the tasks of an experiment sent from another installed copy."""
+    snap.answer["campaigns"][key]["folder"] = folder
+    return snap
+
+
+def test_no_task_is_sent_from_a_copy_other_than_the_one_of_the_first_ones():
+    # 2026-12-29: pfskip ran in nn_v4 with nn_v6 chosen. Sending the rest would have moved the waiting tasks to nn_v6.
+    some = PREPARED | {"main": {"a": "COMPLETED", "b": "RUNNING"}}
+    assert workflow.cannot_send(MAIN, facts(EVERY, some)) == ""
+    snap = moved_to(facts(EVERY, some), "main", "old/copy")
+    assert "old/copy" in workflow.cannot_send(MAIN, snap) and FOLDER in workflow.cannot_send(MAIN, snap)
+    path = {s.key: s for s in workflow.steps(MAIN, snap)}
+    assert "old/copy" in path["install"].fact and (path["send"].state, path["send"].action) == ("waiting", "")
+
+
+@pytest.mark.parametrize("left", [{}, {"c": "CANCELLED"}, {"c": "TIMEOUT"}])  # never sent, cancelled, failed
+def test_an_experiment_in_another_copy_always_has_a_way_out(left):
+    """Its results come home first, and only then it starts again: "reset" forgets the folder they are in."""
+    sent = PREPARED | {"main": {"a": "COMPLETED", "b": "COMPLETED"} | left}
+    _, now = situation(MAIN, moved_to(facts(EVERY, sent), "main", "old/copy"))
+    assert (now.state, now.action) == ("failed", "fetch") and "old/copy" in now.help
+    home = {"main": {"at": 50, "jobs": ["main-a", "main-b"]}}
+    _, now = situation(MAIN, moved_to(facts(EVERY, sent, fetched=home), "main", "old/copy"))
+    assert (now.state, now.action) == ("failed", "reset")
+
+
+def test_a_whole_experiment_from_another_copy_goes_on_to_its_results():
+    snap = moved_to(facts(EVERY, PREPARED | {"main": dict.fromkeys("abc", "COMPLETED")}), "main", "old/copy")
+    assert situation(MAIN, snap)[1].key == "fetch" and workflow.moved(PREPARE, snap) == ""
+
+
+def test_cancelled_tasks_are_not_failures():
+    going = facts(EVERY, PREPARED | {"main": {"a": "COMPLETED", "b": "CANCELLED", "c": "RUNNING"}})
+    assert situation(MAIN, going)[0]["run"] == "running" and workflow.overall(MAIN, going)[0] == "running"
+    over = facts(EVERY, PREPARED | {"main": {"a": "COMPLETED", "b": "CANCELLED", "c": "COMPLETED"}})
+    _, now = situation(MAIN, over)
+    assert (now.key, now.action) == ("run", "retry") and "canceladas" in now.fact
+    assert "canceladas" in workflow.overall(MAIN, over)[1] and "falharam" not in workflow.overall(MAIN, over)[1]
+
+
+def test_results_made_with_other_profiles_are_not_taken_for_done():
+    snap = facts(EVERY, committed=("later",))
+    assert workflow.overall(LATER, snap)[1] == "já feita"
+    snap = replace(snap, outdated={"later": "x.json was not made with the profile of today"})
+    state, words, _ = workflow.overall(LATER, snap)
+    assert state == "failed" and words == "rodar de novo: perfil antigo"
+    again = replace(facts(EVERY, {"later": {"z": "RUNNING"}}, committed=("later",)), outdated={"later": "x"})
+    assert workflow.overall(LATER, again)[0] == "running"  # the new run is under way
+
+
+def test_the_check_of_the_profiles_reads_the_files_again_when_they_change(tmp_path, monkeypatch):
+    results, profiles = tmp_path / "results/thesis/later", tmp_path / workflow.parameter_decisions.PROFILES / "later"
+    results.mkdir(parents=True)
+    profiles.mkdir(parents=True)
+    monkeypatch.setattr(workflow, "NN", tmp_path)
+    monkeypatch.setattr(workflow, "_CHECKED", {})
+    campaign = make("later", "z", results="results/thesis/later")
+    config = '{"experiment": {"seed_rule": "mixed-v2", "run_tag": "%s"}, "training": {"epochs": %d}}'
+    (profiles / "p.json").write_text(config % ("p", 5))
+    (results / "e05_e05_p_rep0_summary.json").write_text('{"config": %s}' % (config % ("p_rep0", 5)))
+    assert workflow.not_of_today(campaign) == ""
+    (profiles / "p.json").write_text(config % ("p", 60))
+    said = workflow.not_of_today(campaign)
+    assert "training.epochs" in said and str(tmp_path) not in said
+    assert workflow.not_of_today(make("other", "z", results="results/somewhere")) == ""
+
+
+def test_an_old_answer_is_marked_until_the_new_run_ends(monkeypatch):
+    monkeypatch.setattr(workflow.explain, "experiment", lambda *_: (("Pergunta", "?"), ("Resposta", "Não.")))
+    snap = facts(EVERY, committed=("later",))
+    assert workflow.about(LATER, snap)[1][0] == "Resposta"
+    assert workflow.about(LATER, replace(snap, outdated={"later": "x"}))[1][0].startswith("Resposta da execução anterior")
+    assert workflow.about(LATER, facts(EVERY, {"later": {"z": "RUNNING"}}, committed=("later",)))[1][0].startswith("Resposta da execução anterior")
+    assert workflow.about(LATER, facts(EVERY, {"later": {"z": "COMPLETED"}}))[1][0] == "Resposta"

@@ -40,3 +40,21 @@ def records_of_their_own(tmp_path, monkeypatch):
 def raspberry_login_of_its_own(tmp_path, monkeypatch):
     """No test reads or writes the author's login of the Raspberry Pi."""
     monkeypatch.setattr(settings.raspberry_pi, "LOGIN", tmp_path / "no-raspberry.env")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def windows_are_closed_before_python_ends():
+    """Without this Qt is taken down while Python forgets its modules, in any order, and the process crashed at the very end about once in a few runs."""
+    yield
+    if "PySide6.QtWidgets" not in sys.modules:
+        return
+    import shiboken6
+    from PySide6.QtCore import QEvent
+    app = sys.modules["PySide6.QtWidgets"].QApplication.instance()
+    if app is None:
+        return
+    for widget in app.topLevelWidgets():
+        widget.deleteLater()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    app.processEvents()
+    shiboken6.delete(app)

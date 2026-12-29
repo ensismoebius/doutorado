@@ -46,6 +46,7 @@ import gridunesp_config  # noqa: E402  (the path insert must run first)
 MARK = "GRID-ANSWER "
 FETCHED = OUT / "fetched.json"  # of GridUnesp; another grid has its own (_fetched_file). {campaign: {"at": when, "jobs": [the finished jobs whose results came home]}}
 FAILED = ("FAILED", "TIMEOUT", "CANCELLED", "OUT_OF_MEMORY", "NODE_FAIL", "BOOT_FAIL", "DEADLINE", "PREEMPTED")
+BROKEN = tuple(s for s in FAILED if s != "CANCELLED")  # it went wrong by itself; a cancelled task was stopped by a person
 STATES = {  # what the window writes for each Slurm state
     "WAITING": "esperando vaga", "PENDING": "na fila", "RUNNING": "rodando", "COMPLETING": "terminando", "COMPLETED": "pronta",
     "FAILED": "falhou", "TIMEOUT": "passou do tempo", "CANCELLED": "cancelada", "OUT_OF_MEMORY": "faltou memória",
@@ -158,7 +159,30 @@ def call(do, **request):
 
 def status(known):
     """Where everything is: the answer of grid_remote.status, with the programs installed for these campaigns."""
-    return call("status", installs={c.folder: c.stamp for c in known.values()}, counted={k: c.counted for k, c in known.items() if c.counted})
+    return as_seen(call("status", installs={c.folder: c.stamp for c in known.values()}, counted={k: c.counted for k, c in known.items() if c.counted}))
+
+
+ASKS = "; precisa de uma decisão"  # how the watch on the cluster ends the message of a task that failed (grid_remote.look_at)
+
+
+def as_seen(answer):
+    """The cluster's answer with two things said as a person sees them.
+
+    A running task that a person cancels is asked to stop and leaves with an error code, so Slurm calls it FAILED: here it is
+    CANCELLED. And the message of a failure asks for a decision for ever: once the task was sent again, or ended well, it says so.
+    """
+    for campaign in answer["campaigns"].values():
+        tasks = campaign["tasks"]
+        for task in tasks.values():
+            if task["state"] in BROKEN and task.get("asked_to_stop"):
+                task["state"] = "CANCELLED"
+        for i, event in enumerate(campaign["events"]):
+            found = re.search(r" (\S+): o trabalho (\d+) ", event)
+            if event.endswith(ASKS) and found:
+                task = tasks.get(found[1])
+                if task is None or task.get("job") != found[2] or task["state"] == "COMPLETED":
+                    campaign["events"][i] = event.removesuffix(ASKS) + "; já resolvido"
+    return answer
 
 
 def seconds(limit):
@@ -276,9 +300,12 @@ def fetch(campaign, show=print):
                         "descreva-a em campaigns.py)")
     ssh, target, env = connection()
     # The status also opens the shared connection, which rsync then reuses.
-    tasks = call("status")["campaigns"].get(campaign.key, {"tasks": {}})["tasks"]
-    ended = sorted(t["job"] for t in tasks.values() if t["state"] == "COMPLETED")
-    folder, remote = NN / campaign.results, f"{campaign.folder}/{campaign.results}"
+    sent = call("status")["campaigns"].get(campaign.key)
+    ended = sorted(t["job"] for t in sent["tasks"].values() if t["state"] == "COMPLETED") if sent else []
+    # The tasks wrote in the copy of the program they were sent from, which may not be the one of the settings any more.
+    source = sent["folder"] if sent else campaign.folder
+    show(f"trazendo de ~/{source} no grid")
+    folder, remote = NN / campaign.results, f"{source}/{campaign.results}"
     tracked = set(subprocess.run(["git", "ls-files", "."], cwd=folder, capture_output=True, text=True, check=True).stdout.splitlines()
                   ) if folder.is_dir() else set()
     via = " ".join(ssh[2:]) if ssh[0] == "sshpass" else " ".join(ssh)
@@ -406,6 +433,9 @@ def main():
             parser.error("forget precisa de --tasks: as tarefas canceladas ou que falharam e foram trocadas por outras")
         print(call("forget", campaign=campaign.key, names=names))
     elif a.do in ("cancel", "retry"):
+        why = workflow.moved(campaign, workflow.snapshot(known, status(known))) if a.do == "retry" else ""
+        if why:
+            sys.exit(f"Nada foi reenviado. {why}")
         chosen = names or list(call("status")["campaigns"][campaign.key]["tasks"])
         print(call("cancel", campaign=campaign.key, names=chosen) if a.do == "cancel" else retry(campaign, chosen, extra))
     elif a.do == "log":
@@ -415,6 +445,9 @@ def main():
     elif a.do == "fetch":
         fetch(campaign)
     elif a.do == "adopt":
+        why = workflow.moved(campaign, workflow.snapshot(known, status(known)))
+        if why:
+            sys.exit(f"Nada foi anotado. {why}")
         print(adopt(campaign, dict(item.split("=", 1) for item in a.rest)))
 
 

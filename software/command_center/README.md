@@ -268,6 +268,12 @@ run.sh jobs submit window
 - **Tables made outside the window** count too: the step is done when what its commands write is newer than the results that arrived
   and the PDFs were made from the tables of now (`rebuilt` in `workflow.py`).
 - **After a new install**, "Começar de novo" (`reset`) forgets the campaign so it can be sent again.
+- **One experiment, one installed copy.** When the settings point to another folder of the cluster than the one an experiment was
+  sent from, its results are fetched from the folder where it ran, and nothing more of it can be sent or sent again until "Começar
+  de novo": the cluster keeps one folder per experiment, so its waiting tasks would change version (`moved` in `workflow.py`).
+- **Results in git are not always done.** The map compares each summary of `results/thesis/<phase>` with its profile of today, as the
+  programs that write the tables do, and says "rodar de novo: perfil antigo" when they differ (`not_of_today` in `workflow.py`).
+- **Cancelled is not failed.** A running task that a person cancels leaves with an error code; it is shown as cancelled (`as_seen` in `grid.py`).
 - The button "Esquecer…" does the same as `forget`, for the tasks replaced by others.
 - The records live in `~/.thesis_grid` on the cluster. Jobs sent some other way can be followed with `adopt`.
 - One connection is shared for ten minutes, because the cluster locks out an address that logs in too often. A

@@ -518,6 +518,8 @@ def grid_group():
             ("grid",), (), "10 a 30 min",
             "Troca o programa instalado no grid. A memória das características precisa ser refeita depois (etapa de 3 h). "
             "O próprio script recusa se houver trabalho rodando nessa pasta.", manual=True),
+        "send_choices": Target("Mandar ao grid a rede escolhida em cada dobra", (nn(
+            f"{T}/21_thesis_send_choices.sh", GRIDUNESP_REMOTE_DIR=thesis),), ("grid",), (), "segundos", manual=True),
         "deploy_paper": Target("Instalar o estudo preliminar no grid", (nn(
             f"{M}/gridunesp_deploy.sh", SKIP_ENV_SETUP="if-present", GRIDUNESP_REMOTE_DIR=paper, GRIDUNESP_TARGETS="meeting01", GRIDUNESP_BUILD_CPUS=cpus),),
             ("grid",), (), "10 a 30 min",

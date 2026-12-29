@@ -531,7 +531,7 @@ class GridPanel(QWidget):
         if key.startswith("@"):
             self.show_explanation("Etapa: Instalar o programa", explain.step("install"))
         else:
-            self.show_explanation(self.campaigns[key].label, explain.experiment(self.campaigns[key], self.campaigns))
+            self.show_explanation(self.campaigns[key].label, workflow.about(self.campaigns[key], self.snap) if self.snap else explain.experiment(self.campaigns[key], self.campaigns))
 
     def open_step(self, key):
         """A step was clicked: choose it, and say what it is."""
@@ -667,7 +667,7 @@ class GridPanel(QWidget):
 
     def announce(self, key, campaign, tasks):
         """Tell the desktop when a campaign ends, or when a task of it newly fails."""
-        failed = {n for n, t in tasks.items() if t["state"] in grid.FAILED}
+        failed = {n for n, t in tasks.items() if t["state"] in grid.BROKEN}
         done = bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED") for t in tasks.values())
         old = self.before.get(key)
         self.before[key] = (done, failed)
@@ -708,10 +708,10 @@ class GridPanel(QWidget):
             prepared = all(path[k].state == "done" for k in ("install", "prepare") if k in path)
             waiting = workflow.count(tasks, "WAITING")
             enabled = {
-                "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and bool(set(names) - set(tasks)),
+                "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and not workflow.moved(campaign, self.snap) and bool(set(names) - set(tasks)),
                 # sending needs a whole program in the grid; a half-installed one would fail the task again
                 "forget": bool(names) and all(tasks.get(n, {}).get("state") in grid.FAILED for n in names),
-                "retry": bool(self.failed()) and self.answer["installs"][campaign.folder]["state"] == "ready", "pause": bool(waiting),
+                "retry": bool(self.failed()) and not workflow.moved(campaign, self.snap) and self.answer["installs"][campaign.folder]["state"] == "ready", "pause": bool(waiting),
                 "first": bool(waiting) and not facts["paused"] and bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
                 "reset": bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
             self.buttons["pause"].setText("Continuar o envio" if facts["paused"] else "Pausar o envio")

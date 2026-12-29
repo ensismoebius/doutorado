@@ -386,7 +386,7 @@ class StepStrip(QWidget):
 # The kinds of task in the bar: (name, states, colour).
 KINDS = (("prontas", ("COMPLETED",), "#009E73"), ("rodando", ("RUNNING", "COMPLETING"), "#3A9BDC"),
          ("na fila", ("PENDING", "UNKNOWN"), "#E69F00"), ("esperando vaga", ("WAITING",), "#F0E442"),
-         ("com falha", (), "#D55E00"), ("não enviadas", (None,), "#8c8c8c"))
+         ("canceladas", ("CANCELLED",), "#CC79A7"), ("com falha", (), "#D55E00"), ("não enviadas", (None,), "#8c8c8c"))
 
 
 def kind_of(state):

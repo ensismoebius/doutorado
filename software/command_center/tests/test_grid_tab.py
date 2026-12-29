@@ -47,6 +47,7 @@ def tab(cluster, tmp_path, monkeypatch):
     monkeypatch.setattr(grid, "FETCHED", tmp_path / "fetched.json")
     monkeypatch.setattr(workflow.engine, "HISTORY", tmp_path / "history.json")
     monkeypatch.setattr(workflow, "rebuilt", lambda *_: None)  # its command is not in the catalogue
+    monkeypatch.setattr(workflow.parameter_decisions, "states", lambda: ())  # of the real results: seconds of reading that this tab does not show
     monkeypatch.setattr(grid_panel.SendDialog, "exec", lambda self: grid_panel.QDialog.DialogCode.Accepted)
     monkeypatch.setattr(grid_panel.QMessageBox, "question", lambda *_: grid_panel.QMessageBox.StandardButton.Yes)
     monkeypatch.setattr(grid_panel.shutil, "which", lambda _: None)
@@ -402,17 +403,17 @@ def test_a_running_task_shows_how_far_it_is(tab, tmp_path):
     assert line(panel, "b").text(3) == "ainda sem previsão"
 
 
-SIX = (["COMPLETED", "RUNNING", "PENDING", "WAITING", "FAILED", None], "fim de 1 das 2 rodando: talvez 29/12 às 00:10")
+EVERY_KIND = (["COMPLETED", "RUNNING", "PENDING", "WAITING", "CANCELLED", "FAILED", None], "fim de 1 das 2 rodando: talvez 29/12 às 00:10")
 
 
 @pytest.mark.parametrize("width, together", [(1900, True), (1250, False)])
 def test_the_bar_goes_beside_the_box_when_there_is_room(tab, tmp_path, width, together):
-    """Height is what the tab has least of. With six kinds of task at once a common screen has no room for both on one line."""
+    """Height is what the tab has least of. With every kind of task at once a common screen has no room for both on one line."""
     panel, _, press = tab
     install(tmp_path)
     press(panel.update_button)
     panel.choose("main")
-    panel.bar.draw(*SIX)
+    panel.bar.draw(*EVERY_KIND)
     panel.show()
     for size in (width, 1250 + 1900 - width, width):  # and it comes back after another width
         panel.resize(size, 900)
@@ -426,7 +427,7 @@ def test_the_bar_is_never_cut(width, lines):
     """Buttons, bar and end take two lines when one is too short."""
     app = gui.QApplication.instance() or gui.application()
     bar = grid_panel.flow_view.TaskBar()
-    bar.draw(*SIX)
+    bar.draw(*EVERY_KIND)
     bar.show()
     bar.resize(width, 80)
     app.processEvents()
