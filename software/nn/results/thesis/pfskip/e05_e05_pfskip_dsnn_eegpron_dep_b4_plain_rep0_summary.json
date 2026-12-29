@@ -1,0 +1,2620 @@
+{
+  "classifier": "dsnn",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "residual_shortcut": false,
+      "text_mode": "dependent",
+      "type": "dsnn"
+    },
+    "dataset": {
+      "eeg_condition": "pronounced",
+      "max_samples": 0,
+      "modality": "eeg",
+      "results_dir": "results/thesis/pfskip",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+      "source": "coretto2017"
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0",
+      "seed": 42,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": true,
+      "extractor_candidates": [
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "haar"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "haar"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub4"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub4"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub6"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub6"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub8"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub8"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub10"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub10"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub12"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub12"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub14"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub14"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub16"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub16"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub18"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub18"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub20"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub20"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub22"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub22"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub24"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub24"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub26"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub26"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub28"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub28"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub30"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub30"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub32"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub32"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub34"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub34"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub36"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub36"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub38"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub38"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub40"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub40"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub42"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub42"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub44"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub44"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub46"
+            },
+            "strategy": "handcrafted"
+          }
+        },
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": true,
+              "descriptors": [
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 2,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "daub46"
+            },
+            "strategy": "handcrafted"
+          }
+        }
+      ],
+      "hidden_widths": [
+        128
+      ],
+      "inner_k": 4,
+      "learning_rates": [
+        0.0010000000474974513,
+        0.0003000000142492354
+      ],
+      "rank_modality": "eeg",
+      "residual_blocks": [
+        4
+      ],
+      "score_hidden_layer": false,
+      "weight_decays": [
+        0.0,
+        9.999999747378752e-05
+      ]
+    },
+    "training": {
+      "batch_normalization": "none",
+      "epochs": 50,
+      "firing_rate_reg_lambda": 0.0,
+      "gradient_clip_norm": 0.0,
+      "k_folds": 5,
+      "membrane_reset": "zero",
+      "optimizer_type": "adam",
+      "samples_per_batch": 32,
+      "snn_time_steps": 16,
+      "standardize_features": true,
+      "surrogate": "exponential"
+    }
+  },
+  "config_hash": 366443441261760718,
+  "dataset": {
+    "n_samples": 1974,
+    "n_stimuli": 11,
+    "n_subjects": 15
+  },
+  "modality": "eeg",
+  "protocol": "per-fold",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.11142906834302198,
+      "energy": {
+        "accesses": 1011926.0130965684,
+        "fp_adds": 345674.94774145156,
+        "fp_macs": 13327.0,
+        "mem_nj": 14151.298491827632,
+        "nj": 14556.062256556304,
+        "nj_as_executed": 15321.826256556305,
+        "nj_sram1m": 101597.36507438553,
+        "nj_sram32k": 20643.28402666004,
+        "nj_sram8k": 10524.023895694358,
+        "ops_nj": 404.763764728673,
+        "spikes": 3265.8301277861538
+      },
+      "feature_set": "per-fold-eeg",
+      "final_sops": 326964,
+      "fold_models": [
+        {
+          "energy": {
+            "accesses": 1037433.5606936414,
+            "fp_adds": 354193.0867052023,
+            "fp_macs": 13327.0,
+            "mem_nj": 14517.431053514822,
+            "nj": 14930.708270277828,
+            "nj_as_executed": 15696.47227027783,
+            "nj_sram1m": 104156.63328612715,
+            "nj_sram32k": 21161.948430635835,
+            "nj_sram8k": 10787.612823699421,
+            "ops_nj": 413.2772167630058,
+            "spikes": 3312.699421965318
+          },
+          "epochs_run": 50,
+          "final_train_loss": 0.08705567568540573,
+          "fold": 0,
+          "infer_ms": 285.016522,
+          "model_path": "results/thesis/pfskip/models/e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0/per-fold-eeg/fold_0.bin",
+          "selection": {
+            "extractor_index": 1,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.462226218492089,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.4467289733163393,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.5931684612159402,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.614173287301378,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6640243664606154,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.670908218403668,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6738428552693274,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6836736959089775,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6987545440236003,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7081463577848546,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7140046292201518,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7246462764370767,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6874430586377192,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7016712310200193,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.681971604963936,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6940068708734661,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6826603939094922,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6938490272923012,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.660373113081625,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6713800414407782,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6513314989762145,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6621551651430178,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6537003512803747,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.665678449454691,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6582626888395156,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6711735491882744,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.673136398767621,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6844731057298123,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6630971612155887,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6734044722353347,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6737944268924068,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6838685827719393,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6672816685599774,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6783054678936609,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6603371325117073,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6724850543835632,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.658218491436512,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6702425080461343,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.653234782943986,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6643452275953874,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6590888542323194,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6697680229941665,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6637743178630815,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.673958634688593,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6597609774827347,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6714912006400326,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 445635.391406,
+            "grid": [
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3854748603351955,
+                  0.2616279069767442,
+                  0.2752808988764045,
+                  0.3968253968253968
+                ],
+                "inner_eer_snorm": [
+                  0.37988826815642457,
+                  0.2616279069767442,
+                  0.2696629213483146,
+                  0.3968253968253968
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.32980226575343524,
+                "mean_inner_eer_snorm": 0.32700112332672004,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.388268156424581,
+                  0.27325581395348836,
+                  0.24157303370786518,
+                  0.3862433862433862
+                ],
+                "inner_eer_snorm": [
+                  0.3854748603351955,
+                  0.2761627906976744,
+                  0.24719101123595505,
+                  0.3862433862433862
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.3223350975823302,
+                "mean_inner_eer_snorm": 0.3237680121280528,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3463687150837989,
+                  0.18604651162790697,
+                  0.22752808988764045,
+                  0.3439153439153439
+                ],
+                "inner_eer_snorm": [
+                  0.33519553072625696,
+                  0.17151162790697674,
+                  0.23595505617977527,
+                  0.3333333333333333
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.27596466512867257,
+                "mean_inner_eer_snorm": 0.2689988870365856,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.37988826815642457,
+                  0.19186046511627908,
+                  0.21910112359550563,
+                  0.3439153439153439
+                ],
+                "inner_eer_snorm": [
+                  0.36312849162011174,
+                  0.19186046511627908,
+                  0.2247191011235955,
+                  0.3439153439153439
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.2836913001958883,
+                "mean_inner_eer_snorm": 0.28090585044383254,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              }
+            ],
+            "grid_index": 2,
+            "param_count": 71198
+          },
+          "snorm": {
+            "auc_snorm": 0.8323702422145328,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.27058823529411763,
+            "eer_tnorm": 0.2852941176470588,
+            "eer_znorm": 0.2647058823529412,
+            "mean_cohort_score": 0.5451689169338909
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.015625,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3092372651734104,
+            0.27464832460260113,
+            0.298915620484104,
+            0.3363890895953757,
+            0.39833871477601157
+          ],
+          "train_ms": 32974.771591
+        },
+        {
+          "energy": {
+            "accesses": 1049321.5988372094,
+            "fp_adds": 358191.0581395349,
+            "fp_macs": 13327.0,
+            "mem_nj": 14669.249476744186,
+            "nj": 15086.51407732558,
+            "nj_as_executed": 15852.27807732558,
+            "nj_sram1m": 105349.42448430235,
+            "nj_sram32k": 21403.696577325583,
+            "nj_sram8k": 10910.48058895349,
+            "ops_nj": 417.26460058139537,
+            "spikes": 3418.5755813953488
+          },
+          "epochs_run": 50,
+          "final_train_loss": 0.004320709966123104,
+          "fold": 1,
+          "infer_ms": 293.399055,
+          "model_path": "results/thesis/pfskip/models/e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0/per-fold-eeg/fold_1.bin",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.4882644870344164,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.516580433456537,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.632281497773784,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6574599212869445,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.70919414179508,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7208214570247578,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7250081628516853,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7369095537480221,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7216587750398964,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7339602601280846,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7400433931891266,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7527088451202997,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.716300918186095,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.732222462984072,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7040222529305147,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7180185347913677,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7086770934515922,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.721944739054985,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6908517808121593,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.703974565422572,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.687337840633293,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7001465018061799,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.687292618916224,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7009723205726504,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.694283629528644,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7089519360647956,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7004374068192234,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7142234531846685,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.689413881731945,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7023012439441838,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6938639668323052,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7063424069055244,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6887063527075197,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7016354527090045,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6867741242030225,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7008492126952777,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6809326134874945,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6949553866564577,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6792938365859085,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6927101811399192,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.67981805036603,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.692673848258203,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.686471805328524,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.698888707922037,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6855365614945814,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6992951794540456,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 441545.464831,
+            "grid": [
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.4514285714285714,
+                  0.3711340206185567,
+                  0.44662921348314605,
+                  0.16279069767441862
+                ],
+                "inner_eer_snorm": [
+                  0.44285714285714284,
+                  0.36855670103092786,
+                  0.43820224719101125,
+                  0.17151162790697674
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.3579956258011732,
+                "mean_inner_eer_snorm": 0.3552819297465147,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.41714285714285715,
+                  0.36082474226804123,
+                  0.4044943820224719,
+                  0.16279069767441862
+                ],
+                "inner_eer_snorm": [
+                  0.42857142857142855,
+                  0.36082474226804123,
+                  0.3960674157303371,
+                  0.1686046511627907
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.3363131697769472,
+                "mean_inner_eer_snorm": 0.3385170594331494,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.37714285714285717,
+                  0.4175257731958763,
+                  0.449438202247191,
+                  0.16279069767441862
+                ],
+                "inner_eer_snorm": [
+                  0.38571428571428573,
+                  0.4097938144329897,
+                  0.43258426966292135,
+                  0.1744186046511628
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.3517243825650858,
+                "mean_inner_eer_snorm": 0.35062774361533994,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.4114285714285714,
+                  0.4072164948453608,
+                  0.43820224719101125,
+                  0.1686046511627907
+                ],
+                "inner_eer_snorm": [
+                  0.44,
+                  0.4072164948453608,
+                  0.43820224719101125,
+                  0.1744186046511628
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.35636299115693354,
+                "mean_inner_eer_snorm": 0.36495933667188374,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              }
+            ],
+            "grid_index": 1,
+            "param_count": 71198
+          },
+          "snorm": {
+            "auc_snorm": 0.8997058926508176,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.20710059171597633,
+            "eer_tnorm": 0.21005917159763313,
+            "eer_znorm": 0.20118343195266272,
+            "mean_cohort_score": 0.6657348153544362
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.015625,
+            0.015625,
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3142345339752907,
+            0.28733932140261625,
+            0.3119804914607558,
+            0.3155915016351744,
+            0.44008050962936046
+          ],
+          "train_ms": 33826.047788
+        },
+        {
+          "energy": {
+            "accesses": 791525.1487179486,
+            "fp_adds": 271998.3076923077,
+            "fp_macs": 13327.0,
+            "mem_nj": 11037.876109181143,
+            "nj": 11369.026139437554,
+            "nj_as_executed": 12134.790139437555,
+            "nj_sram1m": 79483.66490205127,
+            "nj_sram32k": 16161.653004615382,
+            "nj_sram8k": 8246.401517435896,
+            "ops_nj": 331.1500302564102,
+            "spikes": 2636.774358974359
+          },
+          "epochs_run": 50,
+          "final_train_loss": 0.006169915199279785,
+          "fold": 2,
+          "infer_ms": 281.004643,
+          "model_path": "results/thesis/pfskip/models/e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0/per-fold-eeg/fold_2.bin",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.3608413113514144,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.3866801046686916,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.5657179948409907,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6023325905312877,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6422175284109948,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.662411549850288,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6495693474307476,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.675426783508125,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6699716791551151,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6957813156889308,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6846525485867936,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7104160501249657,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6555853550122173,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.683471799036152,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6480966142998503,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6753172122091637,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.649866855639552,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6756356356092947,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6291024005493524,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6541583206516108,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6212481390401214,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6480591647630243,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6244176469626372,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6519368573192281,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6345367894253968,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6627745386800759,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6409551106842877,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.668132381912901,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.631617775542822,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6571030624336458,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6389877452327446,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6652405856250703,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6347453640533458,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.662261630816071,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6297367346213223,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6580702975476322,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6268516724663382,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6554307030565394,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6236911835079482,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6508760878893167,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6232694941152446,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6498821787918352,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.629746232405451,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6566750609052574,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6298533062527032,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6578918019730955,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 432411.753122,
+            "grid": [
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.35,
+                  0.19631901840490798,
+                  0.2810810810810811,
+                  0.2752808988764045
+                ],
+                "inner_eer_snorm": [
+                  0.3411764705882353,
+                  0.19631901840490798,
+                  0.2972972972972973,
+                  0.28651685393258425
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.2756702495905984,
+                "mean_inner_eer_snorm": 0.2803274100557562,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3411764705882353,
+                  0.1901840490797546,
+                  0.3027027027027027,
+                  0.2808988764044944
+                ],
+                "inner_eer_snorm": [
+                  0.32941176470588235,
+                  0.19631901840490798,
+                  0.3027027027027027,
+                  0.28370786516853935
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.27874052469379673,
+                "mean_inner_eer_snorm": 0.2780353377455081,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3264705882352941,
+                  0.19938650306748465,
+                  0.3108108108108108,
+                  0.2752808988764045
+                ],
+                "inner_eer_snorm": [
+                  0.3382352941176471,
+                  0.19938650306748465,
+                  0.3054054054054054,
+                  0.28651685393258425
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.27798720024749857,
+                "mean_inner_eer_snorm": 0.28238601413078035,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3352941176470588,
+                  0.20552147239263804,
+                  0.31351351351351353,
+                  0.2696629213483146
+                ],
+                "inner_eer_snorm": [
+                  0.3411764705882353,
+                  0.2116564417177914,
+                  0.3027027027027027,
+                  0.2808988764044944
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.28099800622538124,
+                "mean_inner_eer_snorm": 0.28410862285330596,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              }
+            ],
+            "grid_index": 0,
+            "param_count": 71198
+          },
+          "snorm": {
+            "auc_snorm": 0.7501627604166666,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3020833333333333,
+            "eer_tnorm": 0.3177083333333333,
+            "eer_znorm": 0.3072916666666667,
+            "mean_cohort_score": 0.7075041901352978
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.2122245592948718,
+            0.21489132612179487,
+            0.2298076923076923,
+            0.25382862580128207,
+            0.3767352764423077
+          ],
+          "train_ms": 32544.440284
+        },
+        {
+          "energy": {
+            "accesses": 1024869.7200000001,
+            "fp_adds": 349993.6,
+            "fp_macs": 13327.0,
+            "mem_nj": 14339.674335483869,
+            "nj": 14748.755527483869,
+            "nj_as_executed": 15514.51952748387,
+            "nj_sram1m": 102896.053192,
+            "nj_sram32k": 20906.475592,
+            "nj_sram8k": 10657.778392,
+            "ops_nj": 409.081192,
+            "spikes": 3278.08
+          },
+          "epochs_run": 50,
+          "final_train_loss": 0.07105869054794312,
+          "fold": 3,
+          "infer_ms": 297.269772,
+          "model_path": "results/thesis/pfskip/models/e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0/per-fold-eeg/fold_3.bin",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.372260384433792,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.3942886805995593,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.5713883186065911,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.5989105602394023,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6435142209669793,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6542358960887509,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6597014337358849,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6749369955033355,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.677549149110985,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6922995980446986,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6857519389880136,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7012509458399219,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.66651391338961,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6858557933065932,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6585667672220552,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.675590432112357,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6612785046555056,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6775804526957738,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6410526438270607,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6569945128746926,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6405499567929782,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6564689590798287,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6451728925354074,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.662292924799849,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6446841931522111,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6625897844335755,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6533649064233797,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6701978122160874,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.635215628533201,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.650876062689768,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6353021138681456,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6506458519341682,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.633886140654273,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6497054472011128,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6294750757106642,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.646872298317625,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6284054365336762,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6455220222654612,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6224179085819321,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6387988697635683,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6233098565233246,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6391872281691884,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6309747453516033,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6463918657743943,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6272804905926572,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.644191280692314,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 443479.636064,
+            "grid": [
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.34054054054054056,
+                  0.22058823529411764,
+                  0.21839080459770116,
+                  0.37433155080213903
+                ],
+                "inner_eer_snorm": [
+                  0.32432432432432434,
+                  0.21764705882352942,
+                  0.21839080459770116,
+                  0.3850267379679144
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.2884627828086246,
+                "mean_inner_eer_snorm": 0.2863472314283673,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3567567567567568,
+                  0.21764705882352942,
+                  0.22413793103448276,
+                  0.37967914438502676
+                ],
+                "inner_eer_snorm": [
+                  0.35135135135135137,
+                  0.21764705882352942,
+                  0.21264367816091953,
+                  0.36363636363636365
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.29455522274994894,
+                "mean_inner_eer_snorm": 0.286319612993041,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.32432432432432434,
+                  0.19117647058823528,
+                  0.3045977011494253,
+                  0.32085561497326204
+                ],
+                "inner_eer_snorm": [
+                  0.3,
+                  0.17941176470588235,
+                  0.3045977011494253,
+                  0.3155080213903743
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.28523852775881176,
+                "mean_inner_eer_snorm": 0.27487937181142047,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3054054054054054,
+                  0.18823529411764706,
+                  0.28160919540229884,
+                  0.29411764705882354
+                ],
+                "inner_eer_snorm": [
+                  0.3027027027027027,
+                  0.18235294117647058,
+                  0.28160919540229884,
+                  0.2914438502673797
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.2673418854960437,
+                "mean_inner_eer_snorm": 0.26452717238721296,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              }
+            ],
+            "grid_index": 3,
+            "param_count": 71198
+          },
+          "snorm": {
+            "auc_snorm": 0.6215690914007571,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.436046511627907,
+            "eer_tnorm": 0.4418604651162791,
+            "eer_znorm": 0.44476744186046513,
+            "mean_cohort_score": 0.6222455289076554
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0078125,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.28938058035714287,
+            0.30784598214285713,
+            0.30745535714285716,
+            0.29875558035714284,
+            0.3971875
+          ],
+          "train_ms": 33522.250925
+        },
+        {
+          "energy": {
+            "accesses": 1156480.0372340428,
+            "fp_adds": 393998.68617021275,
+            "fp_macs": 13327.0,
+            "mem_nj": 16192.261484214137,
+            "nj": 16645.307268256693,
+            "nj_as_executed": 17411.071268256692,
+            "nj_sram1m": 116101.04950744682,
+            "nj_sram32k": 23582.646528723406,
+            "nj_sram8k": 12017.846156382982,
+            "ops_nj": 453.04578404255324,
+            "spikes": 3683.021276595745
+          },
+          "epochs_run": 50,
+          "final_train_loss": 0.10048548877239227,
+          "fold": 4,
+          "infer_ms": 296.07172,
+          "model_path": "results/thesis/pfskip/models/e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0/per-fold-eeg/fold_4.bin",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.434072505462285,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.465406531653414,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.642518420668128,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6654370626938881,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6789921567690453,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6976860415244903,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6942167456881811,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7123888272738463,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7021159350331836,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.719687330963156,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7046835011386927,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7211690024188393,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.685382166532617,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.7037599238019339,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6718506591560909,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.68915011783988,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.675158060510489,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6926516519101804,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6666299077062576,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6836497847407301,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.659581437324648,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6758435944385282,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6601475791307327,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6772403249259136,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6654569748718626,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6830656845166854,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.660346329585146,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6780514426700996,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6570065365891318,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.674195772278938,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6645410498602669,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6814246883066848,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6635429303790732,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6803105548629595,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.666248187403175,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.683768512477418,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6596295453382404,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6774212270197437,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6649226085497673,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6818660404037016,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6560366977896814,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6733575518413752,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.65251419039876,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6700420610064588,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.663351383485731,
+                "label": "handcrafted-lfcc"
+              },
+              {
+                "d_penalized": 1.6808233722702555,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 435645.968936,
+            "grid": [
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3258426966292135,
+                  0.27647058823529413,
+                  0.35119047619047616,
+                  0.27540106951871657
+                ],
+                "inner_eer_snorm": [
+                  0.31179775280898875,
+                  0.28823529411764703,
+                  0.35119047619047616,
+                  0.2647058823529412
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.3072262076434251,
+                "mean_inner_eer_snorm": 0.3039823513675133,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3146067415730337,
+                  0.2647058823529412,
+                  0.34523809523809523,
+                  0.2887700534759358
+                ],
+                "inner_eer_snorm": [
+                  0.3146067415730337,
+                  0.2647058823529412,
+                  0.35119047619047616,
+                  0.2700534759358289
+                ],
+                "learning_rate": 0.0010000000474974513,
+                "mean_inner_eer": 0.3033301931600015,
+                "mean_inner_eer_snorm": 0.30013914401307,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3258426966292135,
+                  0.23529411764705882,
+                  0.36607142857142855,
+                  0.2727272727272727
+                ],
+                "inner_eer_snorm": [
+                  0.33707865168539325,
+                  0.22941176470588234,
+                  0.36904761904761907,
+                  0.26737967914438504
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.2999838788937434,
+                "mean_inner_eer_snorm": 0.3007294286458199,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 0.0
+              },
+              {
+                "hidden_width": 128,
+                "inner_eer": [
+                  0.3258426966292135,
+                  0.2411764705882353,
+                  0.38095238095238093,
+                  0.2620320855614973
+                ],
+                "inner_eer_snorm": [
+                  0.32303370786516855,
+                  0.23529411764705882,
+                  0.37797619047619047,
+                  0.2647058823529412
+                ],
+                "learning_rate": 0.0003000000142492354,
+                "mean_inner_eer": 0.3025009084328318,
+                "mean_inner_eer_snorm": 0.30025247458533977,
+                "param_count": 71198,
+                "residual_blocks": 4,
+                "weight_decay": 9.999999747378752e-05
+              }
+            ],
+            "grid_index": 2,
+            "param_count": 71198
+          },
+          "snorm": {
+            "auc_snorm": 0.8045288531775018,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.2810810810810811,
+            "eer_tnorm": 0.3054054054054054,
+            "eer_znorm": 0.2864864864864865,
+            "mean_cohort_score": 0.6539590920504715
+          },
+          "test_layer_silent_share": [
+            0.0,
+            0.0078125,
+            0.0078125,
+            0.015625,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.3380828208111702,
+            0.34881721658909576,
+            0.3328779504654255,
+            0.34581220910904253,
+            0.4327600357380319
+          ],
+          "train_ms": 32797.645212
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.7792327023162645,
+      "mean_eer": 0.3057768091653444,
+      "mean_f1": null,
+      "mean_infer_ms": 290.5523424,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_spike_rate": 0.3187720239162445,
+      "mean_train_ms": 33133.03116,
+      "std_accuracy": null,
+      "std_auc": 0.10893041450051312,
+      "std_eer": 0.0897561136471423,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0",
+  "seed": 42,
+  "text_mode": "dependent"
+}
