@@ -15,13 +15,18 @@
 # also holds the EEG: a different fingerprint), BIOMEX-DB 4. The first profile of each group
 # (sorted) does the work; the cache key is the view's content, so two groups that happen to
 # load identical samples write the same files (harmlessly: atomic rename).
+# That first profile covers only its own handcrafted candidates, and two phases may rank different ones on
+# the same view: pflvl4 ranks the EEG at DTWPT level 4, the others at the chosen level. Each profile
+# with candidates no earlier group of its view covers is a group of its own (3 of them, all pflvl4),
+# listed after the views. Until 2026-12-30 the view alone was the key, those files were never written,
+# and all 54 pflvl4 units stopped at once.
 #
 # Usage (from ~/software/nn on GridUnesp, after gridunesp_deploy.sh):
-#   sbatch --array=0-10 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
+#   sbatch --array=0-13 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 #   (the array must be 0..N-1 for the N groups it lists; it refuses another N and prints N)
-#   When Slurm is near MaxJobCount an 11-task array needs 11 free places at once; one group at a
-#   time needs one (submit every i in 0..10):
-#     THESIS_WARM_GROUPS=11 sbatch --array=<i>-<i> scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
+#   When Slurm is near MaxJobCount a 14-task array needs 14 free places at once; one group at a
+#   time needs one (submit every i in 0..13):
+#     THESIS_WARM_GROUPS=14 sbatch --array=<i>-<i> scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 # Then, when every task COMPLETED, submit the phases. The cache lives in
 # results/thesis/feature_cache/ (not synced by the deploy), keyed by the deploy's revision:
 # a redeploy needs a new warm run.
@@ -61,7 +66,11 @@ GROUPS_FILE="$(mktemp)"
 python3 - src/experiments/thesis/profiles > "$GROUPS_FILE" <<'PY' ||
 import glob, json, os, sys
 root = sys.argv[1]
-groups = {}
+def handcrafted(profile):
+    """The candidates whose matrices the cache holds."""
+    wanted = [c["feature_extraction"] for c in profile["selection"].get("extractor_candidates", ())]
+    return {json.dumps(w, sort_keys=True) for w in wanted if w["strategy"] == "handcrafted"}
+groups, covered, more = {}, {}, []
 for phase in ("perfold", "pfbiomex", "pftdbn", "pfneuron", "pfskip", "pfae", "pflvl4", "pfworld", "pfbxworld"):
     for path in sorted(glob.glob(os.path.join(root, phase, "*.json"))):
         p = json.load(open(path))
@@ -69,11 +78,18 @@ for phase in ("perfold", "pfbiomex", "pftdbn", "pfneuron", "pfskip", "pfae", "pf
             sys.exit(f"{path}: a per-fold phase holds a profile without selection.enabled")
         ds = {k: v for k, v in p["dataset"].items() if k != "results_dir"}
         key = json.dumps([ds, p["selection"]["rank_modality"]], sort_keys=True)
-        groups.setdefault(key, path)
+        # The first group of a view keeps its number whatever is added; what it does not cover goes after all views.
+        if key not in groups:
+            groups[key], covered[key] = path, handcrafted(p)
+        elif not handcrafted(p) <= covered[key]:
+            more.append(path)
+            covered[key] |= handcrafted(p)
 if not groups:
     sys.exit("no per-fold profile found")
 for key in sorted(groups):
     print(groups[key])
+for path in more:
+    print(path)
 PY
   { rm -f "$GROUPS_FILE"; refuse "could not list the groups (above)"; }
 mapfile -t PROFILES < "$GROUPS_FILE"

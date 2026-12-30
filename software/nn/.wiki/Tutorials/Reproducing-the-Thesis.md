@@ -309,7 +309,7 @@ sends the bases ([GridUnesp Deployment](../Guides/GridUnesp-Deployment.md)).
 | `phase01` | `THESIS_PHASE=phase01 sbatch --array=0-141 …` | not recorded as a total |
 | `biomex` | `THESIS_PHASE=biomex sbatch --array=0-47 …` | not recorded as a total |
 | `world`, `bxworld` | `THESIS_PHASE=world sbatch --array=0-149 …`, `THESIS_PHASE=bxworld sbatch --array=0-89 …` | not recorded as a total |
-| feature cache (before any per-fold phase, once per deploy) | `sbatch --array=0-10 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch` | 8 min to 3 h 47 min per task |
+| feature cache (before any per-fold phase, once per deploy) | `sbatch --array=0-13 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch` | 8 min to 3 h 47 min per task |
 | `perfold` | `THESIS_PHASE=perfold sbatch --array=0-99 …` | ~710 CPU·h |
 | `pfbiomex` | `THESIS_PHASE=pfbiomex sbatch --array=0-47 …` | ~1 036 CPU·h, peak 9.3 GB |
 | `pfworld` | `THESIS_PHASE=pfworld sbatch --array=0-149 …` | ~1 614 CPU·h |

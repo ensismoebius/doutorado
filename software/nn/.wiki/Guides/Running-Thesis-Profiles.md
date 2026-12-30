@@ -451,7 +451,7 @@ scope.
 ./scripts/pipeline/meeting01/gridunesp_deploy.sh
 # cluster, from ~/software/nn
 # 1. the feature cache, once per deploy (11 tasks, 8 min to 3 h 47 min each)
-sbatch --array=0-10 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
+sbatch --array=0-13 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 # 2. when every warm task is COMPLETED: one phase at a time (# CONFIRMED)
 THESIS_PHASE=perfold sbatch --array=0-99 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 # 3. local, when the array is done: bring the phase home (no --delete)

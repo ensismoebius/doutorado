@@ -20,8 +20,8 @@
 #   THESIS_PHASE=pfworld   (150 whole profiles)             THESIS_PHASE=pfbxworld (90 x 3)
 #   THESIS_PHASE=pftdbn    (44 profiles x 3: the tdBN ablation, 00_thesis_generate_profiles.py)
 #   THESIS_PHASE=pfneuron  (220 profiles x 3 = 660 units: the neuron and embedding ablations,
-#   Thesis-Per-Fold-Protocol.md section 8). The BIOMEX-DB units with T = 32 (pfbxn_t32_*) go with
-#   --partition=medium --time=3-00:00:00: at T = 16 one took up to 10.8 h, and the cost grows with T.
+#   Thesis-Per-Fold-Protocol.md section 8). The longest are the BIOMEX-DB units with T = 32
+#   (pfbxn_t32_*): 17.6 to 21.2 h (24 units, 2026-12-27), within the one-day limit below.
 #   THESIS_PHASE=p00neuron (126 profiles: the SNN-AE half of those ablations) --array=0-13
 #   THESIS_PHASE=p00depth (108 profiles: the autoencoders with 3 to 6 encoder layers, whole base) --array=0-5
 #   THESIS_PHASE=pfae   (10 profiles x 3: in each fold, the 81 autoencoders and the other extractors ranked) --array=0-29

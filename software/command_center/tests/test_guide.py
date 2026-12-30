@@ -4,6 +4,7 @@ import dataclasses
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -325,3 +326,14 @@ def test_the_descriptions_explain_the_commands_of_the_guide():
     names = {n for way in ("stored", "scratch") for s in guide.steps(way, KNOWN) for n, _ in s.commands}
     assert not [n for n in names if COMMANDS[n].help == descriptions.MISSING]
     assert grid.FAILED  # imported for the states used above
+
+
+def test_two_threads_do_not_undo_each_other_s_changes():
+    """The window reads the grid in a thread of its own, which writes what it said while the person chooses and types."""
+    def write(name):
+        for i in range(100):
+            guide_state.change(said={f"{name}{i}": 1})
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(write, "abcd"))
+    assert len(guide_state.load()["said"]) == 400

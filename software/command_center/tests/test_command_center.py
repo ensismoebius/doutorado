@@ -181,7 +181,8 @@ def test_campaigns_cover_every_phase_and_every_job_script():
     assert on_disk & set(campaigns.thesis_phases()) <= set(known)
     assert all((catalogue.NN / c.script).is_file() and len({t.name for t in c.tasks}) == len(c.tasks) for c in known.values())
     assert len(known["pfneuron"].smoke) == 10
-    assert all("--partition=medium" in t.args for t in known["pfneuron"].tasks if "_t32_" in t.name and t.name.startswith("pfbxn"))
+    # The queue of several days hardly moves, and the longest unit (BIOMEX-DB, 32 time steps) took 21.2 h.
+    assert all({"--partition=short", "--time=1-00:00:00"} <= set(t.args) for t in known["pfneuron"].tasks)
 
 
 def request(*names, **more):
@@ -544,3 +545,21 @@ def test_a_marker_of_an_earlier_task_counts_and_an_old_result_file_does_not(tmp_
     assert grid_remote.left_results(str(tmp_path), ["unit.done"], began)
     assert not grid_remote.left_results(str(tmp_path), ["metrics.csv"], began)
     assert not grid_remote.left_results(str(tmp_path), ["other.done"], began)
+
+
+def test_every_cached_candidate_has_a_group_that_computes_it():
+    """A per-fold unit stops when a candidate's file is missing (all 54 pflvl4 units did, 2026-12-30: same data, another DTWPT level)."""
+    def entries(path):
+        profile = json.loads(Path(path).read_text(encoding="utf-8"))
+        chosen = profile.get("selection", {})
+        if not chosen.get("enabled"):
+            return set()
+        data = {k: v for k, v in profile["dataset"].items() if k != "results_dir"}
+        features = [c["feature_extraction"] for c in chosen.get("extractor_candidates", ())]
+        return {json.dumps([data, chosen["rank_modality"], f], sort_keys=True) for f in features if f["strategy"] == "handcrafted"}
+
+    groups = campaigns.warm_groups()
+    assert len(set(groups)) == len(groups)
+    computed = set().union(*map(entries, groups))
+    without = {path.parent.name for path in campaigns.PROFILES.glob("*/*.json") if entries(path) - computed}
+    assert computed and not without, without

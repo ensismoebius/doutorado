@@ -15,12 +15,14 @@ is seen in the folder. Written whole to another name and renamed, so a power cut
 from __future__ import annotations
 
 import json
+import threading
 import time
 
 from catalogue import OUT
 
 FILE = OUT / "guide.json"
 EMPTY = {"way": "", "page": "", "answers": {}, "said": {}, "skipped": {}, "kept": {}, "last": {}, "running": None}
+CHANGING = threading.Lock()  # the window changes the state from more than one thread
 
 
 class StateError(RuntimeError):
@@ -49,12 +51,13 @@ def save(state):
 
 def change(**values):
     """Change some of it; a dictionary is merged, and a key whose value is None goes."""
-    state = load()
-    for name, value in values.items():
-        if name not in EMPTY:
-            raise KeyError(name)
-        state[name] = {k: v for k, v in {**state[name], **value}.items() if v is not None} if isinstance(EMPTY[name], dict) else value
-    save(state)
+    with CHANGING:
+        state = load()
+        for name, value in values.items():
+            if name not in EMPTY:
+                raise KeyError(name)
+            state[name] = {k: v for k, v in {**state[name], **value}.items() if v is not None} if isinstance(EMPTY[name], dict) else value
+        save(state)
     return state
 
 

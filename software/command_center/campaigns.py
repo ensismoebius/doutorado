@@ -258,9 +258,10 @@ def _thesis_campaign(phase, split):
     track, needs = place_of(profiles)
     if phase in reads_voices():
         needs = (*needs, "warmdegraded")
-    # BIOMEX-DB with 32 time steps can pass the one-day limit (the header of the job script).
-    short, long = day(), days()
-    tasks = tuple(Task(unit, (*(long if unit.startswith("pfbxn_t32_") else short), "--array=0-0"),
+    # Every unit fits one day. The longest, BIOMEX-DB with 32 time steps, took 17.6 to 21.2 h (24 units, 2026-12-27); one
+    # that passes the limit is sent again for several days by the watch (grid_remote.py) and goes on from its last fold.
+    short = day()
+    tasks = tuple(Task(unit, (*short, "--array=0-0"),
                        {"THESIS_PHASE": phase, "THESIS_UNITS": unit}, (_done(phase, unit),)) for unit in thesis_units(profiles, split))
     smoke = tuple(t.name for t in tasks if re.fullmatch(r"pfn_\w+_eegpron_dep\.rep0", t.name)) if phase in PHASE_LABELS else _short_trial(tasks)
     note = ""

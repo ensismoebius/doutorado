@@ -1426,7 +1426,7 @@ rsync -avz <user>@access.grid.unesp.br:software/nn/results/thesis/phase00/ resul
 # after the hand-off is committed and deployed: Phase 01, one (profile, repetition) per task
 THESIS_PHASE=phase01 sbatch --array=0-141 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 # per-fold protocol: warm the cache for this deploy, then one phase at a time
-sbatch --array=0-10 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
+sbatch --array=0-13 scripts/pipeline/thesis/thesis_warm_feature_cache.sbatch
 THESIS_PHASE=perfold sbatch --array=0-99 scripts/pipeline/thesis/thesis_gridunesp.sbatch
 ```
 

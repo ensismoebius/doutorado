@@ -1191,7 +1191,7 @@ themselves are described in
 
 | Rule | Why |
 |---|---|
-| Run `thesis_warm_feature_cache.sbatch` (`--array=0-10`) once per deploy, before any per-fold phase | the units only READ the handcrafted features and stop on a miss |
+| Run `thesis_warm_feature_cache.sbatch` (`--array=0-13`) once per deploy, before any per-fold phase | the units only READ the handcrafted features and stop on a miss |
 | Do not redeploy in the middle of a campaign of phases | the deploy's revision is part of the feature-cache key and of every phase marker: a redeploy invalidates the 552 cached matrices (hours of warm-up again) and makes the next phase refuse the old markers |
 | Ask for 16 GB (`--mem=16G` on the `sbatch` line while the deployed sbatch still says 8G) | BIOMEX-DB's degraded-voice fusions peaked at 9.3 GB and were killed at 8 GB (job 5335100) |
 
