@@ -1,0 +1,413 @@
+{
+  "classifier": "cosine",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "text_mode": "dependent",
+      "type": "cosine"
+    },
+    "dataset": {
+      "max_samples": 0,
+      "modality": "voice",
+      "results_dir": "results/thesis/pca_sizes/rank",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+      "source": "biomex2021"
+    },
+    "degradation": {
+      "enabled": false
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "rank_biomex2021_voice_rep1",
+      "seed": 43,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": true,
+      "extractor_candidates": [
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 2
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 3
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 4
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 6
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 8
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 12
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 16
+            },
+            "strategy": "pca"
+          }
+        },
+        {
+          "feature_extraction": {
+            "pca": {
+              "n_components": 32
+            },
+            "strategy": "pca"
+          }
+        }
+      ],
+      "rank_modality": "voice"
+    },
+    "training": {
+      "k_folds": 5,
+      "standardize_features": true
+    }
+  },
+  "config_hash": 7424170371898004841,
+  "dataset": {
+    "n_samples": 6294,
+    "n_stimuli": 10,
+    "n_subjects": 45
+  },
+  "modality": "voice",
+  "protocol": "per-fold",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.09081052984760997,
+      "feature_set": "per-fold-voice",
+      "fold_models": [
+        {
+          "epochs_run": 0,
+          "fold": 0,
+          "infer_ms": 53.553594,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 4,
+            "extractor_label": "pca",
+            "extractors": [
+              {
+                "d_penalized": 1.5871382792763562,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.505268465795819,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5211501308156925,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5241117655533523,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4985758480386868,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5296182534624134,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.55917870257105,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.6304020662975067,
+                "label": "pca"
+              }
+            ],
+            "fold_ms": 52626.429305,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.7429446963970774,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.326984126984127,
+            "eer_tnorm": 0.3255952380952381,
+            "eer_znorm": 0.326984126984127,
+            "mean_cohort_score": 0.0051955130798264325
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 1,
+          "infer_ms": 35.796097,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 1,
+            "extractor_label": "pca",
+            "extractors": [
+              {
+                "d_penalized": 1.5750043337029014,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4481081281619255,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.512141140300245,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5140149441362865,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.48084529516934,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5102047381456365,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5490528135927277,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.6350860164585224,
+                "label": "pca"
+              }
+            ],
+            "fold_ms": 56371.370713,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.6013095238095238,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4386904761904762,
+            "eer_tnorm": 0.44027777777777777,
+            "eer_znorm": 0.435515873015873,
+            "mean_cohort_score": 0.01365660075049543
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 2,
+          "infer_ms": 54.854878,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 4,
+            "extractor_label": "pca",
+            "extractors": [
+              {
+                "d_penalized": 1.5952526109969853,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.527021645464046,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5508005092145034,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5456999182970768,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5199228695774347,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5276269848354649,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5520290495005014,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.6373663313283897,
+                "label": "pca"
+              }
+            ],
+            "fold_ms": 57631.210027,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.7919368858654573,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.27936507936507937,
+            "eer_tnorm": 0.28194444444444444,
+            "eer_znorm": 0.2791666666666667,
+            "mean_cohort_score": 0.001200660747881166
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 3,
+          "infer_ms": 34.820961,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 1,
+            "extractor_label": "pca",
+            "extractors": [
+              {
+                "d_penalized": 1.5586718554891397,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4444658023066976,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4693496646566258,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5006791741279715,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4891023767984721,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5126396510695113,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.544044437842266,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.631566774823529,
+                "label": "pca"
+              }
+            ],
+            "fold_ms": 58187.437939,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.5585818643758368,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4601910828025478,
+            "eer_tnorm": 0.4601910828025478,
+            "eer_znorm": 0.4625796178343949,
+            "mean_cohort_score": 0.01712360241903798
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 4,
+          "infer_ms": 28.725585,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 1,
+            "extractor_label": "pca",
+            "extractors": [
+              {
+                "d_penalized": 1.6186420932794492,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.4804737226369207,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5286420347893037,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5413983413416563,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5234455257299804,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5529543834409467,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.5800051694136372,
+                "label": "pca"
+              },
+              {
+                "d_penalized": 1.6491346892048335,
+                "label": "pca"
+              }
+            ],
+            "fold_ms": 54497.48291,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.663920382968002,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.37777777777777777,
+            "eer_tnorm": 0.37777777777777777,
+            "eer_znorm": 0.3757936507936508,
+            "mean_cohort_score": 0.022318167814297737
+          },
+          "train_ms": 0.0
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.6708648035175007,
+      "mean_eer": 0.37663987463350523,
+      "mean_f1": null,
+      "mean_infer_ms": 41.550223,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_train_ms": 0.0,
+      "std_accuracy": null,
+      "std_auc": 0.09694953791541462,
+      "std_eer": 0.0731478810562066,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "rank_biomex2021_voice_rep1",
+  "seed": 43,
+  "text_mode": "dependent"
+}

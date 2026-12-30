@@ -430,6 +430,13 @@ reason to keep a value, so the 33 new configurations enter the choice:
 3. `parameter_decisions.py` lists the cells whose fold changed, `pfneuron` and `pftdbn` included (their networks
    were trained on that vector). Those run again; the others are the same experiment and stay.
 
+**Why PCA has no size below 8 (2026-12-29).** `alpha` and `beta` are averages over the features, so a feature that
+separates the speakers worse than the others raises `D_penalized` even when it adds information: the score leans to short
+vectors. `22_thesis_short_vectors.py` measures it with PCA of 2 to 32 values on the five signals (`results/thesis/pca_sizes`).
+The score takes fewer than 8 values in 55 of the 75 folds; with the size it prefers, the EER is 0.140 higher than with 8 on
+the BIOMEX-DB voice and 0.067 higher on imagined EEG, and about the same on pronounced EEG. The failure is silent: nothing in
+a ranking shows that a vector won because it is short. The same lean exists among 8, 16 and 32 (it takes 8 in all 75 folds).
+
 **Number of layers (author's request, 2026-12-26, before any run of `pfae`).** Every autoencoder of the thesis
 had 2 encoder layers by choice, never by measurement. The same phase offers each of the 12 with more:
 

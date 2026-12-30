@@ -338,7 +338,121 @@
 
 	\par Na voz da BIOMEX-DB, o melhor \textit{autoencoder} de duas camadas vence o melhor extrator manual em \tn{aeq.bx.voice.fold.wins.two} das \tn{aeq.folds} dobras. Quando os \textit{autoencoders} mais profundos também concorrem, o vencedor das \tn{aeq.bx.voice.fold.wins} dobras é sempre um \ac{ANN}-AE com \tn{aeq.bx.voice.layers.min} a \tn{aeq.bx.voice.layers.max} camadas. Nessas dobras, as redes de autenticação recebem o vetor desse \ac{ANN}-AE. Nas outras \tn{aeq.fold.kept} dobras, elas recebem o vetor do extrator manual. O experimento não explica por que a vantagem do \textit{autoencoder} sobre o extrator manual aparece só na voz da BIOMEX-DB.
 
-	\par Contra a \ac{PCA}, o melhor \textit{autoencoder} vence nas \tn{aeq.folds} dobras dos dois sinais da BIOMEX-DB. Na base de \citeonline{10.1117/12.2255697}, ele vence em \tn{aeq.co.eegimag.fold.wins.pca} dobras no \ac{EEG} de fala imaginada, em \tn{aeq.co.voice.fold.wins.pca} na voz e em \tn{aeq.co.eegpron.fold.wins.pca} no \ac{EEG} de fala pronunciada.
+	\par Contra a \ac{PCA} de 8, 16 e 32 valores, o melhor \textit{autoencoder} vence nas \tn{aeq.folds} dobras dos dois sinais da BIOMEX-DB. Na base de \citeonline{10.1117/12.2255697}, ele vence em \tn{aeq.co.eegimag.fold.wins.pca} dobras no \ac{EEG} de fala imaginada, em \tn{aeq.co.voice.fold.wins.pca} na voz e em \tn{aeq.co.eegpron.fold.wins.pca} no \ac{EEG} de fala pronunciada.
+
+	\subsection{O tamanho do vetor e a pontuação paraconsistente}
+	\label{sec:vetoresCurtos}
+
+	\par A \ac{PCA} entra na comparação com $k = 8$, $16$ e $32$ valores, os mesmos tamanhos da camada de código dos \textit{autoencoders}. Uma \ac{PCA} menor pode ter distância menor. Na voz da BIOMEX-DB, por exemplo, a distância média é $\tn{sv.bx.voice.3.d}$ com 3 valores e $\tn{sv.bx.voice.8.d}$ com 8. Esta subseção verifica se, nesses casos, a distância menor vem acompanhada de uma autenticação melhor. A verificação tem três partes: uma conta com oito gravações, uma simulação e os cinco sinais das duas bases.
+
+	\par \textbf{A distância pode aumentar quando o vetor ganha uma característica útil.} Os graus $\alpha$ e $\beta$ são médias sobre as características (\autoref{sec:analiseParaconsistente}). Uma característica que separa os locutores pior que a média das outras diminui $\alpha$ ou aumenta $\beta$, e a distância cresce. Isso acontece mesmo quando ela traz uma informação que faltava às outras.
+
+	\par A \autoref{fig:vetoresCurtosExemplo} mostra um exemplo com dois locutores e quatro gravações de cada um. Na característica 1, as gravações do locutor A valem $0$, $0{,}2$, $0{,}2$ e $0{,}5$, e as do locutor B valem $0{,}5$, $0{,}8$, $0{,}8$ e $1$. O valor $0{,}5$ aparece nos dois. Só com essa característica, a gravação de A e a de B que valem $0{,}5$ são iguais, e nenhum classificador consegue distingui-las.
+
+	\begin{figure}[htb]
+		\centering
+		\caption[Uma característica a mais separa os locutores e aumenta a distância]{Oito gravações de dois locutores, descritas (a) só pela característica 1 e (b) pelas características 1 e 2. Em (a), as faixas claras vão do menor ao maior valor de cada locutor, e as duas faixas se tocam em $0{,}5$. O locutor A tem duas gravações com o valor $0{,}2$, e o locutor B, duas com o valor $0{,}8$; em (b), a característica 2 as separa. A reta tracejada deixa todas as gravações de A de um lado e todas as de B do outro, e mesmo assim $D_{\text{penalizado}}$ é maior em (b)}
+		\includegraphics[width=0.95\linewidth]{images/shortVectorsExample}
+		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak short\_\allowbreak vectors\_\allowbreak figures.py}).}
+		\label{fig:vetoresCurtosExemplo}
+	\end{figure}
+
+	\par Os valores já estão entre 0 e 1. Os dois locutores têm amplitude $0{,}5$, e só as duas gravações de valor $0{,}5$ caem na faixa do outro locutor:
+	\begin{align*}
+		\alpha &= 1 - 0{,}5 = \tn{sv.hand.one.alpha} \qquad,\\
+		F &= 2 \times 1 \times 4 \times 1 = \tn{sv.hand.one.f} \qquad,\\
+		\beta &= \frac{R}{F} = \frac{\tn{sv.hand.one.r}}{\tn{sv.hand.one.f}} = \tn{sv.hand.one.beta} \qquad,\\
+		G_1 &= \tn{sv.hand.one.alpha} - \tn{sv.hand.one.beta} = \tn{sv.hand.one.gone} \qquad,\\
+		G_2 &= \tn{sv.hand.one.alpha} + \tn{sv.hand.one.beta} - 1 = \tn{sv.hand.one.gtwo} \qquad,\\
+		D_{\text{penalizado}} &= \sqrt{(\tn{sv.hand.one.gone} - 1)^2 + (\tn{sv.hand.one.gtwo})^2} + (2 - \sqrt{2}) \times |\tn{sv.hand.one.gtwo}| \\
+		&= \tn{sv.hand.one.dist} + \tn{sv.hand.one.extra} \\
+		&= \tn{sv.hand.one.d} \qquad.
+	\end{align*}
+
+	\par A característica 2 vale $0$, $0$, $1$ e $0$ nas gravações de A, e $1$, $1$, $0$ e $1$ nas de B. Sozinha, ela separa mal os locutores, porque os dois têm gravações com 0 e com 1. A amplitude dela é 1 nos dois, e os seus oito valores caem na faixa do outro locutor. Junto com a característica 1, porém, ela resolve a dúvida: das duas gravações com $0{,}5$ na característica 1, a de A tem 0 na característica 2, e a de B tem 1. Com o vetor de duas características,
+	\begin{align*}
+		\alpha &= 1 - \frac{0{,}5 + 1}{2} = \tn{sv.hand.two.alpha} \qquad,\\
+		F &= 2 \times 1 \times 4 \times 2 = \tn{sv.hand.two.f} \qquad,\\
+		\beta &= \frac{R}{F} = \frac{2 + 8}{\tn{sv.hand.two.f}} = \frac{\tn{sv.hand.two.r}}{\tn{sv.hand.two.f}} = \tn{sv.hand.two.beta} \qquad,\\
+		G_1 &= \tn{sv.hand.two.alpha} - \tn{sv.hand.two.beta} = \tn{sv.hand.two.gone} \qquad,\\
+		G_2 &= \tn{sv.hand.two.alpha} + \tn{sv.hand.two.beta} - 1 = \tn{sv.hand.two.gtwo} \qquad,\\
+		D_{\text{penalizado}} &= \sqrt{(\tn{sv.hand.two.gone} - 1)^2 + (\tn{sv.hand.two.gtwo})^2} + (2 - \sqrt{2}) \times |\tn{sv.hand.two.gtwo}| \\
+		&= \tn{sv.hand.two.dist} + \tn{sv.hand.two.extra} \\
+		&= \tn{sv.hand.two.d} \qquad.
+	\end{align*}
+	Os locutores passaram a ser separáveis por uma reta, e a distância subiu de $\tn{sv.hand.one.d}$ para $\tn{sv.hand.two.d}$.
+
+	\par \textbf{Na simulação, a distância cresce com o vetor, ajudem ou não as características novas.} A simulação sorteia \tn{sv.sim.speakers} locutores com \tn{sv.sim.recordings} gravações cada, descritas por 32 características, e usa só as $k$ primeiras. Cada locutor é cadastrado pela média de \tn{sv.sim.enrol} gravações, e as outras \tn{sv.sim.probe} são comparadas com os cadastros pela distância euclidiana, o que dá o \ac{EER}. No primeiro caso, todas as características distinguem os locutores, cada uma um pouco menos que a anterior. No segundo, só as 3 primeiras distinguem, e as outras são ruído. A \autoref{tab:vetoresCurtosSimulacao} traz a média de \tn{sv.sim.draws} sorteios.
+
+	% Colunas: case,measure,k2,k3,k4,k6,k8,k12,k16,k32
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{4pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}Y{0.21\textwidth}lrrrrrrrr@{}}
+		\caption[Distância e EER simulados por tamanho do vetor]{$D_{\text{penalizado}}$ e \ac{EER} de vetores simulados com $k$ características, de 2 a 32. Nas duas medidas, menor = melhor} \label{tab:vetoresCurtosSimulacao} \\
+		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{6}} & \hd{\textbf{8}} & \hd{\textbf{12}} & \hd{\textbf{16}} & \hd{\textbf{32}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{6}} & \hd{\textbf{8}} & \hd{\textbf{12}} & \hd{\textbf{16}} & \hd{\textbf{32}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/short_vectors_simulation.csv}{}%
+			{\ifcsvstrequal{\csvcoli}{weaker}{todas distinguem}{só 3 distinguem} & \ifcsvstrequal{\csvcolii}{D}{$D_{\text{penalizado}}$}{\ac{EER}} & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \dec{\csvcolviii} & \dec{\csvcolix} & \dec{\csvcolx}}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{22\_\allowbreak thesis\_\allowbreak short\_\allowbreak vectors.py}).}
+
+	\par Nos dois casos, a distância quase não muda de 2 para 3 características e cresce de 3 até 32. O \ac{EER} se comporta de outro modo. Quando todas as características distinguem os locutores, ele cai de $\tn{sv.sim.weaker.2.eer}$, com 2, para $\tn{sv.sim.weaker.16.eer}$, com 16. Quando só 3 distinguem, o menor \ac{EER} ocorre com 3, e ele sobe a partir daí. A distância, portanto, não informa em qual dos dois casos um vetor está.
+
+	\par \textbf{Nos sinais das duas bases, a distância prefere vetores curtos em quatro dos cinco, e a autenticação piora bastante em dois.} A \ac{PCA} foi calculada com \tn{sv.sizes} tamanhos, de 2 a 32 valores. A distância usa só os locutores de treino de cada dobra. O \ac{EER} vem da \ac{DSNN} na configuração fixa (\autoref{sec:perfoldVsFixed}), com estímulos vistos e com locutores de teste ausentes do treino. Só $k$ muda de uma execução para outra: a rede mantém 128 neurônios por camada em todos os tamanhos. Cada valor é a média de três repetições de cinco dobras. A \autoref{fig:vetoresCurtosSinais} mostra as duas medidas.
+
+	\begin{figure}[htb]
+		\centering
+		\caption[Distância e EER da PCA por tamanho do vetor]{$\bar{D}_{\text{penalizado}}$ (em cima) e \ac{EER} da \ac{DSNN} (embaixo) da \ac{PCA} com $k$ valores, nos cinco sinais das duas bases. Nas duas medidas, menor = melhor. O círculo marca o menor valor de cada curva, e a faixa cinza, os tamanhos menores que 8}
+		\includegraphics[width=\linewidth]{images/shortVectorsSizes}
+		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak short\_\allowbreak vectors\_\allowbreak figures.py}).}
+		\label{fig:vetoresCurtosSinais}
+	\end{figure}
+
+	\par A \autoref{tab:vetoresCurtosSinais} resume a escolha que a distância faria e o \ac{EER} que essa escolha teria.
+
+	% Colunas: base,signal,folds_short,k_score,eer_score,eer_8,k_eer,...
+	\par\medskip
+	{\footnotesize\setlength{\tabcolsep}{4pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}llrrrr@{}}
+		\caption[Tamanho da PCA que a distância escolheria e o seu EER]{Tamanho da \ac{PCA} que a distância escolheria entre \tn{sv.sizes} opções, de 2 a 32 valores, e o \ac{EER} correspondente. ``Dobras'': em quantas das 15 dobras a menor distância é a de um vetor com menos de 8 valores. ``$k$'': o tamanho de menor distância média} \label{tab:vetoresCurtosSinais} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = 8$}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = 8$}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader[late after line=\\, late after last line=]{tables/short_vectors_summary.csv}{}%
+			{\csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \dec{\csvcolv} & \dec{\csvcolvi}}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{22\_\allowbreak thesis\_\allowbreak short\_\allowbreak vectors.py}).}
+
+	\par Em \tn{sv.short} das \tn{sv.folds} dobras, a menor distância é a de um vetor com menos de 8 valores. O efeito dessa preferência sobre o \ac{EER} depende do sinal:
+	\begin{itemize}
+		\item na voz da BIOMEX-DB e no \ac{EEG} de fala imaginada, o \ac{EER} do tamanho preferido é maior que o de 8 valores em $\tn{sv.bx.voice.rise}$ e em $\tn{sv.co.eegimag.rise}$, e é maior em cada uma das três repetições;
+		\item no \ac{EEG} de fala pronunciada, a diferença para 8 valores é pequena: $\tn{sv.co.eegpron.rise}$ na base de Pressel Coretto e $\tn{sv.bx.eegpron.rise}$ na BIOMEX-DB;
+		\item na voz da base de Pressel Coretto, a distância já prefere 8 valores.
+	\end{itemize}
+	Nenhum teste de significância foi feito com essas diferenças. Elas foram medidas só com a \ac{DSNN} e com estímulos vistos; com outro classificador, ou com estímulos não vistos, a curva do \ac{EER} pode ser outra.
+
+	\par Antes de os \ac{EER} serem lidos, foram escritas duas condições, e qualquer uma delas derrubaria a afirmação de que a distância prefere vetores curtos demais. A primeira era a \ac{PCA} de 3 valores ter, na voz da BIOMEX-DB, \ac{EER} menor ou igual ao da \ac{PCA} de 8. A segunda era algum tamanho menor que 8 ter, em três ou mais sinais, \ac{EER} menor que o de 8 valores ou no máximo $0{,}01$ maior. A primeira não ocorreu, e a segunda ocorreu em dois sinais, os dois \ac{EEG} de fala pronunciada.
+
+	\par \textbf{A \ac{PCA} fica com 8, 16 e 32 valores.} Esses tamanhos foram fixados antes deste teste, para que a \ac{PCA} e os \textit{autoencoders} fossem comparados com vetores do mesmo tamanho. O teste acrescenta um motivo para não oferecer tamanhos menores: a distância os escolheria na maioria das dobras, e em dois sinais essa escolha levaria a um \ac{EER} bem maior.
+
+	\par A regra tem um efeito sobre a comparação entre a \ac{PCA} e os \textit{autoencoders}. Se a \ac{PCA} concorresse com os \tn{sv.sizes} tamanhos, o melhor \textit{autoencoder} venceria em \tn{sv.bx.voice.winsall} dobras na voz da BIOMEX-DB, em vez de \tn{sv.bx.voice.wins}. No \ac{EEG} da BIOMEX-DB, seriam \tn{sv.bx.eegpron.winsall} em vez de \tn{sv.bx.eegpron.wins}, e no \ac{EEG} de fala imaginada, \tn{sv.co.eegimag.winsall} em vez de \tn{sv.co.eegimag.wins}. Nos outros dois sinais, a contagem seria a mesma. As vitórias dos \textit{autoencoders} valem, portanto, contra a \ac{PCA} de 8, 16 e 32 valores.
+
+	\par \textbf{A preferência por vetores curtos também atua entre 8, 16 e 32 valores.} Entre esses três tamanhos, a distância escolhe sempre 8, nas \tn{sv.folds} dobras. O menor \ac{EER} médio entre os três, porém, é o de 16 valores em quatro dos cinco sinais. Em dois deles, a voz da BIOMEX-DB e o \ac{EEG} de fala pronunciada da base de Pressel Coretto, 16 valores erram menos que 8 nas três repetições. Na voz da BIOMEX-DB, o \ac{EER} é $\tn{sv.bx.voice.16.eer}$ com 16 valores e $\tn{sv.bx.voice.8.eer}$ com 8. Essa é uma limitação do critério de escolha desta tese: quando dois extratores têm tamanhos diferentes, parte da diferença entre as suas distâncias pode vir do tamanho.
 
 	\section{Fase 01 --- Autenticação}
 
@@ -864,9 +978,11 @@
 	os dados indicam para o método é que a ordem do critério paraconsistente não
 	pode ser tomada como a ordem do \ac{EER}. Entre famílias, as duas
 	discordaram em um dos três sinais. Dentro de uma mesma família, a
-	concordância não foi medida, a não ser para o nível de decomposição do
-	\ac{EEG} (\autoref{sec:nivelEer}): ali, elas discordaram na base de Pressel
-	Coretto e concordaram na BIOMEX-DB.
+	concordância foi medida em dois casos. No nível de decomposição do
+	\ac{EEG} (\autoref{sec:nivelEer}), as duas discordaram na base de Pressel
+	Coretto e concordaram na BIOMEX-DB. No tamanho da \ac{PCA}
+	(\autoref{sec:vetoresCurtos}), a menor distância média e o menor \ac{EER}
+	médio ocorreram com tamanhos diferentes nos cinco sinais das duas bases.
 
 	% Colunas: signal,text,hc_extractor,hc_eer,hc_std,ae_extractor,ae_eer,ae_std,
 	% pca_extractor,pca_eer,pca_std

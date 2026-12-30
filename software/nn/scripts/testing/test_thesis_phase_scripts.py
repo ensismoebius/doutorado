@@ -1829,6 +1829,43 @@ class AutoencoderQuality(unittest.TestCase):
         self.assertIn("1 of 3 repetitions", str(stop.exception))
 
 
+class ShortVectors(unittest.TestCase):
+    """What the paraconsistent score does with very short vectors (22_thesis_short_vectors.py)."""
+
+    def setUp(self):
+        self.s = _load(os.path.join(os.path.dirname(GEN.__file__), "22_thesis_short_vectors.py"), "short_vectors")
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+
+    def test_the_score_at_two_vertices_of_the_plane(self):
+        for vectors, alpha, beta in (([[0], [1], [0], [1]], 0.0, 1.0), ([[0], [0], [1], [1]], 1.0, 0.0)):
+            a, b, d = self.s.score(vectors, ["A", "A", "B", "B"])
+            self.assertEqual((a, b), (alpha, beta))
+            self.assertAlmostEqual(d, 2.0 if beta else 0.0)  # Falsidade 2 and Verdade 0, ch. 2
+
+    def test_a_useful_feature_can_raise_the_distance(self):
+        found = self.s.by_hand()
+        self.assertGreater(found["two"][2], found["one"][2])
+        line = lambda r: 10 * r[0] + r[1]  # noqa: E731 -- the dashed line of the figure: x1 + 0.1 x2 = 0.55
+        self.assertLess(max(map(line, found["A"])), 5.5)
+        self.assertGreater(min(map(line, found["B"])), 5.5)
+        self.assertEqual({r[0] for r in found["A"]} & {r[0] for r in found["B"]}, {0.5})
+
+    def test_the_tables_in_the_thesis_are_the_ones_the_results_give(self):
+        committed = self.s.TABLES
+        self.s.TABLES = self.tmp
+        with mock.patch.object(sys, "argv", ["22"]):
+            self.s.main()
+        for name in ("short_vectors_real.csv", "short_vectors_simulation.csv", "short_vectors_summary.csv"):
+            self.assertEqual((self.tmp / name).read_text(encoding="utf-8"), (committed / name).read_text(encoding="utf-8"), name)
+
+    def test_a_missing_run_is_refused(self):
+        self.s.summary_of = lambda profile, repetition: self.tmp / "none.json"
+        with self.assertRaises(SystemExit) as stop:
+            self.s.read_real()
+        self.assertIn("--run", str(stop.exception))
+
+
 class GoingOnAfterAStop(unittest.TestCase):
     """The job script (thesis_gridunesp.sbatch) with a small program in the place of the binary: it saves two folds as
     FoldCheckpoint does, hangs until it is stopped, and on the second attempt ends if the two folds came back to it."""

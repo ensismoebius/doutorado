@@ -132,6 +132,7 @@ step "neuron and embedding ablations: the two design tables of ch. 3 (profiles +
 
 step "the autoencoders compared with each other: the four tables of ch. 4"
 "$PY" $T/16_thesis_autoencoder_quality.py
+"$PY" $T/22_thesis_short_vectors.py
 
 step "preliminary study: the window lengths compared, the two tables of the appendix"
 "$PY" scripts/pipeline/meeting01/12_meeting01_window_choice.py --tables $TABLES

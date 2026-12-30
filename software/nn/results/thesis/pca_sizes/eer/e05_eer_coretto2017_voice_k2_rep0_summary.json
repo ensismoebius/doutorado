@@ -1,0 +1,297 @@
+{
+  "classifier": "dsnn",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "layer_spec": [
+        "linear:128:relu",
+        "residual:2",
+        "linear:N_speakers:identity"
+      ],
+      "residual_shortcut": true,
+      "text_mode": "dependent",
+      "type": "dsnn"
+    },
+    "dataset": {
+      "max_samples": 0,
+      "modality": "voice",
+      "results_dir": "results/thesis/pca_sizes/eer",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/database.sqlite",
+      "source": "coretto2017"
+    },
+    "degradation": {
+      "enabled": false
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "eer_coretto2017_voice_k2_rep0",
+      "seed": 42,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "feature_extraction": {
+      "pca": {
+        "n_components": 2
+      },
+      "strategy": "pca"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": false
+    },
+    "training": {
+      "batch_normalization": "none",
+      "epochs": 50,
+      "firing_rate_reg_lambda": 0.0,
+      "gradient_clip_norm": 0.0,
+      "k_folds": 5,
+      "learning_rate": 0.0010000000474974513,
+      "membrane_reset": "zero",
+      "nested_cv": false,
+      "optimizer_type": "adam",
+      "samples_per_batch": 32,
+      "snn_time_steps": 16,
+      "standardize_features": true,
+      "surrogate": "exponential",
+      "weight_decay": 0.0
+    }
+  },
+  "config_hash": 17336079693196682315,
+  "dataset": {
+    "n_samples": 1974,
+    "n_stimuli": 11,
+    "n_subjects": 15
+  },
+  "modality": "voice",
+  "protocol": "fixed",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.03860281482859234,
+      "energy": {
+        "accesses": 289710.9416046803,
+        "fp_adds": 98835.10161997838,
+        "fp_macs": 4367.0,
+        "mem_nj": 3856.3174312703613,
+        "nj": 3974.4652206693036,
+        "nj_as_executed": 4030.1922206693034,
+        "nj_sram1m": 29089.241949866977,
+        "nj_sram32k": 5912.36662149255,
+        "nj_sram8k": 3015.257205445745,
+        "ops_nj": 118.14778939894188,
+        "spikes": 1133.1222103652192
+      },
+      "feature_set": "pca",
+      "final_sops": 84654,
+      "fold_models": [
+        {
+          "energy": {
+            "accesses": 315069.225433526,
+            "fp_adds": 107308.85549132948,
+            "fp_macs": 4367.0,
+            "mem_nj": 4193.659847100503,
+            "nj": 4320.269907794144,
+            "nj_as_executed": 4375.996907794144,
+            "nj_sram1m": 31633.53260404624,
+            "nj_sram32k": 6427.994569364161,
+            "nj_sram8k": 3277.3023150289014,
+            "ops_nj": 126.61006069364161,
+            "spikes": 1247.9479768786127
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.6988762617111206,
+          "fold": 0,
+          "infer_ms": 162.040638,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_coretto2017_voice_k2_rep0/pca/fold_0.bin",
+          "snorm": {
+            "auc_snorm": 0.580121107266436,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.42058823529411765,
+            "eer_tnorm": 0.4470588235294118,
+            "eer_znorm": 0.4235294117647059,
+            "mean_cohort_score": 0.8261978195214184
+          },
+          "test_layer_silent_share": [
+            0.015625,
+            0.0078125
+          ],
+          "test_layer_spike_rate": [
+            0.30742526192196534,
+            0.3019243361632948
+          ],
+          "train_ms": 15954.458711
+        },
+        {
+          "energy": {
+            "accesses": 301566.54651162785,
+            "fp_adds": 102794.69767441861,
+            "fp_macs": 4367.0,
+            "mem_nj": 4015.133402100526,
+            "nj": 4137.235977100526,
+            "nj_as_executed": 4192.962977100526,
+            "nj_sram1m": 30278.757226162783,
+            "nj_sram32k": 6153.433505232557,
+            "nj_sram8k": 3137.7680401162784,
+            "ops_nj": 122.10257500000002,
+            "spikes": 1181.2267441860465
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.689834713935852,
+          "fold": 1,
+          "infer_ms": 193.54179,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_coretto2017_voice_k2_rep0/pca/fold_1.bin",
+          "snorm": {
+            "auc_snorm": 0.5724589475158433,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.45857988165680474,
+            "eer_tnorm": 0.46153846153846156,
+            "eer_znorm": 0.47337278106508873,
+            "mean_cohort_score": 0.8843968476086274
+          },
+          "test_layer_silent_share": [
+            0.015625,
+            0.015625
+          ],
+          "test_layer_spike_rate": [
+            0.2942774573037791,
+            0.28249341388081395
+          ],
+          "train_ms": 18622.869081
+        },
+        {
+          "energy": {
+            "accesses": 289089.96410256415,
+            "fp_adds": 98621.86666666667,
+            "fp_macs": 4367.0,
+            "mem_nj": 3851.076977667494,
+            "nj": 3969.013344846981,
+            "nj_as_executed": 4024.7403448469813,
+            "nj_sram1m": 29026.9327774359,
+            "nj_sram32k": 5899.73564923077,
+            "nj_sram8k": 3008.836008205129,
+            "ops_nj": 117.93636717948719,
+            "spikes": 1114.9948717948719
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.718870997428894,
+          "fold": 2,
+          "infer_ms": 136.169492,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_coretto2017_voice_k2_rep0/pca/fold_2.bin",
+          "snorm": {
+            "auc_snorm": 0.5041368272569444,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4661458333333333,
+            "eer_tnorm": 0.4713541666666667,
+            "eer_znorm": 0.4583333333333333,
+            "mean_cohort_score": 0.8165354275850535
+          },
+          "test_layer_silent_share": [
+            0.0078125,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.28240184294871795,
+            0.2620292467948718
+          ],
+          "train_ms": 16624.393446
+        },
+        {
+          "energy": {
+            "accesses": 278931.7485714285,
+            "fp_adds": 95240.04571428572,
+            "fp_macs": 4367.0,
+            "mem_nj": 3709.2663152073737,
+            "nj": 3823.8220763502313,
+            "nj_as_executed": 3879.549076350231,
+            "nj_sram1m": 28007.73061828571,
+            "nj_sram32k": 5693.190732571427,
+            "nj_sram8k": 2903.8732468571425,
+            "ops_nj": 114.55576114285715,
+            "spikes": 1102.8457142857144
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.6629629135131836,
+          "fold": 3,
+          "infer_ms": 156.570227,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_coretto2017_voice_k2_rep0/pca/fold_3.bin",
+          "snorm": {
+            "auc_snorm": 0.5909613304488913,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.4331395348837209,
+            "eer_tnorm": 0.45058139534883723,
+            "eer_znorm": 0.4418604651162791,
+            "mean_cohort_score": 0.8282885351455193
+          },
+          "test_layer_silent_share": [
+            0.0078125,
+            0.015625
+          ],
+          "test_layer_spike_rate": [
+            0.2702427455357143,
+            0.26825613839285717
+          ],
+          "train_ms": 16310.570301
+        },
+        {
+          "energy": {
+            "accesses": 263897.2234042553,
+            "fp_adds": 90210.04255319148,
+            "fp_macs": 4367.0,
+            "mem_nj": 3512.4506142759096,
+            "nj": 3621.9847972546327,
+            "nj_as_executed": 3677.7117972546325,
+            "nj_sram1m": 26499.256523404252,
+            "nj_sram32k": 5387.478651063829,
+            "nj_sram8k": 2748.5064170212763,
+            "ops_nj": 109.53418297872341,
+            "spikes": 1018.5957446808511
+          },
+          "epochs_run": 50,
+          "final_train_loss": 1.6792330741882324,
+          "fold": 4,
+          "infer_ms": 120.739246,
+          "model_path": "results/thesis/pca_sizes/eer/models/eer_coretto2017_voice_k2_rep0/pca/fold_4.bin",
+          "snorm": {
+            "auc_snorm": 0.5172826880934989,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.5081081081081081,
+            "eer_tnorm": 0.5081081081081081,
+            "eer_znorm": 0.4918918918918919,
+            "mean_cohort_score": 0.8128407621070511
+          },
+          "test_layer_silent_share": [
+            0.015625,
+            0.0
+          ],
+          "test_layer_spike_rate": [
+            0.2561970162898936,
+            0.2411641871675532
+          ],
+          "train_ms": 16076.414009
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.5509801765752832,
+      "mean_eer": 0.4533878758259875,
+      "mean_f1": null,
+      "mean_infer_ms": 153.81227859999998,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_spike_rate": 0.2763952434062958,
+      "mean_train_ms": 16717.7411096,
+      "param_count": 18837,
+      "std_accuracy": null,
+      "std_auc": 0.04285759586974874,
+      "std_eer": 0.031094567031545162,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "eer_coretto2017_voice_k2_rep0",
+  "seed": 42,
+  "strategy": "pca",
+  "text_mode": "dependent"
+}

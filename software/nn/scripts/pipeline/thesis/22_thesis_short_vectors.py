@@ -20,7 +20,11 @@ also when longer ones authenticate better" is REFUTED if one of these happens:
     1. on the BIOMEX-DB voice, the only signal where a smaller PCA would take folds, mean EER(k = 3) <= mean EER(k = 8)
     2. on 3 or more of the 5 signals, the best k below 8 has a mean EER lower than that of k = 8, or less than 0.01 above it
 
-Writes, in documentation/00-thesis/monography/tables: short_vectors_real.csv, short_vectors_simulation.csv, short_vectors_wins.csv.
+Result (2026-12-29): not refuted. The score takes fewer than 8 values in 55 of the 75 folds; the EER gets clearly worse on two signals,
+hardly changes on two, and on the Coretto voice the score itself prefers 8.
+
+Writes, in documentation/00-thesis/monography/tables: short_vectors_real.csv (read by images/generate_short_vectors_figures.py),
+short_vectors_simulation.csv, short_vectors_summary.csv.
 Runs go to results/thesis/pca_sizes; a finished one is not repeated.
 
 # command-center: label="Mostrar o que a pontuação faz com vetores curtos" after="pfae" cost="segundos (com run, algumas horas)"
@@ -236,6 +240,20 @@ def against_the_rest(ranks):
     return found
 
 
+def summary(folds, by_size):
+    """(folds where the score takes fewer than 8 values, size with the lowest mean score, its EER, EER of k = 8, size with the lowest EER)."""
+    d = {k: statistics.fmean(f[k] for f in folds.values()) for k in SIZES}
+    e = {k: statistics.fmean(v) for k, v in by_size.items()}
+    k = min(d, key=d.get)
+    return sum(min(f, key=f.get) < 8 for f in folds.values()), k, f"{e[k]:.4f}", f"{e[8]:.4f}", min(e, key=e.get)
+
+
+def by_repetition(folds, by_size):
+    """(repetitions where the size with the lowest mean score has a higher EER than k = 8, repetitions where k = 16 has a lower one)."""
+    k = summary(folds, by_size)[1]
+    return sum(a > b for a, b in zip(by_size[k], by_size[8], strict=True)), sum(a < b for a, b in zip(by_size[16], by_size[8], strict=True))
+
+
 def refuted(errors):
     """The criterion of the header: (1 holds, 2 holds, signals counted in 2)."""
     mean = {s: {k: statistics.fmean(v) for k, v in by.items()} for s, by in errors.items()}
@@ -269,8 +287,12 @@ def main():
     simulated = simulate()
     write("short_vectors_simulation.csv", ["case", "measure", *columns],
           [[case, m, *(f"{r[i]:.4f}" for r in simulated if r[0] == case)] for case in ("weaker", "none") for m, i in (("D", 2), ("EER", 3))])
-    write("short_vectors_wins.csv", ["base", "signal", "ae_wins_offered", "ae_wins_all", "folds_taken"],
-          [[*SIGNALS[s][:2], *w] for s, w in against_the_rest(ranks).items()])
+    wins = against_the_rest(ranks)
+    write("short_vectors_summary.csv",
+          ["base", "signal", "folds_short", "k_score", "eer_score", "eer_8", "k_eer", "ae_wins_offered", "ae_wins_all", "folds_taken", "folds_offered_8",
+           "repetitions_worse", "repetitions_16_better"],
+          [[*SIGNALS[s][:2], *summary(ranks[s], errors[s]), *wins[s], sum(min(OFFERED, key=d.get) == 8 for d in ranks[s].values()),
+            *by_repetition(ranks[s], errors[s])] for s in SIGNALS])
     print("[short-vectors] by hand:", {k: tuple(round(v, 4) for v in s) for k, s in by_hand().items() if k in ("one", "two")})
     first, second, close = refuted(errors)
     print(f"[short-vectors] criterion 1 (BIOMEX voice, k = 3 as good as 8): {first}; criterion 2 (3 or more signals): {second} {close}")

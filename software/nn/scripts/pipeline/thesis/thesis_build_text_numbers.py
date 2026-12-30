@@ -2103,6 +2103,53 @@ def autoencoder_quality(n: Numbers) -> None:
                 n.text(f"aeq.{b}.{s}.{kind}.label", r[kind]["label"])
 
 
+def short_vectors(n: Numbers, tables: pathlib.Path) -> None:
+    """sv.*: does the paraconsistent score prefer very short vectors? (ch. 4, sec:vetoresCurtos), from 22_thesis_short_vectors.py.
+    .hand.<one|two>.*: every step of the example, counted again here from its eight recordings; .sim.<case>.<k>.{d,eer};
+    .<co|bx>.<signal>.<k>.{d,eer}; .<co|bx>.<signal>.{short,k,keer,rise,wins,winsall}: folds that take fewer than 8 values, the
+    sizes with the lowest mean score and EER, EER of the first minus EER of 8, folds the best autoencoder wins against the PCA."""
+    program = load("22_thesis_short_vectors")
+    hand = program.by_hand()
+    groups = (hand["A"], hand["B"])
+    for name, width in (("one", 1), ("two", 2)):
+        spans = [[max(r[j] for r in g) - min(r[j] for r in g) for j in range(width)] for g in groups]
+        inside = sum(min(r[j] for r in other) <= x[j] <= max(r[j] for r in other)
+                     for g, other in (groups, groups[::-1]) for x in g for j in range(width))
+        most = len(groups) * (len(groups) - 1) * len(groups[0]) * width
+        alpha, beta = 1 - max(sum(s) / width for s in spans), inside / most
+        g1, g2 = alpha - beta, alpha + beta - 1
+        distance, extra = math.hypot(g1 - 1, g2), program.PENALTY * abs(g2)
+        if any(abs(a - b) > 1e-12 for a, b in zip((alpha, beta, distance + extra), hand[name], strict=True)):
+            fail(f"short vectors: the example counted here differs from by_hand() ({name})")
+        n.count(f"sv.hand.{name}.r", inside)
+        n.count(f"sv.hand.{name}.f", most)
+        for key, value, digits in (("alpha", alpha, 2), ("beta", beta, 3), ("gone", g1, 3), ("gtwo", g2, 3), ("dist", distance, 4),
+                                   ("extra", extra, 4), ("d", distance + extra, 4)):
+            n.num(f"sv.hand.{name}.{key}", value, digits)
+    for key, value in (("speakers", program.SPEAKERS), ("recordings", program.RECORDINGS), ("enrol", program.ENROL),
+                       ("probe", program.RECORDINGS - program.ENROL), ("draws", program.DRAWS)):
+        n.count(f"sv.sim.{key}", value)
+    n.count("sv.sizes", len(program.SIZES))
+    names = {(base, signal): (key[0][:2].replace("bi", "bx"), key[1]) for key, (base, signal, _, _) in program.SIGNALS.items()}
+    for file, where in (("simulation", lambda r: f"sim.{r['case']}"), ("real", lambda r: ".".join(names[r["base"], r["signal"]]))):
+        with (tables / f"short_vectors_{file}.csv").open(newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                for k in program.SIZES:
+                    n.num(f"sv.{where(row)}.{k}.{row['measure'].lower()}", float(row[f"k{k}"]))
+    short = folds = 0
+    with (tables / "short_vectors_summary.csv").open(newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            key = "sv." + ".".join(names[row["base"], row["signal"]])
+            for name, column in (("short", "folds_short"), ("k", "k_score"), ("keer", "k_eer"), ("wins", "ae_wins_offered"),
+                                 ("winsall", "ae_wins_all"), ("taken", "folds_taken"), ("eight", "folds_offered_8"),
+                                 ("worse", "repetitions_worse"), ("sixteen", "repetitions_16_better")):
+                n.count(f"{key}.{name}", int(row[column]))
+            n.num(f"{key}.rise", float(row["eer_score"]) - float(row["eer_8"]))
+            short, folds = short + int(row["folds_short"]), folds + program.REPETITIONS * 5
+    n.count("sv.short", short)
+    n.count("sv.folds", folds)
+
+
 def neuron_ablation_design(n: Numbers, profiles_root: pathlib.Path, surrogates: str) -> None:
     """abl.*: the design of the neuron and embedding ablations (ch3 sec:ablacaoRedes), from the
     profiles and the C++ slopes: cells per arm, repetitions, SNN-AE configurations, and the value of
@@ -3011,6 +3058,36 @@ CLAIMS = [
 ]
 
 
+SV = ("co.voice", "co.eegpron", "co.eegimag", "bx.voice", "bx.eegpron")
+SV_K = (2, 3, 4, 6, 8, 12, 16, 32)
+CLAIMS += [
+    ("ch4 short vectors: in both simulated cases the score hardly changes from 2 to 3 values and grows from 3 to 32",
+     lambda v, t: all(v(f"sv.sim.{c}.{a}.d") < v(f"sv.sim.{c}.{b}.d") for c in ("weaker", "none") for a, b in zip(SV_K[1:], SV_K[2:]))
+     and all(abs(v(f"sv.sim.{c}.3.d") - v(f"sv.sim.{c}.2.d")) < 0.02 for c in ("weaker", "none"))),
+    ("ch4 short vectors: the higher EER of the two signals shows in the three repetitions, and 16 values err less than 8 in the three on two",
+     lambda v, t: v("sv.bx.voice.worse") == v("sv.co.eegimag.worse") == 3 and [s for s in SV if v(f"sv.{s}.sixteen") == 3] == ["co.eegpron", "bx.voice"]),
+    ("ch4 extractors by the classifier, ch5: the score and the EER prefer different sizes of PCA on the five signals",
+     lambda v, t: all(v(f"sv.{s}.k") != v(f"sv.{s}.keer") for s in SV)),
+    ("ch4 short vectors: the simulated EER is lowest with 16 values when every feature helps, and with 3, growing after, when only 3 help",
+     lambda v, t: min(SV_K, key=lambda k: v(f"sv.sim.weaker.{k}.eer")) == 16
+     and all(v(f"sv.sim.none.{a}.eer") < v(f"sv.sim.none.{b}.eer") for a, b in zip(SV_K[1:], SV_K[2:]))
+     and v("sv.sim.none.3.eer") < v("sv.sim.none.2.eer")),
+    ("ch4 short vectors: the mean score prefers fewer than 8 values on every signal but the Coretto voice, where it prefers 8",
+     lambda v, t: v("sv.co.voice.k") == 8 and all(v(f"sv.{s}.k") < 8 for s in SV[1:])),
+    ("ch4 short vectors: with the size the score prefers, the EER is higher than with 8 values on the BIOMEX-DB voice and on imagined EEG by "
+     "more than 0.05, and within 0.013 of it on the two pronounced EEGs, lower on Coretto's and higher on BIOMEX-DB's",
+     lambda v, t: v("sv.bx.voice.rise") > 0.05 and v("sv.co.eegimag.rise") > 0.05
+     and -0.013 < v("sv.co.eegpron.rise") < 0 < v("sv.bx.eegpron.rise") < 0.013),
+    ("ch4 short vectors: among 8, 16 and 32 values the score takes 8 in every fold, while 16 has the lowest EER on every signal but imagined EEG",
+     lambda v, t: all(v(f"sv.{s}.eight") == 15 for s in SV)
+     and [min((8, 16, 32), key=lambda k: v(f"sv.{s}.{k}.eer")) for s in SV] == [16, 16, 8, 16, 16]),
+    ("ch4 short vectors: with all sizes the autoencoders lose folds to the PCA on three signals and none on the other two; no other family "
+     "loses a fold to a small PCA outside the BIOMEX-DB voice",
+     lambda v, t: all((v(f"sv.{s}.winsall") < v(f"sv.{s}.wins")) == (s in ("co.eegimag", "bx.voice", "bx.eegpron")) for s in SV)
+     and all((v(f"sv.{s}.taken") > 0) == (s == "bx.voice") for s in SV)),
+    ("ch4 short vectors: the folds the autoencoder wins against the offered PCA are those of the autoencoder comparison",
+     lambda v, t: all(v(f"sv.{s}.wins") == v(f"aeq.{s}.fold.wins.pca") for s in SV)),
+]
 CLAIMS.append(("The whole authentication network, with all of its weights, fits in 1 MB (ch. 3, the price of an access)",
                lambda v, t: v("memp.net.kb") <= v("memp.large.kb")))
 
@@ -3099,6 +3176,7 @@ def main() -> int:
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
            pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
            pathlib.Path(args.prelim_config))
+    short_vectors(n, THESIS_TABLES)
     prelim_window(n, THESIS_TABLES, pathlib.Path(args.prelim_config))
     check_claims(n)
 
