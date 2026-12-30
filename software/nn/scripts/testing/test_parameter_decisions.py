@@ -23,16 +23,20 @@ import parameter_decisions as pd  # noqa: E402
 
 
 # Experiments that are still on the cluster: their results reach git when they end. Remove a name when it is committed.
-ON_THE_CLUSTER = {"pfneuron", "pfskip"}
+ON_THE_CLUSTER = {"pfneuron"}
+# Experiments whose results here come from the re-run of 2026-12, while others are still those of before it. The two rounds used
+# different choices, so these are checked against the recorded choice (ResultsOfTheRerun) and not against the older results. Add a
+# name when its new results are committed; when all of them are home, empty this set: every result is then of one round again.
+RERUN_HOME = {"pfskip"}
 
 
 def dependents_here(decision):
-    """The dependents with results in this checkout; one that is missing without being on the cluster is an error."""
+    """The dependents with results of the older round in this checkout; one missing without being on the cluster is an error."""
     here = [d for d in decision.dependents if any(NN.glob(d.files))]
     missing = {d.key for d in decision.dependents} - {d.key for d in here}
     if missing - ON_THE_CLUSTER:
         raise AssertionError(f"no results of {sorted(missing - ON_THE_CLUSTER)} in {NN}")
-    return here
+    return [d for d in here if d.key not in RERUN_HOME]
 
 
 def _write_json(path, obj):
@@ -357,7 +361,7 @@ class ParameterDecisionsRealResults(unittest.TestCase):
 
     def in_use(self, decision):
         cells = {}
-        for dep in decision.dependents:
+        for dep in dependents_here(decision):
             for path in NN.glob(dep.files):
                 for cell, ran in dep.read(path).items():
                     cells[cell] = {p: dep.before[p] if v is None else v for p, v in ran.items()}
@@ -375,6 +379,19 @@ class ParameterDecisionsRealResults(unittest.TestCase):
                 state = pd.compare(decision, dep, changed)
                 self.assertEqual((state.state, len(state.differ)), ("rerun", 1), dep.key)
                 self.assertTrue(state.differ[0].startswith(f"{cell}: {parameter} "), state.differ)
+
+
+class ResultsOfTheRerun(unittest.TestCase):
+    def test_they_ran_with_the_recorded_choices(self):
+        for key in sorted(RERUN_HOME):
+            checked = 0
+            for decision in pd.DECISIONS:
+                chosen = pd.read_choice(decision)
+                for dep in (d for d in decision.dependents if d.key == key and chosen is not None):
+                    state = pd.compare(decision, dep, chosen)
+                    self.assertEqual(state.state, "ok", (decision.key, key, state.differ[:3], state.missing[:3]))
+                    checked += state.cells
+            self.assertGreater(checked, 0, f"{key}: no recorded choice to check it against")
 
 
 if __name__ == "__main__":
