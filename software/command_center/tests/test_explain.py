@@ -142,10 +142,10 @@ def test_the_text_escapes_what_would_be_markup():
 
 def test_each_experiment_says_what_comes_after_it(known):
     row = {k: explain.experiment(c, known)[-1] for k, c in known.items()}
-    assert "precisa ser refeito" in row["windowval"][1] and "comparação principal" not in row["windowval"][1]  # its tables read the chosen window
+    assert "precisa rodar de novo" in row["windowval"][1] and "comparação principal" not in row["windowval"][1]  # its tables read the chosen window
     assert "medida da janela" in row["loso"][1]
-    assert "usam o que ele produz" in row["warm"][1]
-    assert "É o último do caminho" in row["perfold"][1]
+    assert "usam os dados que ele calcula" in row["warm"][1]
+    assert "Nenhum outro experimento depende dele" in row["perfold"][1]
 
 
 def test_the_box_of_the_text_lists_what_is_missing():

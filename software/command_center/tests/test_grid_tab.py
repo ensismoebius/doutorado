@@ -207,7 +207,7 @@ def test_an_error_keeps_the_last_state_on_the_screen(tab, monkeypatch):
         raise grid.GridError("o grid não respondeu")
     monkeypatch.setattr(grid, "status", broken)
     press(panel.update_button)
-    assert "não respondeu" in panel.state.text() and "mostra o que havia" in panel.state.text()
+    assert "não respondeu" in panel.state.text() and "mostra a situação" in panel.state.text()
     assert panel.update_button.isEnabled() and panel.map.boxes
 
 
@@ -364,11 +364,11 @@ def test_the_line_at_the_top_agrees_with_the_steps(tab):
     def said(loop=True, **campaign):
         panel.answer = {"loop": loop, "campaigns": {"main": {"tasks": {"a": {"state": "WAITING"}}, "paused": False, "error": "", "watched": False} | campaign}}
         return panel.sender_text()
-    assert "1 tarefa(s) esperam vaga" in said() and "parou" in said(loop=False)
-    assert "em pausa" in said(paused=True) and "não tem tarefas esperando" not in said(paused=True, loop=False)
+    assert "1 tarefa está esperando vaga" in said() and "parou" in said(loop=False)
+    assert "pausou" in said(paused=True) and "Nenhuma tarefa está esperando" not in said(paused=True, loop=False)
     assert "recusou" in said(paused=True, error="invalid partition")
-    assert "não tem tarefas esperando" in said(tasks={"a": {"state": "RUNNING"}}) and "confere" not in said()
-    assert "confere como elas terminam" in said(watched=True)
+    assert "Nenhuma tarefa está esperando" in said(tasks={"a": {"state": "RUNNING"}}) and "envia essa tarefa" not in said()
+    assert "envia essa tarefa de novo" in said(watched=True)
 
 
 def test_a_fact_that_does_not_fit_loses_its_last_word_before_it_is_cut():

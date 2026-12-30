@@ -305,7 +305,7 @@ gives = "O programa do teste atualizado. Nenhum treino começa."
 ["documents:paper_data"]
 what = "Lê os resultados do estudo preliminar e refaz tudo o que o artigo mostra: tabelas, figuras, testes de significância e os números citados nas frases."
 when = "Depois de trazer do grid resultados novos do estudo preliminar. Em seguida, compile o artigo."
-gives = "Os arquivos da pasta data do artigo, reescritos. O comando recusa resultados de uma versão antiga do programa."
+gives = "Os arquivos da pasta data do artigo, reescritos. O comando não aceita resultados de uma versão antiga do programa."
 
 ["documents:paper"]
 what = "Gera o PDF do artigo do estudo preliminar, em inglês, que compara autoencoders com e sem pulsos."
@@ -501,7 +501,7 @@ gives = "Uma tabela com os acertos por sinal e por tipo de entrada."
 label = "Comparar o EEG no nível 4 e no nível escolhido"
 what = "Compara o erro de autenticação (EER) do EEG em dois níveis de decomposição da wavelet-packet: o 4 e o escolhido para cada tipo de fala."
 when = "Depois de rodar o experimento do EEG no nível 4 e o da escolha das redes. O capítulo 4 cita essa comparação."
-gives = "Uma tabela com os dois erros de cada configuração. O comando recusa se faltar uma repetição ou se algo além do nível for diferente."
+gives = "Uma tabela com os dois erros de cada configuração. O comando para e avisa se faltar uma repetição ou se houver outra diferença além do nível."
 
 ["other_ci:check_core_coverage_gate"]
 label = "Conferir se os testes passam por todo o código"
@@ -772,7 +772,7 @@ label = "Abrir o painel antigo do estudo preliminar"
 what = "Abre no terminal um painel do estudo preliminar no grid. Ele mostra downloads, compilação, fila e treinos, e tem teclas para instalar, enviar e buscar resultados."
 when = "Só se você preferir o terminal. A aba do grid desta central é mais nova e faz esse trabalho para todos os experimentos."
 gives = "O painel no terminal. As teclas de instalar e enviar mudam o que está no grid."
-confirm = "Entra no grid. As teclas de instalar e de enviar mudam o que está lá; a de buscar grava por cima dos resultados daqui."
+confirm = "Este comando se conecta ao grid. As teclas de instalar e de enviar mudam o que está no grid. A tecla de buscar grava os resultados novos por cima dos que estão neste computador."
 
 ["other_pipeline_meeting01:monitor"]
 label = "Acompanhar o estudo preliminar nesta máquina"
@@ -784,7 +784,7 @@ gives = "Uma tela que se atualiza sozinha. Os resultados não mudam."
 label = "Copiar do grid os resultados parciais"
 what = "Copia do grid para esta máquina os resultados parciais do estudo preliminar."
 when = "Para examinar os resultados antes do fim. A aba do grid tem um botão para buscar os resultados."
-gives = "A pasta results/meeting01 atualizada, com os arquivos do grid por cima dos daqui. Nada muda no grid."
+gives = "A pasta results/meeting01 atualizada, com os arquivos do grid gravados por cima dos que estavam neste computador. Nada muda no grid."
 confirm = "Entra no grid uma vez. Muitas entradas seguidas bloqueiam o seu acesso. Os arquivos do grid ficam por cima dos que estão aqui."
 
 ["other_pipeline_meeting01:remote_monitor"]
@@ -855,13 +855,13 @@ gives = "A escolha de cada dobra e, na saída, quantas dobras trocaram. Se algum
 label = "Comparar a rede com e sem as conexões residuais"
 what = "Compara o erro da mesma rede com e sem as conexões residuais, que somam a entrada de cada bloco à saída dele, e testa se uma rede com mais blocos erra menos. Também mostra o que cada dobra escolheu usando só as pessoas de treino."
 when = "Depois que o experimento das conexões residuais terminar no grid e os resultados estiverem neste computador."
-gives = "A tabela skip_test da pasta de tabelas da tese e um arquivo com a conclusão. O programa recusa continuar se faltar alguma tarefa."
+gives = "A tabela skip_test da pasta de tabelas da tese e um arquivo com a conclusão. Se faltar o resultado de alguma tarefa, o programa para e avisa."
 
 ["other_pipeline_thesis:18_thesis_snorm_report"]
 label = "Comparar o erro com e sem o desconto da voz comum"
 what = "Compara dois jeitos de calcular o erro com as mesmas redes: o usual e o que desconta a semelhança da gravação com as pessoas de treino (S-norm)."
 when = "Depois que os experimentos de autenticação por dobra terminarem, nas duas bases."
-gives = "A tabela snorm_test da pasta de tabelas da tese e um arquivo com a conclusão. O programa recusa continuar se faltar algum resultado."
+gives = "A tabela snorm_test da pasta de tabelas da tese e um arquivo com a conclusão. Se faltar algum resultado, o programa para e avisa."
 
 ["other_pipeline_thesis:19_thesis_ubm_reference.sh"]
 label = "Comparar com um método clássico de voz"
@@ -874,13 +874,13 @@ confirm = "Leva cerca de uma hora e meia e ocupa este computador."
 label = "Escolher a rede de cada dobra"
 what = "Em cada dobra, junta todas as redes treinadas nos testes de configuração e no teste das conexões residuais, e fica com a de menor erro nas pessoas de treino. O erro das pessoas de teste não entra na escolha."
 when = "Depois que os dois testes terminarem no grid e os resultados estiverem neste computador."
-gives = "Um arquivo com a rede escolhida em cada dobra e quantas vezes cada opção ganhou. O programa recusa continuar se faltar alguma tarefa."
+gives = "Um arquivo com a rede escolhida em cada dobra e quantas vezes cada opção ganhou. Se faltar o resultado de alguma tarefa, o programa para e avisa."
 
 ["grid:send_choices"]
 label = "Mandar as escolhas das redes para o grid"
 what = "Copia para o grid o arquivo com a rede que cada dobra escolheu e confere se ele chegou inteiro. As redes já estão lá, porque foram treinadas no grid."
 when = "Depois de escolher a rede de cada dobra e antes de enviar os experimentos principais."
-gives = "Uma linha dizendo que o arquivo está no grid. Sem ele, as tarefas que só medem o erro recusam começar."
+gives = "Uma linha dizendo que o arquivo está no grid. Sem esse arquivo, as tarefas que só medem o erro não começam."
 
 ["other_pipeline_thesis:thesis_build_text_numbers"]
 label = "Calcular os números do texto (automático)"

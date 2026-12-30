@@ -94,7 +94,7 @@ AFTER = {  # after phase00 the profiles of the other fixed phases are written ag
 DESCRIBED = {
     "00_meeting01_prevalidate_gridunesp.sbatch": {
         "label": "Pré-validação de outras redes", "results": "results/meeting01_prevalidation",
-        "note": "Um trabalho só, com 16 processadores: compara o tempo de treino das redes na mesma máquina."},
+        "note": "Este experimento é uma tarefa só, com 16 processadores. Assim, todas as redes treinam na mesma máquina e os tempos podem ser comparados."},
 }
 
 
@@ -227,10 +227,10 @@ def forgotten(known):
         if sample is None:
             continue
         if folder.name not in sent:
-            found.append(f"A fase {folder.name} tem configurações, mas ainda não pode ser enviada: acrescente-a às linhas SPLIT_REPEATS de {THESIS}.")
+            found.append(f"A fase {folder.name} tem configurações, mas o grid ainda não sabe rodar essa fase. Acrescente o nome dela nas linhas SPLIT_REPEATS de {THESIS}.")
         elif reads_cache({"": json.loads(sample.read_text(encoding="utf-8"))}) and folder.name not in cached:
-            found.append(f"A fase {folder.name} lê a memória das características, mas {WARM} não a prepara: acrescente-a à lista de fases de lá.")
-    found += [f"{', '.join(names)} diz after=\"{key}\", mas não há experimento com esse nome (os nomes: run.sh jobs list)."
+            found.append(f"A fase {folder.name} usa a memória das características, mas {WARM} não prepara os dados dela. Acrescente o nome da fase na lista que está nesse arquivo.")
+    found += [f"{', '.join(names)} diz after=\"{key}\", mas não há experimento com esse nome (para ver os nomes, use run.sh jobs list)."
               for key, names in _followers().items() if key not in known]
     return found
 
@@ -267,14 +267,14 @@ def _thesis_campaign(phase, split):
     if phase == "p00neuron":  # its candidates are ranked against each other: one kind of machine for all
         tasks = (Task("todos", (*short, "--array=0-0"), {"THESIS_PHASE": phase, "THESIS_UNITS": None},
                       tuple(_done(phase, unit) for unit in thesis_units(profiles, split))),)
-        note = "Vai num trabalho só, para todas as redes rodarem no mesmo tipo de máquina."
+        note = "Todas as redes ficam numa tarefa só, para rodarem no mesmo tipo de máquina."
         track = "dobra"  # beside pfneuron, whose question it shares
     elif phase in TOGETHER:
         units = thesis_units(profiles, split)
         tasks, smoke = _together(phase, units, (*short, "--array=0-0")), ()
-        note = f"{len(units)} configurações em {len(tasks)} tarefas; cada tarefa faz as suas em sequência."
+        note = f"São {len(units)} configurações divididas em {len(tasks)} tarefas. Cada tarefa roda as configurações dela uma depois da outra."
     elif "warm" in needs:
-        note = "Só funciona depois da memória das características, feita com o mesmo programa instalado."
+        note = "Antes dele, a memória das características precisa estar pronta e ter sido feita com o programa que está instalado agora."
     return Campaign(phase, PHASE_LABELS.get(phase, f"Fase nova: {phase}"), "thesis", THESIS, "thesis-run",
                     f"results/thesis/{phase}", tasks, smoke, None, note, track, needs, DECIDED_BY.get(phase, ()),
                     after=AFTER.get(phase, ()), changed=max((p.stat().st_mtime for p in (PROFILES / phase).glob("*.json")), default=0.0))
@@ -296,8 +296,8 @@ def _warm_campaign():
     tasks = tuple(Task(f"grupo{i}", (*day("0-08:00:00"), f"--array={i}-{i}"),
                        {"THESIS_WARM_GROUPS": str(count)}) for i in range(count))
     return Campaign("warm", "Memória das características", "thesis", WARM, "thesis-warm", "", tasks, track="dobra", tied=True,
-                    note="Calcula uma vez as características que todas as fases deste mapa leem. Fica no grid. "
-                         "Precisa ser refeita depois de cada instalação do programa da tese. Leva cerca de 3 h.")
+                    note="Calcula as características das gravações uma única vez e guarda no grid. Todos os experimentos deste mapa usam esses dados. "
+                         "Depois de cada instalação do programa da tese, é preciso calcular tudo de novo. Leva cerca de 3 horas.")
 
 
 def reads_voices():
@@ -318,8 +318,8 @@ def _degraded_campaign():
     names = [path.rsplit("/", 1)[1].removesuffix(".json") for path in result.stdout.split()]
     return Campaign("warmdegraded", "Vozes com disfonia simulada", "thesis", DEGRADED, "thesis-warm-degraded", "",
                     tuple(Task(name, (*day(), f"--array={i}-{i}"), {}) for i, name in enumerate(names)), track="dobra", tied=True,
-                    note="Altera uma vez cada voz, em cada grau, e guarda no grid. Os experimentos da disfonia só leem. Precisa ser refeita depois de "
-                         "cada instalação do programa da tese.")
+                    note="Altera cada voz em todos os graus de disfonia, uma única vez, e guarda no grid. Os experimentos da disfonia usam essas vozes prontas. Depois de "
+                         "cada instalação do programa da tese, é preciso alterar tudo de novo.")
 
 
 def _shell_list(script, name):
@@ -420,14 +420,14 @@ def _paper_campaigns():
     windowval = tuple(Task(f"M{m}_{d}_dobra{f}", (*day(), *_memory(d), f"--array={t}-{t}"), {})
                       for t, (m, d, f) in val_cells.items())
     return (Campaign("loso", "Estudo preliminar: comparação principal", "meeting01", LOSO, "meeting01-loso",
-                     "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"{len(loso)} tarefas de 3 a 6 h.", track="preliminar",
+                     "results/meeting01", loso, retry_env={"RESUME": "1"}, note=f"São {len(loso)} tarefas, e cada uma leva de 3 a 6 horas.", track="preliminar",
                      after=("documents:paper_data", "documents:paper", *TEXT)),
             Campaign("window", "Estudo preliminar: tamanho da janela", "meeting01", WINDOW, "meeting01-loso",
-                     "results/meeting01_window", window, note=f"{len(window)} tarefas; com 1024 amostras, cada repetição é uma tarefa e o grid junta as 5 de cada dobra.",
+                     "results/meeting01_window", window, note=f"São {len(window)} tarefas. Nas janelas de 1024 amostras, cada repetição é uma tarefa separada, e o grid junta as 5 repetições no fim.",
                      track="preliminar", changed=changed[WINDOW]),
             Campaign("windowval", "Estudo preliminar: medida da janela", "meeting01", WINDOWVAL, "meeting01-loso-windowval",
                      "results/meeting01_window/validation", windowval, smoke=("M128_fsdd_dobra2",),
-                     note=f"{len(windowval)} tarefas (cerca de 15 treinos x 2 redes por tarefa); nenhum erro de teste é lido.",
+                     note=f"São {len(windowval)} tarefas. Cada uma faz cerca de 15 treinos para cada uma das duas redes e não olha o erro de teste.",
                      track="preliminar", needs=("loso", "window"), changed=changed[WINDOWVAL],
                      # the program writes one "DONE" line per training: 5 choices x 3 seeds x 2 networks
                      counted={"pattern": r"\sDONE\s", "total": 30, "word": "treinos"}))
@@ -477,7 +477,7 @@ def _new_campaigns():
         own = discovery.described(path)
         about = DESCRIBED.get(path.name, {
             "label": own.get("label", f"Script {path.name}"), "results": own.get("results", _only_folder(text)),
-            "note": "Encontrado no repositório. Será enviado assim: "
+            "note": "A central encontrou este programa no repositório. Ele será enviado com este comando: "
                     + " ".join([*(f"{k}={v}" for k, v in environment.items()), "sbatch", *arguments, path.name])})
         key = re.sub(r"\W", "_", path.stem)
         found.append(Campaign(key, about["label"], "thesis" if "/thesis/" in script else "meeting01", script, name.group(1) if name else path.stem,

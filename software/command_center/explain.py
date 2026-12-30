@@ -32,37 +32,37 @@ STEPS = {
         ("Quanto demora", "De 10 a 30 minutos. Esta máquina precisa ficar ligada até o fim."),
     ),
     "prepare": (
-        ("O que é", "Uma conta feita antes, que este experimento aproveita."),
-        ("O que faz", "Outro experimento calcula e guarda o que este vai ler. Assim, as tarefas não repetem a mesma conta."),
+        ("O que é", "Um cálculo feito antes, que este experimento aproveita."),
+        ("O que faz", "Outro experimento calcula e guarda os dados que este vai usar. Assim, as tarefas não precisam repetir o mesmo cálculo."),
         ("Se faltar", "As tarefas param logo no começo e avisam o que falta."),
     ),
     "trial": (
-        ("O que é", "Um ensaio com poucas tarefas, uma de cada tipo."),
-        ("O que faz", "Roda essas tarefas de verdade, até o fim. Se houver um erro, ele aparece aqui, antes de gastar o grid com todas."),
-        ("O que sai", "Resultados que já valem: na etapa Enviar, essas tarefas não são repetidas."),
+        ("O que é", "Um teste com poucas tarefas, uma de cada tipo."),
+        ("O que faz", "Roda essas tarefas de verdade, até o fim. Se houver um erro, você descobre antes de enviar todas as outras."),
+        ("O que sai", "Os resultados deste teste já valem. Essas tarefas não são repetidas na etapa Enviar."),
     ),
     "send": (
         ("O que é", "Entregar ao grid a lista de tarefas do experimento."),
         ("O que faz", "Um programa que fica no servidor do grid pede uma vaga para cada tarefa. Quando o grid está cheio, ele espera e tenta de novo."),
-        ("Esta máquina", "Pode ser desligada depois do envio: o programa continua sozinho lá."),
+        ("Este computador", "Você pode desligar depois do envio, porque o programa continua trabalhando no servidor do grid."),
     ),
     "run": (
-        ("O que é", "O grid fazendo as contas."),
+        ("O que é", "É quando o grid faz as contas."),
         ("O que faz", "Cada tarefa aceita entra na fila e começa quando um processador fica livre. Várias rodam ao mesmo tempo."),
-        ("Esta máquina", "Pode ficar desligada. Os resultados ficam guardados no grid."),
-        ("Se passar do tempo", "O próprio grid confere as tarefas a cada 10 minutos. A que para por falta de tempo é reenviada uma vez, sozinha, para a fila de vários "
-                               "dias. Nos experimentos com escolha em cada dobra, ela continua da dobra em que parou."),
-        ("Se uma falhar", "As outras continuam. Depois, dá para reenviar só a que falhou."),
+        ("Este computador", "Você pode deixar este computador desligado, porque os resultados ficam guardados no grid."),
+        ("Se passar do tempo", "O próprio grid confere as tarefas a cada 10 minutos. Se uma tarefa parar por falta de tempo, o grid envia essa tarefa "
+                               "mais uma vez, para uma fila que aceita vários dias. Nos experimentos com escolha em cada dobra, a tarefa continua da dobra em que parou."),
+        ("Se uma falhar", "As outras tarefas continuam. Depois, você pode enviar de novo só a que falhou."),
     ),
     "fetch": (
         ("O que é", "Copiar os resultados do grid para esta máquina."),
         ("O que faz", "Traz os arquivos das tarefas que terminaram. Nada é apagado no grid."),
-        ("Proteção", "Se a pasta daqui já tiver resultados antigos, a janela pergunta antes e guarda os antigos com outro nome."),
+        ("Proteção", "Se a pasta deste computador já tiver resultados antigos, a janela pergunta antes e guarda os antigos em outra pasta."),
     ),
     "tables": (
         ("O que é", "Transformar os resultados nas tabelas e nos números do texto."),
         ("O que faz", "Roda os comandos que leem os resultados, fazem os testes estatísticos, escrevem as tabelas e compilam o PDF."),
-        ("Proteção", "Os números do texto vêm daqui, e não da digitação. Se algo não fechar, o comando para e diz o que foi."),
+        ("Proteção", "Nenhum número do texto é digitado à mão: todos saem destes comandos. Se um resultado estiver errado ou faltando, o comando para e mostra qual foi."),
     ),
 }
 
@@ -85,7 +85,7 @@ EXPERIMENTS = {
         ("O que faz", "Parte da configuração atual e muda uma coisa por vez. Na rede de pulsos: como o neurônio volta depois de disparar, a "
                       "curva usada no treino e o número de passos de tempo. Na rede sem pulsos: a função de ativação. Também compara de qual "
                       "camada da rede sai a resposta."),
-        ("Como escolhe", "Em cada dobra, só com as pessoas do treino. " + FOLD),
+        ("Como escolhe", "Em cada dobra, a escolha usa só as pessoas do treino. " + FOLD),
         ("Para que serve", "Se outra configuração for melhor, a autenticação e a disfonia simulada são refeitas com ela."),
     ),
     "p00neuron": (
@@ -106,7 +106,7 @@ EXPERIMENTS = {
         ("Pergunta", "Em cada dobra, algum dos novos autoencoders monta um vetor de características melhor do que o usado hoje?"),
         ("O que faz", "Treina 81 autoencoders em cada dobra, só com as pessoas do treino, e calcula a pontuação da engenharia paraconsistente de "
                       "características de cada um. São os 12 de hoje, 33 com outros neurônios e 36 com mais camadas: de 3 a 6 no codificador, em vez de 2."),
-        ("Se uma nova vencer", "A autenticação daquela dobra é treinada e testada de novo com o novo vetor de características."),
+        ("Se uma nova vencer", "Na dobra em que o novo autoencoder venceu, a autenticação é treinada e testada de novo com o vetor de características dele."),
         ("Se nenhuma vencer", "O vetor continua o mesmo, e nada roda de novo."),
     ),
     "perfold": (
@@ -120,14 +120,14 @@ EXPERIMENTS = {
         ("Pergunta", "O resultado principal se repete com outras pessoas?"),
         ("O que faz", "Aplica o mesmo método, sem mudar nada, à BIOMEX-DB, uma base com 45 pessoas. Nela só há fala em voz alta, sem fala imaginada."),
         ("Como escolhe", INSIDE),
-        ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
+        ("Para que serve", "Para ver se as conclusões tiradas da base de Coretto continuam valendo."),
     ),
     "pfskip": (
         ("Pergunta", "As conexões residuais diminuem o erro das redes? E uma rede com mais blocos erra menos?"),
         ("O que é a conexão residual", "Uma soma: a entrada de cada bloco da rede é somada à saída dele. Ela foi criada para redes com dezenas de camadas."),
         ("O que faz", "Treina a mesma rede com e sem as conexões residuais, com 1, 2, 4 e 8 blocos, e também sem nenhum bloco. Usa a rede de pulsos e a rede sem pulsos, "
                       "com a voz e o EEG separados, nas duas bases. Cada dobra usa o extrator que já escolheu, clássico ou autoencoder."),
-        ("Como escolhe", "O erro nas pessoas de teste responde à pergunta. A escolha de cada dobra usa só as pessoas de treino."),
+        ("Como escolhe", "O erro medido nas pessoas de teste mostra se as conexões residuais ajudam. A escolha de cada dobra usa só as pessoas de treino."),
         ("Limite", "A normalização tdBN fica desligada, como no resto da tese. O resultado vale para redes sem ela."),
     ),
     "pftdbn": (
@@ -140,7 +140,7 @@ EXPERIMENTS = {
         ("Pergunta", "O nível da wavelet que separa melhor as pessoas no EEG também diminui o erro do reconhecimento?"),
         ("O que é o nível", "Quantas vezes o sinal é dividido em faixas de frequência. O EEG usa o nível 2 na fala em voz alta e o 3 na imaginada; a voz usa o 4."),
         ("O que faz", "Repete o reconhecimento pelo EEG com o nível 4, nas duas bases, com a rede de pulsos, a rede sem pulsos e a conta simples."),
-        ("Comparação", "O outro lado, com o nível escolhido, vem da escolha das redes e da autenticação principal. Só o nível muda."),
+        ("Comparação", "Os resultados com o nível escolhido já foram calculados na escolha das redes e na autenticação principal. Este experimento muda só o nível."),
     ),
     "pfworld": (
         ("Pergunta", "O reconhecimento continua funcionando se a voz da pessoa mudar por um problema vocal?"),
@@ -158,7 +158,7 @@ EXPERIMENTS = {
         ("Pergunta", "Qual vetor de características separa melhor uma pessoa da outra?"),
         ("O que faz", "Compara três formas de montar o vetor de características: contas clássicas sobre as frequências, redes que aprendem a montá-lo (com e sem pulsos) e PCA, "
                       "uma redução matemática. Faz isso para a voz, para o EEG da fala em voz alta e para o EEG da fala imaginada."),
-        ("Como compara", "Pela lógica paraconsistente: uma pontuação para o quanto as gravações de cada pessoa se parecem entre si e diferem das outras. "
+        ("Como compara", "Usa a pontuação da lógica paraconsistente. Ela mede o quanto as gravações de cada pessoa se parecem entre si e diferem das gravações das outras. "
                          "Nenhuma rede de reconhecimento é treinada."),
         ("Para que serve", "A forma vencedora vai para os outros experimentos deste mapa."),
     ),
@@ -170,7 +170,7 @@ EXPERIMENTS = {
     "biomex": (
         ("Pergunta", "Com a configuração fixa, o resultado se repete com outras pessoas?"),
         ("O que faz", "Repete a autenticação na BIOMEX-DB, com 45 pessoas. Nada é escolhido nesta base: a configuração vem da base de Coretto."),
-        ("Para que serve", "Para confirmar, ou não, as conclusões tiradas da base de Coretto."),
+        ("Para que serve", "Para ver se as conclusões tiradas da base de Coretto continuam valendo."),
     ),
     "world": (
         ("Pergunta", "Com a configuração fixa, o reconhecimento continua funcionando se a voz mudar por um problema vocal?"),
@@ -196,9 +196,9 @@ EXPERIMENTS = {
     ),
     "p00frm": (
         ("Pergunta", "É melhor ler a gravação inteira de uma vez ou em pedaços curtos?"),
-        ("O que são os quadros", "Os pedaços curtos, de alguns centésimos de segundo. É assim que os sistemas de voz costumam trabalhar."),
+        ("O que são os quadros", "São pedaços curtos, de alguns centésimos de segundo. É assim que os sistemas de voz costumam trabalhar."),
         ("O que faz", "Calcula as características da voz de três jeitos: a gravação inteira, em quadros, e em quadros com a variação de um para o outro."),
-        ("Resposta", "A melhor pontuação foi a da gravação inteira, e por isso a tese lê assim."),
+        ("Resposta", "A melhor pontuação foi a da gravação inteira. Por isso, os experimentos da tese usam a gravação inteira."),
     ),
     "loso": (
         ("Pergunta", "Uma rede de pulsos reconstrói um sinal tão bem quanto a mesma rede sem pulsos?"),
@@ -215,16 +215,16 @@ EXPERIMENTS = {
         ("Como é dividido", "Cada tarefa treina uma dobra inteira, com todas as repetições. Com 1024 amostras isso passaria de um dia; por isso, cada repetição é uma "
                             "tarefa, e a última a terminar junta os resultados da dobra. O resultado é o mesmo: as repetições não dependem umas das outras."),
         ("Como escolhe", "Em cada dobra, fica o tamanho com o menor erro médio das duas redes, medido em pessoas que não estão nem no treino nem no teste."),
-        ("Se outro tamanho vencer", "As tabelas passam a ler, naquela dobra, o resultado que este teste já tem com esse tamanho. A comparação principal, com 256 "
-                                    "amostras, não roda de novo. A pré-validação e os estudos de apoio do artigo, que só rodaram com 256, são refeitos; até lá, os "
-                                    "programas que escrevem as tabelas e os números do texto recusam continuar. Os experimentos da tese não mudam, porque leem "
+        ("Se outro tamanho vencer", "Naquela dobra, as tabelas passam a usar o resultado que este teste já calculou com o tamanho vencedor. A comparação principal, com 256 "
+                                    "amostras, não roda de novo. A pré-validação e os estudos de apoio do artigo, que só rodaram com 256, precisam rodar de "
+                                    "novo, e só depois disso as tabelas e os números do texto podem ser refeitos. Os experimentos da tese não mudam, porque usam "
                                     "a gravação inteira."),
     ),
     "windowval": (
         ("Pergunta", "Qual é o erro de validação de cada tamanho de janela, sem olhar o teste?"),
         ("O que faz", "Treina de novo as duas redes que cada dobra escolheu, o SNN-AE e a mesma rede sem pulsos (ANN-AE), só com as pessoas de treino, "
                       "e mede o erro de validação em pessoas que não estão nem no treino nem no teste."),
-        ("Para que serve", "Gera os números que escolhem o tamanho da janela em cada dobra. Nenhum erro de teste é lido."),
+        ("Para que serve", "Os números deste experimento servem para escolher o tamanho da janela em cada dobra. A escolha não usa o erro de teste."),
     ),
     "00_meeting01_prevalidate_gridunesp": (
         ("Pergunta", "Vale a pena incluir no estudo preliminar as redes que leem o sinal em sequência (LSTM, GRU e Transformer)?"),
@@ -236,16 +236,16 @@ EXPERIMENTS = {
 
 # The signs of the boxes, for a window too low to show them under the map.
 SIGNS = (
-    ("Seta rosa", "Sua vez: há um botão para apertar."),
-    ("Triângulo azul", "Em andamento: o grid está trabalhando."),
-    ("Relógio laranja-claro", "Esperando: continua sozinho quando houver vaga."),
-    ("Exclamação laranja-escura", "Precisa de atenção: algo falhou, e a caixa da etapa diz o que fazer."),
-    ("Cadeado cinza", "Ainda não: uma etapa anterior precisa terminar."),
-    ("Círculo verde cheio", "Pronta."),
-    ("Círculo verde vazado", "Feita antes: os resultados já estavam no repositório."),
-    ("Traço cinza", "Ainda não existe um comando para esta etapa. Os resultados não são afetados."),
-    ("Linha contínua", "O experimento de onde ela sai precisa vir antes."),
-    ("Linha tracejada", "O resultado de um decide se o outro precisa ser refeito."),
+    ("Seta rosa", "É a sua vez. Há um botão para clicar."),
+    ("Triângulo azul", "O grid está trabalhando."),
+    ("Relógio laranja-claro", "Você não precisa fazer nada. O experimento está esperando uma vaga no grid ou o fim de outro experimento."),
+    ("Exclamação laranja-escura", "Aconteceu um problema. Leia a caixa da etapa para saber o que fazer."),
+    ("Cadeado cinza", "Ainda não chegou a hora. Uma etapa anterior precisa terminar."),
+    ("Círculo verde cheio", "A etapa terminou."),
+    ("Círculo verde vazado", "Os resultados já estavam no repositório, porque o experimento rodou antes de esta janela existir."),
+    ("Traço cinza", "Ainda não existe um programa para esta etapa. Os resultados estão guardados."),
+    ("Linha contínua", "O experimento de onde a linha sai precisa terminar antes do experimento seguinte."),
+    ("Linha tracejada", "O resultado do experimento de onde a linha sai mostra se o experimento seguinte precisa rodar de novo."),
 )
 
 
@@ -291,7 +291,7 @@ def _leaves(block, path=""):
             yield path + key, value if isinstance(value, str) else json.dumps(value)
 
 
-def _joined(words):
+def joined(words):
     """a, b e c."""
     return " e ".join(filter(None, (", ".join(words[:-1]), words[-1])))
 
@@ -320,7 +320,7 @@ def from_profiles(profiles):
     signals = [SIGNALS.get(m, m) for m in sorted(seen["dataset.modality"], key=lambda m: list(SIGNALS).index(m) if m in SIGNALS else 9)]
     rows = [("O que faz", "Testa se dá para confirmar quem é a pessoa, e mede o erro." if recognizes else
              "Compara formas de extrair características, pelo quanto separam uma pessoa da outra. Não treina uma rede de reconhecimento."),
-            ("Dados", f"{_joined([BASES.get(b, b) for b in sorted(seen['dataset.source'], reverse=True)])}; {_joined(signals)}.")]
+            ("Dados", f"{joined([BASES.get(b, b) for b in sorted(seen['dataset.source'], reverse=True)])}; {joined(signals)}.")]
     if recognizes:
         rows.append(("Como escolhe", f"{INSIDE} {FOLD}" if chooses else FIXED))
     if campaigns.turned_on(profiles, "degradation"):
@@ -339,19 +339,19 @@ def from_script(campaign):
 
 def text_of_the_thesis(missing):
     """The rows for the box at the end of a map; missing: [(experiment, why its results are not in the text yet)]."""
-    return (("O que é", "O fim do caminho: o PDF da tese, com os números, as tabelas e os gráficos."),
-            ("O que chega aqui", "O resultado de todos os experimentos deste mapa. As setas saem só dos últimos de cada caminho."),
+    return (("O que é", "O PDF da tese, com os números, as tabelas e os gráficos."),
+            ("O que chega aqui", "Os resultados de todos os experimentos deste mapa. Para o desenho ficar simples, só os últimos experimentos têm uma seta até aqui."),
             *(((f"Ainda falta \"{label}\"", f"{why[0].upper()}{why[1:]}.") for label, why in missing) if missing else
-              (("O que falta", "Nada: todos os resultados deste mapa já estão no texto."),)))
+              (("O que falta", "Nada. Todos os resultados deste mapa já estão no texto."),)))
 
 
 def after(campaign, known):
     """The row that says where an experiment's result goes, read from what the others declare."""
     readers = [c.label for c in known.values() if campaign.key in c.needs]
     decided = [c.label for c in known.values() if campaign.key in c.decided_by]
-    said = [f"{_joined([f'\"{r}\"' for r in readers])} {'usam' if len(readers) > 1 else 'usa'} o que ele produz."] if readers else []
-    said += [f"O resultado diz se {_joined([f'\"{d}\"' for d in decided])} {'precisam' if len(decided) > 1 else 'precisa'} ser refeito{'s' if len(decided) > 1 else ''}."] if decided else []
-    return "Depois dele", " ".join(said) or "É o último do caminho: nenhum experimento espera por ele. O resultado vai direto para o texto da tese."
+    said = [f"{joined([f'\"{r}\"' for r in readers])} {'usam' if len(readers) > 1 else 'usa'} os dados que ele calcula."] if readers else []
+    said += [f"O resultado mostra se {joined([f'\"{d}\"' for d in decided])} {'precisam' if len(decided) > 1 else 'precisa'} rodar de novo."] if decided else []
+    return "Depois dele", " ".join(said) or "Nenhum outro experimento depende dele. O resultado vai direto para o texto da tese."
 
 
 def experiment(campaign, known):
@@ -361,12 +361,12 @@ def experiment(campaign, known):
 
 def _experiment(campaign):
     count = len(campaign.tasks)
-    size = ("Tamanho", "1 tarefa." if count == 1 else f"{count} tarefas, cada uma num processador.")
+    size = ("Tamanho", "1 tarefa." if count == 1 else f"{count} tarefas, e cada uma usa um processador.")
     if campaign.key not in EXPERIMENTS:
         phase = campaign.script == campaigns.THESIS
         rows = from_profiles(campaigns.read_profiles(campaign.key)) if phase else from_script(campaign)
-        return (("O que é", f"Uma novidade no projeto. Este resumo saiu {'das configurações dela' if phase else 'do cabeçalho do script'}."), *rows, size,
-                ("Ainda falta", f"A pergunta que este experimento responde. Ela pode ser escrita em explain.py (EXPERIMENTS, \"{campaign.key}\")."))
+        return (("O que é", f"Um experimento novo, que ainda não tem descrição. A central montou este resumo a partir {'das configurações dele' if phase else 'do cabeçalho do programa'}."), *rows, size,
+                ("Ainda falta", f"Falta escrever qual pergunta este experimento responde. Escreva no arquivo explain.py, dentro de EXPERIMENTS, com o nome \"{campaign.key}\"."))
     return (*EXPERIMENTS[campaign.key], size)
 
 

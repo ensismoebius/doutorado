@@ -43,7 +43,7 @@ WORDS = {"done": "pronta", "before": "feita antes", "running": "em andamento", "
 
 # The steps that this machine does; the others happen on the cluster, whether this machine is on or not.
 ON_THIS_MACHINE = ("install", "fetch", "tables")
-HERE, THERE = "nesta máquina", "no grid (esta máquina pode ficar desligada)"
+HERE, THERE = "neste computador", "no grid (este computador pode ficar desligado)"
 SENDER = "programa de envio"  # grid_remote.py's loop: it runs on the cluster's login node, not in the window
 
 
@@ -178,6 +178,11 @@ def snapshot(known, answer):
 # ── The facts of one experiment ───────────────────────────────────────────────────────────────
 
 
+def many(number, one, several):
+    """A count with its noun: "1 tarefa", "3 tarefas"."""
+    return f"{number} {one if number == 1 else several}"
+
+
 def tasks_of(campaign, snap):
     """{task: what the cluster knows of it}; empty when it was never sent from here."""
     return snap.answer["campaigns"].get(campaign.key, {}).get("tasks", {})
@@ -234,13 +239,13 @@ def moved(campaign, snap):
     old = elsewhere(campaign, snap)
     if not old:
         return ""
-    said = (f"As tarefas deste experimento foram enviadas da cópia ~/{old}, e a cópia escolhida agora é ~/{campaign.folder}. Enviar mais tarefas "
-            "misturaria resultados de duas versões do programa.")
+    said = (f"As tarefas que você já enviou usam o programa da pasta ~/{old}. As próximas usariam o da pasta ~/{campaign.folder}, que é outra versão. "
+            "Um experimento não pode misturar resultados de duas versões do programa.")
     if not all_over(tasks_of(campaign, snap)):
-        return f"{said} Espere as que já foram enviadas terminarem."
+        return f"Espere as tarefas já enviadas terminarem. {said}"
     if not all_home(campaign, snap):
-        return f"{said} As que foram enviadas já terminaram: traga os resultados delas."
-    return f"{said} Os resultados das que terminaram já estão aqui: use \"Começar de novo\" e envie só o que falta."
+        return f"Traga para este computador os resultados das tarefas que já terminaram. {said}"
+    return f"Clique em \"Começar de novo\" e envie só as tarefas que faltam. {said} Os resultados das tarefas que terminaram já estão neste computador."
 
 
 def all_over(tasks):
@@ -259,7 +264,7 @@ def leave_the_copy(campaign, snap):
     novo" nothing says in which folder they are; ("", "") while tasks of it are still there."""
     if not all_over(tasks_of(campaign, snap)):
         return "", ""
-    return ("reset", "Começar de novo…") if all_home(campaign, snap) else ("fetch", "Trazer as que terminaram")
+    return ("reset", "Começar de novo…") if all_home(campaign, snap) else ("fetch", "Trazer os resultados prontos")
 
 
 def unknown_there(campaign, snap):
@@ -292,35 +297,35 @@ def day(seconds):
 def _install(campaign, snap):
     copy = snap.answer["installs"][campaign.folder]
     busy = busy_here(campaign, snap)
-    text = ("Envia o código desta máquina para o grid, compila e faz um teste rápido. Leva de 10 a 30 min. "
-            f"O programa fica em ~/{campaign.folder}.")
+    text = ("A instalação copia o código deste computador para o grid, compila o programa e faz um teste rápido. Ela leva de 10 a 30 minutos. "
+            f"O programa fica na pasta ~/{campaign.folder} do grid.")
+    in_use = f"{many(busy, 'tarefa ainda usa', 'tarefas ainda usam')} o programa instalado, e uma nova instalação mudaria o programa no meio da execução."
     new = unknown_there(campaign, snap)
     if new:
-        some = bool(tasks_of(campaign, snap))
-        one = len(new) == 1
+        some, one = bool(tasks_of(campaign, snap)), len(new) == 1
         fact = ("falta 1 tarefa nova" if one else f"faltam {len(new)} tarefas novas") if some else "falta este experimento"
-        what = ("de 1 tarefa deste experimento ser criada" if one else f"de {len(new)} tarefas deste experimento serem criadas") if some else \
-            "de este experimento ser criado ou mudado"
-        old = f"O programa que está no grid é de {day(copy['at'])}, antes {what}."
+        what = ("este experimento ganhou 1 tarefa, que o grid ainda não conhece" if one else
+                f"este experimento ganhou {len(new)} tarefas, que o grid ainda não conhece") if some else \
+            "este experimento foi criado ou alterado, e o grid ainda não conhece essa versão"
+        old = f"O programa foi instalado em {day(copy['at'])}. Depois disso, {what}."
         if busy:
-            return Step("install", "Instalar", "waiting", fact, f"{old} Instale de novo quando os {busy} trabalho(s) desta cópia terminarem: agora eles "
-                        "trocariam de programa no meio. Até lá, não dá para enviar o que falta.")
-        return Step("install", "Instalar", "ready", fact, f"{old} {text}", "install", "Instalar de novo…")
+            return Step("install", "Instalar", "waiting", fact, f"Você não precisa fazer nada agora. {old} Será preciso instalar o programa de novo, mas ainda "
+                        f"não: {in_use}")
+        return Step("install", "Instalar", "ready", fact, f"Instale o programa de novo. {old} {text}", "install", "Instalar de novo…")
     if copy["state"] == "ready":
-        help_ = f"{text} Instale de novo só quando mudar o código C++ ou os perfis."
         if elsewhere(campaign, snap):
             return Step("install", "Instalar", "done", f"tarefas em ~/{elsewhere(campaign, snap)}",
-                        f"As tarefas deste experimento usam a cópia ~/{elsewhere(campaign, snap)}, e os resultados são trazidos de lá. A cópia escolhida agora, para "
-                        f"os próximos envios, é ~/{campaign.folder}, de {day(copy['at'])}.")
+                        f"As tarefas deste experimento usam o programa da pasta ~/{elsewhere(campaign, snap)}, e os resultados delas também estão lá. As próximas tarefas "
+                        f"que você enviar usarão o programa da pasta ~/{campaign.folder}, instalado em {day(copy['at'])}.")
+        help_ = f"O programa já está instalado. Você só precisa instalar de novo se mudar o código C++ ou as configurações dos experimentos. {text}"
         if busy:
-            return Step("install", "Instalar", "done", f"desde {day(copy['at'])}",
-                        f"{help_} Agora não dá: {busy} trabalho(s) desta cópia ainda estão no grid e trocariam de programa no meio.")
+            return Step("install", "Instalar", "done", f"desde {day(copy['at'])}", f"{help_} Não instale de novo agora: {in_use}")
         return Step("install", "Instalar", "done", f"desde {day(copy['at'])}", help_, "install", "Instalar de novo…")
     if copy["state"] == "incomplete":
         return Step("install", "Instalar", "failed", "ficou pela metade",
-                    f"{text} O código chegou ao grid, mas a compilação ou o teste rápido não terminou. Os trabalhos recusam "
-                    "começar assim. Instale de novo: o que já foi feito é aproveitado.", "install", "Instalar de novo…")
-    return Step("install", "Instalar", "ready", "não instalado", text, "install", "Instalar…")
+                    "Instale o programa de novo. O código chegou ao grid, mas a compilação ou o teste rápido não terminou. Nenhuma tarefa consegue começar enquanto a instalação estiver incompleta. "
+                    f"A nova instalação aproveita o que já foi feito. {text}", "install", "Instalar de novo…")
+    return Step("install", "Instalar", "ready", "não instalado", f"Instale o programa no grid. {text}", "install", "Instalar…")
 
 
 def _prepare(campaign, snap):
@@ -329,72 +334,75 @@ def _prepare(campaign, snap):
     left = [c for c in needs if not finished(c, snap)]
     names = ", ".join(c.label for c in needs)
     if not left:
-        return Step("prepare", "Preparar", "done", names, f"Este experimento lê o que \"{names}\" produziu, e isso está pronto.")
+        return Step("prepare", "Preparar", "done", names, f"A preparação está pronta. Este experimento usa os dados que \"{names}\" calculou.")
     first = left[0]
     tasks = tasks_of(first, snap)
     going = f"{count(tasks, 'COMPLETED')} de {len(first.tasks)} prontas"
+    why = f"Este experimento usa os dados que \"{first.label}\" calcula e não consegue começar sem eles."
     if not tasks:
-        state, fact, text = "ready", "falta fazer", "Ela ainda não foi enviada."
+        state, fact, text = "ready", "falta fazer", f"Envie primeiro \"{first.label}\". {why}"
     elif first.tied and snap.answer["campaigns"][first.key]["stale"]:
-        state, fact, text = "ready", "feita com o programa antigo", "Ela foi feita antes da última instalação, e o programa novo não a aceita: refaça."
+        state, fact, text = "ready", "usou o programa antigo", (f"Rode \"{first.label}\" de novo. {why} Os dados que existem foram calculados antes da última "
+                                                              "instalação, e o programa novo não consegue usá-los.")
     elif count(tasks, *grid.FAILED):
-        state, fact, text = "failed", going, "Ela tem tarefas que falharam."
+        state, fact, text = "failed", going, f"Veja o que aconteceu com \"{first.label}\", porque algumas tarefas não terminaram bem. {why}"
     else:
-        state, fact, text = "waiting", going, "Espere ela terminar."
-    return Step("prepare", "Preparar", state, fact,
-                f"Este experimento lê o que \"{first.label}\" produz, e os trabalhos recusam começar sem isso. {text}",
-                f"go:{first.key}", f"Ir para \"{first.label}\"")
+        state, fact, text = "waiting", going, f"Você não precisa fazer nada agora. Espere \"{first.label}\" terminar. {why}"
+    return Step("prepare", "Preparar", state, fact, text, f"go:{first.key}", f"Ir para \"{first.label}\"")
 
 
 def _trial(campaign, snap):
     tasks = {n: t for n, t in tasks_of(campaign, snap).items() if n in campaign.smoke}
     total = len(campaign.smoke)
-    text = f"Envia só {total} tarefas, uma de cada tipo, para achar um problema antes de gastar o grid com as {len(campaign.tasks)}."
+    text = f"O teste curto roda só {total} das {len(campaign.tasks)} tarefas, uma de cada tipo. Se houver um erro, você descobre antes de enviar todas."
     good = count(tasks, "COMPLETED")
     if good == total:
-        return Step("trial", "Teste curto", "done", f"{good} de {total} prontas", text, share=1.0)
-    if count(tasks, *grid.FAILED):
-        return Step("trial", "Teste curto", "failed", f"{count(tasks, *grid.FAILED)} falharam",
-                    f"{text} Veja a saída das que falharam (dois cliques na tarefa) antes de reenviar.", "retry", "Reenviar as que falharam…")
+        return Step("trial", "Teste curto", "done", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}", f"O teste curto terminou bem. {text}", share=1.0)
+    bad = count(tasks, *grid.FAILED)
+    if bad:
+        return Step("trial", "Teste curto", "failed", "1 falhou" if bad == 1 else f"{bad} falharam",
+                    f"Descubra por que {many(bad, 'tarefa do teste curto falhou', 'tarefas do teste curto falharam')}. Dê dois cliques na tarefa para ler "
+                    f"o que ela escreveu, corrija o problema e só depois envie de novo. {text}", "retry", "Reenviar as tarefas que falharam…")
     if tasks:
-        return Step("trial", "Teste curto", "running", f"{good} de {total} prontas", text, share=good / total)
-    return Step("trial", "Teste curto", "ready", f"{total} tarefas", text, "send_trial", "Enviar o teste curto…")
+        return Step("trial", "Teste curto", "running", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}", f"Você não precisa fazer nada agora. O teste curto está em andamento. {text}", share=good / total)
+    return Step("trial", "Teste curto", "ready", many(total, "tarefa", "tarefas"), f"Envie o teste curto. {text}", "send_trial", "Enviar o teste curto…")
 
 
 def _send(campaign, snap):
     tasks, sent = tasks_of(campaign, snap), snap.answer["campaigns"].get(campaign.key, {})
     total, waiting = len(campaign.tasks), count(tasks, "WAITING")
     inside = len(tasks) - waiting
-    text = (f"Esta janela só entrega a lista de tarefas. Quem pede ao grid para aceitar cada uma é o {SENDER}, que roda no servidor do grid. "
-            "O grid aceita um número limitado de trabalhos; quando está cheio, esse programa tenta de novo até haver vaga.")
+    nothing = "Você não precisa fazer nada agora."
+    left = f"{many(waiting, 'tarefa ainda espera', 'tarefas ainda esperam')} para entrar no grid."
+    text = (f"Quem envia as tarefas é um programa que roda no servidor do grid. Quando o grid está cheio, o {SENDER} espera e tenta de novo, mesmo com este "
+            "computador desligado.")
     if sent.get("error"):
         return Step("send", "Enviar", "failed", "o grid recusou",
-                    f"O envio parou porque o grid recusou uma tarefa: {sent['error']}. Corrija a causa e continue.", "resume", "Continuar o envio")
+                    f"Corrija o problema e continue o envio. O grid recusou uma tarefa, e o envio parou. A mensagem do grid foi: {sent['error']}.", "resume", "Continuar o envio")
     if moved(campaign, snap) and not waiting and inside < total:
-        return Step("send", "Enviar", "failed" if all_over(tasks) else "waiting", f"{inside} de {total}, em outra cópia", moved(campaign, snap),
+        return Step("send", "Enviar", "failed" if all_over(tasks) else "waiting", f"{inside} de {total}, em outra pasta", moved(campaign, snap),
                     *leave_the_copy(campaign, snap), share=inside / total)
     if waiting and sent["paused"]:
-        return Step("send", "Enviar", "ready", f"pausado, faltam {waiting}", f"{text} Agora ele está em pausa para este experimento.", "resume", "Continuar o envio",
-                    share=inside / total)
+        return Step("send", "Enviar", "ready", f"pausado, faltam {waiting}", f"Continue o envio quando quiser. Você pausou o envio deste experimento, e {left} {text}",
+                    "resume", "Continuar o envio", share=inside / total)
     if waiting and not snap.answer["loop"]:
         return Step("send", "Enviar", "failed", f"parou, faltam {waiting}",
-                    f"Há {waiting} tarefa(s) esperando, mas o {SENDER} não está rodando: o servidor do grid onde ele fica deve ter reiniciado. "
-                    "As tarefas já aceitas não foram afetadas.", "resume", "Retomar o envio", share=inside / total)
+                    f"Retome o envio. O {SENDER} parou, provavelmente porque o servidor do grid foi reiniciado, e {left} As tarefas que já entraram no grid "
+                    "continuam normalmente.", "resume", "Retomar o envio", share=inside / total)
     if waiting:
         before = ahead(campaign, snap)
         if before:
-            others = " e ".join(f"\"{label}\" (faltam {n})" for _, label, n in before)
+            others = explain.joined([f"\"{label}\" ({many(n, 'tarefa', 'tarefas')})" for _, label, n in before])
             return Step("send", "Enviar", "waiting", f"{len(before) + 1}º na ordem de envio",
-                        f"O {SENDER}, que roda no servidor do grid, oferece um experimento de cada vez. Antes deste vem {others}: as {waiting} "
-                        "tarefa(s) daqui só serão oferecidas depois. Não precisa fazer nada, a não ser que queira este antes: o botão troca a ordem, sem "
-                        "cancelar nada.", "first", "Enviar este primeiro…", share=inside / total)
-        return Step("send", "Enviar", "waiting", f"{inside} de {total} aceitas", f"{text} Não precisa fazer nada: faltam {waiting}.",
-                    share=inside / total)
+                        f"{nothing} O {SENDER} cuida de um experimento por vez. Antes deste, ele vai enviar {others}. Depois, enviará "
+                        f"{many(waiting, 'tarefa', 'tarefas')} deste experimento. Se você quiser que este experimento passe na frente, clique em \"Enviar este "
+                        "primeiro…\". Nenhuma tarefa será cancelada.", "first", "Enviar este primeiro…", share=inside / total)
+        return Step("send", "Enviar", "waiting", f"{inside} de {total} no grid", f"{nothing} O envio está em andamento, e {left} {text}", share=inside / total)
     if inside >= total:
-        return Step("send", "Enviar", "done", f"{total} de {total} aceitas", text, share=1.0)
-    rest = f"as {total - inside} que faltam" if inside else f"as {total} tarefas"
-    return Step("send", "Enviar", "ready", f"{inside} de {total} aceitas" if inside else f"{total} tarefas", f"{text} {campaign.note}".strip(),
-                "send_all", f"Enviar {rest}…", share=inside / total)
+        return Step("send", "Enviar", "done", f"{total} de {total} no grid", "Todas as tarefas deste experimento já entraram no grid.", share=1.0)
+    rest = many(total - inside, "tarefa que falta", "tarefas que faltam") if inside else many(total, "tarefa", "tarefas")
+    return Step("send", "Enviar", "ready", f"{inside} de {total} no grid" if inside else many(total, "tarefa", "tarefas"),
+                f"Envie {rest} para o grid. {text} {campaign.note}".strip(), "send_all", f"Enviar {rest}…", share=inside / total)
 
 
 def lasting(seconds):
@@ -417,12 +425,12 @@ def how_long(tasks):
     said = []
     if took:
         least, middle, most = (lasting(s) for s in (took[0], took[len(took) // 2], took[-1]))
-        said.append(f"Quanto tempo: as que já terminaram levaram {least} cada." if least == most else
-                    f"Quanto tempo: as que já terminaram levaram de {least} a {most}, em geral {middle}.")
+        said.append(f"Cada tarefa que já terminou levou cerca de {least}." if least == most else
+                    f"As tarefas que já terminaram levaram de {least} a {most}, e metade delas levou até {middle}.")
     if any(t["state"] == "PENDING" for t in tasks.values()):
         first = min(((t["begins"], begins(t)) for t in tasks.values() if begins(t)), default=None)
-        said.append(f"O grid prevê começar a próxima em {first[1]}." if first else
-                    "O grid ainda não prevê quando começa a próxima: depende dos trabalhos das outras pessoas.")
+        said.append(f"O grid prevê que a próxima tarefa comece em {first[1]}." if first else
+                    "O grid ainda não informou quando a próxima tarefa vai começar, porque isso depende dos trabalhos de outras pessoas.")
     return " ".join(said)
 
 
@@ -430,43 +438,51 @@ def _run(campaign, snap):
     tasks, total = tasks_of(campaign, snap), len(campaign.tasks)
     good, bad, stopped = count(tasks, "COMPLETED"), count(tasks, *grid.BROKEN), count(tasks, "CANCELLED")
     active, queued = count(tasks, "RUNNING", "COMPLETING"), count(tasks, "PENDING", "UNKNOWN")
-    text = "O grid executa as tarefas aceitas, cada uma quando chega a vez dela na fila."
+    nothing = "Você não precisa fazer nada agora."
+    broke = f"{many(bad, 'tarefa falhou', 'tarefas falharam')}."
+    failed = "1 falhou" if bad == 1 else f"{bad} falharam"
+    ready = f"{good} de {total} {'pronta' if total == 1 else 'prontas'}"
+    look = "Para ver o que aconteceu, dê dois cliques em uma tarefa que falhou."
     if campaign.tied and tasks and snap.answer["campaigns"][campaign.key]["stale"]:
-        return Step("run", "Rodar", "ready", "feita com o programa antigo",
-                    "O programa foi instalado de novo depois destas tarefas, e o que elas deixaram no grid não serve para ele. "
-                    "Comece de novo e envie outra vez.", "reset", "Começar de novo…")
+        return Step("run", "Rodar", "ready", "usou o programa antigo",
+                    "Clique em \"Começar de novo\" e envie o experimento outra vez. O programa foi instalado de novo depois que estas tarefas rodaram, e a versão nova "
+                    "não consegue usar o que elas calcularam.", "reset", "Começar de novo…")
     if bad and snap.answer["installs"][campaign.folder]["state"] != "ready":
-        return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
-                    f"{text} {bad} não terminaram bem. Antes de reenviar, instale o programa: a cópia que está no grid não está inteira.", share=good / total)
+        return Step("run", "Rodar", "failed", f"{failed}, {ready}",
+                    f"Instale o programa de novo antes de reenviar as tarefas. {broke} A instalação do grid está incompleta, e elas falhariam outra vez.", share=good / total)
     replaced = [n for n, t in tasks.items() if t["state"] in grid.FAILED and n not in {t.name for t in campaign.tasks}]
     if replaced and len(replaced) == bad + stopped:
-        return Step("run", "Rodar", "failed", f"{len(replaced)} trocadas por outras",
-                    f"{text} {len(replaced)} tarefa(s) canceladas ou com falha não existem mais neste experimento: ele foi dividido de outro jeito. Selecione-as na lista e "
-                    "use \"Esquecer…\", para o experimento poder terminar.", share=good / total)
+        return Step("run", "Rodar", "failed", many(len(replaced), "trocada por outra", "trocadas por outras"),
+                    f"Selecione na lista {many(len(replaced), 'tarefa antiga', 'tarefas antigas')} e clique em \"Esquecer…\". O experimento foi dividido de outra forma, e as "
+                    "tarefas que foram canceladas ou falharam não fazem mais parte dele. Enquanto elas estiverem na lista, o experimento não aparece como terminado.",
+                    share=good / total)
     if bad and moved(campaign, snap):
-        return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
-                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa que falhou mostram a saída dela. {moved(campaign, snap)}",
+        return Step("run", "Rodar", "failed", f"{failed}, {ready}", f"{moved(campaign, snap)} {broke} {look}",
                     *leave_the_copy(campaign, snap), share=good / total)
     if bad:
-        late = ("As que pararam por falta de tempo já foram reenviadas sozinhas, uma vez, para a fila de vários dias." if
-                snap.answer["campaigns"][campaign.key].get("watched") else "Se passou do tempo, reenvie com um tempo limite maior.")
-        return Step("run", "Rodar", "failed", f"{bad} falharam, {good} de {total} prontas",
-                    f"{text} {bad} não terminaram bem. Dois cliques em uma tarefa que falhou mostram a saída dela. {late}", "retry", "Reenviar as que falharam…", share=good / total)
+        late = ("Quando uma tarefa para por falta de tempo, o próprio grid a envia mais uma vez, para uma fila que aceita vários dias." if
+                snap.answer["campaigns"][campaign.key].get("watched") else "Se a tarefa parou por falta de tempo, envie de novo com um tempo limite maior.")
+        return Step("run", "Rodar", "failed", f"{failed}, {ready}",
+                    f"Descubra por que {many(bad, 'tarefa falhou', 'tarefas falharam')} e depois envie de novo. {look} {late}", "retry", "Reenviar as tarefas que falharam…",
+                    share=good / total)
     if good >= total:
-        return Step("run", "Rodar", "done", f"{good} de {total} prontas", text, share=1.0)
+        return Step("run", "Rodar", "done", ready, "Todas as tarefas terminaram bem.", share=1.0)
     if stopped and all_over(tasks):
         again = moved(campaign, snap)
-        return Step("run", "Rodar", "failed", f"{stopped} canceladas, {good} de {total} prontas",
-                    f"{text} {stopped} foram canceladas a pedido, e nenhuma está mais na fila. {again or 'O experimento só termina quando elas rodarem: reenvie, ou use \"Esquecer…\" se outras tomaram o lugar delas.'}",
-                    *(leave_the_copy(campaign, snap) if again else ("retry", "Reenviar as canceladas…")), share=good / total)
-    if stopped:
-        text += f" {stopped} foram canceladas a pedido e não contam como falha."
+        return Step("run", "Rodar", "failed", f"{many(stopped, 'cancelada', 'canceladas')}, {ready}",
+                    f"{again or 'Envie de novo as tarefas canceladas. Se outras tarefas já ocuparam o lugar delas, selecione as canceladas na lista e clique em \"Esquecer…\".'} "
+                    f"{many(stopped, 'tarefa foi cancelada', 'tarefas foram canceladas')} a seu pedido, e o experimento só termina quando todas rodarem.",
+                    *(leave_the_copy(campaign, snap) if again else ("retry", "Reenviar as tarefas canceladas…")), share=good / total)
+    aside = f" {many(stopped, 'tarefa foi cancelada', 'tarefas foram canceladas')} a seu pedido; isso não conta como falha." if stopped else ""
     if active:
-        return Step("run", "Rodar", "running", f"{good} de {total} prontas, {active} agora", f"{text} Não precisa fazer nada. {how_long(tasks)}".strip(), share=good / total)
+        return Step("run", "Rodar", "running", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}, {active} agora",
+                    f"{nothing} {many(active, 'tarefa está rodando', 'tarefas estão rodando')} no grid.{aside} {how_long(tasks)}".strip(), share=good / total)
     if queued:
-        return Step("run", "Rodar", "waiting", f"{good} de {total} prontas, {queued} na fila",
-                    f"{text} As {queued} estão na fila do grid, atrás de trabalhos de outras pessoas. Não precisa fazer nada. {how_long(tasks)}".strip(), share=good / total)
-    return Step("run", "Rodar", "locked", f"{good} de {total} prontas" if good else "depois do envio", text, share=good / total)
+        return Step("run", "Rodar", "waiting", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}, {queued} na fila",
+                    f"{nothing} {many(queued, 'tarefa está na fila do grid e vai começar', 'tarefas estão na fila do grid e vão começar')} quando houver um processador "
+                    f"livre.{aside} {how_long(tasks)}".strip(), share=good / total)
+    return Step("run", "Rodar", "locked", ready if good else "depois do envio", "As tarefas começam a rodar depois do envio. Cada uma espera a sua vez na fila do grid.",
+                share=good / total)
 
 
 def _fetch(campaign, snap):
@@ -474,70 +490,160 @@ def _fetch(campaign, snap):
     ended = {t["job"] for t in tasks.values() if t["state"] == "COMPLETED"}
     record = snap.fetched.get(campaign.key, {"jobs": [], "at": 0})
     home = ended & set(record["jobs"])
-    text = f"Copia os resultados do grid para software/nn/{campaign.results}, nesta máquina. Nada é apagado no grid."
+    text = f"Os resultados são copiados do grid para a pasta software/nn/{campaign.results} deste computador. Nada é apagado no grid."
     if ended and home == ended and len(ended) >= len(campaign.tasks):
-        return Step("fetch", "Trazer", "done", f"em {day(record['at'])}", text, "fetch", "Trazer outra vez")
+        return Step("fetch", "Trazer", "done", f"em {day(record['at'])}", f"Os resultados já estão neste computador, na pasta software/nn/{campaign.results}. Os originais continuam no grid.", "fetch", "Trazer outra vez")
     if ended and len(ended) >= len(campaign.tasks):
-        return Step("fetch", "Trazer", "ready", f"{len(ended)} prontas no grid", text, "fetch", "Trazer os resultados")
+        return Step("fetch", "Trazer", "ready", f"{len(ended)} prontas no grid", f"Traga os resultados para este computador. {text}", "fetch", "Trazer os resultados")
     if ended:
         return Step("fetch", "Trazer", "locked", f"{len(home)} de {len(ended)} já aqui" if home else "quando terminar",
-                    f"{text} Ainda faltam tarefas. Dá para trazer as {len(ended)} que já terminaram, para olhar; as tabelas precisam de todas.",
-                    "fetch", "Trazer as que já terminaram")
-    return Step("fetch", "Trazer", "locked", "quando terminar", text)
+                    f"Espere todas as tarefas terminarem para trazer os resultados. Se quiser ver uma parte antes, você já pode trazer os resultados de "
+                    f"{many(len(ended), 'tarefa', 'tarefas')}. As tabelas só podem ser feitas quando todas as tarefas terminarem. {text}",
+                    "fetch", "Trazer os resultados prontos")
+    return Step("fetch", "Trazer", "locked", "quando terminar", f"Traga os resultados quando o experimento terminar. {text}")
+
+
+def _tables_wait_for(campaign, snap):
+    """The experiments that must run again (or be tested) before these commands work: parameter_decisions.require_applied stops the program
+    of the text's numbers for any of them, and the one of the paper's tables for the window."""
+    text = {"thesis:numbers", "thesis:rebuild"} & set(campaign.after)
+    first = sorted(snap.chosen, key=lambda s: s.dependent not in MAIN)  # those of the thesis before those of the preliminary study
+    window = "documents:paper_data" in campaign.after
+    return list(dict.fromkeys(snap.known[s.dependent].label if s.dependent in snap.known else s.dependent for s in first
+                              if s.state in parameter_decisions.BLOCKING and (text or window and s.decision == "window")))
 
 
 def _tables(campaign, snap):
     record = snap.fetched.get(campaign.key)
     if not campaign.after:
         return Step("tables", "Tabelas", "absent", "falta o script",
-                    "O script que faz as tabelas deste experimento ainda não foi escrito. Isso não atrapalha nada: os resultados estão guardados. "
-                    "Quando ele existir, o botão aparece aqui.")
-    text = ("Refaz as tabelas e os números que o texto lê e compila o PDF, nesta máquina. Cada comando confere os resultados e para se "
-            "algo não fechar.")
+                    "Você não precisa fazer nada agora. Ainda não existe um programa que faça as tabelas deste experimento. Os resultados estão guardados, e o botão vai "
+                    "aparecer aqui quando o programa for escrito.")
+    text = ("Os comandos desta etapa conferem os resultados, refazem as tabelas e os números do texto e geram o PDF. Se um deles encontrar um erro, "
+            "ele para e mostra qual foi.")
     last = [snap.history.get(name) for name in campaign.after]
     if record and all(h and h["ok"] and h["at"] >= record["at"] for h in last):
-        return Step("tables", "Tabelas", "done", f"em {day(min(h['at'] for h in last))}", text, "tables", "Refazer as tabelas")
+        return Step("tables", "Tabelas", "done", f"em {day(min(h['at'] for h in last))}", f"As tabelas já usam os resultados novos. {text}", "tables", "Refazer as tabelas")
     if record and campaign.key in snap.rebuilt:
         return Step("tables", "Tabelas", "done", f"em {day(snap.rebuilt[campaign.key])}",
-                    f"{text} Desta vez eles foram rodados fora da central: ela viu que as tabelas são mais novas do que os resultados.",
+                    f"As tabelas já usam os resultados novos. Desta vez, os comandos rodaram fora da central: os arquivos das tabelas são mais novos do que os resultados. {text}",
                     "tables", "Refazer as tabelas")
+    waits = _tables_wait_for(campaign, snap)
+    if waits:
+        names = [f"\"{w}\"" for w in waits]
+        names = names if len(names) < 5 else [*names[:3], f"outros {len(names) - 3} experimentos"]
+        return Step("tables", "Tabelas", "waiting", "espera outros resultados",
+                    "Você não precisa fazer nada agora. As tabelas e os números do texto juntam os resultados de vários experimentos, e alguns ainda não estão prontos: "
+                    f"{explain.joined(names)}. Quando eles terminarem, refaça todas as tabelas de uma vez.")
     if record and any(h and not h["ok"] and h["at"] >= record["at"] for h in last):
-        return Step("tables", "Tabelas", "failed", "um comando falhou", f"{text} Veja o erro na aba Execução e rode de novo.",
+        return Step("tables", "Tabelas", "failed", "um comando falhou", f"Veja o erro na aba Execução, corrija o problema e refaça as tabelas. {text}",
                     "tables", "Refazer as tabelas")
-    return Step("tables", "Tabelas", "ready", f"{len(campaign.after)} comandos", text, "tables", "Refazer as tabelas")
+    return Step("tables", "Tabelas", "ready", many(len(campaign.after), "comando", "comandos"), f"Refaça as tabelas com os resultados novos. {text}", "tables", "Refazer as tabelas")
 
 
 def about(campaign, snap):
     """What an experiment is (explain.py). Its answer is marked as the one of an earlier run while a new run is due or under way."""
     old = campaign.key in snap.outdated or bool(not_as_chosen(campaign.key, snap)) or bool(tasks_of(campaign, snap)) and not finished(campaign, snap)
-    return tuple(("Resposta da execução anterior (falta conferir com a nova)" if old and heading == "Resposta" else heading, text)
+    return tuple(("Resposta da execução anterior, que a nova execução ainda precisa confirmar" if old and heading == "Resposta" else heading, text)
                  for heading, text in explain.experiment(campaign, snap.known))
+
+
+# How a sentence speaks of each parameter test: (the test, what it chooses, what the results used until then, and how the results are counted).
+TESTS = {"window": ("O teste do tamanho da janela", "outro tamanho", "o tamanho antigo", "das", "dobras"),
+         "pfae": ("O teste dos autoencoders", "outro extrator de características", "o extrator antigo", "dos", "resultados"),
+         "pfneuron": ("O teste das redes", "outra configuração de rede", "a configuração antiga", "dos", "resultados"),
+         "pfskip": ("O teste das conexões residuais", "outra configuração de rede", "a configuração antiga", "dos", "resultados")}
+
+
+def named(decision, snap):
+    """How a sentence speaks of a parameter test; a new one, without an entry in TESTS, by the title of its experiment."""
+    title = snap.known[decision].label if decision in snap.known else decision
+    return TESTS.get(decision, (f"O teste \"{title}\"", "outro valor", "o valor antigo", "dos", "resultados"))
+
+
+def _value(text):
+    """A value of parameter_decisions in words: "autoencoder model=ann-ae 64-32 #d4f2" becomes "um ANN-AE com camadas de 64-32 neurônios"."""
+    kind, _, rest = re.sub(r" #\w+", "", text).partition(" ")
+    if kind == "autoencoder" and (found := re.match(r"model=(\S+) ([\d-]+)(.*)", rest)):
+        return f"um {found[1].upper()} com camadas de {found[2]} neurônios{found[3]}"
+    if kind == "handcrafted" and (found := re.fullmatch(r"wavelet=(\S+)(?: scale=(\S+))? cepstral=(True|False)", rest)):
+        scale = f", escala {found[2]}" if found[2] else ""
+        return f"o extrator manual (wavelet {found[1]}{scale}, {'com' if found[3] == 'True' else 'sem'} cepstro)"
+    return re.sub(r"\w+=", "", f"{kind} {rest}".strip())
+
+
+def example(difference):
+    """One result that differs from the choice (parameter_decisions.compare), in a sentence."""
+    cell, _, rest = difference.partition(": ")
+    found = re.match(r"\w+ (.+?), chosen ([^;]+)", rest)
+    if not found:
+        return f"Um exemplo: {difference}."
+    used, chosen = map(_value, found.groups())
+    unit = " amostras" if "window_size" in rest else ""
+    return f"Por exemplo, em {cell}, o experimento usou {used}{unit}, e o teste escolheu {chosen}."
+
+
+def undecided(key, snap):
+    """The tests that still have to choose something for this experiment, as TESTS calls them."""
+    return [named(s.decision, snap)[0] for s in snap.chosen if s.dependent == key and s.state == "open"]
 
 
 def not_as_chosen(key, snap):
     """Why the results here do not follow what a parameter test chose, in words, or ""."""
     for s in snap.chosen:
         if s.dependent == key and s.state in parameter_decisions.BLOCKING:
-            test = snap.known[s.decision].label if s.decision in snap.known else s.decision
+            test, what, before, of, several = named(s.decision, snap)
+            apart = " Os números do texto da tese também dependem disso, porque o apêndice usa esses resultados." if s.decision == "window" else ""
             if s.state == "rerun":
-                return (f"\"{test}\" escolheu outro valor, e {len(s.differ)} de {s.cells} partes daqui rodaram com o antigo. A primeira: {s.differ[0]}. "
-                        "Escreva as configurações com o valor escolhido e rode de novo. Até lá, os programas que escrevem as tabelas e os números "
-                        "do texto recusam continuar.")
-            return (f"\"{test}\" não escolheu nada para {len(s.missing)} de {s.cells} partes daqui. A primeira: {s.missing[0]}. Amplie o teste até elas. "
-                    "Até lá, os programas que escrevem as tabelas e os números do texto recusam continuar.")
+                old = (f"todos os {several}" if of == "dos" else f"todas as {several}") if len(s.differ) == s.cells else f"{len(s.differ)} {of} {s.cells} {several}"
+                return (f"{test} escolheu {what}, e {old} deste experimento ainda usam {before}. "
+                        f"{example(s.differ[0])} As tabelas só podem ser refeitas depois que o experimento rodar com o valor escolhido.{apart}")
+            cells = explain.joined(s.missing) if len(s.missing) < 5 else f"{', '.join(s.missing[:3])} e outras {len(s.missing) - 3}"
+            return (f"{test} ainda não foi feito em {len(s.missing)} {of} {s.cells} {several} deste experimento: {cells}. "
+                    f"As tabelas só podem ser refeitas depois desse teste.{apart}")
     return ""
 
 
+def _lacks_a_test(key, snap):
+    """Whether what is missing is the test, and not a new run of the experiment."""
+    return next((s.state == "gap" for s in snap.chosen if s.dependent == key and s.state in parameter_decisions.BLOCKING), False)
+
+
+AGAIN = {"rodar de novo", "falta um teste", "espera outro teste", "fica para depois"}  # what the step "Rodar" says when the results here do not follow a choice
+
+
+MAIN = ("perfold", "pfbiomex", "pfworld", "pfbxworld")  # the author's order (2026-12-28): the preliminary study goes on after these
+
+
+def _main_experiments_left(snap):
+    """Whether a main experiment of the thesis still has to run, or waits for a test."""
+    return any(k in snap.known and (undecided(k, snap) or not_as_chosen(k, snap) or k in snap.outdated or not finished(snap.known[k], snap)) for k in MAIN)
+
+
 def _again(campaign, snap, path):
-    """The path of an experiment whose results do not follow a choice: "Rodar" asks for attention, unless the new run is under way."""
-    why = not_as_chosen(campaign.key, snap)
+    """The path of an experiment whose results do not follow a choice: "Rodar" asks for attention, unless the new run is under way or a
+    test that decides something else of it has not chosen yet: run now, it would have to run once more."""
+    why, gap = not_as_chosen(campaign.key, snap), _lacks_a_test(campaign.key, snap)
+    study = campaign.track == "preliminar"  # FIXME.md, part 7: a new stopping criterion changes the trainings of the window
+    do = ("Refaça primeiro a calibração do critério de parada e depois faça o teste do tamanho da janela nas dobras que faltam." if study else
+          "Faça o teste que falta.") if gap else "Escreva as configurações com o valor escolhido e rode o experimento de novo."
     if not why and campaign.key in snap.outdated:
-        why = ("Os resultados que estão aqui foram feitos com outra configuração, e o experimento precisa rodar de novo. Até lá, os programas que escrevem "
-               f"as tabelas recusam estes resultados. O que a conferência disse: {snap.outdated[campaign.key]}")
+        do = "Rode o experimento de novo."
+        why = ("Os resultados que estão neste computador foram feitos com uma configuração antiga, e as tabelas não podem usá-los. "
+               f"O primeiro resultado antigo que a central encontrou foi {snap.outdated[campaign.key].partition(' ')[0].rpartition('/')[2]}.")
     fetch = next((s for s in path if s.key == "fetch"), None)
     if not why or tasks_of(campaign, snap) and fetch is not None and fetch.state != "done":
         return path
-    return [Step(s.key, s.title, "failed", "rodar de novo", why) if s.key == "run" else s for s in path]
+    state, fact, open_ = "failed", "falta um teste" if gap else "rodar de novo", undecided(campaign.key, snap)
+    if study and _main_experiments_left(snap):
+        state, fact = "waiting", "fica para depois"
+        do = ("Você não precisa fazer nada agora. O estudo preliminar só continua depois dos experimentos principais da tese. Quando eles terminarem, "
+              f"{'será preciso refazer a calibração do critério de parada e depois fazer o teste do tamanho da janela nas dobras que faltam' if gap else 'este experimento vai precisar rodar de novo'}.")
+    elif open_:
+        tests = explain.joined([f"{t[0].lower()}{t[1:]}" for t in open_])
+        state, fact = "waiting", "espera outro teste"
+        do = f"Você não precisa fazer nada agora. Este experimento vai rodar de novo, mas só depois que {tests} {'terminar' if len(open_) == 1 else 'terminarem'}."
+    return [Step(s.key, s.title, state, fact, f"{do} {why}") if s.key == "run" else s for s in path]
 
 
 MAKERS = {"install": _install, "prepare": _prepare, "trial": _trial, "send": _send, "run": _run, "fetch": _fetch, "tables": _tables}
@@ -555,22 +661,22 @@ def _steps(campaign, snap):
                                       or k == "tables" and not campaign.after and any(campaign.key in c.needs for c in snap.known.values()))]
     found = [MAKERS[key](campaign, snap) for key in keys]
     if campaign.key in snap.committed and not tasks_of(campaign, snap):
-        text = (f"Os resultados desta fase já estão no repositório (software/nn/{campaign.results}). Envie de novo só se o programa ou a "
-                "configuração mudarem.")
+        text = (f"Você não precisa fazer nada. Os resultados deste experimento já estão no repositório, na pasta software/nn/{campaign.results}. "
+                "Só envie de novo se o programa ou a configuração mudar.")
         old = {"trial": ("send_trial", "Enviar o teste curto…"), "send": ("send_all", "Enviar de novo…"),
                "tables": ("tables", "Refazer as tabelas") if campaign.after else ("", "")}
         possible = all(s.state == "done" for s in found if s.key in ("install", "prepare"))
         # Nothing is left to do here: an install that is missing only matters to who wants to send it again.
-        found = [Step(s.key, s.title, "locked", s.fact, f"Só é preciso para enviar de novo. {s.help}", s.action, s.button)
+        found = [Step(s.key, s.title, "locked", s.fact, f"Você só precisa desta etapa se quiser enviar o experimento de novo. {s.help}", s.action, s.button)
                  if s.key in ("install", "prepare") and s.state in ("ready", "failed", "waiting") else s for s in found]
         return [s if s.key in ("install", "prepare") or s.state == "absent" else
                 Step(s.key, s.title, "before", "resultados no git", text if possible or s.key == "tables" else
-                     f"{text} Para isso, faça antes as etapas anteriores.",
+                     f"{text} Nesse caso, comece pelas etapas anteriores.",
                      *(old.get(s.key, ("", "")) if possible or s.key == "tables" else ("", ""))) for s in found]
     result, open_ = [], True
     for step in found:
         if not open_ and step.state == "ready":
-            step = Step(step.key, step.title, "locked", step.fact, f"{step.help} Antes, termine a etapa anterior.", share=step.share)
+            step = Step(step.key, step.title, "locked", step.fact, f"Termine primeiro a etapa anterior. {step.help}", share=step.share)
         # The tasks of a trial already run while the rest is not sent; those after "send" follow their own counts.
         open_ = open_ and step.state in ("done", "before") or step.key == "send" and bool(tasks_of(campaign, snap))
         result.append(step)
@@ -592,8 +698,9 @@ def overall(campaign, snap):
     tasks = tasks_of(campaign, snap)
     now = next_step(path)
     good, total = count(tasks, "COMPLETED"), len(campaign.tasks)
-    if any(s.key == "run" and s.fact == "rodar de novo" for s in path):
-        return "failed", f"rodar de novo: {'valor antigo' if not_as_chosen(campaign.key, snap) else 'perfil antigo'}", None
+    again = next((s for s in path if s.key == "run" and s.fact in AGAIN), None)
+    if again:
+        return again.state, again.fact, None
     if any(s.state == "before" for s in path):
         return "before", "já feita", None
     wrong = next((s for s in path if s.state == "failed" and s.key != "install"), None)  # a broken install must not hide failed tasks
@@ -602,21 +709,29 @@ def overall(campaign, snap):
         return "failed", f"{bad} de {total} falharam" if bad else wrong.fact, good / total  # the box has one short line for it
     if ended_well(campaign, snap):
         left = [s for s in path if s.state in ("ready", "failed") and s.key in ("fetch", "tables")]
-        return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{good} de {total} prontas", 1.0)
+        return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}", 1.0)
     if not tasks:
-        return ("ready", "pode ser enviada", None) if now.key in ("trial", "send") else ("locked", f"falta: {now.title.lower()}", None)
+        return ("ready", "falta enviar", None) if now.key in ("trial", "send") else ("locked", f"falta: {now.title.lower()}", None)
     if now.state == "ready":
         return "ready", now.fact, good / total
-    return ("running" if count(tasks, "RUNNING", "COMPLETING") else "waiting"), f"{good} de {total} prontas", good / total
+    return ("running" if count(tasks, "RUNNING", "COMPLETING") else "waiting"), f"{good} de {total} {'pronta' if total == 1 else 'prontas'}", good / total
 
 
 def advice(campaign, snap):
     """A warning that no step carries: another experiment is about to decide whether this one runs again. Or ""."""
     if snap.unread and campaign.decided_by:
-        return f"Não consegui conferir se este experimento usou os valores escolhidos: {snap.unread}"
+        return f"Não foi possível conferir se este experimento usou os valores que os testes escolheram. O erro foi: {snap.unread}"
     open_ = [snap.known[k].label for k in campaign.decided_by if k in snap.known and tasks_of(snap.known[k], snap)
              and not ended_well(snap.known[k], snap)]
-    return f"Espere \"{open_[0]}\" terminar: o resultado de lá diz se este experimento precisa ser refeito." if open_ else ""
+    if not open_ or next((s.fact for s in steps(campaign, snap) if s.key == "run"), "") in ("espera outro teste", "fica para depois"):  # the step says it already
+        return ""
+    return f"Não rode este experimento ainda. O resultado de \"{open_[0]}\" vai mostrar se este experimento precisa rodar de novo."
+
+
+AGAIN_IN_TEXT = {"rodar de novo": "o experimento precisa rodar de novo com o valor que o teste escolheu",
+                 "falta um teste": "falta fazer um teste em parte das dobras",
+                 "fica para depois": "o estudo preliminar continua depois dos experimentos principais da tese",
+                 "espera outro teste": "o experimento vai rodar de novo quando terminarem os testes das redes e das conexões residuais"}
 
 
 def missing_in_text(track, snap):
@@ -626,17 +741,18 @@ def missing_in_text(track, snap):
         if campaign.track != track or not campaign.results:
             continue
         path = {s.key: s for s in steps(campaign, snap)}
-        if path["run"].fact == "rodar de novo":
-            missing.append((campaign.label, "rodou com um valor que o teste não escolheu; precisa rodar de novo"))
+        if path["run"].fact in AGAIN:
+            missing.append((campaign.label, AGAIN_IN_TEXT[path["run"].fact]))
             continue
         ended = ended_well(campaign, snap)
         tables = path["tables"].state if "tables" in path else "done" if ended else "locked"
         if tables in ("done", "before") or path["run"].state == "before":
             continue
-        missing.append((campaign.label, ("falta o script que faz as tabelas" if tables == "absent" else "falta refazer as tabelas")
+        missing.append((campaign.label, ("ainda não existe um programa que faça as tabelas" if tables == "absent" else
+                                         "os resultados estão prontos, e as tabelas serão refeitas quando os outros experimentos terminarem" if tables == "waiting" else "falta refazer as tabelas")
                         if ended else overall(campaign, snap)[1]))
     # The studies run on this machine are in no map, and depend on the choices too.
-    missing += [(s.dependent, "rodou com um valor que o teste não escolheu; precisa rodar de novo") for s in snap.chosen
+    missing += [(s.dependent, AGAIN_IN_TEXT["fica para depois" if _main_experiments_left(snap) and s.decision == "window" else "rodar de novo"]) for s in snap.chosen
                 if s.dependent not in snap.known and s.state in parameter_decisions.BLOCKING
                 and s.decision in snap.known and snap.known[s.decision].track == track]
     if snap.unread:

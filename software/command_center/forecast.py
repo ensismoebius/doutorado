@@ -49,12 +49,13 @@ def of(name, tasks):
         if here > 0 and parts["seconds"] > 0:
             left = parts["seconds"] / here * (parts["total"] - parts["done"]) - (elapsed - parts["seconds"])
             return Forecast(parts["done"] / parts["total"], max(0.0, left),
-                            f"{parts['done']} de {parts['total']} {parts['word']} prontos. A previsão usa o ritmo desta própria tarefa.")
+                            f"Esta tarefa já completou {parts['done']} de {parts['total']} {parts['word']}. A previsão foi calculada pelo ritmo desta tarefa.")
     took = [grid.seconds(t["elapsed"]) for n, t in tasks.items() if t["state"] == "COMPLETED" and t.get("elapsed") and alike(n) == alike(name)]
     if took and statistics.median(took) > 0:
         middle = statistics.median(took)
         return Forecast(min(0.99, elapsed / middle), max(0.0, middle - elapsed),
-                        f"A previsão usa o tempo de {len(took)} tarefa(s) igual(is) já pronta(s), que só muda(m) na dobra ou na repetição.")
+                        ("A previsão foi calculada pelo tempo de 1 tarefa parecida que já terminou." if len(took) == 1 else
+                         f"A previsão foi calculada pelo tempo de {len(took)} tarefas parecidas que já terminaram.") + " Só a dobra ou a repetição é diferente.")
     return None
 
 
@@ -92,10 +93,10 @@ def whole(tasks, now):
     known = [f for f in found if f]
     queued = sum(t["state"] in ("PENDING", "WAITING") for t in tasks.values())
     if not known:
-        return "Ainda não há base para prever o fim das tarefas que estão rodando."
+        return "Ainda não dá para prever quando as tarefas que estão rodando vão terminar."
     longest = max(known, key=lambda f: f.left)
-    last = clock(now + longest.left, now) + (" (previsão ainda incerta)" if longest.share < EARLY else "")
-    said = f"Das que estão rodando, a última deve terminar por volta de {last}."
+    last = clock(now + longest.left, now) + (", mas isso ainda pode mudar bastante" if longest.share < EARLY else "")
+    said = f"A última das tarefas que estão rodando deve terminar por volta de {last}."
     if len(known) < len(running):
-        said = f"{len(known)} das {len(running)} que estão rodando já têm previsão: por volta de {last}."
-    return said + (f" As que ainda esperam vaga ({queued}) não entram nesta conta." if queued else "")
+        said = f"{len(known)} das {len(running)} tarefas que estão rodando já {'têm previsão, e a última delas' if len(known) > 1 else 'tem previsão e'} deve terminar por volta de {last}."
+    return said + (f" Essa previsão não inclui {'a tarefa que ainda espera' if queued == 1 else f'as {queued} tarefas que ainda esperam'} vaga." if queued else "")

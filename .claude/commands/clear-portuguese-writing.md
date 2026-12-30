@@ -16,6 +16,27 @@ Trigger
 
 Rules
 
+- RULE: THINK_THE_SENTENCE_IN_PORTUGUESE
+  DO: Compose every Portuguese text directly in Brazilian Portuguese. Reasoning, code and problem solving may be in
+      English; the sentence for the reader may not start there. Take the idea, not an English sentence, and say it as
+      a Brazilian would say it aloud to somebody beside them: who, does what, to what, when. This holds for every
+      text a person reads: window notices, buttons, help, error messages, chat, thesis, papers.
+  AVOID: Translating from English, word by word or in the order of the words. The signs of it:
+      - a title or a thing as the agent of a human verb ("\"Tamanho da janela\" não escolheu nada para 2 de 24 partes");
+      - a pointer that English allows and Portuguese does not ("daqui", "o de lá", "até elas", "as que faltam", "a primeira:");
+      - a command that nobody says ("Amplie o teste até elas"), a calque ("recusam continuar", "pode ser enviada");
+      - telegrams without article or verb ("feita com o programa antigo"), and "tarefa(s)" instead of the right plural.
+  TEST: Read it aloud. If it sounds like the subtitle of a foreign film, delete it and say the idea again from zero;
+      changing words of the translated sentence does not repair it.
+  EXAMPLE (command centre, 2026-12-30):
+      before: "\"Estudo preliminar: tamanho da janela\" não escolheu nada para 2 de 24 partes daqui. A primeira:
+              eegmmidb/fold1. Amplie o teste até elas."
+      after:  "Faça o teste que falta. O teste do tamanho da janela ainda não foi feito em 2 das 24 dobras deste
+              experimento: eegmmidb/fold1 e fsdd/fold1."
+      File names and "fold1" were not the problem; the sentence was.
+  WHY: The author: "As coisas escritas em português brasileiro não devem ser pensadas em inglês e depois traduzidas.
+      Devem ser pensadas diretamente no português brasileiro. [...] são línguas que funcionam de forma diferente."
+
 - RULE: READER_UNDERSTANDS_FIRST
   DO: Put the reader's understanding above length, number of figures and layout. When a step transforms data,
       show the transformation step by step with ONE real example: what goes in and how many, what is done, what

@@ -50,7 +50,7 @@ def test_before_the_first_part_only_equal_tasks_serve():
     tasks = {"M1024_fsdd_dobra2": running("10:00"), "M1024_fsdd_dobra3": ended("40:00"), "M1024_fsdd_dobra4": ended("50:00"),
              "M1024_fsdd_dobra5": ended("1:00:00"), "M512_fsdd_dobra2": ended("10:00")}
     found = forecast.of("M1024_fsdd_dobra2", tasks)
-    assert (found.share, found.left) == (pytest.approx(0.2), 2400) and "3 tarefa(s)" in found.why
+    assert (found.share, found.left) == (pytest.approx(0.2), 2400) and "3 tarefas parecidas" in found.why
     assert forecast.of("M64_fsdd_dobra2", {**tasks, "M64_fsdd_dobra2": running("1:00")}) is None  # other lengths say nothing
     assert forecast.alike("pfn_t32_voice_dep.rep0") == forecast.alike("pfn_t32_voice_dep.rep2") != forecast.alike("pfn_t8_voice_dep.rep0")
 
@@ -66,8 +66,8 @@ def test_the_words():
     assert forecast.in_words(forecast.Forecast(0.2, 1800, ""), now) == "20%, talvez por volta de 23:30"
     assert "quase no fim" in forecast.in_words(forecast.Forecast(0.99, 0, ""), now)
     tasks = {"a": running("30:00", done=15, total=30, seconds=1800), "b": running("5:00"), "c": {"state": "PENDING"}}
-    assert forecast.whole(tasks, now).startswith("1 das 2 que estão rodando já têm previsão: por volta de 23:30.")
+    assert forecast.whole(tasks, now).startswith("1 das 2 tarefas que estão rodando já tem previsão e deve terminar por volta de 23:30.")
     assert forecast.end_of_all(tasks, now) == "fim de 1 das 2 rodando: 23:30" and forecast.end_of_all({"b": running("5:00")}, now) == "fim: ainda sem previsão"
     assert forecast.end_of_all({"a": running("30:00", done=3, total=30, seconds=600)}, now) == "fim: talvez 29/12 às 00:10"
-    assert "incerta" in forecast.whole({"a": running("30:00", done=3, total=30, seconds=1800)}, now)
+    assert "ainda pode mudar" in forecast.whole({"a": running("30:00", done=3, total=30, seconds=1800)}, now)
     assert forecast.whole({"c": {"state": "PENDING"}}, now) == ""

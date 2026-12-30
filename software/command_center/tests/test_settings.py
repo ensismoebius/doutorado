@@ -242,7 +242,7 @@ def test_examining_a_grid_says_what_does_not_match_its_description(home, monkeyp
               "partitions": [{"name": "dia", "default": True, "limit": "12:00:00", "nodes": 3, "cpus": "8", "memory": "16000+"}]}
     monkeypatch.setattr(grid, "call", lambda *_, **__: answer)
     wrong = [text for good, text in grid.examine(OTHER) if not good]
-    assert len(wrong) == 4 and "disabled" in wrong[0] and "cmake, ninja" in wrong[1] and "menos que o pedido" in wrong[2] and "não existe semana; há dia" in wrong[3]
+    assert len(wrong) == 4 and "disabled" in wrong[0] and "cmake, ninja" in wrong[1] and "menos tempo do que o pedido" in wrong[2] and "não existe semana; há dia" in wrong[3]
     assert not any(good for good, text in grid.examine({**OTHER, "CLUSTER_CONDA_ENV": "x", "CLUSTER_STAGER": "job-nanny"}) if text.startswith(("conda", "job-nanny")))
 
 

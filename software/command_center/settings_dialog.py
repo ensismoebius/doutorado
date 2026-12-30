@@ -123,7 +123,7 @@ class SettingsDialog(QDialog):
         self.result = QLabel(wordWrap=True)
         row.addWidget(self.result, 1)
         form.addRow("", row)
-        form.addRow("", note("O teste entra no grid uma vez. Com a senha errada, não insista: depois de poucas recusas alguns grids bloqueiam o endereço "
+        form.addRow("", note("O teste entra no grid uma vez. Se a senha estiver errada, não tente muitas vezes: depois de alguns erros, há grids que bloqueiam o endereço "
                              "desta máquina por um tempo."))
         return page
 

@@ -85,7 +85,7 @@ def test_nothing_can_be_sent_before_what_it_needs():
 
 def test_a_new_install_asks_for_the_preparation_again():
     snap = facts(EVERY, PREPARED, stale_prep=2)
-    assert workflow.next_step(workflow.steps(MAIN, snap)).fact == "feita com o programa antigo"
+    assert workflow.next_step(workflow.steps(MAIN, snap)).fact == "usou o programa antigo"
     assert situation(PREPARE, snap)[1].action == "reset"
 
 
@@ -104,7 +104,7 @@ def test_the_program_is_not_changed_under_jobs_still_in_the_grid():
     assert workflow.steps(MAIN, facts(EVERY, PREPARED))[0].action == "install"
     for state in ("WAITING", "PENDING", "RUNNING"):
         step = workflow.steps(LATER, facts(EVERY, PREPARED | {"main": {"a": state}}))[0]
-        assert step.action == "" and "1 trabalho" in step.help
+        assert step.action == "" and "1 tarefa ainda usa" in step.help
 
 
 def test_who_waits_behind_another_experiment_is_told_so_and_can_pass():
@@ -212,7 +212,7 @@ def test_tables_made_outside_the_centre_are_recognised_by_the_files(tmp_path, mo
 def test_the_text_says_what_it_still_waits_for():
     main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra")
     snap = facts((main, later), {"later": {"z": "COMPLETED"}}, committed=("main",))
-    assert workflow.missing_in_text("dobra", snap) == [("Later", "falta o script que faz as tabelas")]
+    assert workflow.missing_in_text("dobra", snap) == [("Later", "ainda não existe um programa que faça as tabelas")]
     assert workflow.missing_in_text("fixa", snap) == []
 
 
@@ -227,8 +227,8 @@ def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
     main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra", decided_by=("main",), after=("tables:x",))
     differ = State("main", "later", "rerun", 2, ("voice: surrogate exponential, chosen sigmoid",))
     snap = replace(facts((main, later), {}, committed=("main", "later")), chosen=(differ, State("main", "local study", "rerun", 1, ("x",))))
-    assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo: valor antigo")
-    assert "chosen sigmoid" in workflow.next_step(workflow.steps(later, snap)).help
+    assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo")
+    assert "o teste escolheu sigmoid" in workflow.next_step(workflow.steps(later, snap)).help
     assert workflow.overall(main, snap)[0] == "before"
     assert [label for label, _ in workflow.missing_in_text("dobra", snap)] == ["Later", "local study"]
     assert workflow.missing_in_text("fixa", snap) == []
@@ -239,9 +239,48 @@ def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
     here = replace(facts((main, later), {"later": {"z": "COMPLETED"}}, fetched={"later": {"jobs": ["later-z"], "at": 1}}), chosen=(differ,))
     assert workflow.overall(later, here)[0] == "failed"  # it came, and still ran with the old value
     gap = replace(facts((main, later), {}, committed=("later",)), chosen=(State("main", "later", "gap", 2, (), ("eeg",)),))
-    assert "Amplie o teste" in workflow.next_step(workflow.steps(later, gap)).help
+    assert "Faça o teste que falta" in workflow.next_step(workflow.steps(later, gap)).help
     unread = replace(facts((main, later), {}, committed=("later",)), unread="arquivo mudou")
     assert "arquivo mudou" in workflow.advice(later, unread) and workflow.missing_in_text("dobra", unread)
+
+
+def test_nobody_is_told_to_run_again_what_another_test_still_decides():
+    """The window ordered "rode de novo" for an experiment whose network was still being chosen on the cluster (2026-12-30)."""
+    State = workflow.parameter_decisions.State
+    main, later = make("main", "a", track="dobra"), make("perfold", "z", track="dobra", decided_by=("main",), after=("tables:x",))
+    differ = State("pfae", "perfold", "rerun", 90, ("coretto2017/eegimag/ae/rep0/fold0: extractor autoencoder model=ann-ae 64-32 #d4f2, chosen autoencoder model=ann-ae 64-16 #7fdf",))
+    snap = replace(facts((main, later), {}, committed=("perfold",)), chosen=(differ, State("pfneuron", "perfold", "open"), State("pfskip", "perfold", "open")))
+    now = workflow.next_step(workflow.steps(later, snap))
+    assert now.state == "waiting" and workflow.overall(later, snap)[:2] == ("waiting", "espera outro teste")
+    assert now.help.startswith("Você não precisa fazer nada agora.") and "o teste das redes e o teste das conexões residuais terminarem" in now.help
+    assert "usou um ANN-AE com camadas de 64-32 neurônios, e o teste escolheu um ANN-AE com camadas de 64-16 neurônios." in now.help and workflow.advice(later, snap) == ""
+    decided = replace(snap, chosen=(differ,))
+    assert workflow.next_step(workflow.steps(later, decided)).state == "failed"
+
+
+def test_the_preliminary_study_waits_for_the_main_experiments():
+    State = workflow.parameter_decisions.State
+    study, main = make("loso", "z", track="preliminar", after=("tables:x",)), make("perfold", "a", track="dobra")
+    gap = (State("window", "loso", "gap", 24, (), ("eegmmidb/fold1", "fsdd/fold1")),)
+    now = workflow.next_step(workflow.steps(study, replace(facts((study, main), {}, committed=("loso",)), chosen=gap)))
+    assert now.state == "waiting" and "depois dos experimentos principais" in now.help and "2 das 24 dobras deste experimento: eegmmidb/fold1 e fsdd/fold1." in now.help
+    now = workflow.next_step(workflow.steps(study, replace(facts((study, main), {}, committed=("loso", "perfold")), chosen=gap)))
+    assert now.state == "failed" and now.help.startswith("Refaça primeiro a calibração do critério de parada")
+
+
+def test_nobody_is_told_to_make_tables_that_would_stop():
+    """The numbers of the text refuse to run while any experiment waits for a new run (require_applied)."""
+    State = workflow.parameter_decisions.State
+    done, other = make("phase", "z", track="fixa", after=("thesis:numbers",)), make("perfold", "a", track="dobra")
+    snap = facts((done, other), {"phase": {"z": "COMPLETED"}}, committed=("perfold",), fetched={"phase": {"jobs": ["phase-z"], "at": 1}})
+    assert workflow.next_step(workflow.steps(done, snap)).key == "tables" and workflow.overall(done, snap)[0] == "ready"
+    waits = replace(snap, chosen=(State("pfae", "perfold", "rerun", 2, ("x: extractor a, chosen b",)),))
+    now = workflow.next_step(workflow.steps(done, waits))
+    assert (now.key, now.state, now.action) == ("tables", "waiting", "") and other.label in now.help and workflow.overall(done, waits)[0] == "done"
+
+
+def test_every_test_that_chooses_has_a_name_for_the_sentences():
+    assert set(workflow.TESTS) == {d.key for d in workflow.parameter_decisions.DECISIONS}
 
 
 def test_every_test_that_chooses_a_parameter_points_at_what_depends_on_it(known):
@@ -281,7 +320,7 @@ def test_what_the_steps_say_does_not_contradict_the_rest():
     """The cases found by building every combination of facts (2026-12-26)."""
     half = READY | {"state": "incomplete"}
     broken = {s.key: s for s in workflow.steps(LATER, facts((LATER,), {"later": {"z": "FAILED"}}, install=half))}
-    assert broken["run"].state == "failed" and broken["run"].action == "" and "instale o programa" in broken["run"].help
+    assert broken["run"].state == "failed" and broken["run"].action == "" and "Instale o programa" in broken["run"].help
     assert workflow.overall(LATER, facts((LATER,), {"later": {"z": "FAILED"}}, install=half))[0] == "failed"
     kept = workflow.steps(LATER, facts((LATER,), {}, install=half, committed=("later",)))  # the results are in git
     assert workflow.next_step(kept).state in ("before", "absent") and all(s.state not in ("ready", "failed") for s in kept)
@@ -298,11 +337,11 @@ def test_the_terminal_does_not_send_what_would_not_run():
 
 def test_how_long_says_only_what_is_known():
     done = {"state": "COMPLETED", "elapsed": "03:00:00"}
-    assert workflow.how_long({"a": done}) == "Quanto tempo: as que já terminaram levaram 3 h cada."
+    assert workflow.how_long({"a": done}) == "Cada tarefa que já terminou levou cerca de 3 h."
     text = workflow.how_long({"a": done, "b": {"state": "COMPLETED", "elapsed": "1-12:00:00"}, "c": {"state": "COMPLETED", "elapsed": "00:40:00"},
                               "d": {"state": "PENDING", "begins": "2026-12-28T04:05:06"}, "e": {"state": "PENDING", "begins": "2026-12-27T03:00:00"}})
-    assert "de 40 min a 36 h, em geral 3 h." in text and text.endswith("começar a próxima em 27/12 às 03:00.")
-    assert workflow.how_long({"d": {"state": "PENDING", "begins": "N/A"}}).startswith("O grid ainda não prevê")
+    assert "de 40 min a 36 h, e metade delas levou até 3 h." in text and text.endswith("a próxima tarefa comece em 27/12 às 03:00.")
+    assert workflow.how_long({"d": {"state": "PENDING", "begins": "N/A"}}).startswith("O grid ainda não informou")
     assert workflow.how_long({"d": {"state": "RUNNING"}}) == ""
 
 
@@ -347,8 +386,8 @@ def test_cancelled_tasks_are_not_failures():
     assert situation(MAIN, going)[0]["run"] == "running" and workflow.overall(MAIN, going)[0] == "running"
     over = facts(EVERY, PREPARED | {"main": {"a": "COMPLETED", "b": "CANCELLED", "c": "COMPLETED"}})
     _, now = situation(MAIN, over)
-    assert (now.key, now.action) == ("run", "retry") and "canceladas" in now.fact
-    assert "canceladas" in workflow.overall(MAIN, over)[1] and "falharam" not in workflow.overall(MAIN, over)[1]
+    assert (now.key, now.action) == ("run", "retry") and "1 cancelada" in now.fact
+    assert "1 cancelada" in workflow.overall(MAIN, over)[1] and "falharam" not in workflow.overall(MAIN, over)[1]
 
 
 def test_results_made_with_other_profiles_are_not_taken_for_done():
@@ -356,7 +395,7 @@ def test_results_made_with_other_profiles_are_not_taken_for_done():
     assert workflow.overall(LATER, snap)[1] == "já feita"
     snap = replace(snap, outdated={"later": "x.json was not made with the profile of today"})
     state, words, _ = workflow.overall(LATER, snap)
-    assert state == "failed" and words == "rodar de novo: perfil antigo"
+    assert state == "failed" and words == "rodar de novo"
     again = replace(facts(EVERY, {"later": {"z": "RUNNING"}}, committed=("later",)), outdated={"later": "x"})
     assert workflow.overall(LATER, again)[0] == "running"  # the new run is under way
 
