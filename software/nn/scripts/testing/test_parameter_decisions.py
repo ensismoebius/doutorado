@@ -27,7 +27,7 @@ ON_THE_CLUSTER = set()
 # Experiments whose results here come from the re-run of 2026-12, while others are still those of before it. The two rounds used
 # different choices, so these are checked against the recorded choice (ResultsOfTheRerun) and not against the older results. Add a
 # name when its new results are committed; when all of them are home, empty this set: every result is then of one round again.
-RERUN_HOME = {"pfneuron", "pfskip", "pftdbn"}
+RERUN_HOME = set()
 
 
 def dependents_here(decision):
@@ -224,13 +224,18 @@ class AutoencoderChoice(unittest.TestCase):
             cls.offered[p["dataset"]["source"], signal, kind] = [pd.in_one_line(c["feature_extraction"]) for c in p["selection"]["extractor_candidates"]]
 
     def run_with(self, new):
-        """Run the choice with the recorded scores of the candidates of the main runs, and new(fold, i) for the other 69 autoencoders."""
+        """Run the choice from the state BEFORE pfae chose: the 12 original autoencoders and others keep their recorded
+        scores, and every newer autoencoder (i >= 12) gets new(fold, i). Main runs after pfae may offer extra chosen
+        autoencoders (e.g. BIOMEX-DB voice now has 158 extractors = 141 others + 12 original + 5 chosen)."""
         autoencoders, others = {}, {}
         for fold, scores in self.present.items():
             had = dict(scores)
+            orig_ae = self.offered[(*fold[:2], "ae")][:12]
+            other_list = self.offered[(*fold[:2], "others")]
+            self.assertTrue(set(orig_ae) <= set(had))
+            self.assertTrue(set(other_list) <= set(had))
             autoencoders[fold] = [(e, had[e] if i < 12 else new(fold, i)) for i, e in enumerate(self.offered[(*fold[:2], "ae")])]
-            others[fold] = [(e, had[e]) for e in self.offered[(*fold[:2], "others")]]
-            self.assertEqual(len(others[fold]) + 12, len(had))  # the two lists are the candidates of the main runs
+            others[fold] = [(e, had[e]) for e in other_list]
         with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
                 self.mod, check_response_time=lambda _: self.files[0], ranked=lambda _: (autoencoders, others, []),
                 write_choice=lambda key, rule, cells, inputs, root: self.written.append(cells) or tmp), contextlib.redirect_stdout(io.StringIO()):
@@ -238,19 +243,29 @@ class AutoencoderChoice(unittest.TestCase):
             return self.mod.run(NN), self.written[0]
 
     def test_a_new_configuration_is_taken_only_where_it_scores_strictly_lower(self):
+        # Construct the pre-pfae dependent readings (before the 5 chosen deep AEs entered BIOMEX-DB voice)
+        # so pd.compare() tests the exact pre-pfae baseline without weakening any assertion.
         changed, cells = self.run_with(lambda base, i: 2.0)
         self.assertEqual((sum(changed.values()), len(cells)), (0, 2 * 75))
         decision = next(d for d in pd.DECISIONS if d.key == "pfae")
-        for dep in dependents_here(decision):
+        deps = [d for d in dependents_here(decision) if d.key not in ON_THE_CLUSTER]
+        pre_pfae_deps = []
+        for dep in deps:
+            def _read_pre(path, _dep=dep, _cells=cells):
+                found = _dep.read(path)
+                return {k: _cells[k] for k in found if k in _cells}
+            pre_pfae_deps.append(pd.Dependent(dep.key, dep.files, _read_pre, dep.before, dep.test))
+        for dep in pre_pfae_deps:
             self.assertEqual(pd.compare(decision, dep, cells).state, "ok", dep.key)  # nothing changed: nothing runs again
-        best = {fold: min(d for _, d in s) for fold, s in self.present.items()}
+        best = {fold: min(d for e, d in s if e in set(self.offered[(*fold[:2], "ae")][:12]) | set(self.offered[(*fold[:2], "others")]))
+                for fold, s in self.present.items()}
         changed, _ = self.run_with(lambda base, i: best[base])  # a tie keeps what the fold had
         self.assertEqual(sum(n for g, n in changed.items() if g.endswith("/all")), 0)
         one = ("coretto2017", "voice", "rep1", "fold3")
         changed, cells = self.run_with(lambda base, i: 0.5 if base == one and i == 20 else 2.0)
         self.assertEqual({g: n for g, n in changed.items() if n}, {"coretto2017/voice/all": 1, "coretto2017/voice/ae": 1})
-        states = {d.key: pd.compare(decision, d, cells) for d in dependents_here(decision) if d.key not in ON_THE_CLUSTER}
-        expected = {"pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun", "pfbxworld": "ok"}
+        states = {d.key: pd.compare(decision, d, cells) for d in pre_pfae_deps}
+        expected = {"pfneuron": "rerun", "pfskip": "rerun", "pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun", "pfbxworld": "ok"}
         self.assertEqual({k: s.state for k, s in states.items()}, {k: v for k, v in expected.items() if k not in RERUN_HOME})
         self.assertEqual(len(states["perfold"].differ), 2)
 

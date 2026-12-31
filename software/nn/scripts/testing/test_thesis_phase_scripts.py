@@ -459,7 +459,9 @@ class PerFoldProfiles(unittest.TestCase):
                                   "pflvl4": 3 * (2 + 1) * 2,
                                   "pfneuron": 10 * 7 * 2 + 10 * 4 * 2, "pfae": 2 * (3 + 2),
                                   # 2 networks x (3 + 2 signals) x 2 texts x (0 blocks, and 1, 2, 4, 8 with and without the shortcut)
-                                  "pfskip": 2 * (3 + 2) * 2 * (1 + 2 * 4)})
+                                  "pfskip": 2 * (3 + 2) * 2 * (1 + 2 * 4),
+                                  # 2 BIOMEX-DB trains (hc, pca) + 6 clean scores + 12 whisper l100 scores (2 bases x 3 families x 2 scopes)
+                                  "pfext": 2 + 6 + 12})
 
     def test_the_autoencoder_choice_ranks_every_tested_autoencoder(self):
         """pfae: the 12 autoencoders of the per-fold cells first, unchanged and in their order; then the 33
@@ -541,7 +543,7 @@ class PerFoldProfiles(unittest.TestCase):
         for rel, fes in grown.items():
             self.assertEqual(fes, [new_ae] if "cmp-ae" in rel else [new_voice], rel)
         # The voice winner feeds the two fusions too. The rankings themselves (pfae) stay as they are.
-        self.assertEqual({rel.split("/")[0] for rel in grown}, {"perfold", "pfbiomex", "pfbxworld", "pftdbn", "pfneuron", "pfskip"})
+        self.assertEqual({rel.split("/")[0] for rel in grown}, {"perfold", "pfbiomex", "pfbxworld", "pftdbn", "pfneuron", "pfskip", "pfext"})
         # The shortcut test reads the same winner, in the one signal where it is new.
         skip = [r for r in grown if r.startswith("pfskip/")]
         self.assertEqual(len(skip), 2 * 2 * 9)

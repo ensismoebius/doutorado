@@ -29,7 +29,7 @@ import struct
 import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
-POOL_PHASES = {"perfold", "pfbiomex", "pfworld", "pfbxworld"}
+POOL_PHASES = {"perfold", "pfbiomex", "pfworld", "pfbxworld", "pfext"}
 FULL_FAMILIES = {"autoencoder", "handcrafted", "pca"}
 
 
@@ -52,6 +52,8 @@ def classify_profile(phase: str, prof: dict) -> str:
         return "train"
     deg = prof.get("degradation") or {}
     if ctype == "dsnn" and deg.get("enabled") is True:
+        return "score"
+    if phase == "pfext" and prof.get("experiment", {}).get("run_tag", "").endswith("_clean"):
         return "score"
     cands = prof.get("selection", {}).get("extractor_candidates") or []
     fams = {c.get("feature_extraction", {}).get("strategy") for c in cands}
@@ -139,6 +141,11 @@ def slice_choices(profile_path: pathlib.Path, rep: str, choices_path: pathlib.Pa
     if data["seed_rule"] != prof["experiment"]["seed_rule"]:
         raise SystemExit(f"[pool-units] REFUSED: seed rule {data['seed_rule']!r} in the choices, {prof['experiment']['seed_rule']!r} in {profile_path}")
     base, source = source_of(prof["dataset"])
+    if profile_path.parent.name == "pfext":
+        fam = next((f for f in ("hc", "ae", "pca") if f"_{f}_" in profile_path.stem), None)
+        if fam is None:
+            raise SystemExit(f"[pool-units] REFUSED: cannot tell extractor family of pfext profile {profile_path}")
+        source = f"voice_{fam}"
     text = {"dependent": "dep", "independent": "indep"}[prof["classifier"]["text_mode"]]
     network = prof["classifier"]["type"]
     mine = as_the_program_keeps_it([c["feature_extraction"] for c in prof["selection"]["extractor_candidates"]])

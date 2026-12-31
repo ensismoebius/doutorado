@@ -45,6 +45,7 @@ def _write_unit(
                 "grid": [{"mean_inner_eer": inner_eers[f], "mean_inner_eer_snorm": inner_eers[f] - 0.01}],
                 "grid_index": 0,
             },
+            "network": {"layer": "output"},
         }
         if snorms is not None:
             fm["snorm"] = snorms[f]

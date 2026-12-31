@@ -142,6 +142,12 @@ EXPERIMENTS = {
         ("O que faz", "Repete o reconhecimento pelo EEG com o nível 4, nas duas bases, com a rede de pulsos, a rede sem pulsos e a conta simples."),
         ("Comparação", "Os resultados com o nível escolhido já foram calculados na escolha das redes e na autenticação principal. Este experimento muda só o nível."),
     ),
+    "pfext": (
+        ("Pergunta", "A família do extrator escolhido para a voz limpa deixa o sistema mais frágil ao sussurro cheio?"),
+        ("O que faz", "Testa as três famílias de extratores (manual, autoencoder e PCA) na voz com estímulos vistos, nas duas bases, com a DSNN na configuração inicial e o sussurro cheio nos dois cenários."),
+        ("Como aproveita o que já existe", "Na base de Coretto, os 9 treinos limpos já existem. Na BIOMEX-DB, o autoencoder limpo já existe. Só os 6 treinos limpos (manual e PCA) da BIOMEX-DB precisam rodar; depois, 36 tarefas só pontuam os modelos com o sussurro."),
+        ("Regra", "Compara o aumento do EER causado pelo sussurro (autoencoder menos manual, e PCA menos manual) nas 15 dobras de cada base, com correção de Holm nas 8 comparações."),
+    ),
     "pfworld": (
         ("Pergunta", "O reconhecimento continua funcionando se a voz da pessoa mudar por um problema vocal?"),
         ("O que faz", "Treina com a voz normal e testa com a voz alterada, em vários graus, na base de Coretto. " + WORLD),

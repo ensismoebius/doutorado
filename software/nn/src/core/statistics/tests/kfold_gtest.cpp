@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <numeric>
 #include <set>
@@ -14,6 +15,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "statistics/GroupKFoldPolicy.hpp"
 #include "statistics/kfold.hpp"
 #include "statistics/multi_class_metrics.hpp"
 
@@ -444,5 +446,44 @@ TEST(NestedKFoldPolicyTest, LegacyConstructorSplitUnchanged)
     {
         EXPECT_FALSE(outer.test_indices.empty());
         ASSERT_EQ(outer.inner_splits.size(), 2U);
+    }
+}
+
+// The thesis draws this fold with the names of the speakers
+// (documentation/00-thesis/monography/images/escolhaPorDobraFlow.tex): repetition 0 (seed 42), fold
+// 0 of the 15 Coretto speakers, and the four inner rounds of its 12 training speakers.
+TEST(GroupKFoldPolicyTest, FirstFoldHasTheSpeakersDrawnInTheThesis)
+{
+    const auto speakers_of =
+        [](const std::vector<std::size_t>& rows, const std::vector<int>& groups)
+    {
+        std::set<int> speakers;
+        for (const auto row : rows)
+        {
+            speakers.insert(groups[row]);
+        }
+        return speakers;
+    };
+    constexpr std::uint32_t seed = 42U;
+    std::vector<int> speakers(15);
+    std::iota(speakers.begin(), speakers.end(), 1);
+
+    const auto outer =
+        statistics::GroupKFoldPolicy(5, true, seed).make_splits(speakers.size(), speakers);
+    EXPECT_EQ(speakers_of(outer.at(0).test_indices, speakers), (std::set<int>{4, 5, 15}));
+
+    std::vector<int> training;
+    for (const int speaker : speakers_of(outer.at(0).train_indices, speakers))
+    {
+        training.push_back(speaker);
+    }
+    const auto inner = statistics::GroupKFoldPolicy(4, true, seed ^ 0xDEADBEEFU)
+                           .make_splits(training.size(), training);
+    const std::vector<std::set<int>> drawn{{8, 11, 14}, {1, 6, 9}, {7, 12, 13}, {2, 3, 10}};
+    ASSERT_EQ(inner.size(), drawn.size());
+    for (std::size_t round = 0; round < drawn.size(); ++round)
+    {
+        EXPECT_EQ(speakers_of(inner[round].test_indices, training), drawn[round])
+            << "round " << round + 1;
     }
 }

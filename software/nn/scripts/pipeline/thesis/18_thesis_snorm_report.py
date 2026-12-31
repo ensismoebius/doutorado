@@ -72,6 +72,24 @@ def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> di
     return sn
 
 
+def _inner_eer_layer(fold_entry: dict, where: str) -> str:
+    """Return 'output' or 'hidden' for a neural fold.
+
+    Every neural unit of perfold/pfbiomex with S-norm is scored with a chosen network and carries a
+    'network' block with layer in {'output', 'hidden'}. A missing block means an old result is in
+    the folder and must be refused.
+    """
+    net_info = fold_entry.get("network")
+    if net_info is None:
+        raise DecisionError(
+            f"{where}: missing network block (old result in folder; expected a fold scored with the chosen network)"
+        )
+    layer = net_info.get("layer")
+    if layer not in ("output", "hidden"):
+        raise DecisionError(f"{where}: missing or invalid network.layer {layer!r}")
+    return layer
+
+
 def _load_unit(results_dir: pathlib.Path, stem: str, rep: int) -> tuple[pathlib.Path, dict[int, float], dict[int, dict]]:
     summary = results_dir / f"e05_e05_{stem}_rep{rep}_summary.json"
     metrics = results_dir / f"e05_e05_{stem}_rep{rep}_metrics.csv"
@@ -142,6 +160,7 @@ def run_report(
     z_deltas: list[float] = []
     t_deltas: list[float] = []
     inner_biases: list[float] = []
+    inner_hidden_left_out = 0
     constant_folds = 0
 
     clean_bases = (
@@ -175,7 +194,11 @@ def run_report(
                                 gp = sel["grid"][int(sel["grid_index"])]
                                 if "mean_inner_eer_snorm" not in gp or gp["mean_inner_eer_snorm"] is None:
                                     raise DecisionError(f"{stem} rep{rep} fold{f}: missing mean_inner_eer_snorm")
-                                inner_biases.append(float(gp["mean_inner_eer"]) - float(gp["mean_inner_eer_snorm"]))
+                                layer = _inner_eer_layer(fms[f], f"{stem} rep{rep} fold{f}")
+                                if layer == "output":
+                                    inner_biases.append(float(gp["mean_inner_eer"]) - float(gp["mean_inner_eer_snorm"]))
+                                else:
+                                    inner_hidden_left_out += 1
             for k in sorted(per_cell_raw):
                 raw_rf[k] = float(np.mean(per_cell_raw[k]))
                 sn_rf[k] = float(np.mean(per_cell_sn[k]))
@@ -261,7 +284,9 @@ def run_report(
             "mean_znorm_delta": float(np.mean(z_deltas)),
             "mean_tnorm_delta": float(np.mean(t_deltas)),
             "mean_cohort_score": float(np.mean(cohort_means)),
-            "mean_inner_eer_minus_snorm": float(np.mean(inner_biases)),
+            "mean_inner_eer_minus_snorm_output_only": float(np.mean(inner_biases)) if inner_biases else None,
+            "inner_eer_output_folds": len(inner_biases),
+            "inner_eer_hidden_folds_left_out": inner_hidden_left_out,
             "folds_constant_cohort": constant_folds,
         },
     }

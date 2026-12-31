@@ -643,7 +643,7 @@ def world(winners, fused, requests):
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
 SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
                   "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
-PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae", "pflvl4")
+PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae", "pflvl4", "pfext")
 # pfneuron: what each DSNN arm changes in DSNN_NEURON.
 NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
                "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
@@ -805,6 +805,26 @@ def _per_fold(requests, per_fold_profile):
                 for text in ("dep", "indep"):
                     yield per_fold_profile(f"{prefix}_{arm}_{src}_{text}", src, "dsnn", text,
                                            base=base, phase="pftdbn", tdbn=True)
+    # Phase pfext (approved 2026-12-31, Part 64): extractor fragility to full whisper (l100)
+    # on voice, seen stimuli, initial DSNN (output layer). Coretto clean uses perfold/pf01_cmp-*;
+    # BIOMEX-DB AE clean uses pfneuron/pfbxn_base_voice_dep (158 candidates, AE won 15/15 folds);
+    # BIOMEX-DB hc and pca clean are trained here.
+    l100_degs = {tag: deg for tag, deg in whisper_levels() if tag.endswith("_l100")}
+    for fam in ("hc", "pca"):
+        yield per_fold_profile(f"pfbxext_cmp-{fam}_voice_dep", "voice", "dsnn", "dep",
+                               base="biomex2021", phase="pfext", family=fam)
+    for fam in FAMILIES:
+        yield per_fold_profile(f"pfext_{fam}_clean", "voice", "dsnn", "dep",
+                               phase="pfext", family=fam)
+        yield per_fold_profile(f"pfbxext_{fam}_clean", "voice", "dsnn", "dep",
+                               base="biomex2021", phase="pfext",
+                               family=None if fam == "ae" else fam)
+        for tag, deg in l100_degs.items():
+            yield per_fold_profile(f"pfext_{fam}_{tag}", "voice", "dsnn", "dep",
+                                   phase="pfext", family=fam, degradation=deg)
+            yield per_fold_profile(f"pfbxext_{fam}_{tag}", "voice", "dsnn", "dep",
+                                   base="biomex2021", phase="pfext",
+                                   family=None if fam == "ae" else fam, degradation=deg)
     for prefix, base, sources in (("pfn", "coretto2017", tuple(SOURCES)),
                                   ("pfbxn", "biomex2021", BIOMEX_SOURCES)):
         for arm, change in {**NEURON_ARMS, **TWIN_ARMS}.items():

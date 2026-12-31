@@ -537,6 +537,13 @@ def eeg_level_effect(n: Numbers, path: pathlib.Path) -> None:
             n.num(f"lvl.eer.{key}.{cell}.new", new_)
             # From the two printed (rounded) values, so it is the subtraction a reader does.
             n.num(f"lvl.eer.{key}.{cell}.diff", new_ - old_)
+            n.num(f"lvl.eer.{key}.{cell}.diff3", float(r["eer_now"]) - float(r["eer_level4"]), 3)
+    every = [float(r[c]) for r in rows for c in ("eer_level4", "eer_now")]
+    n.num("lvl.eer.all.min", min(every), 2)
+    n.num("lvl.eer.all.max", max(every), 2)
+    n.num("lvl.eer.all.maxabs", max(abs(float(r["eer_now"]) - float(r["eer_level4"])) for r in rows), 3)
+    n.num("lvl.eer.pfbx.nets.maxabs", max(abs(float(r["eer_now"]) - float(r["eer_level4"]))
+                                          for r in rows if r["phase"] == "pfbiomex" and "_cosine_" not in r["cell"]), 3)
 
 
 def json_level(path: pathlib.Path) -> int:
@@ -1621,19 +1628,29 @@ RESULTS_LAYOUT = [
     ("pfworld", "profiles/pfworld", "done"), ("pfbxworld", "profiles/pfbxworld", "done"),
     ("world", "profiles/world", "done"), ("bxworld", "profiles/bxworld", "done"),
     ("pftdbn", "profiles/pftdbn", "done"),
+    ("pfneuron", "profiles/pfneuron", "done"),
+    ("pfskip", "profiles/pfskip", "done"),
+    ("pflvl4", "profiles/pflvl4", "done"),
 ]
 
 
-# perfold and pfbiomex hold two declared revisions on purpose: the trained units came from
-# nn_v6, and the units scored with the chosen network come from nn_v7.
+# Phases that hold two declared revisions on purpose:
+# - perfold / pfbiomex: trained units from nn_v6, scored units from nn_v7;
+# - pfskip: 432 non-BIOMEX-voice units from e41ba42f, 108 BIOMEX-DB voice units from de237b25.
 SPLIT_LAYOUT_REVISIONS = {
     "perfold": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
     "pfbiomex": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
+    "pfskip": ("e41ba42f/a7a01f1869c9", "de237b25/54bae656f6f9"),
+}
+SPLIT_LAYOUT_SECONDARY_PREFIX = {
+    "perfold": "trained",
+    "pfbiomex": "trained",
+    "pfskip": "other",
 }
 
 
 def _unit_kind_for_done(phase: str, pdir: pathlib.Path, done_path: pathlib.Path) -> str:
-    """Classify a .done marker as 'score' or 'train' from its profile JSON via thesis_pool_units."""
+    """Classify a .done marker from its profile JSON (never by filename alone)."""
     import thesis_pool_units  # noqa: PLC0415
 
     unit = done_path.name.removesuffix(".done")
@@ -1642,7 +1659,37 @@ def _unit_kind_for_done(phase: str, pdir: pathlib.Path, done_path: pathlib.Path)
     if not profile_path.is_file():
         fail(f"{done_path}: profile {profile_path} is missing; cannot verify unit revision")
     prof = json.loads(profile_path.read_text(encoding="utf-8"))
+    if phase == "pfskip":
+        ds = prof.get("dataset", {})
+        if ds.get("source") == "biomex2021" and ds.get("modality") == "voice":
+            return "biomex_voice"
+        return "other"
     return thesis_pool_units.classify_profile(phase, prof)
+
+
+def _distinct_models_used(run: pathlib.Path, results_root: pathlib.Path) -> int:
+    """Count distinct model_path files referenced by non-cosine folds; verify each exists in results_root."""
+    nn_root = results_root.parent.parent
+    used: set[pathlib.Path] = set()
+    res_resolved = results_root.resolve()
+    for sp in sorted(run.glob("*_summary.json")):
+        data = json.loads(sp.read_text(encoding="utf-8"))
+        if data.get("config", {}).get("classifier", {}).get("type") == "cosine":
+            continue
+        for res in data.get("results", ()):
+            for fm in res.get("fold_models", ()):
+                mp = fm.get("model_path")
+                if not mp:
+                    fail(f"{sp} fold {fm.get('fold')}: missing model_path on non-cosine fold")
+                target = (nn_root / mp).resolve()
+                try:
+                    target.relative_to(res_resolved)
+                except ValueError:
+                    fail(f"{sp} fold {fm.get('fold')}: model_path {mp!r} is outside {results_root}")
+                if not target.is_file():
+                    fail(f"{sp} fold {fm.get('fold')}: model_path {mp!r} does not exist at {target}")
+                used.add(target)
+    return len(used)
 
 
 def _layout_revision(run: pathlib.Path, source, pdir: pathlib.Path | None = None) -> tuple[str, str | None]:
@@ -1662,21 +1709,22 @@ def _layout_revision(run: pathlib.Path, source, pdir: pathlib.Path | None = None
     if len(labels) == 1:
         return labels.pop(), None
     if source == "done" and run.name in SPLIT_LAYOUT_REVISIONS and pdir is not None and len(labels) > 1:
-        trained_rev, scored_rev = SPLIT_LAYOUT_REVISIONS[run.name]
-        allowed = {trained_rev, scored_rev}
+        older_rev, newer_rev = SPLIT_LAYOUT_REVISIONS[run.name]
+        allowed = {older_rev, newer_rev}
         if not labels <= allowed:
             fail(f"{run}: expected only the declared revisions {sorted(allowed)}, found {sorted(labels)}")
+        expected_kinds = ("other", "biomex_voice") if run.name == "pfskip" else ("train", "score")
         seen_kinds = set()
         for marker in markers:
             label = marker.read_text(encoding="utf-8").split()[0]
             kind = _unit_kind_for_done(run.name, pdir, marker)
-            expected = scored_rev if kind == "score" else trained_rev
+            expected = newer_rev if kind == expected_kinds[1] else older_rev
             if label != expected:
                 fail(f"{run}: unit {marker.name.removesuffix('.done')} ({kind}) has revision {label}, expected {expected}")
             seen_kinds.add(kind)
-        if seen_kinds != {"train", "score"}:
-            fail(f"{run}: expected both trained and scored units for split revisions, found {sorted(seen_kinds)}")
-        return scored_rev, trained_rev
+        if seen_kinds != set(expected_kinds):
+            fail(f"{run}: expected both {expected_kinds[0]} and {expected_kinds[1]} units for split revisions, found {sorted(seen_kinds)}")
+        return newer_rev, older_rev
     fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
 
 
@@ -1701,17 +1749,19 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
         n.count(f"layout.{name}.profiles", n_prof)
         n.count(f"layout.{name}.runs", n_runs)
         n.count(f"layout.{name}.models", n_models)
-        rev, trained_rev = _layout_revision(run, source, pdir=pdir)
+        n.count(f"layout.{name}.models_used", _distinct_models_used(run, results_root))
+        rev, secondary_rev = _layout_revision(run, source, pdir=pdir)
         commit, _, tree = rev.partition("/")
         n.text(f"layout.{name}.commit", commit)
         if tree:                # the .done markers carry the tree hash; probe and pilot do not
             n.text(f"layout.{name}.tree", tree)
         has_dirty = commit.endswith("+dirty")
-        if trained_rev is not None:
-            t_commit, _, t_tree = trained_rev.partition("/")
-            n.text(f"layout.{name}.trained.commit", t_commit)
+        if secondary_rev is not None:
+            sec = SPLIT_LAYOUT_SECONDARY_PREFIX[name]
+            t_commit, _, t_tree = secondary_rev.partition("/")
+            n.text(f"layout.{name}.{sec}.commit", t_commit)
             if t_tree:
-                n.text(f"layout.{name}.trained.tree", t_tree)
+                n.text(f"layout.{name}.{sec}.tree", t_tree)
             has_dirty = has_dirty or t_commit.endswith("+dirty")
         dirty += has_dirty
         if source == "probe":   # the probe ends where the descriptors stop being defined
@@ -1911,6 +1961,101 @@ def prelim(n: Numbers, summary: pathlib.Path, profile: pathlib.Path, significanc
             fail(f"{significance_json}: {ds} group counts differ {groups}")
         n.count(f"prelim.main.{ds}.groups", groups.pop())
         n.count(f"prelim.main.{ds}.nfolds", len(sig[ds]["folds"]))
+
+
+POOL_EXAMPLE = "coretto2017/voice/dep/dsnn/rep0/fold0"  # the fold drawn in images/escolhaPorDobraFlow.tex
+
+
+def pool_choice(n: Numbers, results_root: pathlib.Path) -> None:
+    """pool.*: the network configuration each fold chooses (ch3 sec:ablacaoRedes), from 20_thesis_pool_choice.py.
+    pool.ex.*: the example fold, initial and chosen configuration: the EER of the four inner rounds, their mean,
+    and the EER of the test speakers. The mean a reader computes from the printed rounds must be the printed mean."""
+    folder = results_root / "pool_choice"
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    choices = json.loads((folder / "fold_choices.json").read_text(encoding="utf-8"))["choices"]
+    for net in ("dsnn", "ann"):
+        rows = report["primary"][net]
+        d = [r["delta"] for r in rows]
+        n.count(f"pool.{net}.cells", len(rows))
+        n.count(f"pool.{net}.better", sum(x < 0 for x in d))
+        n.count(f"pool.{net}.worse", sum(x > 0 for x in d))
+        n.num(f"pool.{net}.mean", statistics.fmean(d), 3)
+        n.count(f"pool.{net}.significant", sum(r["p_holm"] < 0.05 for r in rows))
+        picked = report["chosen"][net]
+        n.count(f"pool.{net}.folds", sum(picked.values()))
+        n.count(f"pool.{net}.skip", sum(v for k, v in picked.items() if k.startswith("pfskip:")))
+    picked = report["chosen"]["dsnn"]
+    n.text("pool.dsnn.top.name", max(picked, key=picked.get))
+    n.count("pool.dsnn.top", max(picked.values()))
+    n.count("pool.dsnn.initial", picked["pfneuron:base:output"])
+    twin = report["descriptive"]["dsnn_vs_twin_initial"]
+    n.count("pool.twin.cells", len(twin))
+    n.num("pool.twin.mean", statistics.fmean(r["delta"] for r in twin), 3)
+    n.count("pool.twin.significant", sum(r["p_holm"] < 0.05 for r in twin))
+
+    choice = choices[POOL_EXAMPLE]
+    if (choice["surrogate"], pathlib.Path(choice["summary_path"]).name) != (
+            "sigmoid", "e05_e05_pfn_sigmoid_voice_dep_rep0_summary.json"):
+        fail(f"{POOL_EXAMPLE} no longer chooses the sigmoid network: redraw images/escolhaPorDobraFlow.tex")
+    for name, arm in (("initial", "base"), ("chosen", "sigmoid")):
+        path = results_root / "pfneuron" / f"e05_e05_pfn_{arm}_voice_dep_rep0_summary.json"
+        summary = json.loads(path.read_text(encoding="utf-8"))
+        fold = summary["results"][0]["fold_models"][0]
+        if fold["fold"] != 0:
+            fail(f"{path}: the first fold is {fold['fold']}, not 0")
+        sel = fold["selection"]
+        grid = sel["grid"]
+        if name == "initial":
+            rounds, mean = grid[sel["grid_index"]]["inner_eer"], grid[sel["grid_index"]]["mean_inner_eer"]
+            with path.with_name(path.name.replace("_summary.json", "_metrics.csv")).open(newline="", encoding="utf-8") as fh:
+                test = next(float(r["eer"]) for r in csv.DictReader(fh) if r["fold"] == "0")
+            speakers, k = summary["dataset"]["n_subjects"], summary["config"]["training"]["k_folds"]
+            n.count("pool.ex.speakers", speakers)
+            n.count("pool.ex.test", speakers // k)
+            n.count("pool.ex.train", speakers - speakers // k)
+            n.count("pool.ex.rounds", len(rounds))
+            n.count("pool.ex.fit", (speakers - speakers // k) * (len(rounds) - 1) // len(rounds))
+            n.count("pool.ex.grid", len(grid))
+        else:
+            row = grid[sel["hidden_grid_index"]]
+            rounds, mean, test = row["inner_eer_hidden"], row["mean_inner_eer_hidden"], fold["hidden_layer"]["eer"]
+        if f"{statistics.fmean(round(x, 3) for x in rounds):.3f}" != f"{mean:.3f}":
+            fail(f"{path}: the mean of the printed rounds is not the printed mean")
+        for i, x in enumerate(rounds, 1):
+            n.num(f"pool.ex.{name}.r{i}", x, 3)
+        n.num(f"pool.ex.{name}.mean", mean, 3)
+        n.num(f"pool.ex.{name}.test", test, 3)
+
+
+def residual_connection(n: Numbers, results_root: pathlib.Path) -> None:
+    """skip.*: the networks with and without the residual connection (ch4 sec:resConexaoResidual), from
+    17_thesis_skip_report.py: skip.<co|bx>.<dsnn|ann>.b<B>.{with,without,delta,pholm}, the depth test
+    skip.depth.*, and the final training loss skip.loss.<dsnn|ann>.b<B>.{with,without}."""
+    report = json.loads((results_root / "pfskip_report/report.json").read_text(encoding="utf-8"))
+    short = {"coretto": "co", "biomex": "bx"}
+    pairs, depth = report["test1_shortcut"], report["test2_depth_vs_b1"]
+    for r in pairs:
+        key = f"skip.{short[r['base']]}.{r['network']}.b{r['blocks']}"
+        n.num(f"{key}.with", r["mean_skip"], 3)
+        n.num(f"{key}.without", r["mean_plain"], 3)
+        n.num(f"{key}.delta", r["delta"], 3)
+        n.num(f"{key}.pholm", r["p_holm"], 3)
+    n.count("skip.tests", len(pairs))
+    n.count("skip.significant", sum(r["p_holm"] < 0.05 for r in pairs))
+    n.num("skip.pholm.min", min(r["p_holm"] for r in pairs), 3)
+    # "no difference passes X": the bound rounds UP, or the sentence would be false in the last digit.
+    n.num("skip.ann.bound", math.ceil(1000 * max(abs(r["delta"]) for r in pairs if r["network"] == "ann")) / 1000, 3)
+    for r in depth:
+        key = f"skip.depth.{short[r['base']]}.{r['network']}.b{r['blocks']}"
+        n.num(f"{key}.eer", r["mean_b"], 3)
+        n.num(f"{key}.ref", r["mean_b1"], 3)
+        n.num(f"{key}.pholm", r["p_holm"], 3)
+    n.count("skip.depth.tests", len(depth))
+    n.count("skip.depth.significant", sum(r["p_holm"] < 0.05 for r in depth))
+    n.num("skip.depth.pholm.min", min(r["p_holm"] for r in depth), 3)
+    for r in report["described"]:
+        arm = {"skip": "with", "plain": "without"}[r["arm"]]
+        n.num(f"skip.loss.{r['network']}.b{r['blocks']}.{arm}", r["mean_final_train_loss"], 3)
 
 
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
@@ -2661,18 +2806,39 @@ CLAIMS = [
          (v(f"lvl.{s}.{L + 1}.best") if L + 1 <= 6 else v(f"lvl.probe.{s}.{L + 1}"))
          > (v(f"lvl.{s}.{L}.best") if L <= 6 else v(f"lvl.probe.{s}.{L}"))
          for s in S3 for L in range(int(v(f"lvl.{s}.chosen")), int(v(f"lvl.probe.{s}.maxok"))))),
-    ("ch9: per-fold Coretto, the largest EER rise is DSNN pronounced unseen and the largest fall "
-     "is cosine imagined seen",
-     lambda v, t: abs((v("lvl.eer.pf01.dsnn.eegpron.indep.new") - v("lvl.eer.pf01.dsnn.eegpron.indep.old"))
-                      - v("lvl.eer.pf01.max")) < 6e-4
-     and abs((v("lvl.eer.pf01.cosine.eegimag.dep.new") - v("lvl.eer.pf01.cosine.eegimag.dep.old"))
-             - v("lvl.eer.pf01.min")) < 6e-4),
-    ("ch9: on Coretto the EEG levels chosen by D_penalized raised the EER in most per-fold EEG cells, "
-     "and lowered it in a few",
-     lambda v, t: v("lvl.eer.pf01.worse") > v("lvl.eer.pf01.n") / 2 and v("lvl.eer.pf01.mean") > 0
-     and v("lvl.eer.pf01.better") > 0),
-    ("ch9: on BIOMEX-DB the new level lowered the EER on average under the per-fold protocol",
-     lambda v, t: v("lvl.eer.pfbx.mean") < 0),
+    ("ch4 EEG level: on Coretto the EER fell in most cells; the largest fall is the cosine on imagined seen and the largest "
+     "rise the cosine on pronounced seen",
+     lambda v, t: v("lvl.eer.pf01.better") > v("lvl.eer.pf01.n") / 2 and v("lvl.eer.pf01.mean") < 0
+     and v("lvl.eer.pf01.better") + v("lvl.eer.pf01.worse") == v("lvl.eer.pf01.n")
+     and v("lvl.eer.pf01.cosine.eegimag.dep.diff3") == v("lvl.eer.pf01.min")
+     and v("lvl.eer.pf01.cosine.eegpron.dep.diff3") == v("lvl.eer.pf01.max")),
+    ("ch4 EEG level: on BIOMEX-DB the EER fell too, most with the cosine; the largest difference of all is Coretto's largest fall",
+     lambda v, t: v("lvl.eer.pfbx.mean") < 0 and v("lvl.eer.pfbx.better") > v("lvl.eer.pfbx.n") / 2
+     and v("lvl.eer.pfbx.cosine.eegpron.dep.diff3") == v("lvl.eer.pfbx.min")
+     and v("lvl.eer.pfbx.cosine.eegpron.indep.diff3") < -v("lvl.eer.pfbx.nets.maxabs")
+     and v("lvl.eer.all.maxabs") == -v("lvl.eer.pf01.min")),
+    ("ch3 network choice: the example fold has 15 speakers, 12 to train and 3 to test, 9 train in each of 4 rounds, 36 combinations; "
+     "the chosen configuration has the lower mean of the rounds and the lower test EER",
+     lambda v, t: [v(f"pool.ex.{k}") for k in ("speakers", "train", "test", "fit", "rounds", "grid")] == [15, 12, 3, 9, 4, 36]
+     and v("pool.ex.chosen.mean") < v("pool.ex.initial.mean") and v("pool.ex.chosen.test") < v("pool.ex.initial.test")),
+    ("ch3 network choice: 22 combinations and 330 choices per network, no effect detected in either, nor between the two "
+     "initial networks; the piecewise linear network with the output layer is chosen most",
+     lambda v, t: all(v(f"pool.{k}.cells") == 22 and v(f"pool.{k}.significant") == 0 for k in ("dsnn", "ann", "twin"))
+     and all(v(f"pool.{k}.folds") == 22 * 15 and v(f"pool.{k}.mean") > 0
+             and v(f"pool.{k}.better") + v(f"pool.{k}.worse") == 22 for k in ("dsnn", "ann"))
+     and v("pool.twin.mean") > 0 and t("pool.dsnn.top.name") == "pfneuron:linear:output"),
+    ("ch4 residual connections: no effect in 16 comparisons nor of the number of blocks in 12; the smallest p is the DSNN of 8 "
+     "blocks on BIOMEX-DB, and the twin of 8 blocks there for the depth, which errs more than the one of 1 block",
+     lambda v, t: v("skip.tests") == 16 and v("skip.depth.tests") == 12 and v("skip.significant") == v("skip.depth.significant") == 0
+     and v("skip.bx.dsnn.b8.pholm") == v("skip.pholm.min") and v("skip.depth.bx.ann.b8.pholm") == v("skip.depth.pholm.min")
+     and v("skip.depth.bx.ann.b8.eer") > v("skip.depth.bx.ann.b8.ref")
+     and round(v("skip.bx.dsnn.b8.without") - v("skip.bx.dsnn.b8.with"), 3) == v("skip.bx.dsnn.b8.delta")),
+    ("ch4 residual connections: the DSNN errs more without the connection on both bases at every number of blocks, and the "
+     "difference grows with the blocks; every difference of the twin is small",
+     lambda v, t: all(v(f"skip.{b}.dsnn.b{k}.without") > v(f"skip.{b}.dsnn.b{k}.with") or v(f"skip.{b}.dsnn.b{k}.delta") >= 0
+                      for b in ("co", "bx") for k in (1, 2, 4, 8))
+     and all(v(f"skip.{b}.dsnn.b{i}.delta") < v(f"skip.{b}.dsnn.b{j}.delta") for b in ("co", "bx") for i, j in ((1, 2), (2, 4), (4, 8)))
+     and v("skip.ann.bound") < min(v("skip.co.dsnn.b4.delta"), v("skip.bx.dsnn.b8.delta"))),
     ("ch8: each signal uses the DTWPT level whose best configuration has the smallest "
      "D_penalized in the sweeps, and both neighbouring levels were measured and are worse",
      lambda v, t: all(
@@ -3139,7 +3305,7 @@ CLAIMS.append(("The whole authentication network, with all of its weights, fits 
                lambda v, t: v("memp.net.kb") <= v("memp.large.kb")))
 
 
-def check_claims(n: Numbers) -> None:
+def check_claims(n: Numbers, draft: bool = False) -> None:
     def text(key: str) -> str:
         if key not in n.values:
             fail(f"a claim reads the key {key}, which does not exist")
@@ -3151,8 +3317,11 @@ def check_claims(n: Numbers) -> None:
     broken = [sentence for sentence, holds in CLAIMS if not holds(value, text)]
     if broken:
         listed = "\n  - ".join(broken)
-        fail(f"{len(broken)} statement(s) of the thesis prose no longer hold on these results:"
-             f"\n  - {listed}\nRewrite those passages (and their entries in CLAIMS), then re-run.")
+        msg = (f"{len(broken)} statement(s) of the thesis prose no longer hold on these results:"
+               f"\n  - {listed}\nRewrite those passages (and their entries in CLAIMS), then re-run.")
+        if not draft:
+            fail(msg)
+        print(f"[text-numbers] DRAFT WARNING: {msg}", file=sys.stderr)
     print(f"[text-numbers] {len(CLAIMS)} prose statements checked against the results")
 
 
@@ -3171,7 +3340,7 @@ def main() -> int:
         ap.add_argument(arg, required=True)
     ap.add_argument("--list", action="store_true", help="also print every key and value")
     ap.add_argument("--draft", action="store_true",
-                    help="allow stale decisions / legacy seed_rule, warn on stderr, and mark line 1 DRAFT")
+                    help="allow stale decisions, legacy seed_rule and prose statements that no longer hold, warn on stderr, and mark line 1 DRAFT")
     args = ap.parse_args()
 
     try:
@@ -3216,6 +3385,8 @@ def main() -> int:
     results_layout(n, pathlib.Path(args.level_results).resolve())
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation), draft=args.draft)
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
+    pool_choice(n, pathlib.Path(args.level_results))
+    residual_connection(n, pathlib.Path(args.level_results))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
@@ -3225,11 +3396,11 @@ def main() -> int:
            pathlib.Path(args.prelim_config))
     short_vectors(n, THESIS_TABLES)
     prelim_window(n, THESIS_TABLES, pathlib.Path(args.prelim_config))
-    check_claims(n)
+    check_claims(n, draft=args.draft)
 
     header = ["% GENERATED by software/nn/scripts/pipeline/thesis/thesis_build_text_numbers.py."]
     if args.draft:
-        header.insert(0, "% DRAFT — stale decisions or legacy seed_rule permitted; do not publish.")
+        header.insert(0, "% DRAFT — stale decisions, legacy seed_rule or false prose statements permitted; do not publish.")
     lines = header + ["% Do not edit: re-run the script. Read with \\tn{key} (decimal comma) and",
                       "% \\tnen{key} (decimal point); both are defined in chapters/data/visualStyle.tex",
                       "% and refuse a key that is not here."]

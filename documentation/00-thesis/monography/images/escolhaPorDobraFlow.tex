@@ -1,0 +1,37 @@
+% Uma dobra real da base de Pressel Coretto: quem escolhe a configuração, quem treina a rede e quem mede o EER.
+% Os locutores e os grupos: teste GroupKFoldPolicyTest.FirstFoldHasTheSpeakersDrawnInTheThesis (kfold_gtest.cpp). Os EER: \tn.
+\begin{tikzpicture}[x=1cm,y=1cm,
+	chip/.style={rounded corners=2pt, minimum width=0.60cm, minimum height=0.46cm, inner sep=0pt, font=\sffamily\scriptsize, draw=black!55, line width=0.4pt},
+	tr/.style={chip, fill=cbSkyBlue!65}, av/.style={chip, fill=cbOrange, font=\sffamily\scriptsize\bfseries}, no/.style={chip, fill=white, draw=cbGrey, dashed, text=black!45},
+	sorted/.style={chip, fill=cbGrey!25}, ttl/.style={anchor=west, font=\sffamily\small\bfseries, text=cbBlue!80!black}, lab/.style={anchor=west, font=\sffamily\footnotesize},
+	val/.style={font=\sffamily\footnotesize}, vb/.style={val, font=\sffamily\footnotesize\bfseries}]
+% colunas dos 15 locutores, na ordem do sorteio: grupo de teste e quatro grupos de treino
+\def\groups{0/{04,05,15},1/{08,11,14},2/{01,06,09},3/{07,12,13},4/{02,03,10}}
+\newcommand{\linha}[2]{% y, estilo de cada grupo {g0,g1,g2,g3,g4}
+	\foreach \g/\ss in \groups {\foreach \s [count=\i from 0] in \ss {%
+		\pgfmathsetmacro{\px}{3.05 + \g*2.12 + \i*0.65}
+		\foreach \st [count=\k from 0] in {#2} {\ifnum\k=\g \node[\st] at (\px,#1) {S\s};\fi}}}}
+\node[ttl] at (0,1.2) {1. Sortear os locutores};
+\node[lab,align=left] at (0,0) {5 grupos de\\[-2pt]3 locutores};
+\linha{0}{sorted,sorted,sorted,sorted,sorted}
+\draw[decorate,decoration={brace,amplitude=4pt},cbVermillion,thick] (2.72,0.32) -- (4.68,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbVermillion]{3 locutores de teste};
+\draw[decorate,decoration={brace,amplitude=4pt},cbBlue,thick] (4.84,0.32) -- (13.16,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbBlue]{12 locutores de treino};
+\node[ttl] at (0,-0.85) {2. Escolher a configuração com os locutores de treino};
+\node[val,align=center,font=\sffamily\scriptsize] at (14.05,-0.72) {EER da\\[-2pt]configuração\\[-2pt]inicial}; \node[val,align=center,font=\sffamily\scriptsize] at (16.0,-0.72) {EER da\\[-2pt]configuração\\[-2pt]escolhida};
+\foreach \r/\y/\a/\b/\stl in {1/-1.5/{\tn{pool.ex.initial.r1}}/{\tn{pool.ex.chosen.r1}}/{no,av,tr,tr,tr}, 2/-2.1/{\tn{pool.ex.initial.r2}}/{\tn{pool.ex.chosen.r2}}/{no,tr,av,tr,tr}, 3/-2.7/{\tn{pool.ex.initial.r3}}/{\tn{pool.ex.chosen.r3}}/{no,tr,tr,av,tr}, 4/-3.3/{\tn{pool.ex.initial.r4}}/{\tn{pool.ex.chosen.r4}}/{no,tr,tr,tr,av}} {
+	\node[lab] at (0,\y) {rodada \r}; \expandafter\linha\expandafter{\expandafter\y\expandafter}\expandafter{\stl}
+	\node[val] at (14.05,\y) {\a}; \node[val] at (16.0,\y) {\b};}
+\draw[black!50] (13.45,-3.62) -- (16.75,-3.62);
+\node[anchor=east,font=\sffamily\footnotesize] at (13.35,-3.9) {EER médio das quatro rodadas; a configuração com o menor é escolhida};
+\node[vb] at (14.05,-3.9) {\tn{pool.ex.initial.mean}}; \node[vb,fill=cbGreen!35,rounded corners=2pt,inner sep=2pt] at (16.0,-3.9) {\tn{pool.ex.chosen.mean}};
+\node[ttl] at (0,-4.65) {3. Treinar a rede final com os 12 locutores de treino};
+\node[lab] at (0,-5.2) {treino final};
+\linha{-5.2}{no,tr,tr,tr,tr}
+\node[ttl] at (0,-5.95) {4. Medir o EER com os 3 locutores de teste};
+\node[lab] at (0,-6.5) {avaliação única};
+\linha{-6.5}{av,no,no,no,no}
+\node[vb] at (14.05,-6.5) {\tn{pool.ex.initial.test}}; \node[vb] at (16.0,-6.5) {\tn{pool.ex.chosen.test}};
+\begin{scope}[shift={(1.2,-7.35)}]
+	\node[tr] at (0,0) {}; \node[lab] at (0.4,0) {treina a rede}; \node[av] at (4.0,0) {}; \node[lab] at (4.4,0) {avalia a rede}; \node[no] at (8.9,0) {}; \node[lab] at (9.3,0) {não participa do passo};
+\end{scope}
+\end{tikzpicture}

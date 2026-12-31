@@ -54,6 +54,7 @@ PHASE_LABELS = {
     "pfbiomex": "Autenticação, BIOMEX-DB",
     "pftdbn": "Teste da normalização tdBN",
     "pflvl4": "EEG com a wavelet no nível 4",
+    "pfext": "Fragilidade por família de extrator ao sussurro",
     "pfworld": "Disfonia simulada, base de Coretto",
     "pfbxworld": "Disfonia simulada, BIOMEX-DB",
     "phase00": "Seleção de características",
@@ -88,6 +89,7 @@ AFTER = {  # after phase00 the profiles of the other fixed phases are written ag
     "biomex": ("tables:fixed", "tables:significance", *TEXT), "perfold": ("tables:perfold", "tables:significance", *TEXT),
     "pfbiomex": ("tables:perfold", "tables:significance", *TEXT), "pftdbn": ("tables:tdbn", *TEXT),
     "pflvl4": ("other_analysis:thesis_eeg_level_effect", *TEXT),
+    "pfext": ("other_pipeline_thesis:24_thesis_extractor_fragility_report", *TEXT),
     **dict.fromkeys(("world", "bxworld", "pfworld", "pfbxworld"), ("tables:world", *TEXT)),
 }
 # Job scripts that need no code of their own here, only a better name than their file's.

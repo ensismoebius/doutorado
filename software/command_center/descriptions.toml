@@ -116,6 +116,12 @@ what = "Desenha as figuras das quatro questões de pesquisa do capítulo 1, uma 
 when = "Depois de mudar o enunciado de uma questão de pesquisa."
 gives = "As figuras researchQuestion1.pdf a researchQuestion4.pdf."
 
+["figures:residual_connection_figure"]
+label = "Figura das conexões residuais"
+what = "Desenha o erro (EER) das redes com e sem a conexão residual, com 0, 1, 2, 4 e 8 blocos. Há um quadro para cada base e cada rede, com o resultado do teste estatístico."
+when = "Depois de gerar de novo o relatório das conexões residuais, que escreve as tabelas lidas por esta figura."
+gives = "A figura residualConnectionEer.pdf, do capítulo 4."
+
 ["figures:scale_eeg_figure"]
 what = "Compara as escalas Bark e Mel nas frequências da voz e nas do EEG. A figura mostra que as sub-bandas agudas da voz caem no mesmo intervalo e que as do EEG caem em intervalos diferentes."
 when = "Depois de mudar as escalas ou os níveis de decomposição."
@@ -881,6 +887,18 @@ label = "Relatório da escolha das redes"
 what = "Compara, nas pessoas de teste, o erro da rede escolhida em cada dobra com o erro da configuração inicial. Também compara cada alternativa testada (reinício do neurônio, curva usada no treino, passos de tempo, ativação e camada comparada) com a inicial."
 when = "Depois de escolher a rede de cada dobra. Não treina nada e leva segundos."
 gives = "Duas tabelas para a tese e um relatório com as diferenças, os valores de p e quantas dobras escolheram cada configuração. Se algum resultado mudou depois da escolha, o programa para e avisa."
+
+["other_pipeline_thesis:24_thesis_extractor_fragility_report"]
+label = "Relatório da fragilidade ao sussurro por extrator"
+what = "Compara quanto o EER sobe com o sussurro cheio quando a voz usa autoencoder ou PCA em vez do extrator manual, nas mesmas dobras e com a mesma rede. A regra de decisão foi escrita antes da execução."
+when = "Depois que os 6 treinos limpos e as 54 tarefas que só pontuam terminarem no grid e os resultados estiverem neste computador."
+gives = "Um relatório estruturado e a tabela extractor_fragility.csv com os valores de p corrigidos por Holm nas 8 comparações. Se faltar alguma unidade limpa ou o EER limpo não se repetir, o programa para e avisa."
+
+["other_pipeline_thesis:25_thesis_pfext_choices"]
+label = "Gerar escolhas do teste de fragilidade (pfext)"
+what = "Lê os 6 treinos limpos de voz das duas bases. Depois grava o arquivo com a assinatura de cada modelo para as 54 tarefas que só pontuam."
+when = "Depois que os 6 treinos limpos de manual e PCA da BIOMEX-DB terminarem, e antes de enviar as 54 tarefas de pontuação ao grid."
+gives = "O arquivo de escolhas em results/thesis/pfext, com caminhos relativos a software/nn e a assinatura SHA-256 de cada arquivo."
 
 ["grid:send_choices"]
 label = "Mandar as escolhas das redes para o grid"

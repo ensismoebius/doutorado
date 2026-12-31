@@ -605,6 +605,38 @@ what = "Uma linha por base, fonte, situação e grau. rough é a voz áspera, tr
 columns = [["scope", "a situação. probes: a pessoa se cadastrou com a voz normal e tenta entrar com a voz alterada. test: a voz já estava alterada no cadastro"], ["eer_control", "o erro com a voz que só passou pelo simulador"], ["eer_level", "o erro com a voz alterada"], ["delta", "o segundo menos o primeiro. Positivo: a alteração aumentou o erro"], ["p_holm", "o valor de p, corrigido por todas as linhas da mesma base e da mesma fonte. Abaixo de 0,05, diferença significativa"]]
 example = "na alteração {level}, o erro passou de {eer_control:pct} para {eer_level:pct}, com valor de p corrigido de {p_holm:n3}."
 
+[[step]]
+experiment = "pfext"
+chapter = "Autenticação com escolha em cada dobra"
+needs = ["exp:warmdegraded", "exp:perfold", "exp:pfneuron"]
+time = "Poucas horas de processador: 6 treinos novos e 54 medidas (limpa e sussurro total) sem novo treino."
+
+[[step]]
+key = "pfext_choices"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Montar a lista das 18 redes de voz para o teste pfext"
+paths = ["scratch"]
+needs = ["exp:perfold", "exp:pfneuron", "exp:pfext"]
+redo = ["exp:perfold", "exp:pfneuron", "exp:pfext"]
+what = "Reúne as 18 redes de voz treinadas em voz limpa (9 da base de Coretto e 9 da BIOMEX-DB, sendo 6 treinadas neste experimento e 3 vindas de pfneuron) e grava um arquivo com o caminho e o resumo de cada uma."
+why = "As 54 medidas de pfext (voz limpa para conferência e sussurro total) não treinam nenhuma rede: elas leem esse arquivo para usar exatamente as mesmas redes."
+gives = "O arquivo results/thesis/pfext/fold_choices.json."
+time = "Segundos."
+commands = [["other_pipeline_thesis:25_thesis_pfext_choices", ""]]
+
+[[step]]
+key = "tables_pfext"
+chapter = "Autenticação com escolha em cada dobra"
+title = "Comparar a fragilidade ao sussurro por família de extrator"
+paths = ["scratch"]
+needs = ["exp:pfext", "pfext_choices"]
+redo = ["exp:pfext", "pfext_choices"]
+what = "Confere se as medidas de voz limpa repetem o erro de treino em todas as dobras e depois compara o aumento do erro no sussurro total entre extratores manuais, autoencoders e PCA, com a mesma rede e as mesmas dobras."
+why = "Mostra se o tipo de extrator escolhido na voz limpa deixa a autenticação mais frágil ao sussurro."
+gives = "O relatório extractor_fragility_report.json e a tabela extractor_fragility.csv."
+time = "Segundos."
+commands = [["other_pipeline_thesis:24_thesis_extractor_fragility_report", ""]]
+
 # ── The preliminary study ────────────────────────────────────────────────────────────────────
 
 [[step]]

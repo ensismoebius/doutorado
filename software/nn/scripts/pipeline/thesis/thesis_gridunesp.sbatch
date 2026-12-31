@@ -189,9 +189,9 @@ export OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 
 # ── What this task runs ───────────────────────────────────────────────────────────────────────
 PHASE="${THESIS_PHASE:-}"
-ALL_PHASES="phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld"
+ALL_PHASES="phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld|pfext"
 case "$PHASE" in
-  phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld) ;;
+  phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|phase01|biomex|world|bxworld|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld|pfext) ;;
   *) refuse "THESIS_PHASE must be one of: ${ALL_PHASES//|/, } (got '${PHASE}'): THESIS_PHASE=phase00 sbatch --array=0-63 $0" ;;
 esac
 [[ -n "${SLURM_ARRAY_TASK_ID:-}" ]] ||
@@ -222,7 +222,7 @@ REVISION="$(provenance_label SOURCE_REVISION) threads=${OMP_NUM_THREADS}"
 # wrote under this deploy's revision, and refuse a miss (FeatureDiskCache.hpp). The thread
 # count is not part of that key: a handcrafted vector is computed from its own sample alone.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld|pfext)
     export THESIS_FEATURE_CACHE="$PWD/results/thesis/feature_cache"
     export THESIS_FEATURE_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_FEATURE_CACHE_MODE=read
@@ -234,7 +234,7 @@ esac
 # The phases whose finished folds are saved (the header, "Going on after a stop"). The path is
 # relative: the program reads it from the job's own working copy, like its results.
 case "$PHASE" in
-  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld)
+  perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld|pfext)
     export THESIS_FOLD_CHECKPOINT="results/thesis/${PHASE}/.folds"
     export THESIS_FOLD_CHECKPOINT_REVISION="$REVISION" ;;
 esac
@@ -244,7 +244,7 @@ esac
 # Exported for fixed (phase01|biomex|world|bxworld) and per-fold (perfold|pfbiomex|pfworld|pfbxworld)
 # because all 8 phases share the exact same 38 degraded-voice sets; non-degrading units ignore it.
 case "$PHASE" in
-  phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld)
+  phase01|biomex|world|bxworld|perfold|pfbiomex|pfworld|pfbxworld|pfext)
     export THESIS_DEGRADED_CACHE="$PWD/results/thesis/degraded_cache"
     export THESIS_DEGRADED_CACHE_REVISION="$(provenance_label SOURCE_REVISION)"
     export THESIS_DEGRADED_CACHE_MODE=read
@@ -260,9 +260,13 @@ mapfile -t ALL_PROFILES < <(find "$PROFILE_DIR" -maxdepth 1 -name '*.json' | sor
 # The units (see the header): one line each, "<profile path><TAB><repetition, or - for all>".
 case "$PHASE" in
   phase00|p00lvl|p00lvle|p00frm|p00neuron|p00depth|world|bxworld|pfworld) SPLIT_REPEATS=0 ;;
-  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfbxworld) SPLIT_REPEATS=1 ;;
+  phase01|biomex|perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfbxworld|pfext) SPLIT_REPEATS=1 ;;
 esac
-POOL_CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pool_choice/fold_choices.json}"
+if [[ "$PHASE" == "pfext" ]]; then
+  POOL_CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pfext/fold_choices.json}"
+else
+  POOL_CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pool_choice/fold_choices.json}"
+fi
 UNITS_FILE="$(mktemp)"
 # Through a file, not `mapfile < <(python3 ...)`: a process substitution's exit status is lost,
 # and a profile the listing refuses would silently drop its units.

@@ -1,7 +1,7 @@
 #!/bin/bash
 # thesis_warm_feature_cache.sbatch -- fill the feature cache the per-fold phases read
 # (src/experiments/thesis/lib/include/FeatureDiskCache.hpp), once per deploy, BEFORE any
-# THESIS_PHASE=perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld array of thesis_gridunesp.sbatch.
+# THESIS_PHASE=perfold|pfbiomex|pftdbn|pfneuron|pfskip|pfae|pflvl4|pfworld|pfbxworld|pfext array of thesis_gridunesp.sbatch.
 #
 # Why. Every per-fold unit ranks all Phase 00 candidates of its signal; the 138 handcrafted
 # voice candidates alone take ~3.4 h of one CPU per unit (GridUnesp jobs 5330057/5330058,
@@ -71,7 +71,7 @@ def handcrafted(profile):
     wanted = [c["feature_extraction"] for c in profile["selection"].get("extractor_candidates", ())]
     return {json.dumps(w, sort_keys=True) for w in wanted if w["strategy"] == "handcrafted"}
 groups, covered, more = {}, {}, []
-for phase in ("perfold", "pfbiomex", "pftdbn", "pfneuron", "pfskip", "pfae", "pflvl4", "pfworld", "pfbxworld"):
+for phase in ("perfold", "pfbiomex", "pftdbn", "pfneuron", "pfskip", "pfae", "pflvl4", "pfworld", "pfbxworld", "pfext"):
     for path in sorted(glob.glob(os.path.join(root, phase, "*.json"))):
         p = json.load(open(path))
         if not p.get("selection", {}).get("enabled"):
