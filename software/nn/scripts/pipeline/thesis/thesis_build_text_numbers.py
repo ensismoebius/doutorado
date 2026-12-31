@@ -156,6 +156,7 @@ from derived_manifest import require_fresh as require_fresh_derived  # noqa: E40
 import thesis_parameters as _tp  # noqa: E402
 
 _PARAMS = _tp.load()
+_ALPHA = _PARAMS.get("report.statistics.alpha")
 
 HERE = pathlib.Path(__file__).resolve().parent
 THESIS_TABLES = HERE.parents[4] / "documentation/00-thesis/monography/tables"
@@ -240,7 +241,13 @@ class Numbers:
 RANK = load("01_thesis_phase00_rank")
 NEURON_TABLES = load("13_thesis_neuron_ablation_tables")
 PROFILES = load("00_thesis_generate_profiles")
-from signal_facts import NYQUIST_HZ, SCALE_BINS  # noqa: E402
+from signal_facts import (  # noqa: E402
+    CORETTO_EEG_CHANNELS,
+    CORETTO_EEG_SAMPLES_PER_CHANNEL,
+    CORETTO_WINDOW_SECONDS,
+    NYQUIST_HZ,
+    SCALE_BINS,
+)
 
 
 def hz_to_scale(scale: str, f: float) -> float:
@@ -392,7 +399,7 @@ def levels(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path,
 
 FRAME_ARMS = {"p00w": "window", "p00f": "frames", "p00fd": "delta"}
 VOICE_RATE_HZ = 2 * NYQUIST_HZ["voice"]
-WINDOW_SECONDS = 4  # every Coretto voice window: 1974 blobs of 176400 float32 = 4 s at 44.1 kHz
+WINDOW_SECONDS = CORETTO_WINDOW_SECONDS  # every Coretto voice window: 1974 blobs of 176400 float32 = 4 s at 44.1 kHz
 
 
 def frames(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path) -> None:
@@ -851,7 +858,7 @@ def significance(n: Numbers, results: pathlib.Path, sig: str = "sig", group_key:
             n.num(f"{prefix}.p", float(r["p_value"]), 3)
             n.num(f"{prefix}.pholm", float(r["p_holm"]), 3)
         n.count(f"{sig}.{stem}.n", len(rows))
-        n.count(f"{sig}.{stem}.significant", sum(1 for r in rows if float(r["p_holm"]) < 0.05))
+        n.count(f"{sig}.{stem}.significant", sum(1 for r in rows if float(r["p_holm"]) < _ALPHA))
         n.num(f"{sig}.{stem}.pholm.min", min(float(r["p_holm"]) for r in rows), 3)
         n.num(f"{sig}.{stem}.p.min", min(float(r["p_value"]) for r in rows), 3)
         n.num(f"{sig}.{stem}.d.min", min(float(r["cohens_d"]) for r in rows), 2)
@@ -859,8 +866,8 @@ def significance(n: Numbers, results: pathlib.Path, sig: str = "sig", group_key:
 
     def summary(prefix: str, rows: list[dict]) -> None:
         n.count(f"{prefix}.n", len(rows))
-        n.count(f"{prefix}.significant", sum(1 for r in rows if float(r["p_holm"]) < 0.05))
-        n.count(f"{prefix}.nominal", sum(1 for r in rows if float(r["p_value"]) < 0.05))
+        n.count(f"{prefix}.significant", sum(1 for r in rows if float(r["p_holm"]) < _ALPHA))
+        n.count(f"{prefix}.nominal", sum(1 for r in rows if float(r["p_value"]) < _ALPHA))
         n.num(f"{prefix}.pholm.min", min(float(r["p_holm"]) for r in rows), 3)
         n.num(f"{prefix}.p.min", min(float(r["p_value"]) for r in rows), 3)
         n.num(f"{prefix}.p.max", max(float(r["p_value"]) for r in rows), 3)
@@ -879,7 +886,7 @@ def significance(n: Numbers, results: pathlib.Path, sig: str = "sig", group_key:
             # Which way the significant ones go: a positive delta is the condition's EER
             # above the reference's (the reference better).
             n.count(f"{group_key}.{group}.{kind.replace('cmp-', '')}.significant_ref_better",
-                    sum(1 for r in rows if float(r["p_holm"]) < 0.05
+                    sum(1 for r in rows if float(r["p_holm"]) < _ALPHA
                         and float(r["delta_mean"]) > 0))
 
 
@@ -1256,13 +1263,13 @@ def perfold_paired(n: Numbers, results: pathlib.Path) -> None:
         fail(f"no significance_text_*.csv in {results}")
     pv = {src: _paired_p(results, f"pf01_dsnn_{src}_dep", f"pf01_dsnn_{src}_indep") for src in declared}
     n.count("pfsens.text.paired.sources", len(pv))
-    n.count("pfsens.text.paired.significant", sum(1 for p in _holm(pv).values() if p < 0.05))
+    n.count("pfsens.text.paired.significant", sum(1 for p in _holm(pv).values() if p < _ALPHA))
     n.pvalue("pfsens.text.paired.p.min", min(pv.values()))
     # Question 3 also compares the two automated families, which no declared family of tests does.
     auto = {(s, t): _paired_p(results, f"pf01_cmp-ae_{s}_{t}", f"pf01_cmp-pca_{s}_{t}")
             for s in ("voice", "eegpron", "eegimag") for t in ("dep", "indep")}
     n.count("pfsens.pca_ae.cells", len(auto))
-    n.count("pfsens.pca_ae.significant", sum(1 for p in _holm(auto).values() if p < 0.05))
+    n.count("pfsens.pca_ae.significant", sum(1 for p in _holm(auto).values() if p < _ALPHA))
     n.pvalue("pfsens.pca_ae.pholm.min", min(_holm(auto).values()))
 
 
@@ -1286,7 +1293,7 @@ def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
         fail(f"no DSNN-vs-cosine rows in {results}/significance_ctrl_*.csv")
     adj = _holm(cosine)
     n.count("pfbxsens.cosine.cells", len(cosine))
-    n.count("pfbxsens.cosine.significant", sum(1 for p in adj.values() if p < 0.05))
+    n.count("pfbxsens.cosine.significant", sum(1 for p in adj.values() if p < _ALPHA))
     n.pvalue("pfbxsens.cosine.pholm.min", min(adj.values()))
 
     mw, paired = {}, {}
@@ -1301,7 +1308,7 @@ def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
     for name, pv in (("mw", mw), ("paired", paired)):
         a = _holm(pv)
         n.count(f"pfbxsens.text.{name}.sources", len(pv))
-        n.count(f"pfbxsens.text.{name}.significant", sum(1 for p in a.values() if p < 0.05))
+        n.count(f"pfbxsens.text.{name}.significant", sum(1 for p in a.values() if p < _ALPHA))
         n.pvalue(f"pfbxsens.text.{name}.pholm.min", min(a.values()))
         for src, p in a.items():
             n.pvalue(f"pfbxsens.text.{name}.{src}.pholm", p)
@@ -1362,7 +1369,7 @@ def base_facts(n: Numbers, path: pathlib.Path) -> None:
                 fail(f"{path}: unknown kind {r['kind']!r} for {r['key']}")
 
 
-EEG_PADDED = 2 ** 15  # 6 x 4096 samples, completed with zeros to the next power of two
+EEG_PADDED = next_pow2(CORETTO_EEG_CHANNELS * CORETTO_EEG_SAMPLES_PER_CHANNEL)  # 6 x 4096 samples, next power of two
 
 
 def eeg_band_power(n: Numbers, path: pathlib.Path) -> None:
@@ -1799,7 +1806,13 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
 
 # The learning-rate-scale ablation: the scales it ran (tools/thesis_snn_lr_scale_ablation.cpp) and
 # the key each gets. 0.1 is the thesis's value and the reference of the tests.
-LRS_SCALES = {"s0": 0.0, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0}
+def _load_lrs_scales(rows: list[dict[str, str]]) -> dict[str, float]:
+    """Read the ablation scales directly from results.csv (never duplicate them here)."""
+    found: dict[str, float] = {}
+    for s in sorted({float(r["scale"]) for r in rows}):
+        key = "s" + f"{s:g}".replace(".", "")
+        found[key] = s
+    return found
 LRS_FOLDS = _PARAMS.get("experiment.folds.outer")
 
 
@@ -1820,9 +1833,10 @@ def snn_lr_ablation(n: Numbers, path: pathlib.Path, draft: bool = False) -> None
             print(f"[text-numbers] DRAFT WARNING: {msg}", file=sys.stderr)
         else:
             fail(msg)
-    if {f"{float(r['scale']):g}" for r in rows} != {f"{s:g}" for s in LRS_SCALES.values()}:  # the CSV keeps them as 32-bit floats
-        fail(f"{path}: the scales are not {sorted(LRS_SCALES.values())}")
-    for key, s in LRS_SCALES.items():
+    lrs_scales = _load_lrs_scales(rows)
+    if len(lrs_scales) != 5:
+        fail(f"{path}: expected 5 scales in results.csv, got {sorted(lrs_scales.values())}")
+    for key, s in lrs_scales.items():
         n.put(f"lrs.scale.{key}", f"{s:g}".replace(".", "{,}"), f"{s:g}")
     n.count("lrs.nonfinite", sum(int(r["nonfinite"]) for r in rows))
     n.count("lrs.clamped", sum(int(r["clamped_RC"]) for r in rows))
@@ -1830,7 +1844,7 @@ def snn_lr_ablation(n: Numbers, path: pathlib.Path, draft: bool = False) -> None
     for mod in ("voice", "eegpron"):
         by = {k: {(int(r["repeat"]), int(r["fold"])): r for r in rows if r["modality"] == mod
                   and math.isclose(float(r["scale"]), s, rel_tol=1e-6, abs_tol=1e-9)}
-              for k, s in LRS_SCALES.items()}
+              for k, s in lrs_scales.items()}
         folds = sorted(by["s01"])
         if len(folds) != 15 or any(sorted(b) != folds for b in by.values()):
             fail(f"{path}: {mod} does not have the same 15 (repeat, fold) cells at every scale")
@@ -2202,7 +2216,7 @@ def pool_choice(n: Numbers, results_root: pathlib.Path) -> None:
         n.count(f"pool.{net}.better", sum(x < 0 for x in d))
         n.count(f"pool.{net}.worse", sum(x > 0 for x in d))
         n.num(f"pool.{net}.mean", statistics.fmean(d), 3)
-        n.count(f"pool.{net}.significant", sum(r["p_holm"] < 0.05 for r in rows))
+        n.count(f"pool.{net}.significant", sum(r["p_holm"] < _ALPHA for r in rows))
         picked = report["chosen"][net]
         n.count(f"pool.{net}.folds", sum(picked.values()))
         n.count(f"pool.{net}.skip", sum(v for k, v in picked.items() if k.startswith("pfskip:")))
@@ -2213,7 +2227,7 @@ def pool_choice(n: Numbers, results_root: pathlib.Path) -> None:
     twin = report["descriptive"]["dsnn_vs_twin_initial"]
     n.count("pool.twin.cells", len(twin))
     n.num("pool.twin.mean", statistics.fmean(r["delta"] for r in twin), 3)
-    n.count("pool.twin.significant", sum(r["p_holm"] < 0.05 for r in twin))
+    n.count("pool.twin.significant", sum(r["p_holm"] < _ALPHA for r in twin))
 
     choice = choices[POOL_EXAMPLE]
     if (choice["surrogate"], pathlib.Path(choice["summary_path"]).name) != (
@@ -2263,7 +2277,7 @@ def residual_connection(n: Numbers, results_root: pathlib.Path) -> None:
         n.num(f"{key}.delta", r["delta"], 3)
         n.num(f"{key}.pholm", r["p_holm"], 3)
     n.count("skip.tests", len(pairs))
-    n.count("skip.significant", sum(r["p_holm"] < 0.05 for r in pairs))
+    n.count("skip.significant", sum(r["p_holm"] < _ALPHA for r in pairs))
     n.num("skip.pholm.min", min(r["p_holm"] for r in pairs), 3)
     # "no difference passes X": the bound rounds UP, or the sentence would be false in the last digit.
     n.num("skip.ann.bound", math.ceil(1000 * max(abs(r["delta"]) for r in pairs if r["network"] == "ann")) / 1000, 3)
@@ -2273,7 +2287,7 @@ def residual_connection(n: Numbers, results_root: pathlib.Path) -> None:
         n.num(f"{key}.ref", r["mean_b1"], 3)
         n.num(f"{key}.pholm", r["p_holm"], 3)
     n.count("skip.depth.tests", len(depth))
-    n.count("skip.depth.significant", sum(r["p_holm"] < 0.05 for r in depth))
+    n.count("skip.depth.significant", sum(r["p_holm"] < _ALPHA for r in depth))
     n.num("skip.depth.pholm.min", min(r["p_holm"] for r in depth), 3)
     for r in report["described"]:
         arm = {"skip": "with", "plain": "without"}[r["arm"]]
@@ -2296,7 +2310,7 @@ def score_normalization(n: Numbers, results_root: pathlib.Path) -> None:
             n.num(f"snorm.{name}.fall.min", min(-c for c in change), 4)
         if max(change) > 0:
             n.num(f"snorm.{name}.rise.max", max(change), 4)
-        n.count(f"snorm.{name}.significant", sum(r["p_holm"] < 0.05 for r in rows))
+        n.count(f"snorm.{name}.significant", sum(r["p_holm"] < _ALPHA for r in rows))
     n.count("snorm.tests", sum(map(len, families.values())))
     first = families["clean"][0]
     if (first["base"], first["classifier"]) != ("coretto", "dsnn"):
@@ -2319,7 +2333,7 @@ def classic_reference(n: Numbers, results_root: pathlib.Path) -> None:
     short = {"coretto": "co", "biomex": "bx"}
     r4 = lambda x: round(x, 4)
     n.count("ubm.tests", len(tests))
-    n.count("ubm.significant", sum(t["p_holm"] < 0.05 for t in tests))
+    n.count("ubm.significant", sum(t["p_holm"] < _ALPHA for t in tests))
     n.count("ubm.cells", len({(t["base"], t["text"]) for t in tests}))
     for clf in ("dsnn", "ann", "cosine"):
         n.count(f"ubm.higher.{clf}", sum(r4(t["ubm_mean"]) > r4(t["baseline_mean"]) for t in tests if t["baseline"] == clf))
@@ -2338,7 +2352,7 @@ def classic_reference(n: Numbers, results_root: pathlib.Path) -> None:
         n.num(f"{key}.x.{t['baseline']}.pholm", x["p_holm"], 3)
     n.count("ubm.x.fell", sum(r4(x["ubm_mean"]) < r4(t["ubm_mean"]) for t, x in zip(tests, extra["nocms_tests"]) if t["baseline"] == "dsnn"))
     n.num("ubm.x.dsnn.pholm.min", min(x["p_holm"] for x in extra["nocms_tests"] if x["baseline"] == "dsnn"), 3)
-    n.count("ubm.x.significant", sum(x["p_holm"] < 0.05 for x in extra["nocms_tests"]))
+    n.count("ubm.x.significant", sum(x["p_holm"] < _ALPHA for x in extra["nocms_tests"]))
     quiet = extra["quiet_nocms_vs_chance"]
     n.num("ubm.quiet.min", min(q["mean"] for q in quiet))
     n.num("ubm.quiet.max", max(q["mean"] for q in quiet))
@@ -2382,6 +2396,95 @@ def encoder_activity(n: Numbers, results_root: pathlib.Path) -> None:
     n.count("collapse.not.direct", sum(a["encoding"] != "direct" for a in encoders))
     n.count("collapse.unregularized", sum(not a["firing_rate_reg_lambda"] > 0 for a in encoders))
     n.num("collapse.d10", max(d["best_d_truth"] for d in collapsed))
+    n.num("ae.reg.lambda", _PARAMS.get("experiment.autoencoder.firing_rate_reg_lambda"), 1)
+    n.num("ae.reg.rmin", _PARAMS.get("experiment.autoencoder.firing_rate_min"), 2)
+    n.num("ae.reg.rmax", _PARAMS.get("experiment.autoencoder.firing_rate_max"), 2)
+
+
+def literature_search_counts(n: Numbers, results_root: pathlib.Path) -> None:
+    """lit.search.<key>: result counts from the 2026-11-12 literature update CSV (ch2 sec:atualizacaoBusca)."""
+    path = results_root / "literature_search_counts.csv"
+    with path.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        fail(f"{path}: no rows in literature_search_counts.csv")
+    for r in rows:
+        n.count(f"lit.search.{r['key']}", int(r["count"]))
+
+
+def ch3_facts(n: Numbers, base_facts_path: pathlib.Path) -> None:
+    """Facts read from importer/converter/C++/figure sources for chapter 3 (08-proposedApproach.tex)."""
+    # 0. Coretto sample rates from importer (cross-checked against ThesisDataset.cpp)
+    co_imp = (HERE.parents[1] / "data/import_mat_dataset_to_sqlite.py").read_text(encoding="utf-8")
+    m_co_eeg = re.search(r"^EEG_SR\s*=\s*(\d+)", co_imp, re.M)
+    m_co_aud = re.search(r"^AUDIO_SR\s*=\s*(\d+)", co_imp, re.M)
+    if not (m_co_eeg and m_co_aud):
+        fail("import_mat_dataset_to_sqlite.py: EEG_SR or AUDIO_SR not found")
+    co_eeg_sr, co_aud_sr = int(m_co_eeg.group(1)), int(m_co_aud.group(1))
+    ds_cpp = (HERE.parents[2] / "src/experiments/thesis/lib/src/ThesisDataset.cpp").read_text(encoding="utf-8")
+    m_cpp_e = re.search(r"kCorettoEegRateHz\s*=\s*([0-9.]+)", ds_cpp)
+    m_cpp_v = re.search(r"kCorettoVoiceRateHz\s*=\s*([0-9.]+)", ds_cpp)
+    if not (m_cpp_e and m_cpp_v) or int(float(m_cpp_e.group(1))) != co_eeg_sr or int(float(m_cpp_v.group(1))) != co_aud_sr:
+        fail("Coretto sample rates disagree between import_mat_dataset_to_sqlite.py and ThesisDataset.cpp")
+    n.count("base.coretto.eeg.sample.rate", co_eeg_sr)
+    n.count("base.coretto.voice.sample.rate", co_aud_sr)
+    # 1. BIOMEX filter edge margin from biomex_to_sqlite.py
+    bx_src = (HERE.parents[1] / "data/biomex_to_sqlite.py").read_text(encoding="utf-8")
+    m_lp = re.search(r"^CORETTO_LP_ORDER\s*=\s*(\d+)", bx_src, re.M)
+    m_hp = re.search(r"^CORETTO_HP_ORDER\s*=\s*(\d+)", bx_src, re.M)
+    if not (m_lp and m_hp):
+        fail("biomex_to_sqlite.py: CORETTO_LP_ORDER or CORETTO_HP_ORDER not found")
+    lp_ord, hp_ord = int(m_lp.group(1)), int(m_hp.group(1))
+    n.count("base.biomex.filter.lp_order", lp_ord)
+    n.count("base.biomex.filter.hp_order", hp_ord)
+    n.count("base.biomex.filter.edge", (lp_ord + hp_ord) // 2)
+    # 2. LeakyReLU default negative slope from C++ header
+    leaky_src = (HERE.parents[2] / "include/layers/activations/LeakyReLU.hpp").read_text(encoding="utf-8")
+    m_sl = re.search(r"LeakyReLUImpl\s*\(\s*float\s+alpha_\s*=\s*([0-9.eE+-]+)[fF]?\s*\)", leaky_src)
+    if not m_sl:
+        fail("LeakyReLU.hpp: default alpha_ not found")
+    n.num("cpp.leaky_relu.slope", float(m_sl.group(1)), 2)
+    # 3. Minimum peaks for jitter/shimmer from ThesisHandcraftedFeatures.cpp
+    hc_src = (HERE.parents[2] / "src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp").read_text(encoding="utf-8")
+    m_pk = re.search(r"if\s*\(\s*peaks\.size\(\)\s*<\s*(\d+)\s*\)", hc_src)
+    if not m_pk:
+        fail("ThesisHandcraftedFeatures.cpp: peaks.size() < N threshold not found")
+    n.count("cpp.descriptor.min_peaks", int(m_pk.group(1)))
+    # 4. Extra LIF parameters in SNN-AE (params declared in LifBPTT.hpp x 2 LIF layers)
+    lif_src = (HERE.parents[2] / "include/layers/spiking/LifBPTT.hpp").read_text(encoding="utf-8")
+    m_lif = re.search(r"std::array<Tensor\*,\s*(\d+)>\s*param_ptrs_", lif_src)
+    if not m_lif:
+        fail("LifBPTT.hpp: param_ptrs_ array size not found")
+    n_lif_params = int(m_lif.group(1))
+    n_lif_layers = 2  # encoder LIF + decoder LIF (SNN-AE)
+    n.count("snn.ae.extra_params", n_lif_params * n_lif_layers)
+    # 5. Numbered steps in images/processoPesquisa*.tex (\fttl{N[a-z]?.) — fail on any hole
+    img_dir = THESIS_TABLES.parent / "images"
+    steps: set[int] = set()
+    for tex in sorted(img_dir.glob("processoPesquisa*.tex")):
+        for m in re.finditer(r"\\fttl\{(\d+)[a-z]?\.", tex.read_text(encoding="utf-8")):
+            steps.add(int(m.group(1)))
+    if not steps:
+        fail(f"{img_dir}: no numbered \\fttl steps found in processoPesquisa*.tex")
+    expected_steps = set(range(1, max(steps) + 1))
+    if steps != expected_steps:
+        missing = sorted(expected_steps - steps)
+        fail(f"{img_dir}: processoPesquisa*.tex step numbering has hole(s): missing {missing}")
+    n.count("fig.process.steps", len(steps))
+    # 6. Early-fusion EEG sample shares & discarded block-mean bin sizes from base_facts.csv
+    with base_facts_path.open(encoding="utf-8") as fh:
+        bf = {r["key"]: r["value"] for r in csv.DictReader(fh)}
+    co_v = int(bf["base.coretto.voice.window.samples"])
+    co_e = int(bf["base.coretto.eeg.channels"]) * int(bf["base.coretto.eeg.channel.samples"])
+    bx_v = int(bf["base.biomex.voice.window.samples"])
+    bx_e = int(bf["base.biomex.eeg.channels"]) * int(bf["base.biomex.eeg.channel.samples"])
+    n.num("ae.early.eeg_share.coretto", 100.0 * co_e / (co_v + co_e), 1)
+    n.num("ae.early.eeg_share.biomex", 100.0 * bx_e / (bx_v + bx_e), 1)
+    n.count("ae.block.voice.samples", co_v // 256)
+    n.num("ae.block.voice.ms", 1000.0 * (co_v // 256) / co_aud_sr, 1)
+    n.count("ae.block.eeg.samples", co_e // 256)
+    n.num("ae.welch.voice.hz", (co_aud_sr / 2.0) / 256.0, 2)
+    n.count("ae.welch.eeg.hz", int((co_eeg_sr / 2.0) / 256.0))
 
 
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
@@ -2938,7 +3041,7 @@ CLAIMS = [
     ("ch3 + appendix: on the four bases PCA erred less than the SNN-AE and the ANN-AE, every "
      "interval above zero and every Holm-corrected p below 0.05",
      lambda v, t: all(v(f"prelim.main.{d}.{m}.dpcalo") > 0
-                      and float(t(f"prelim.main.{d}.{m}.pholmval")) < 0.05
+                      and float(t(f"prelim.main.{d}.{m}.pholmval")) < _ALPHA
                       for d in PRELIM_DATASETS for m in ("snn", "ann"))),
     ("appendix: the ANN-AE erred less than the SNN-AE on the four bases (overview means)",
      lambda v, t: all(v(f"prelim.main.{d}.ann.mse") < v(f"prelim.main.{d}.snn.mse")
@@ -2970,7 +3073,7 @@ CLAIMS = [
     ("ch4 learning-rate scale (sec:resAblacaoLrBiofisico): no training diverged; no scale differs "
      "from 0.1 after correction, nor before it; the lowest mean EER of both signals is at s = 10",
      lambda v, t: v("lrs.nonfinite") == 0 and v("lrs.clamped") == 0 and v("lrs.p.min") > 0.05
-     and all(v(f"lrs.{m}.s10.eer") < min(v(f"lrs.{m}.{s}.eer") for s in LRS_SCALES if s != "s10")
+     and all(v(f"lrs.{m}.s10.eer") < min(v(f"lrs.{m}.{s}.eer") for s in ("s0", "s001", "s01", "s1") if s != "s10")
              for m in ("voice", "eegpron"))),
     ("ch4 learning-rate scale: at s = 10 the threshold of some layer ends negative, the training "
      "loss is several times higher and the firing range is the widest; at s <= 0.1 the losses are "
@@ -3166,6 +3269,10 @@ CLAIMS = [
      "the chosen configuration has the lower mean of the rounds and the lower test EER",
      lambda v, t: [v(f"pool.ex.{k}") for k in ("speakers", "train", "test", "fit", "rounds", "grid")] == [15, 12, 3, 9, 4, 36]
      and v("pool.ex.chosen.mean") < v("pool.ex.initial.mean") and v("pool.ex.chosen.test") < v("pool.ex.initial.test")),
+    ("ch3 SNN-AE: prose word 'seis parâmetros' matches LifBPTT.hpp params x 2 LIF layers (6)",
+     lambda v, t: v("snn.ae.extra_params") == 6),
+    ("ch3 descriptors: prose word 'três picos' matches ThesisHandcraftedFeatures.cpp peaks.size() < 3",
+     lambda v, t: v("cpp.descriptor.min_peaks") == 3),
     ("ch3 network choice: 22 combinations and 330 choices per network, no effect detected in either, nor between the two "
      "initial networks; the piecewise linear network with the output layer is chosen most",
      lambda v, t: all(v(f"pool.{k}.cells") == 22 and v(f"pool.{k}.significant") == 0 for k in ("dsnn", "ann", "twin"))
@@ -3191,9 +3298,9 @@ CLAIMS = [
      "windows differ from chance on BIOMEX-DB",
      lambda v, t: v("ubm.tests") == 12 and v("ubm.significant") == 0 and v("ubm.cells") == v("ubm.x.fell") == 4
      and v("ubm.co.dep.dsnn.change") > 0 and v("ubm.x.significant") == 2
-     and v("ubm.bx.dep.x.cosine.pholm") < 0.05 and v("ubm.bx.indep.x.cosine.pholm") < 0.05 and v("ubm.x.dsnn.pholm.min") >= 0.05
+     and v("ubm.bx.dep.x.cosine.pholm") < _ALPHA and v("ubm.bx.indep.x.cosine.pholm") < _ALPHA and v("ubm.x.dsnn.pholm.min") >= _ALPHA
      and v("ubm.bx.indep.x.dsnn.change") == min(v(f"ubm.{b}.{m}.x.dsnn.change") for b in ("co", "bx") for m in ("dep", "indep"))
-     and v("ubm.quiet.bx.dep.pholm") < 0.05 and v("ubm.quiet.bx.indep.pholm") < 0.05 and v("ubm.quiet.max") < v("ubm.chance")
+     and v("ubm.quiet.bx.dep.pholm") < _ALPHA and v("ubm.quiet.bx.indep.pholm") < _ALPHA and v("ubm.quiet.max") < v("ubm.chance")
      and v("ubm.quiet.co.dep.pholm") >= 0.05 and v("ubm.quiet.co.indep.pholm") >= 0.05),
     ("ch2 the encoder of the SNN-AE hardly fires before training: below r_min in every draw of the EEG signals and in nearly all "
      "of the voice; the runs that collapsed were all EEG, direct encoding, 5 or 6 layers and regularized, none with two layers; "
@@ -3365,7 +3472,7 @@ CLAIMS = [
      and (6 * v("scale.voice.bark.groups"), 6 * v("scale.voice.mel.groups")) == (54, 66)),
     ("ch9 bx (fixed configuration, as the comparison): late fusion beat voice significantly in "
      "both text modes, EEG alone did not; and no text-mode effect was significant",
-     lambda v, t: all(v(f"bxsig.vsvoice_{x}.dsnn_latepron_{x}_flat_std.pholm") < 0.05
+     lambda v, t: all(v(f"bxsig.vsvoice_{x}.dsnn_latepron_{x}_flat_std.pholm") < _ALPHA
                       and v(f"bxsig.vsvoice_{x}.dsnn_latepron_{x}_flat_std.delta") < 0
                       and v(f"bxsig.vsvoice_{x}.dsnn_eegpron_{x}_flat_std.pholm") >= 0.05
                       for x in ("dep", "indep"))
@@ -3530,7 +3637,7 @@ CLAIMS = [
      "autoencoder, pronounced EEG, unseen stimuli) and none with the per-fold protocol; the difference has the same sign in both",
      lambda v, t: all(v(f"pfsiggroup.{g}.significant") == 0 and v(f"siggroup.{g}.significant") == (g == "cmp")
                       for g in ("vsvoice", "fusion", "cond", "ctrl", "cmp", "dysph", "text"))
-     and v("sig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm") < 0.05 <= v("pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm")
+     and v("sig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm") < _ALPHA <= v("pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm")
      and min(v(f"{s}.cmp_eegpron_indep.cmp-ae_eegpron_indep.delta") for s in ("sig", "pfsig")) > 0),
     ("pf ch9 bx: on BIOMEX-DB the EEG folds chose the Phase 00 winner in most cases and only "
      "its cepstral variant otherwise, and voice folds chose several extractors, PCA among them",
@@ -3574,8 +3681,8 @@ CLAIMS = [
      "and late fusion only",
      lambda v, t: all(v(f"pfbxsig.text_{s}.dsnn_{s}_indep.delta") > 0
                       for s in ("voice", "eegpron", "earlypron", "latepron"))
-     and v("pfbxsig.text_voice.dsnn_voice_indep.pholm") < 0.05
-     and v("pfbxsig.text_latepron.dsnn_latepron_indep.pholm") < 0.05
+     and v("pfbxsig.text_voice.dsnn_voice_indep.pholm") < _ALPHA
+     and v("pfbxsig.text_latepron.dsnn_latepron_indep.pholm") < _ALPHA
      and v("pfbxsiggroup.text.significant") == 2),
     ("pf ch9/ch10/abstract bx: of the Coretto conclusions BIOMEX-DB can test, five repeat (fusion "
      "vs EEG, DSNN vs ANN, energy, dysphonia, late fusion vs voice) and exactly two change "
@@ -3596,8 +3703,8 @@ CLAIMS = [
      "fusion; paired by fold with the corrected t it does on late fusion only; with Holm over the cells, the network beats the "
      "cosine in no cell",
      lambda v, t: v("pfbxsens.text.mw.significant") == 2 and v("pfbxsens.text.paired.significant") == 1
-     and all(v(f"pfbxsens.text.mw.{s}.pholm") < 0.05 for s in ("voice", "latepron"))
-     and v("pfbxsens.text.paired.latepron.pholm") < 0.05 <= v("pfbxsens.text.paired.voice.pholm")
+     and all(v(f"pfbxsens.text.mw.{s}.pholm") < _ALPHA for s in ("voice", "latepron"))
+     and v("pfbxsens.text.paired.latepron.pholm") < _ALPHA <= v("pfbxsens.text.paired.voice.pholm")
      and v("pfbxsens.cosine.significant") == 0),
     ("pf ch9 question 4: paired by fold with the corrected t, no source of the first base differs between "
      "seen and unseen phrases either, before any Holm",
@@ -3664,7 +3771,7 @@ CLAIMS = [
 
 
 SV = ("co.voice", "co.eegpron", "co.eegimag", "bx.voice", "bx.eegpron")
-SV_K = (2, 3, 4, 6, 8, 12, 16, 32)
+SV_K = tuple(_PARAMS.get("report.short_vectors.sizes"))
 CLAIMS += [
     ("ch4 short vectors: in both simulated cases the score hardly changes from 2 to 3 values and grows from 3 to 32",
      lambda v, t: all(v(f"sv.sim.{c}.{a}.d") < v(f"sv.sim.{c}.{b}.d") for c in ("weaker", "none") for a, b in zip(SV_K[1:], SV_K[2:]))
@@ -3735,19 +3842,27 @@ def main() -> int:
                     help="allow stale decisions, legacy seed_rule and prose statements that no longer hold, warn on stderr, and mark line 1 DRAFT")
     args = ap.parse_args()
 
+    root = pathlib.Path(args.level_results).resolve()
     try:
-        require_applied()  # no number from a run made with a parameter that its test did not choose
-        root = pathlib.Path(args.level_results).resolve()  # nor from one made with another profile than today's
-        require_current_parameters(results_root=root)  # nor from a TOML edit without regenerating/rerunning
-        require_fresh_derived()  # nor from outdated derived CSV/JSON/tex files
+        require_fresh_derived()  # no number from an outdated table: a draft must not have it either, a command puts it right
+    except RuntimeError as e:
+        fail(str(e))
+
+    def current_profiles() -> None:
         for name, _, source in RESULTS_LAYOUT:
             if source != "probe":  # the probe keeps its own profiles
                 require_current_profiles(sorted((root / name).glob("*_summary.json")))
-    except (DecisionError, RuntimeError) as e:
-        if args.draft:
+
+    # Each check runs even if the one before it failed: a draft has to show everything that is out of date.
+    for check in (require_applied,  # no number from a run made with a parameter that its test did not choose
+                  lambda: require_current_parameters(results_root=root),  # nor after an edit of the parameter file without new runs
+                  current_profiles):  # nor from a run made with another profile than today's
+        try:
+            check()
+        except (DecisionError, RuntimeError) as e:
+            if not args.draft:
+                fail(str(e))
             print(f"[text-numbers] DRAFT WARNING: {e}", file=sys.stderr)
-        else:
-            fail(str(e))
     n = Numbers()
     phase00(n, pathlib.Path(args.phase00_profiles), pathlib.Path(args.phase00_results))
     phase01(n, pathlib.Path(args.phase01_profiles), pathlib.Path(args.phase01_results))
@@ -3785,6 +3900,8 @@ def main() -> int:
     score_normalization(n, pathlib.Path(args.level_results))
     classic_reference(n, pathlib.Path(args.level_results))
     encoder_activity(n, pathlib.Path(args.level_results))
+    literature_search_counts(n, pathlib.Path(args.level_results))
+    ch3_facts(n, pathlib.Path(args.base_facts))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)

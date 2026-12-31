@@ -386,7 +386,7 @@ def phase00_frames():
 # The SNN-AE half of the reset ablation (module docstring, Neuron and embedding ablations).
 _ABLATION_RESETS = tuple(_PARAMS.get("experiment.autoencoder.ablation_resets"))
 _ABLATION_SURROGATES = tuple(_PARAMS.get("experiment.autoencoder.ablation_surrogates"))
-_SURROGATE_SHORT = {"fast_sigmoid": "fastsigmoid", "sigmoid": "sigmoid", "piecewise_linear": "linear"}
+_SURROGATE_SHORT = {"exponential": "exponential", "fast_sigmoid": "fastsigmoid", "sigmoid": "sigmoid", "piecewise_linear": "linear"}
 AE_NEURON_ARMS = {
     "base": {},
     **{r: {"membrane_reset": r} for r in _ABLATION_RESETS},
@@ -704,7 +704,7 @@ NEURON_ARMS = {
     **AE_NEURON_ARMS,
     **{f"t{t}": {"snn_time_steps": t} for t in _ABLATION_T},
 }
-_ANN_SHORT = {"leaky_relu": "annleaky", "tanh": "anntanh"}
+_ANN_SHORT = {"relu": "annrelu", "leaky_relu": "annleaky", "tanh": "anntanh"}
 TWIN_ARMS = {
     "ann": {},
     **{_ANN_SHORT[a]: {"activation": a} for a in _PARAMS.get("experiment.ann.ablation_activations")},

@@ -109,6 +109,12 @@ def _load_3reps(l4_dir: str, res_dir: str, now_sub: str, p4: str, pnow: str,
 
 
 def main(argv=None) -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[1] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--level4-results", required=True, help="directory holding the pflvl4 summaries")
     ap.add_argument("--results", required=True, help="results/thesis directory")
@@ -132,6 +138,7 @@ def main(argv=None) -> int:
         w.writerow(["phase", "cell", "eer_level4", "eer_now"])
         w.writerows(rows)
     print(f"[eeg-level] verified {len(rows)} cells (3 reps each) -> {args.out}")
+    _dm.record("eeg_level_effect")
     return 0
 
 

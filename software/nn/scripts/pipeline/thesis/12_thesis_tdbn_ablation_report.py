@@ -152,6 +152,12 @@ def fold_models(results_dir, run_tag_stem):
 
 
 def main(argv=None):
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results-dir", required=True)
@@ -223,6 +229,7 @@ def main(argv=None):
     with open(os.path.join(args.out_dir, "tdbn_ablation_verdict.json"), "w") as f:
         json.dump(v, f, indent=2)
         f.write("\n")
+    _dm.record("tdbn_report")
     print(f"[tdbn] {v['verdict']} ({len(rows)} cells, Holm, alpha {ALPHA})")
 
 

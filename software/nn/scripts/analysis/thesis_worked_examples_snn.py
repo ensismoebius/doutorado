@@ -237,6 +237,10 @@ def bptt_with_spikes(
         fail(f"bs: updated weights must spike at steps 2 and 4 only, got {v_news}")
     if check_spikes and not (loss == 0.5):
         fail(f"bs: expected initial loss 0.5, got {loss}")
+    # "With this larger rate the step would be too large": step 1 would spike too.
+    eta_large = e.put("eta.large", 2 * eta, 1)
+    if check_spikes and not (w - eta_large * gw) * xs[0] > vth:
+        fail(f"bs: with eta={eta_large} the neuron must also spike at step 1")
     return e
 
 
@@ -264,6 +268,15 @@ def bptt_biophysical(bptt_state: dict[str, float]) -> Example:
     v3_val = w * (b_new ** 2 * x1 + b_new * x2 + x3)
     v3_new = e.put("v3.new", v3_val, 4)
     l_new = e.put("loss.new", 0.5 * (v3_new - y) ** 2, 4)
+    e.put_text("eq.db.dr", f"\\frac{{{n(beta, 1)} \\times {n(dt)}}}{{{n(r_val, 4)}^2 \\times {n(c_val)}}} = \\frac{{{n(beta, 1)}}}{{{n(r_sq, 4)}}} \\approx {n(db_dr, 4)}")
+    e.put_text("eq.dl.dr", f"{np_(dl_dbeta)} \\times {n(db_dr, 4)} \\approx {n(dl_dr, 4)}")
+    e.put_text("eq.db.dc", f"\\frac{{{n(beta, 1)} \\times {n(dt)}}}{{{n(r_val, 4)} \\times {n(c_val)}^2}} \\approx {n(db_dc, 4)}")
+    e.put_text("eq.dl.dc", f"{np_(dl_dbeta)} \\times {n(db_dc, 4)} \\approx {n(dl_dc, 4)}")
+    e.put_text("eq.r.upd1", f"{n(r_val, 4)} - {n(eta, 1)} \\times {np_(dl_dr, 4)}")
+    e.put_text("eq.r.upd2", f"{n(r_val, 4)} + {n(step_r, 5)} \\approx {n(r_new, 4)}")
+    e.put_text("eq.b.new", f"e^{{-{n(dt)}/{n(r_new, 4)}}} \\approx {n(b_new, 4)}")
+    e.put_text("eq.v3.new", f"{n(w)} \\times {n(b_new, 4)}^2 + {n(w)} \\approx {n(v3_new, 4)}" if x2 == 0 and x1 == 1 and x3 == 1 else f"{n(w)} \\times ({n(b_new, 4)}^2 \\times {n(x1)} + {n(b_new, 4)} \\times {n(x2)} + {n(x3)}) \\approx {n(v3_new, 4)}")
+    e.put_text("eq.loss.new", f"\\frac{{1}}{{2}}\\,({n(v3_new, 4)} - {n(y)})^2 \\approx {n(l_new, 4)}")
     if not (l_new < loss_init):
         fail(f"bio: updated loss {l_new} must be below initial {loss_init}")
     # V_th single-step example (07:1935-1940)

@@ -158,6 +158,12 @@ def extractor_label(fe):
 
 
 def main():
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profiles-dir", required=True, nargs="+", help="The phases to rank together.")
@@ -341,6 +347,7 @@ def main():
         json.dump(winners, f, indent=2)
         f.write("\n")
     print(f"\nWinners written to {args.out}")
+    _dm.record("phase00_rank")
     print("Next: python3 scripts/pipeline/thesis/00_thesis_generate_profiles.py "
           f"--winners {args.out} --fused <voice|eeg>")
 

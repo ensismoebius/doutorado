@@ -12,6 +12,9 @@ NN = HERE.parents[1]
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+if str(HERE.parent / "lib") not in sys.path:
+    sys.path.insert(0, str(HERE.parent / "lib"))
+import thesis_parameters  # noqa: E402
 from thesis_worked_examples import Example, fail, fmt_num as n, fmt_paren as np_  # noqa: E402
 
 
@@ -43,32 +46,115 @@ def tdbn_scale_and_examples(beta_r: float = 0.8187, i_lo: float = 0.02, i_hi: fl
     e.put_text("eq.sg.hi3", f"{n(kappa)} \\times {n(exp_hi, 7)} \\approx {n(sg_hi, 6)}")
     e.put_text("eq.sg.hi", f"{n(kappa)} \\times e^{{-{n(kappa)} \\times |{n(i_hi)} - {n(vth)}|}} = {n(kappa)} \\times e^{{-{n(round(kappa * gap_hi, 10))}}} \\approx {n(kappa)} \\times {n(exp_hi, 7)} \\approx {n(sg_hi, 6)}")
     # TDBN pool example (T=2, B=2, X=[0, 2, 4, 6])
+    t_steps, b_size = 2, 2
     xs = (0.0, 2.0, 4.0, 6.0)
+    n_tot = t_steps * b_size
+    e.put("t", t_steps)
+    e.put("b", b_size)
+    e.put("n", n_tot)
+    for i, x in enumerate(xs, start=1):
+        e.put(f"x{i}", x)
     s_x = e.put("sum", sum(xs))
     mu = e.put("mu", s_x / len(xs))
-    var_s = e.put("var.sum", sum((x - mu) ** 2 for x in xs))
+    sq_devs = tuple((x - mu) ** 2 for x in xs)
+    var_s = e.put("var.sum", sum(sq_devs))
     var = e.put("var", var_s / len(xs))
     sd = e.put("std", math.sqrt(var), 4)
-    e.put("xh1", (xs[0] - mu) / sd, 4, exact=(xs[0] - mu) / math.sqrt(var))
-    e.put("xh2", (xs[1] - mu) / sd, 4, exact=(xs[1] - mu) / math.sqrt(var))
-    e.put("xh3", (xs[2] - mu) / sd, 4, exact=(xs[2] - mu) / math.sqrt(var))
-    e.put("xh4", (xs[3] - mu) / sd, 4, exact=(xs[3] - mu) / math.sqrt(var))
+    xh = [e.put(f"xh{i}", (xs[i - 1] - mu) / sd, 4, exact=(xs[i - 1] - mu) / math.sqrt(var)) for i in range(1, 5)]
+    e.put_text(
+        "eq.mu",
+        f"\\frac{{{'+'.join(n(x) for x in xs)}}}{{{n(n_tot)}}} = \\frac{{{n(s_x)}}}{{{n(n_tot)}}} = {n(mu)}",
+    )
+    e.put_text(
+        "eq.var",
+        f"\\frac{{{'+'.join(f'({n(x)}-{n(mu)})^2' for x in xs)}}}{{{n(n_tot)}}} = "
+        f"\\frac{{{'+'.join(n(d) for d in sq_devs)}}}{{{n(n_tot)}}} = "
+        f"\\frac{{{n(var_s)}}}{{{n(n_tot)}}} = {n(var)}",
+    )
+    e.put_text(
+        "eq.xh1",
+        f"\\frac{{{n(xs[0])}-{n(mu)}}}{{\\sqrt{{{n(var)}}}}} = "
+        f"\\frac{{{n(xs[0] - mu)}}}{{\\sqrt{{{n(var)}}}}} \\approx "
+        f"\\frac{{{n(xs[0] - mu)}}}{{{n(sd, 4)}}} \\approx {n(xh[0], 4)}",
+    )
+    # BNTT per-step mean/var
+    s1_vals, s2_vals = xs[:2], xs[2:]
+    s1_mu = e.put("bntt.s1.mu", sum(s1_vals) / len(s1_vals))
+    s1_var = e.put("bntt.s1.var", sum((x - s1_mu) ** 2 for x in s1_vals) / len(s1_vals))
+    s2_mu = e.put("bntt.s2.mu", sum(s2_vals) / len(s2_vals))
+    s2_var = e.put("bntt.s2.var", sum((x - s2_mu) ** 2 for x in s2_vals) / len(s2_vals))
+    e.put("bntt.xh1", (s1_vals[0] - s1_mu) / math.sqrt(s1_var))
+    e.put("bntt.xh2", (s1_vals[1] - s1_mu) / math.sqrt(s1_var))
+    e.put("bntt.xh3", (s2_vals[0] - s2_mu) / math.sqrt(s2_var))
+    e.put("bntt.xh4", (s2_vals[1] - s2_mu) / math.sqrt(s2_var))
+    e.put_text("eq.bntt.s1.mu", f"\\frac{{{n(s1_vals[0])}+{n(s1_vals[1])}}}{{{n(b_size)}}} = {n(s1_mu)}")
+    e.put_text("eq.bntt.s1.var", f"\\frac{{({n(s1_vals[0])}-{n(s1_mu)})^2+({n(s1_vals[1])}-{n(s1_mu)})^2}}{{{n(b_size)}}} = {n(s1_var)}")
+    e.put_text("eq.bntt.s2.mu", f"\\frac{{{n(s2_vals[0])}+{n(s2_vals[1])}}}{{{n(b_size)}}} = {n(s2_mu)}")
+    e.put_text("eq.bntt.s2.var", f"\\frac{{({n(s2_vals[0])}-{n(s2_mu)})^2+({n(s2_vals[1])}-{n(s2_mu)})^2}}{{{n(b_size)}}} = {n(s2_var)}")
     # Vth = 2 scaled values
-    e.put("y2.1", 2.0 * (xs[0] - mu) / math.sqrt(var), 4)
-    e.put("y2.2", 2.0 * (xs[1] - mu) / math.sqrt(var), 4)
-    e.put("y2.3", 2.0 * (xs[2] - mu) / math.sqrt(var), 4)
-    e.put("y2.4", 2.0 * (xs[3] - mu) / math.sqrt(var), 4)
+    vth2 = 2.0
+    e.put("vth1", vth)
+    e.put("vth2", vth2)
+    y2 = [e.put(f"y2.{i}", vth2 * (xs[i - 1] - mu) / math.sqrt(var), 4) for i in range(1, 5)]
+    for i in range(1, 5):
+        diff = xs[i - 1] - mu
+        e.put_text(f"eq.tab.xh{i}", f"{n(diff)}/\\sqrt{{{n(var)}}} \\approx {n(xh[i - 1], 4)}")
+        e.put_text(f"eq.y2.{i}", f"{n(vth2 * diff)}/\\sqrt{{{n(var)}}} \\approx {n(y2[i - 1], 4)}")
     # Scaled 10x invariance
-    xs10 = tuple(10.0 * x for x in xs)
-    e.put("s10.sum", sum(xs10))
-    mu10 = e.put("s10.mu", sum(xs10) / len(xs10))
-    v10s = e.put("s10.varsum", sum((x - mu10) ** 2 for x in xs10))
+    scale = 10.0
+    xs10 = tuple(scale * x for x in xs)
+    e.put("s10.scale", scale)
+    for i, x10 in enumerate(xs10, start=1):
+        e.put(f"s10.x{i}", x10)
+    s10_sum = e.put("s10.sum", sum(xs10))
+    mu10 = e.put("s10.mu", s10_sum / len(xs10))
+    sq10 = tuple((x - mu10) ** 2 for x in xs10)
+    v10s = e.put("s10.varsum", sum(sq10))
     v10 = e.put("s10.var", v10s / len(xs10))
-    e.put("s10.std", math.sqrt(v10), 4)
+    sd10 = e.put("s10.std", math.sqrt(v10), 4)
+    xh1_10 = e.put("s10.xh1", (xs10[0] - mu10) / math.sqrt(v10), 4)
+    e.put_text(
+        "eq.s10.mu",
+        f"\\frac{{{'+'.join(n(x) for x in xs10)}}}{{{n(n_tot)}}} = \\frac{{{n(s10_sum)}}}{{{n(n_tot)}}} = {n(mu10)}",
+    )
+    e.put_text(
+        "eq.s10.var1",
+        f"\\frac{{{'+'.join(f'({n(x)}-{n(mu10)})^2' for x in xs10)}}}{{{n(n_tot)}}}",
+    )
+    e.put_text(
+        "eq.s10.var2",
+        f"\\frac{{{'+'.join(n(d) for d in sq10)}}}{{{n(n_tot)}}} = \\frac{{{n(v10s)}}}{{{n(n_tot)}}} = {n(v10)}",
+    )
+    e.put_text(
+        "eq.s10.xh1",
+        f"\\frac{{{n(xs10[0])}-{n(mu10)}}}{{\\sqrt{{{n(v10)}}}}} \\approx "
+        f"\\frac{{{n(xs10[0] - mu10)}}}{{{n(sd10, 4)}}} \\approx {n(xh1_10, 4)}",
+    )
     # Fused Linear + TDBN (w=2, b=0, u=1)
-    w_p = e.put("wp", 2.0 / math.sqrt(var), 4)
-    b_p = e.put("bp", (0.0 - mu) / math.sqrt(var), 4)
-    e.put("fused.y", w_p * 1.0 + b_p, 4, exact=(2.0 * 1.0 - mu) / math.sqrt(var))
+    w_lin, b_lin, u_lin = 2.0, 0.0, 1.0
+    e.put("w", w_lin)
+    e.put("b_lin", b_lin)
+    e.put("u", u_lin)
+    w_p = e.put("wp", w_lin / math.sqrt(var), 4)
+    b_p = e.put("bp", (b_lin - mu) / math.sqrt(var), 4)
+    fused_y = e.put("fused.y", w_p * u_lin + b_p, 4, exact=(w_lin * u_lin + b_lin - mu) / math.sqrt(var))
+    e.put_text(
+        "eq.fused.seq",
+        f"Y = \\frac{{{n(w_lin)} \\times {n(u_lin)} + {n(b_lin)} - {n(mu)}}}{{\\sqrt{{{n(var)}}}}} = "
+        f"\\frac{{{n(w_lin * u_lin + b_lin - mu)}}}{{\\sqrt{{{n(var)}}}}} \\approx {n(fused_y, 4)}",
+    )
+    e.put_text(
+        "eq.fused.wp",
+        f"w' = \\frac{{{n(w_lin)}}}{{\\sqrt{{{n(var)}}}}} \\approx {n(w_p, 4)}",
+    )
+    e.put_text(
+        "eq.fused.bp",
+        f"b' = \\frac{{{n(b_lin)}-{n(mu)}}}{{\\sqrt{{{n(var)}}}}} \\approx {n(b_p, 4)}",
+    )
+    e.put_text(
+        "eq.fused.lin",
+        f"Y = {n(w_p, 4)} \\times {n(u_lin)} - {n(abs(b_p), 4)} = {n(fused_y, 4)}",
+    )
     return e
 
 
@@ -126,8 +212,9 @@ def statistics_examples(
     e.put("n", n_k)
     e.put("df", n_k - 1)
     e.put("p_ex", 0.02, 2)
-    e.put("alpha", 0.05, 2)
-    t_crit = e.put("tcrit", float(st.t.ppf(0.975, n_k - 1)), 2)
+    alpha = e.put("alpha", thesis_parameters.load().get("report.statistics.alpha"), 2)  # the level the thesis adopts
+    e.put("alpha.pct", 100 * alpha)
+    t_crit = e.put("tcrit", float(st.t.ppf(1 - alpha / 2, n_k - 1)), 2)
     for tag, vals in (("reg", reg), ("irr", irr)):
         for i, v in enumerate(vals, 1):
             e.put(f"{tag}.d{i}", v)

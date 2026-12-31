@@ -235,6 +235,12 @@ def write(name, header, rows):
 
 
 def main():
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     best = whole_base()
     write("ae_quality.csv", ["extractor", *(f"{s}_{c}" for s in SIGNALS for c in ("configuration", "d_penalized"))],
           [[name, *(cell for s in SIGNALS for cell in (configuration(best[s][kind]), f"{best[s][kind]['mean']:.4f}"))] for kind, name in KINDS.items()])
@@ -251,6 +257,7 @@ def main():
     write("ae_against_others.csv", ["base", "signal", "handcrafted", "pca", "autoencoder_two_layers", "autoencoder", "wins"],
           [[BASES[b][0], SIGNALS[s], *(f"{r[k]:.4f}" for k in ("hc", "pca", "two", "ae")), f"{r['wins']}/{FOLDS}"]
            for b, (_, _, signals) in BASES.items() for s in signals for r in [others[b, s]]])
+    _dm.record("ae_quality")
 
 
 if __name__ == "__main__":

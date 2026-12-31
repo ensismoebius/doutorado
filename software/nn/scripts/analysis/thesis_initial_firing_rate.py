@@ -108,6 +108,8 @@ def measure_signal(
     scales: tuple[int, ...] = SCALES,
 ) -> list[dict[str, float | str | int]]:
     n_rows, fan_in = features.shape
+    if fan_in != FAN_IN:
+        sys.exit(f"[initial-firing-rate] signal {signal!r} has width {fan_in}, expected FAN_IN={FAN_IN}")
     if n_rows < batch:
         sys.exit(f"[initial-firing-rate] signal {signal!r} has {n_rows} rows, fewer than batch={batch}")
     rng = np.random.default_rng(seed)
@@ -137,6 +139,12 @@ def measure_signal(
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[1] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--phase00-profiles", type=pathlib.Path, required=True)
     ap.add_argument("--db", type=pathlib.Path, default=pathlib.Path(in_databases("database.sqlite")))
@@ -175,6 +183,7 @@ def main() -> int:
                 f"p05={100*float(r['p05']):.1f}%  p95={100*float(r['p95']):.1f}%  "
                 f"below_rmin={100*float(r['share_below_rmin']):.1f}%"
             )
+    _dm.record("initial_firing_rate")
     return 0
 
 

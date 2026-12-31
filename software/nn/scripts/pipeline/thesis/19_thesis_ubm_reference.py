@@ -660,6 +660,12 @@ def self_test() -> int:
 
 
 def main(argv=None) -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--self-test", action="store_true")
@@ -702,6 +708,7 @@ def main(argv=None) -> int:
     out_json = args.out_json or (NN / "results/thesis/ubm_reference/ubm_reference_report.json")
     run_compare(args.coretto_csv, args.biomex_csv, out_csv, out_json,
                 perfold_results=args.perfold_results, pfbiomex_results=args.pfbiomex_results, table=args.table)
+    _dm.record("ubm_reference")
     return 0
 
 

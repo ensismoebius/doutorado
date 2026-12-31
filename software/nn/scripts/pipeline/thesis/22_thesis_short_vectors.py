@@ -283,6 +283,12 @@ def write(name, header, rows):
 
 
 def main():
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true", help="run the missing results first")
     ap.add_argument("--jobs", type=int, default=1, help="EEG runs at the same time; voice always goes one by one")
@@ -308,7 +314,8 @@ def main():
     print("[short-vectors] by hand:", {k: tuple(round(v, 4) for v in s) for k, s in by_hand().items() if k in ("one", "two")})
     first, second, close = refuted(errors)
     print(f"[short-vectors] criterion 1 (BIOMEX voice, k = 3 as good as 8): {first}; criterion 2 (3 or more signals): {second} {close}")
-    print("[short-vectors] the claim is " + ("REFUTED" if first or second else "not refuted"))
+    print(f"[short-vectors] the claim is " + ("REFUTED" if first or second else "not refuted"))
+    _dm.record("short_vectors")
 
 
 if __name__ == "__main__":

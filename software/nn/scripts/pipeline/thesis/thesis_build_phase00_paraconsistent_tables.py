@@ -287,6 +287,12 @@ def write_table(key: str, rows: List[dict], out_dir: pathlib.Path) -> None:
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     parser = argparse.ArgumentParser(description="Build ranked phase00 d_truth CSV tables.")
     parser.add_argument("--profiles-dir", required=True, nargs="+", type=pathlib.Path)
     parser.add_argument("--results-dir", required=True, nargs="+", type=pathlib.Path)
@@ -307,6 +313,7 @@ def main() -> int:
         return 1
     for key in keys:
         write_table(key, tables[key], tables_dir)
+    _dm.record("phase00_tables")
 
     return 0
 

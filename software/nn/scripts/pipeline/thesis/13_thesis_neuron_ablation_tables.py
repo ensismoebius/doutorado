@@ -217,6 +217,12 @@ def shapes_table(facts):
 
 
 def main(argv=None):
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profiles-root", required=True)
@@ -229,6 +235,7 @@ def main(argv=None):
         with open(os.path.join(args.tables_dir, name), "w", encoding="utf-8") as f:
             f.write(text)
         print(f"[neuron-tables] wrote {os.path.join(args.tables_dir, name)}")
+    _dm.record("neuron_ablation_tables")
 
 
 if __name__ == "__main__":

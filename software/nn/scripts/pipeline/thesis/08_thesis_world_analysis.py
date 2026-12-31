@@ -270,6 +270,12 @@ def eer_part(profiles_root: pathlib.Path, results_root: pathlib.Path,
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--protocol", required=True, choices=["fixed", "per-fold"])
@@ -303,6 +309,7 @@ def main() -> int:
         sig = sum(r["significant"] for r in eer)
         print(f"[world-analysis] per-fold, bases {', '.join(names)}: {len(eer)} EER comparisons, "
               f"{sig} significant (Holm per base and source) -> {path}")
+        _dm.record("world_analysis_perfold")
         return 0
     if args.features is None or args.bases is not None:
         fail("--protocol fixed needs --features and takes no --bases (it reads both bases)")
@@ -323,6 +330,7 @@ def main() -> int:
     print(f"[world-analysis] replicate on both bases: "
           f"{[lv for lv, ok in margin['replicates'].items() if ok]}")
     print(f"[world-analysis] {len(eer)} EER comparisons -> {out / 'world_eer.csv'}")
+    _dm.record("world_analysis_fixed")
     return 0
 
 

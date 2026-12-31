@@ -174,6 +174,12 @@ def dysphonia_table(bx: dict, co: dict, out_dir: pathlib.Path) -> None:
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description="Build the BIOMEX-DB replication CSV tables.")
     ap.add_argument("--protocol", required=True, choices=sorted(SET_PATTERNS))
     for arg in ("--profiles-dir", "--results-dir", "--coretto-profiles-dir",
@@ -191,6 +197,7 @@ def main() -> int:
     dysphonia_table(bx, co, out)
     if args.protocol == "per-fold":
         P01.selection_table(bx, out, stem="pfbiomex_selection")
+    _dm.record(f"{TABLE_PREFIX[args.protocol]}_tables")
     return 0
 
 

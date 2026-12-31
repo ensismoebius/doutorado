@@ -5,6 +5,8 @@ Rules:
 - Uses stdlib `tomllib` (Python 3.11+); scripts sent to the cluster never read the TOML.
 - No defaults, no fallbacks: missing or unknown keys exit non-zero.
 - Tracks accessed keys so tests can verify no key is orphaned.
+- `READ` holds every value handed out in this process: derived_manifest.py stores them, so a table is outdated only when a
+  parameter that its program read changed.
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ except ModuleNotFoundError:  # pragma: no cover - Python < 3.11
     sys.exit("[thesis-params] tomllib is required (Python 3.11+). Cluster scripts read generated JSON profiles only.")
 
 DEFAULT_TOML = pathlib.Path(__file__).resolve().parents[2] / "src/experiments/thesis/thesis_parameters.toml"
+READ: dict[str, Any] = {}
 ALLOWED_ROOTS = frozenset({"experiment", "report"})
 
 
@@ -47,6 +50,7 @@ class ThesisParameters:
         if key not in self._flat:
             sys.exit(f"[thesis-params] {self.path}: missing required key '{key}'")
         self._used.add(key)
+        READ[key] = self._flat[key]
         return self._flat[key]
 
     def keys(self, prefix: str = "") -> list[str]:
@@ -59,7 +63,14 @@ class ThesisParameters:
         return [k for k in self.keys(prefix) if k not in self._used]
 
     def as_dict(self) -> dict[str, Any]:
+        READ.update(self._flat)
         return dict(self._flat)
+
+
+def current_values(path: pathlib.Path = DEFAULT_TOML) -> dict[str, Any]:
+    """Every value of the file now, without counting as read."""
+    with path.open("rb") as f:
+        return _flatten(tomllib.load(f))
 
 
 def load(path: pathlib.Path = DEFAULT_TOML) -> ThesisParameters:

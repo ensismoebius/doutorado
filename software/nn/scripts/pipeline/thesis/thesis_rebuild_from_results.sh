@@ -136,6 +136,11 @@ step "the autoencoders compared with each other: the four tables of ch. 4"
   --biomex-csv results/thesis/ubm_reference/ubm_reference_biomex.csv --perfold-results results/thesis/perfold --pfbiomex-results results/thesis/pfbiomex
 "$PY" $T/22_thesis_short_vectors.py
 
+step "residual shortcut, score normalization and pool-choice reports (committed inputs)"
+"$PY" $T/17_thesis_skip_report.py --results-dir $RES/pfskip --out-dir $RES/pfskip_report --tables-dir $TABLES
+"$PY" $T/18_thesis_snorm_report.py --results-dir $RES --out-dir $RES/snorm_report --tables-dir $TABLES
+"$PY" $T/23_thesis_pool_choice_report.py --out-dir $RES/pool_choice --tables-dir $TABLES
+
 step "preliminary study: the window lengths compared, the two tables of the appendix"
 "$PY" scripts/pipeline/meeting01/12_meeting01_window_choice.py --tables $TABLES
 

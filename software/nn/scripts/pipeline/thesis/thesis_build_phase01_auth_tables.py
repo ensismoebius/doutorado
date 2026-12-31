@@ -523,6 +523,12 @@ def energy_table(sets: dict, out_dir: pathlib.Path) -> None:
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     parser = argparse.ArgumentParser(description="Build the Phase 01 CSV tables.")
     parser.add_argument("--protocol", required=True, choices=sorted(SET_PATTERNS))
     parser.add_argument("--profiles-dir", required=True)
@@ -555,6 +561,7 @@ def main() -> int:
                                       pathlib.Path(args.fixed_results_dir), "fixed"), "fixed")
         selection_table(sets, out_dir)
         vs_fixed_table(sets, fixed, out_dir)
+    _dm.record(f"{TABLE_PREFIX[args.protocol]}_tables")
     return 0
 
 

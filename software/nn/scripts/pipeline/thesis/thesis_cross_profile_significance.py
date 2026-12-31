@@ -279,6 +279,12 @@ def finite_p(p, test):
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--profiles-dir", required=True, action="append",
                     help="Directory holding profile JSONs (may be repeated when comparing across phases).")
@@ -394,6 +400,8 @@ def main() -> int:
             w.writeheader()
             w.writerows(rows)
         print(f"[cross-sig] wrote {len(rows)} comparison rows -> {args.out}")
+        _rdirs = args.results_dir if isinstance(args.results_dir, list) else [args.results_dir]
+        _dm.record(f"sig_{_dm_pl.Path(_rdirs[0]).name}_{_dm_pl.Path(args.out).stem}")
     return 0
 
 

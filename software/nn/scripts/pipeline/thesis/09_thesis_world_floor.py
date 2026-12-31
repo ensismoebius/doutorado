@@ -180,6 +180,12 @@ def analyse(features: pathlib.Path, base: str, permutations: int = PERMUTATIONS)
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--features", required=True, type=pathlib.Path)
     ap.add_argument("--out", required=True, type=pathlib.Path)
@@ -197,6 +203,7 @@ def main() -> int:
               + (f" -> floor {res['verdict']}" if "verdict" in res else ""))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, indent=2) + "\n")
+    _dm.record("world_floor")
     return 0
 
 

@@ -260,6 +260,12 @@ def classic_reference() -> Example:
 
 
 def main() -> int:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[1] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description="Write the numbers of the worked examples of the thesis.")
     ap.add_argument("--phase00-profiles", type=pathlib.Path, required=True)
     ap.add_argument("--perfold-profiles", type=pathlib.Path, required=True)
@@ -292,6 +298,7 @@ def main() -> int:
             lines.append(f"\\expandafter\\def\\csname tnen@{key}\\endcsname{{{text}}}%")
             count += 1
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _dm.record("worked_examples")
     print(f"[worked-examples] wrote {count} keys of {len(examples)} examples -> {args.out}")
     return 0
 

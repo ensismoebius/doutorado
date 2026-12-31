@@ -175,6 +175,12 @@ def exploratory(meta, clean, control, whisper):
 
 
 def main():
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--control", required=True, help="stem of the resynthesis_control run")
@@ -228,6 +234,7 @@ def main():
     }
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=1)
+    _dm.record("identity_margin")
     print(json.dumps({k: v for k, v in result.items() if k != "per_speaker"}, indent=1))
 
 

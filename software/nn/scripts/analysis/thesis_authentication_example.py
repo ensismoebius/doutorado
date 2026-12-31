@@ -168,6 +168,12 @@ def choices(fold: dict, folds: dict, config: dict, selection: dict) -> dict[str,
 
 
 def main() -> None:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[1] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--db", required=True, help="the thesis SQLite database (Pressel Coretto)")
     ap.add_argument("--results", required=True, help="results/thesis/perfold")
@@ -292,6 +298,7 @@ def main() -> None:
         lines += [f"\\expandafter\\def\\csname tn@{key}\\endcsname{{{pt}}}%",
                   f"\\expandafter\\def\\csname tnen@{key}\\endcsname{{{en}}}%"]
     pathlib.Path(args.out).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _dm.record("authentication_example")
     print(f"[authentication-example] EER {eer:.6f} = the recorded one; {len(ex) + len(named)} keys -> {args.out}")
 
 

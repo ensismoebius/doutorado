@@ -165,12 +165,19 @@ def write(report: dict, out: pathlib.Path, tables: pathlib.Path) -> None:
 
 
 def main() -> None:
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out-dir", type=pathlib.Path, default=NN / "results/thesis/pool_choice")
     ap.add_argument("--tables-dir", type=pathlib.Path, default=NN / "../../documentation/00-thesis/monography/tables")
     a = ap.parse_args()
     report = build(NN)
     write(report, a.out_dir, a.tables_dir)
+    _dm.record("pool_choice_report")
     families = {**{f"chosen-{n}": r for n, r in report["primary"].items()}, **report["descriptive"]}
     for name, rows in families.items():
         delta = [r["delta"] for r in rows]

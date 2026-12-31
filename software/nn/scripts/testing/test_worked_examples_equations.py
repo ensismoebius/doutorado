@@ -92,6 +92,7 @@ def check_equations(examples: list, tol_abs: float = 1e-3, tol_rel: float = 1e-2
                 continue
             if "=" not in tex and r"\approx" not in tex:
                 continue  # single-expression continuation line (e.g. eq.gw1)
+            tex = re.sub(r"^[A-Za-z]'?\s*=", "", tex)  # "Y = ...", "w' = ...": the name of the result has no value to compare
             sides = re.split(r"\\approx|=", tex)
             vals = []
             for side in sides:
@@ -120,9 +121,11 @@ def test_check_equations_thesis_defaults() -> None:
 
 
 def test_check_equations_mutated_inputs() -> None:
+    _, bptt_st = snn.bptt_without_spikes(beta=0.5, w=4.0, y=6.0, eta=0.1)
     mutated = [
         snn.bptt_without_spikes(beta=0.5, w=4.0, y=6.0, eta=0.1)[0],
         snn.bptt_with_spikes(beta=0.5, w=1.0, kappa=5.0, eta=0.04, check_spikes=False),
+        snn.bptt_biophysical(bptt_st),
         snn.surrogate_example(kappa_ex=4.0, vth=1.0, v_off=1.3),
         tr.tdbn_scale_and_examples(beta_r=0.80, i_lo=0.03, i_hi=2.5, kappa=4.0),
         tr.firing_rate_example(lam=0.2, r_min=0.06, r_max=0.80, n_l=512, r_l=0.01),

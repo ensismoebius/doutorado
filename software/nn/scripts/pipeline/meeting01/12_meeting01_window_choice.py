@@ -279,6 +279,12 @@ def self_test():
 
 
 if __name__ == "__main__":
+    import pathlib as _dm_pl, sys as _dm_sys
+    _dm_lib = str(_dm_pl.Path(__file__).resolve().parents[2] / 'lib')
+    if _dm_lib not in _dm_sys.path:
+        _dm_sys.path.insert(0, _dm_lib)
+    import derived_manifest as _dm
+    _dm.track()
     ap = argparse.ArgumentParser(description="Choose the window length of the preliminary study in each fold.")
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--tables", type=pathlib.Path, metavar="DIR", help="write the appendix's two tables in DIR and choose nothing")
@@ -287,6 +293,10 @@ if __name__ == "__main__":
         self_test()
     else:
         try:
-            write_tables(NN, args.tables) if args.tables else run(NN)
+            if args.tables:
+                write_tables(NN, args.tables)
+                _dm.record("prelim_window_tables")
+            else:
+                run(NN)
         except (DecisionError, ResultsError) as e:
             sys.exit(f"[window-choice] ERROR: {e}")
