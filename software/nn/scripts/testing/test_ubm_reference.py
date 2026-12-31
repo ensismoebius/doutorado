@@ -90,15 +90,21 @@ def test_run_compare_uses_summaries_and_refuses_bad_seed_rule(tmp_path: pathlib.
                                 w.writerow({"fold": fold, "eer": 0.35 + 0.005 * fold})
 
     write_summaries("mixed-v2")
-    tests = ubm.run_compare(co, bx, out_csv, out_json, perfold_results=pf, pfbiomex_results=pfbx)
+    tests = ubm.run_compare(co, bx, out_csv, out_json, perfold_results=pf, pfbiomex_results=pfbx, table=tmp_path / "table.csv")
     assert len(tests) == 12
     assert out_csv.is_file() and out_json.is_file()
     assert all(0.0 <= r["p_holm"] <= 1.0 for r in tests)
+    table = list(csv.reader((tmp_path / "table.csv").open(encoding="utf-8")))
+    assert table[1] == ["Pressel Coretto", "vistos", "0.2200", "0.2000", "0.3600", "0.3600", "0.3600"] and len(table) == 5
+    exploratory = json.loads(out_json.read_text(encoding="utf-8"))["exploratory"]
+    assert len(exploratory["nocms_tests"]) == 12 and exploratory["nocms_tests"][0]["ubm_mean"] == pytest.approx(0.20)
+    # Every quiet EER is 0.48: no variance, so there is no test, and nothing may be called significant.
+    assert [r["p_holm"] for r in exploratory["quiet_nocms_vs_chance"]] == [1.0] * 4
 
     # Refuse wrong seed_rule
     write_summaries("additive-v1")
     with pytest.raises(ValueError, match="seed_rule"):
-        ubm.run_compare(co, bx, out_csv, out_json, perfold_results=pf, pfbiomex_results=pfbx)
+        ubm.run_compare(co, bx, out_csv, out_json, perfold_results=pf, pfbiomex_results=pfbx, table=tmp_path / "table.csv")
 
 
 def test_default_output_paths_are_separate_per_base() -> None:

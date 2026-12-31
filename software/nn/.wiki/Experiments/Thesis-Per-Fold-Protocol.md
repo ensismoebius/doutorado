@@ -546,3 +546,21 @@ networks for one fold.
 
 **Pitfall.** `pfneuron` or `pfskip` run again means 20_, 21_ and every scored phase again. An old choice is refused by its
 hashes; nothing falls back to training.
+
+## Classic voice reference: GMM-UBM (2026-12-31)
+
+**Question.** Do the thesis networks err less than a classic speaker-verification method on the same recordings?
+`19_thesis_ubm_reference.sh` trains a universal background model on the training speakers of each fold and adapts it to each enrolment;
+folds, enrolments and probes come from the C++ program, and a cosine run proves that they are the same. About 3 h on 5 threads.
+
+| Base | Stimuli | UBM (primary, mean subtraction) | UBM without subtraction | DSNN |
+|---|---|---|---|---|
+| Coretto | seen | 0.3615 | 0.3356 | 0.3008 |
+| Coretto | unseen | 0.4155 | 0.3003 | 0.3201 |
+| BIOMEX-DB | seen | 0.2866 | 0.2118 | 0.2731 |
+| BIOMEX-DB | unseen | 0.3496 | 0.2557 | 0.3621 |
+
+**Primary result (rule written before the run):** none of the 12 comparisons with the DSNN, the ANN twin and the cosine is significant.
+**Exploratory (tests added after seeing the results):** without mean subtraction the UBM errs less in the four cells; only its differences to
+the cosine on BIOMEX-DB survive Holm (p = 0.027 and 0.036). The quietest 10% of the frames alone give an EER of 0.43 to 0.46, below chance error on
+BIOMEX-DB, so part of the advantage may come from the recording conditions: enrolment and test are from the same day in both bases.

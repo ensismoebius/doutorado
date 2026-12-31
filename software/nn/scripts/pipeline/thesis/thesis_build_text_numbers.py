@@ -147,6 +147,8 @@ import re
 import statistics
 import sys
 
+import numpy as np
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from parameter_decisions import DecisionError, require_applied, require_current_profiles  # noqa: E402
 
@@ -232,6 +234,7 @@ class Numbers:
 
 RANK = load("01_thesis_phase00_rank")
 NEURON_TABLES = load("13_thesis_neuron_ablation_tables")
+PROFILES = load("00_thesis_generate_profiles")
 # The Coretto rates the DTWPT works at (ThesisDatasetView; BIOMEX-DB is written at the same):
 # a level-L sub-band is f_Nyq / 2^L wide.
 NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
@@ -270,6 +273,7 @@ def scale_groups(n: Numbers) -> None:
     for scale, b in bins.items():
         n.count(f"scale.voice.{scale}.groups", len(set(b)))
         n.count(f"scale.voice.{scale}.dropped", SCALE_BINS[scale] - len(set(b)))
+        n.count(f"scale.voice.{scale}.size", len(set(b)) * len(PROFILES.DESCRIPTORS))
     bark = bins["bark"]
     z1 = hz_to_scale("bark", width)  # the first sub-band runs from Bark 0 to z1
     n.num("scale.voice.sub1.zbark", z1, 1)
@@ -589,8 +593,6 @@ def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
         cells(f"p00.{s}.winner", ranked[0])
         cells(f"p00.{s}.runnerup", ranked[1])
         n.num(f"p00.{s}.margin", ranked[1]["mean_d_penalized"] - ranked[0]["mean_d_penalized"])
-        n.num(f"p00.{s}.spread.top55",
-              ranked[min(54, len(ranked) - 1)]["mean_d_penalized"] - ranked[0]["mean_d_penalized"])
         # The extractor with the smallest UNPENALIZED distance: it differs from the winner
         # when the penalty on contradiction decides the selection.
         cells(f"p00.{s}.mind", min(every, key=lambda r: r["mean_d_truth"]))
@@ -619,10 +621,14 @@ def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
             n.count(f"p00.{s}.stab.{kind}.worst", worst)
             n.count(f"p00.{s}.stab.{kind}.alt", len(alt))
             if kind == "fold":
+                # The band that holds every position the winner fell to: from the first to the worst one.
+                n.num(f"p00.{s}.spread.worst", ranked[worst - 1]["mean_d_penalized"] - ranked[0]["mean_d_penalized"])
                 # What the subset winners share, read off their labels ("Wavelet + Scale (cN)").
                 n.count(f"p00.{s}.stab.fold.alt.c1", sum(1 for a in alt if a.endswith("(c1)")))
                 n.count(f"p00.{s}.stab.fold.alt.linear",
                         sum(1 for a in alt if "+ Linear " in a))
+
+        n.count(f"p00.{s}.stab.n", sum(int(n.values[f"p00.{s}.stab.{kind}.n"][1]) for kind in ("fold", "loso")))
 
         # Cepstral (c2) against non-cepstral (c1) handcrafted extractors.
         hc = tables[f"hc_{s}"]
@@ -1085,6 +1091,7 @@ def perfold(n: Numbers, profiles: pathlib.Path, results: pathlib.Path,
     n.num("pf01.energy.ratio.all.min", min(flat), 2)
     n.num("pf01.energy.ratio.all.max", max(flat), 2)
     n.count("pf01.energy.dsnn_cheaper", sum(1 for r in flat if r < 1))
+    n.count("pf01.energy.ops_cheaper", sum(1 for r in ratios["ops_nj"] if r < 1))
 
     # Dysphonia: the rise of the EER from the clean cell to the full whisper.
     for (src, scope) in sorted({(k[0], k[1]) for k in sets["dysph"]}):
@@ -1107,6 +1114,8 @@ def perfold(n: Numbers, profiles: pathlib.Path, results: pathlib.Path,
         n.num(f"pf01.cmp.{fam}.max", max(vals))
     n.count("pf01.cmp.pca_better_ae",
             sum(1 for c in cmp_cells if cm[c + ("pca",)]["mean_eer"] < cm[c + ("ae",)]["mean_eer"]))
+    n.count("pf01.cmp.ae_better_pca",
+            sum(1 for c in cmp_cells if cm[c + ("ae",)]["mean_eer"] < cm[c + ("pca",)]["mean_eer"]))
     # Which autoencoder the folds of the comparison chose: the ANN-AE or the SNN-AE.
     ae_choices = {sig: [c["extractor"] for (s, _t, fam), r in cm.items() if fam == "ae" and s == sig
                         for c in r["choices"]] for sig in SIGNALS}
@@ -1129,13 +1138,16 @@ def perfold(n: Numbers, profiles: pathlib.Path, results: pathlib.Path,
                 else P01.require(fx, c, f"vs fixed ({kind})")
             diff[c] = pf[c]["mean_eer"] - ref["mean_eer"]
             n.num(f"pf01.vsfixed.{kind}.{c[0]}.{c[1]}.diff", diff[c])
+            n.num(f"pf01.vsfixed.{kind}.{c[0]}.{c[1]}.size", abs(diff[c]))  # for "caiu 0,0085": the verb carries the sign
         n.num(f"pf01.vsfixed.{kind}.diff.min", min(diff.values()))
         n.num(f"pf01.vsfixed.{kind}.diff.max", max(diff.values()))
         for g, members in groups.items():
             sub = [diff[c] for c in cells if c[0] in members]
             n.count(f"pf01.vsfixed.{kind}.{g}.n", len(sub))
             n.count(f"pf01.vsfixed.{kind}.{g}.up", sum(1 for x in sub if x > 0))
+            n.count(f"pf01.vsfixed.{kind}.{g}.down", sum(1 for x in sub if x < 0))
             n.num(f"pf01.vsfixed.{kind}.{g}.mean", statistics.mean(sub))
+            n.num(f"pf01.vsfixed.{kind}.{g}.meansize", abs(statistics.mean(sub)))
             n.num(f"pf01.vsfixed.{kind}.{g}.min", min(sub))
             n.num(f"pf01.vsfixed.{kind}.{g}.max", max(sub))
     return sets
@@ -1174,6 +1186,10 @@ def pfbiomex(n: Numbers, profiles: pathlib.Path, results: pathlib.Path, co: dict
     co_order = sorted(cells, key=lambda c: co["grid"][c]["mean_eer"])
     n.text("pfbx.coretto.best.label",
            f"{P01.SOURCE_LABELS[co_order[0][0]]}, {P01.TEXT_LABELS[co_order[0][1]]}")
+    n.text("pfbx.coretto.worst.label",
+           f"{P01.SOURCE_LABELS[co_order[-1][0]]}, {P01.TEXT_LABELS[co_order[-1][1]]}")
+    n.num("pfbx.coretto.best.eer", co["grid"][co_order[0]]["mean_eer"])
+    n.num("pfbx.coretto.worst.eer", co["grid"][co_order[-1]]["mean_eer"])
     n.count("pfbx.same_best_as_coretto", int(order[0] == co_order[0]))
     n.count("pfbx.same_worst_as_coretto", int(order[-1] == co_order[-1]))
     diffs = [grid[c]["mean_eer"] - co["grid"][c]["mean_eer"] for c in cells]
@@ -1319,6 +1335,7 @@ def world_perfold(n: Numbers, out_dir: pathlib.Path) -> None:
     n.count("world.pf.eer.n", len(rows))
     n.count("world.pf.eer.sig", sum(r["significant"] == "1" for r in rows))
     n.num("world.pf.eer.absmax", max(abs(float(r["delta"])) for r in rows), 3)
+    n.num("world.pf.eer.bound", math.ceil(1000 * max(abs(float(r["delta"])) for r in rows)) / 1000, 3)  # "nenhuma passa de": rounds up
     n.num("world.pf.eer.pholm.min", min(float(r["p_holm"]) for r in rows), 3)
 
 
@@ -1549,7 +1566,9 @@ def world_analysis(n: Numbers, out_dir: pathlib.Path) -> None:
     # the smallest |r| a two-sided 0.05 test detects with 80 % power at this many speakers
     # (Fisher z), stated in 09's rule before the run
     from statistics import NormalDist
-    z = NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(0.80)
+    power = 0.80
+    z = NormalDist().inv_cdf(0.975) + NormalDist().inv_cdf(power)
+    n.count("world.floor.power", round(100 * power))
     n.num("world.floor.bx.power.r", math.tanh(z / math.sqrt(fl["biomex2021"]["speakers"] - 3)), 2)
     n.count("world.floor.bx.supported", int(fl["biomex2021"]["verdict"] == "supported"))
     n.count("world.floor.bx.contradicted", int(fl["biomex2021"]["verdict"] == "contradicted"))
@@ -1590,6 +1609,7 @@ def world_analysis(n: Numbers, out_dir: pathlib.Path) -> None:
     n.count("world.eer.n", len(rows))
     n.count("world.eer.sig", sum(row["significant"] == "1" for row in rows))
     n.num("world.eer.absmax", max(abs(float(row["delta"])) for row in rows), 3)
+    n.num("world.eer.bound", math.ceil(1000 * max(abs(float(row["delta"])) for row in rows)) / 1000, 3)  # "nenhuma passa de": rounds up
     n.num("world.eer.pholm.min", min(float(row["p_holm"]) for row in rows), 3)
 
 
@@ -1803,6 +1823,10 @@ def snn_lr_ablation(n: Numbers, path: pathlib.Path, draft: bool = False) -> None
             print(f"[text-numbers] DRAFT WARNING: {msg}", file=sys.stderr)
         else:
             fail(msg)
+    if {f"{float(r['scale']):g}" for r in rows} != {f"{s:g}" for s in LRS_SCALES.values()}:  # the CSV keeps them as 32-bit floats
+        fail(f"{path}: the scales are not {sorted(LRS_SCALES.values())}")
+    for key, s in LRS_SCALES.items():
+        n.put(f"lrs.scale.{key}", f"{s:g}".replace(".", "{,}"), f"{s:g}")
     n.count("lrs.nonfinite", sum(int(r["nonfinite"]) for r in rows))
     n.count("lrs.clamped", sum(int(r["clamped_RC"]) for r in rows))
     tests: list[tuple[str, float]] = []
@@ -1966,6 +1990,207 @@ def prelim(n: Numbers, summary: pathlib.Path, profile: pathlib.Path, significanc
 POOL_EXAMPLE = "coretto2017/voice/dep/dsnn/rep0/fold0"  # the fold drawn in images/escolhaPorDobraFlow.tex
 
 
+def _only(values, what: str):
+    """The single value every profile has; the prose says "each network", so two values stop the build."""
+    found = {json.dumps(v) for v in values}
+    if len(found) != 1:
+        fail(f"{what}: the profiles disagree: {sorted(found)}")
+    return json.loads(found.pop())
+
+
+def _cpp_float(path: pathlib.Path, pattern: str) -> float:
+    found = {float(x) for x in re.findall(pattern, path.read_text(encoding="utf-8"))}
+    if len(found) != 1:
+        fail(f"{path}: expected one value for {pattern!r}, found {sorted(found)}")
+    return found.pop()
+
+
+def _power_of_ten(value: float) -> str:
+    """0 -> "0", 0.001 -> "10^{-3}", 0.0003 -> "3 \\times 10^{-4}"."""
+    if value == 0:
+        return "0"
+    mantissa, exponent = f"{value:e}".split("e")
+    head = "" if float(mantissa) == 1 else f"{float(mantissa):g} \\times ".replace(".", "{,}")
+    return f"{head}10^{{{int(exponent)}}}"
+
+
+def summary_stimuli(results_root: pathlib.Path) -> int:
+    """The number of different stimuli of the Coretto base, as the trained units recorded it."""
+    return _only([json.loads(p.read_text(encoding="utf-8"))["dataset"]["n_stimuli"]
+                  for p in sorted((results_root / "perfold").glob("*_pf01_dsnn_voice_*_summary.json"))], "n_stimuli")
+
+
+def protocol(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path) -> None:
+    """proto.*: the design values the prose quotes (folds, speakers of each part, search grid, training,
+    neuron constants, vector sizes), read from the profiles, the C++ code and the trained networks."""
+    def read(phase: str) -> dict[str, dict]:
+        return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((profiles_root / phase).glob("*.json"))}
+    nets, skips, tdbn = read("pfneuron"), read("pfskip"), read("pftdbn")
+    searched = {k: p for ph in ("perfold", "pfbiomex") for k, p in read(ph).items() if "inner_k" in p["selection"]}
+    searched_or_scored = [p for ph in ("perfold", "pfbiomex") for p in read(ph).values()]
+    trained = [*searched.values(), *nets.values()]
+    everyone = [*trained, *skips.values()]
+    k = _only([p["training"]["k_folds"] for p in everyone], "k_folds")
+    inner = _only([p["selection"]["inner_k"] for p in everyone], "inner_k")
+    reps = _only([p["experiment"]["repeats"] for p in everyone], "repeats")
+    n.count("proto.k", k)
+    n.count("proto.k.others", k - 1)
+    n.count("proto.inner", inner)
+    n.count("proto.reps", reps)
+    n.count("proto.measures", k * reps)
+    n.count("proto.seed", _only([p["experiment"]["seed"] for p in everyone], "seed"))
+    n.count("proto.epochs", _only([p["training"]["epochs"] for p in everyone], "epochs"))
+    n.count("proto.batch", _only([p["training"]["samples_per_batch"] for p in everyone], "samples_per_batch"))
+    for base, key in (("coretto", "base.coretto.subjects"), ("biomex", "base.biomex.kept")):
+        speakers = int(n.values[key][1])
+        if speakers % k or (speakers - speakers // k) % inner:
+            fail(f"{base}: {speakers} speakers do not split evenly in {k} folds and {inner} rounds")
+        train = speakers - speakers // k
+        n.count(f"proto.{base}.test", speakers // k)
+        n.count(f"proto.{base}.train", train)
+        n.count(f"proto.{base}.eval", train // inner)
+        n.count(f"proto.{base}.fit", train - train // inner)
+
+    # The search grid of each network, value by value and in number.
+    sizes = []
+    for name, field, show in (("width", "hidden_widths", str), ("blocks", "residual_blocks", str),
+                              ("lr", "learning_rates", _power_of_ten), ("wd", "weight_decays", _power_of_ten)):
+        values = _only([p["selection"][field] for p in trained], field)
+        sizes.append(len(values))
+        n.count(f"proto.{name}.n", len(values))
+        for i, x in enumerate(values, 1):
+            n.text(f"proto.{name}.{i}", show(x))
+    n.count("proto.grid", math.prod(sizes))
+    n.count("proto.skip.grid", _only([math.prod(len(p["selection"][f]) for f in (
+        "hidden_widths", "residual_blocks", "learning_rates", "weight_decays")) for p in skips.values()], "pfskip grid"))
+    blocks = sorted({p["selection"]["residual_blocks"][0] for p in skips.values()})
+    both = [b for b in blocks if {p["classifier"]["residual_shortcut"] for p in skips.values()
+                                  if p["selection"]["residual_blocks"] == [b]} == {True, False}]
+    for b in blocks:
+        n.count(f"proto.skip.b{b}", b)
+    bases = {p["dataset"]["source"] for p in skips.values()}
+    kinds = {p["classifier"]["type"] for p in skips.values()}
+    report = json.loads((results_root / "pfskip_report/report.json").read_text(encoding="utf-8"))
+    depths = sorted({r["blocks"] for r in report["test2_depth_vs_b1"]})
+    if both != [b for b in blocks if b] or depths != [0, 4, 8] or len(bases) * len(kinds) * len(depths) != len(report["test2_depth_vs_b1"]):
+        fail("pfskip: the comparisons are not the ones ch3 sec:testeConexaoResidual describes")
+    n.count("proto.depth.bases", len(bases))
+    n.count("proto.depth.nets", len(kinds))
+    n.count("proto.depth.others", len(depths))
+
+    # Half of the stimuli train and the text modes test equal halves (TextSplit.hpp); the odd one is used by neither.
+    n.count("proto.stimuli", summary_stimuli(results_root))
+    n.count("proto.stimuli.train", summary_stimuli(results_root) // 2)
+    n.count("proto.level4", _only([h["dtwpt_level"] for p in read("pflvl4").values() for c in p["selection"]["extractor_candidates"]
+                                   if (h := c["feature_extraction"].get("handcrafted"))], "pflvl4 level"))
+    fixed = [p["training"] for p in read("phase01").values() if p["classifier"]["type"] != "cosine"]
+    n.text("proto.fixed.lr", _power_of_ten(_only([t["learning_rate"] for t in fixed], "fixed learning rate")))
+    if _only([t["weight_decay"] for t in fixed], "fixed weight decay") != 0:
+        fail("ch3 says that the fixed configuration has no weight decay")
+
+    # The fixed DSNN: "residual:D" holds D - 1 blocks (ThesisDsnnClassifier: n_blocks = depth - 1).
+    first, residual = _only([p["classifier"]["layer_spec"][:2] for p in read("phase01").values() if p["classifier"]["type"] != "cosine"],
+                            "fixed layer_spec")
+    n.count("proto.fixed.width", int(first.split(":")[1]))
+    n.count("proto.fixed.blocks", int(residual.split(":")[1]) - 1)
+    # The levels of the simulated whisper, 0 (clean voice) to 1, as the table headers print them.
+    whisper = sorted({p["degradation"]["level"] for p in searched_or_scored if p.get("degradation", {}).get("profile") == "whisper_mix"})
+    for i, level in enumerate([0.0, *whisper]):
+        n.put(f"proto.whisper.{i}", f"{level:g}".replace(".", "{,}"), f"{level:g}")
+        n.count(f"proto.whisper.{i}.pct", round(100 * level))
+    n.count("rt.max.taps", max(int(w.removeprefix("daub")) for w in PROFILES.WAVELETS if w.startswith("daub")))
+
+    # The sizes the ranking compares: the PCA, the code layer and the number of encoder layers of the autoencoders.
+    ranked = [p["feature_extraction"] for p in read("phase00").values()]
+    sizes = sorted({f["pca"]["n_components"] for f in ranked if f["strategy"] == "pca"})
+    if sizes != sorted(PROFILES.PCA_K):
+        fail(f"phase00 ranks the PCA sizes {sizes}, the generator of profiles says {PROFILES.PCA_K}")
+    for i, k in enumerate(sizes, 1):
+        n.count(f"proto.pca.{i}", k)
+    encoders = [p["feature_extraction"]["autoencoder"]["encoder_layer_spec"] for p in read("p00depth").values()]
+    layers = sorted({len(e) for e in encoders} | {_only([len(f["autoencoder"]["encoder_layer_spec"]) for f in ranked
+                                                       if f["strategy"] == "autoencoder"], "phase00 encoder layers")})
+    if layers != list(range(layers[0], layers[0] + 5)):
+        fail(f"tab:aeCamadas has five columns of consecutive numbers of layers, the profiles have {layers}")
+    for i, k in enumerate(layers, 1):
+        n.count(f"proto.ae.layers.{i}", k)
+    every_depth = set.intersection(*({int(e[-1].split(":")[1]) for e in encoders if len(e) == k} for k in layers[1:]))
+    n.count("proto.ae.code", _only(every_depth, "code size tested with every number of layers"))
+    # The memories of the energy estimate, from the names of the fields that hold it (nj_sram<size><unit>).
+    energy = json.loads((results_root / "perfold/e05_e05_pf01_dsnn_voice_dep_rep0_summary.json").read_text(encoding="utf-8"))["results"][0]["fold_models"][0]["energy"]
+    memories = [m.groups() for k in energy if (m := re.fullmatch(r"nj_sram(\d+)([km])", k))]
+    for i, (size, unit) in enumerate(sorted(memories, key=lambda m: ("km".index(m[1]), int(m[0]))), 1):
+        n.text(f"proto.sram.{i}", f"{size}\\,{unit.upper()}B")
+    for base, b in (("coretto", "co"), ("biomex", "bx")):  # both voices are used at the same rate
+        samples, rate = int(n.values[f"base.{base}.voice.window.samples"][1]), int(n.values["base.biomex.voice.sample.rate"][1])
+        if samples % rate:
+            fail(f"{base}: {samples} samples are not a whole number of seconds")
+        n.count(f"rt.{b}.voice.s", samples // rate)
+    # EEG at its native rate: the band it holds, and the width of its sub-bands at the level the future work proposes.
+    native = int(n.values["base.biomex.eeg.native.rate"][1])
+    n.count("proto.eeg.native.nyquist", native // 2)
+    n.count("proto.eeg.native.width", native // 2 // 2 ** int(n.values["proto.level4"][1]))
+    # The levels of the WORLD editions, as the calibration aimed at them; each profile holds what had to be asked to get there.
+    calibration = json.loads((results_root / "dysphonia_calibration/calibration.json").read_text(encoding="utf-8"))["levels"]
+    for name, p in read("pfworld").items():
+        if not name.startswith("pf01w_voice_probes_") or name.endswith("_control"):
+            continue
+        level, d = name.removeprefix("pf01w_voice_probes_"), p["degradation"]
+        if "breaks_per_second" in d:
+            aims = {"rate": d["breaks_per_second"]}
+        else:
+            aims = _only([c["targets"] for c in calibration if c["profile"] == d["profile"] and all(d[k] == v for k, v in c["request"].items())], name)
+        for k, v in aims.items():
+            n.put(f"world.level.{level}.{k.split('_')[0]}", f"{v:g}".replace(".", "{,}"), f"{v:g}")
+
+    # The initial configuration and the numbers of time steps that compete with it.
+    def spiking(profiles):
+        return [p["training"] for p in profiles if p["classifier"]["type"] == "dsnn"]
+    initial = _only([t["snn_time_steps"] for t in spiking([p for a, p in nets.items() if "_base_" in a])], "initial T")
+    steps = sorted({t["snn_time_steps"] for t in spiking(nets.values())})
+    if len(steps) != 3 or steps[1] != initial or {t["snn_time_steps"] for t in spiking(searched.values())} != {initial}:
+        fail(f"time steps: initial {initial}, competing {steps}; ch3 names one shorter and one longer")
+    n.count("proto.steps", initial)
+    n.count("proto.steps.min", steps[0])
+    n.count("proto.steps.max", steps[2])
+    n.num("proto.tdbn.alpha", _only([p["training"]["tdbn_alpha"] for p in tdbn.values()
+                                     if p["training"]["batch_normalization"] != "none"], "tdbn_alpha"), 1)
+    code = HERE.parents[2] / "src"
+    neuron = code / "experiments/thesis/lib/src/ThesisDsnnClassifier.hpp"
+    for key, argument, digits in (("vth", "voltage_threshold", 1), ("r", "resistance", 0), ("c", "capacitance", 0), ("dt", "delta_t", 0)):
+        n.num(f"proto.lif.{key}", _cpp_float(neuron, rf"/\*{argument}=\*/([0-9.]+)F"), digits)
+    n.num("proto.lrscale", _cpp_float(code / "core/training/TrainerConfig.hpp", r"float snn_lr_scale\s*=\s*([0-9.]+)[fF]"), 1)
+
+    # The size of the input vector: sub-bands x descriptors, checked against the parameters of a trained network.
+    for signal in ("voice", "eegpron", "eegimag"):
+        candidates = [c["feature_extraction"]["handcrafted"] for c in searched[f"pf01_dsnn_{signal}_dep"]["selection"]["extractor_candidates"]
+                      if c["feature_extraction"]["strategy"] == "handcrafted"]
+        size = _only([2 ** h["dtwpt_level"] * len(h["descriptors"]) for h in candidates
+                      if h["scale"] == "lfcc" and not h["cepstral"]], f"linear vector of {signal}")
+        n.count(f"proto.d.{signal}", size)
+        summary = json.loads((results_root / f"perfold/e05_e05_pf01_dsnn_{signal}_dep_rep0_summary.json").read_text(encoding="utf-8"))
+        checked = 0
+        for fold in summary["results"][0]["fold_models"]:
+            sel = fold.get("selection") or {}
+            if sel.get("extractor_label") != "handcrafted-lfcc" or "param_count" not in sel:
+                continue
+            row, out = sel["grid"][sel["grid_index"]], summary["dataset"]["n_subjects"]
+            h, b = row["hidden_width"], row["residual_blocks"]
+            want = (size + 1) * h + b * h * (h + 1) + (h + 1) * out + 3 * (b + 1)  # R, C and V_th of each LIF layer
+            checked += 1
+            if want != sel["param_count"]:
+                fail(f"{signal}: a network with {size} inputs has {want} parameters, the trained one has {sel['param_count']}")
+        if not checked:
+            fail(f"{signal}: no trained network used the linear scale, so its vector size is not confirmed")
+
+    limits = {load(s).ALPHA for s in ("12_thesis_tdbn_ablation_report", "17_thesis_skip_report", "18_thesis_snorm_report")}
+    if len(limits) != 1:
+        fail(f"the reports use different significance limits: {sorted(limits)}")
+    limit = limits.pop()
+    n.num("proto.alpha", limit, 2)
+    n.count("proto.confidence", round(100 * (1 - limit)))
+
+
 def pool_choice(n: Numbers, results_root: pathlib.Path) -> None:
     """pool.*: the network configuration each fold chooses (ch3 sec:ablacaoRedes), from 20_thesis_pool_choice.py.
     pool.ex.*: the example fold, initial and chosen configuration: the EER of the four inner rounds, their mean,
@@ -2056,6 +2281,77 @@ def residual_connection(n: Numbers, results_root: pathlib.Path) -> None:
     for r in report["described"]:
         arm = {"skip": "with", "plain": "without"}[r["arm"]]
         n.num(f"skip.loss.{r['network']}.b{r['blocks']}.{arm}", r["mean_final_train_loss"], 3)
+
+
+def score_normalization(n: Numbers, results_root: pathlib.Path) -> None:
+    """snorm.*: the EER with and without the score normalization (ch4 sec:resNormPontuacao), from
+    18_thesis_snorm_report.py. Changes are S-norm minus raw; fall/rise are their sizes."""
+    report = json.loads((results_root / "snorm_report/snorm_report.json").read_text(encoding="utf-8"))
+    families = {"clean": report["family_a_clean"], "whisper": report["family_b_whisper"]}
+    for name, rows in families.items():
+        # From the rounded columns, as snorm_test.csv prints them: the text and the table show the same number.
+        change = [round(r["mean_snorm"], 4) - round(r["mean_raw"], 4) for r in rows]
+        n.count(f"snorm.{name}.n", len(rows))
+        n.count(f"snorm.{name}.fell", sum(c < 0 for c in change))
+        n.count(f"snorm.{name}.rose", sum(c > 0 for c in change))
+        n.num(f"snorm.{name}.fall.max", max(-c for c in change), 4)
+        if max(change) < 0:
+            n.num(f"snorm.{name}.fall.min", min(-c for c in change), 4)
+        if max(change) > 0:
+            n.num(f"snorm.{name}.rise.max", max(change), 4)
+        n.count(f"snorm.{name}.significant", sum(r["p_holm"] < 0.05 for r in rows))
+    n.count("snorm.tests", sum(map(len, families.values())))
+    first = families["clean"][0]
+    if (first["base"], first["classifier"]) != ("coretto", "dsnn"):
+        fail(f"snorm_report: the first row is {first['base']}/{first['classifier']}, and the text explains the DSNN on Coretto")
+    raw, normalized = round(first["mean_raw"], 4), round(first["mean_snorm"], 4)
+    n.num("snorm.ex.raw", raw)
+    n.num("snorm.ex.snorm", normalized)
+    n.num("snorm.ex.change", normalized - raw)
+    n.num("snorm.ex.pholm", first["p_holm"], 3)
+    inner = report["described"]
+    n.count("snorm.inner.folds", inner["inner_eer_output_folds"])
+    n.num("snorm.inner.rise", -inner["mean_inner_eer_minus_snorm_output_only"])
+
+
+def classic_reference(n: Numbers, results_root: pathlib.Path) -> None:
+    """ubm.*: the classic voice reference (ch4 sec:resUbmReferencia), from 19_thesis_ubm_reference.py --compare. The changes
+    are the differences of the rounded EERs of tables/ubm_reference.csv, UBM minus the classifier. ubm.x.*: exploratory."""
+    report = json.loads((results_root / "ubm_reference/ubm_reference_report.json").read_text(encoding="utf-8"))
+    tests, extra = report["tests"], report["exploratory"]
+    short = {"coretto": "co", "biomex": "bx"}
+    r4 = lambda x: round(x, 4)
+    n.count("ubm.tests", len(tests))
+    n.count("ubm.significant", sum(t["p_holm"] < 0.05 for t in tests))
+    n.count("ubm.cells", len({(t["base"], t["text"]) for t in tests}))
+    for clf in ("dsnn", "ann", "cosine"):
+        n.count(f"ubm.higher.{clf}", sum(r4(t["ubm_mean"]) > r4(t["baseline_mean"]) for t in tests if t["baseline"] == clf))
+        n.count(f"ubm.x.lower.{clf}", sum(r4(t["ubm_mean"]) < r4(t["baseline_mean"]) for t in extra["nocms_tests"] if t["baseline"] == clf))
+    for t, x in zip(tests, extra["nocms_tests"], strict=True):
+        if t["key"] != x["key"]:
+            fail("ubm_reference_report.json: the two families are not in the same order")
+        key = f"ubm.{short[t['base']]}.{t['text']}"
+        if t["baseline"] == "dsnn":
+            n.num(f"{key}.eer", t["ubm_mean"])
+            n.num(f"{key}.x.eer", x["ubm_mean"])
+        n.num(f"{key}.{t['baseline']}.eer", t["baseline_mean"])
+        n.num(f"{key}.{t['baseline']}.change", r4(t["ubm_mean"]) - r4(t["baseline_mean"]))
+        n.num(f"{key}.{t['baseline']}.pholm", t["p_holm"], 3)
+        n.num(f"{key}.x.{t['baseline']}.change", r4(x["ubm_mean"]) - r4(x["baseline_mean"]))
+        n.num(f"{key}.x.{t['baseline']}.pholm", x["p_holm"], 3)
+    n.count("ubm.x.fell", sum(r4(x["ubm_mean"]) < r4(t["ubm_mean"]) for t, x in zip(tests, extra["nocms_tests"]) if t["baseline"] == "dsnn"))
+    n.num("ubm.x.dsnn.pholm.min", min(x["p_holm"] for x in extra["nocms_tests"] if x["baseline"] == "dsnn"), 3)
+    n.count("ubm.x.significant", sum(x["p_holm"] < 0.05 for x in extra["nocms_tests"]))
+    quiet = extra["quiet_nocms_vs_chance"]
+    n.num("ubm.quiet.min", min(q["mean"] for q in quiet))
+    n.num("ubm.quiet.max", max(q["mean"] for q in quiet))
+    for q in quiet:
+        n.num(f"ubm.quiet.{short[q['base']]}.{q['text']}.pholm", q["p_holm"], 3)
+    program = load("19_thesis_ubm_reference")
+    n.count("ubm.quiet.pct", round(100 * program.QUIET_FRACTION))
+    n.num("ubm.chance", program.CHANCE, 1)
+    features, _, _ = program.extract_mfcc_vad_quiet(np.random.default_rng(0).normal(size=program.FS))
+    n.count("ubm.coefficients", features.shape[1] // 2)  # the other half is how each one changes over time
 
 
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
@@ -2198,7 +2494,7 @@ def memory_price(n: Numbers, results_root: pathlib.Path) -> None:
     n.count("memp.net.kb", math.ceil(widest * word_bytes / 1024))
 
 
-PRELIM_WINDOWS = (64, 128, 256, 512, 1024)
+PRELIM_WINDOWS = (64, 128, 256, 512, 1024)  # checked against the columns of prelim_window_choice.csv
 
 
 def prelim_window(n: Numbers, tables: pathlib.Path, paper_config: pathlib.Path) -> None:
@@ -2241,6 +2537,20 @@ def prelim_window(n: Numbers, tables: pathlib.Path, paper_config: pathlib.Path) 
         n.num(f"prelim.window.voice.{place}", 1000 * m / int(rates["Fsdd"]), 0)
         n.num(f"prelim.window.eeg.{place}", m / int(rates["Eegmmidb"]), 1)
     n.count("prelim.window.pieces", PRELIM_WINDOWS[-1] // PRELIM_WINDOWS[0])
+    with (tables / "prelim_window_choice.csv").open(newline="", encoding="utf-8") as fh:
+        if [int(c.removeprefix("error")) for c in next(csv.reader(fh)) if c.startswith("error")] != list(PRELIM_WINDOWS):
+            fail(f"prelim_window_choice.csv: its lengths are not {PRELIM_WINDOWS}")
+    for i, m in enumerate(PRELIM_WINDOWS, 1):
+        n.count(f"prelim.window.length.{i}", m)
+    # The code layer shrinks every window by the same factor, which each kind of signal has of its own.
+    start = int(n.values["prelim.pre.window"][1])
+    for kind, sets in (("voice", ("fsdd", "audiomnist")), ("eeg", ("eegmmidb", "siena"))):
+        factor = start // _only([int(n.values[f"prelim.main.{ds}.latent"][1]) for ds in sets], f"code size of {kind}")
+        n.count(f"prelim.window.{kind}.factor", factor)
+        n.count(f"prelim.window.{kind}.code.first", PRELIM_WINDOWS[0] // factor)
+        n.count(f"prelim.window.{kind}.code.last", PRELIM_WINDOWS[-1] // factor)
+    gap = max(abs(float(n.values[f"prelim.window.{ds}.{PRELIM_WINDOWS[0]}.dpca"][1])) for ds in ("fsdd", "audiomnist"))
+    n.num("prelim.window.voice.bound", math.ceil(100 * gap) / 100, 2)  # "smaller than": rounds up
 
 
 def autoencoder_quality(n: Numbers) -> None:
@@ -2322,6 +2632,11 @@ def short_vectors(n: Numbers, tables: pathlib.Path) -> None:
                        ("probe", program.RECORDINGS - program.ENROL), ("draws", program.DRAWS)):
         n.count(f"sv.sim.{key}", value)
     n.count("sv.sizes", len(program.SIZES))
+    for i, k in enumerate(program.SIZES, 1):
+        n.count(f"sv.size.{i}", k)
+    n.count("sv.size.last", program.SIZES[-1])
+    n.count("sv.sim.useful", program.USEFUL)
+    n.num("sv.close", program.CLOSE, 2)
     names = {(base, signal): (key[0][:2].replace("bi", "bx"), key[1]) for key, (base, signal, _, _) in program.SIGNALS.items()}
     for file, where in (("simulation", lambda r: f"sim.{r['case']}"), ("real", lambda r: ".".join(names[r["base"], r["signal"]]))):
         with (tables / f"short_vectors_{file}.csv").open(newline="", encoding="utf-8") as fh:
@@ -2827,6 +3142,34 @@ CLAIMS = [
      and all(v(f"pool.{k}.folds") == 22 * 15 and v(f"pool.{k}.mean") > 0
              and v(f"pool.{k}.better") + v(f"pool.{k}.worse") == 22 for k in ("dsnn", "ann"))
      and v("pool.twin.mean") > 0 and t("pool.dsnn.top.name") == "pfneuron:linear:output"),
+    ("ch3/ch4 the counts the prose writes in words: four rounds, three of the four groups fit and one evaluates, four training groups "
+     "in each fold, three repetitions, zero to two blocks (four or eight in some networks), one block, eight comparisons per network",
+     lambda v, t: (v("proto.inner"), v("proto.k.others"), v("proto.reps")) == (4, 4, 3)
+     and [v(f"proto.blocks.{i}") for i in range(1, int(v("proto.blocks.n")) + 1)] == [0, 1, 2]
+     and [v(f"proto.skip.b{b}") for b in (0, 1, 2, 4, 8)] == [0, 1, 2, 4, 8]
+     and v("proto.depth.bases") * v("proto.depth.nets") * v("proto.depth.others") == v("skip.depth.tests")
+     and v("proto.grid") == v("pool.ex.grid") and v("proto.coretto.fit") == v("pool.ex.fit")
+     and v("proto.measures") == v("proto.k") * v("proto.reps")),
+    ("ch3/ch4 the four whisper levels", lambda v, t: [v(f"proto.whisper.{i}") for i in range(5)] == [0, 0.25, 0.5, 0.75, 1]),
+    ("ch4 the eight sizes of the short-vector test, and the ones the thesis offers",
+     lambda v, t: [v(f"sv.size.{i}") for i in range(1, 9)] == [2, 3, 4, 6, 8, 12, 16, 32] and v("sv.sizes") == 8
+     and [v(f"proto.pca.{i}") for i in (1, 2, 3)] == [8, 16, 32] and v("proto.ae.code") == v("proto.pca.1")),
+    ("ch5 no network configuration searches more combinations than the main grid",
+     lambda v, t: v("proto.skip.grid") <= v("proto.grid")),
+    ("ch4 classic reference: no difference in the 12 tests; exploratory, the variant without mean subtraction erred less in the 4 "
+     "cells, differs only from the cosine on BIOMEX-DB, its largest gap to the DSNN is there with unseen stimuli, and its quiet "
+     "windows differ from chance on BIOMEX-DB",
+     lambda v, t: v("ubm.tests") == 12 and v("ubm.significant") == 0 and v("ubm.cells") == v("ubm.x.fell") == 4
+     and v("ubm.co.dep.dsnn.change") > 0 and v("ubm.x.significant") == 2
+     and v("ubm.bx.dep.x.cosine.pholm") < 0.05 and v("ubm.bx.indep.x.cosine.pholm") < 0.05 and v("ubm.x.dsnn.pholm.min") >= 0.05
+     and v("ubm.bx.indep.x.dsnn.change") == min(v(f"ubm.{b}.{m}.x.dsnn.change") for b in ("co", "bx") for m in ("dep", "indep"))
+     and v("ubm.quiet.bx.dep.pholm") < 0.05 and v("ubm.quiet.bx.indep.pholm") < 0.05 and v("ubm.quiet.max") < v("ubm.chance")
+     and v("ubm.quiet.co.dep.pholm") >= 0.05 and v("ubm.quiet.co.indep.pholm") >= 0.05),
+    ("ch4 score normalization: no effect in the 6 comparisons with clean voice nor in the 12 with whisper; the EER fell in the 6, "
+     "fell in some and rose in the others of the 12, and rose on average in the inner rounds",
+     lambda v, t: (v("snorm.clean.n"), v("snorm.whisper.n")) == (6, 12) and v("snorm.clean.significant") == v("snorm.whisper.significant") == 0
+     and v("snorm.clean.fell") == 6 and v("snorm.whisper.fell") + v("snorm.whisper.rose") == 12 and v("snorm.whisper.rose") > 0
+     and v("snorm.ex.change") < 0 and v("snorm.inner.rise") > 0),
     ("ch4 residual connections: no effect in 16 comparisons nor of the number of blocks in 12; the smallest p is the DSNN of 8 "
      "blocks on BIOMEX-DB, and the twin of 8 blocks there for the depth, which errs more than the one of 1 block",
      lambda v, t: v("skip.tests") == 16 and v("skip.depth.tests") == 12 and v("skip.significant") == v("skip.depth.significant") == 0
@@ -2928,8 +3271,9 @@ CLAIMS = [
                       and v(f"p00.{s}.c1.mean") < v(f"p00.{s}.c2.mean")
                       and v(f"p00.{s}.c2.better_than_worst_c1") > 0
                       for s in ("eegpron", "eegimag"))),
-    ("ch9: standardization lowers the EER in every cell",
-     lambda v, t: v("p01.std.better") == v("p01.std.pairs")),
+    ("ch9: standardization lowers the EER in all cells or all but one, and by far more on EEG and fusions than on voice",
+     lambda v, t: v("p01.std.better") >= v("p01.std.pairs") - 1
+     and v("p01.std.eegfusion.raw") - v("p01.std.eegfusion.std") > 5 * (v("p01.std.voice.raw") - v("p01.std.voice.std")) > 0),
     ("ch9: flat CV gives the lower EER in most cells",
      lambda v, t: v("p01.cv.flat_better") >= 0.75 * v("p01.cv.pairs")),
     ("ch9 Q3: the autoencoder Phase 00 picked is the ANN-AE on the three signals",
@@ -3014,12 +3358,14 @@ CLAIMS = [
     ("ch8 pilot: the cosine interval is at least three times wider than the margin",
      lambda v, t: all(v(f"pilot.cosine.{s}.half") >= 3 * v("pilot.margin")
                       for s in ("probes", "test"))),
-    ("ch8 pilot: with the DSNN resynthesis raised the mean EER in both scopes and in every "
-     "repeat, by more than the full whisper did in the same Phase 01 cell (probes), and still "
-     "not significantly (the interval contains 0)",
-     lambda v, t: all(v(f"pilot.dsnn.{s}.delta") > 0 and v(f"pilot.dsnn.{s}.lo") < 0
-                      and v(f"pilot.dsnn.{s}.reppos") == v(f"pilot.dsnn.{s}.reps")
+    ("ch8 pilot: with the DSNN resynthesis raised the mean EER in both scopes and in every repeat; with the enrolment clean by "
+     "more than the full whisper did in the same Phase 01 cell, and with the whole interval above the margin (not transparent); "
+     "with the enrolment resynthesized too, inconclusive; the cosine decides and is inconclusive",
+     lambda v, t: all(v(f"pilot.dsnn.{s}.delta") > 0 and v(f"pilot.dsnn.{s}.reppos") == v(f"pilot.dsnn.{s}.reps")
                       for s in ("probes", "test"))
+     and v("pilot.dsnn.probes.lo") > v("pilot.margin") and v("pilot.dsnn.test.lo") < 0 < v("pilot.dsnn.test.hi")
+     and [t(f"pilot.{c}.verdict") for c in ("dsnn.probes", "dsnn.test", "cosine.probes", "cosine.test")]
+     == ["not transparent", "inconclusive", "inconclusive", "inconclusive"]
      and v("pilot.dsnn.probes.delta") > v("p01.dysph.voice.probes.100.eer")
      - v("p01.grid.voice.dep.flat.std.eer")),
     ("ch8 margin: the yardstick holds (whisper l25 lowers the margin, interval below 0)",
@@ -3086,8 +3432,8 @@ CLAIMS = [
      and t("pf01.sel.voice.mode.label") == t("p00.voice.winner.label")),
     ("pf ch9: no grid point is chosen by most folds of any cell",
      lambda v, t: v("pf01.sel.grid.points.min") > 2),
-    ("pf ch9/abstract: the best cell is late fusion with imagined-speech EEG, seen phrases",
-     lambda v, t: t("pf01.best.label") == "Fusão tardia (imaginada), estímulos vistos"),
+    ("pf ch9/abstract: the best cell is imagined-speech EEG, seen phrases",
+     lambda v, t: t("pf01.best.label") == "EEG (fala imaginada), estímulos vistos"),
     ("pf ch9: every EEG/fusion cell ranks before the first voice cell",
      lambda v, t: v("pf01.voice.first_rank") == v("pf01.cells") - 1),
     ("pf ch9: no comparison with voice is significant, not even nominally",
@@ -3102,14 +3448,12 @@ CLAIMS = [
     ("pf ch9: DSNN and ANN tie on average (within 0.005 EER), both ahead of cosine",
      lambda v, t: abs(v("pf01.ctrl.mean.dsnn") - v("pf01.ctrl.mean.ann")) < 0.005
      and max(v("pf01.ctrl.mean.dsnn"), v("pf01.ctrl.mean.ann")) < v("pf01.ctrl.mean.cosine")),
-    ("pf ch9: the DSNN is the costlier network under every count and every check, without "
-     "exception; the gap narrows most, but does not invert, on arithmetic alone, on imagined "
-     "EEG (the two networks the folds chose differ in size)",
+    ("pf ch9/ch10: the DSNN is the costlier network in every cell under every count that includes the memory; on arithmetic "
+     "alone it is the cheaper one in some cells, a minority",
      lambda v, t: v("pf01.energy.ratio.nj.min") > 1
      and all(v(f"pf01.energy.ratio.{k}.min") > 1
              for k in ("nj_as_executed", "nj_sram8k", "nj_sram32k", "nj_sram1m"))
-     and v("pf01.energy.dsnn_cheaper") == 0 and v("pf01.energy.ratio.ops_nj.min") > 1
-     and v("pf01.energy.eegimag.ratio.ops_nj") == v("pf01.energy.ratio.ops_nj.min")),
+     and v("pf01.energy.ratio.ops_nj.min") < 1 and 0 < v("pf01.energy.ops_cheaper") < v("pf01.n.grid") / 2),
     ("pf ch9: under full whisper voice rises more than any fusion, whose largest rise is late "
      "fusion (pronounced), enrolment and probes; no degradation effect is significant",
      lambda v, t: all(v("pf01.dysph.latepron.test.rise") >= v(f"pf01.dysph.{s}.{sc}.rise")
@@ -3128,9 +3472,11 @@ CLAIMS = [
                       for f in ("ae", "pca"))
      and all(v(f"pf01.cmp.eegimag.{x}.pca.eer") < v(f"pf01.cmp.eegimag.{x}.hc.eer")
              for x in ("dep", "indep"))),
-    ("pf ch9/ch10: PCA on imagined EEG, unseen phrases, is the lowest EER of the per-fold "
-     "experiment",
-     lambda v, t: v("pf01.cmp.eegimag.indep.pca.eer") == v("pf01.min.eer")),
+    ("pf ch9/ch10: PCA on imagined EEG, seen phrases, is the lowest EER of the per-fold experiment; on imagined EEG "
+     "PCA errs less than the handcrafted extractor, and that one less than the autoencoder, with seen and unseen phrases",
+     lambda v, t: v("pf01.cmp.eegimag.dep.pca.eer") == v("pf01.min.eer") < v("pf01.best.eer")
+     and all(v(f"pf01.cmp.eegimag.{x}.pca.eer") < v(f"pf01.cmp.eegimag.{x}.hc.eer") < v(f"pf01.cmp.eegimag.{x}.ae.eer")
+             for x in ("dep", "indep"))),
     ("pf ch9 Q4: seen phrases give the lower EER in most sources, none significantly, not even "
      "nominally",
      lambda v, t: v("pf01.text.seen_better") > v("pf01.text.sources") / 2
@@ -3139,10 +3485,15 @@ CLAIMS = [
      "raises it in most fusion cells (DSNN)",
      lambda v, t: v("pf01.vsfixed.dsnn.voice.up") == 0
      and v("pf01.vsfixed.dsnn.fusion.up") > v("pf01.vsfixed.dsnn.fusion.n") / 2),
-    ("pf ch9 vs fixed: the verdicts of the declared tests on Coretto are the same under both "
-     "protocols (no family significant in either)",
-     lambda v, t: all(v(f"pfsiggroup.{g}.significant") == 0 and v(f"siggroup.{g}.significant") == 0
-                      for g in ("vsvoice", "fusion", "cond", "ctrl", "cmp", "dysph", "text"))),
+    ("pf ch9/ch10 vs fixed: on EEG alone the EER falls in most cells and on average; every fusion rises",
+     lambda v, t: v("pf01.vsfixed.dsnn.eeg.mean") < 0 and v("pf01.vsfixed.dsnn.eeg.down") > v("pf01.vsfixed.dsnn.eeg.n") / 2
+     and v("pf01.vsfixed.dsnn.fusion.up") == v("pf01.vsfixed.dsnn.fusion.n")),
+    ("pf ch9/ch10 vs fixed: one declared test on Coretto is significant with the fixed configuration (handcrafted against "
+     "autoencoder, pronounced EEG, unseen stimuli) and none with the per-fold protocol; the difference has the same sign in both",
+     lambda v, t: all(v(f"pfsiggroup.{g}.significant") == 0 and v(f"siggroup.{g}.significant") == (g == "cmp")
+                      for g in ("vsvoice", "fusion", "cond", "ctrl", "cmp", "dysph", "text"))
+     and v("sig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm") < 0.05 <= v("pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm")
+     and min(v(f"{s}.cmp_eegpron_indep.cmp-ae_eegpron_indep.delta") for s in ("sig", "pfsig")) > 0),
     ("pf ch9 bx: on BIOMEX-DB the EEG folds chose the Phase 00 winner in most cases and only "
      "its cepstral variant otherwise, and voice folds chose several extractors, PCA among them",
      lambda v, t: t("pfbx.sel.eeg.mode.label") == t("p00.eegpron.winner.label")
@@ -3152,9 +3503,11 @@ CLAIMS = [
           or (t("pfbx.sel.eeg.others").split(" + ")[0] == t("p00.eegpron.winner.label").split(" + ")[0]
               and t("pfbx.sel.eeg.others").endswith("(c2)")))
      and v("pfbx.sel.voice.extractors.min") > 1 and v("pfbx.sel.voice.c1only") == 0),
-    ("pf ch9 bx: the worst cell is the same on both bases (voice, unseen phrases), the best is not",
-     lambda v, t: v("pfbx.same_worst_as_coretto") == 1 and v("pfbx.same_best_as_coretto") == 0
-     and t("pfbx.worst.label") == "Voz, estímulos não vistos"),
+    ("pf ch9 bx: the worst and the best of the cells both bases have: early fusion unseen and late fusion seen on BIOMEX-DB, "
+     "voice unseen and pronounced EEG unseen on Coretto",
+     lambda v, t: [t(f"pfbx.{k}.label") for k in ("worst", "best", "coretto.worst", "coretto.best")]
+     == ["Fusão precoce (pronunciada), estímulos não vistos", "Fusão tardia (pronunciada), estímulos vistos",
+         "Voz, estímulos não vistos", "EEG (fala pronunciada), estímulos não vistos"]),
     ("pf ch9 bx: late fusion is ahead of voice in both text modes, but not significantly",
      lambda v, t: all(v(f"pfbxsig.vsvoice_{x}.dsnn_latepron_{x}.delta") < 0
                       and v(f"pfbxsig.vsvoice_{x}.dsnn_latepron_{x}.pholm") >= 0.05
@@ -3201,12 +3554,13 @@ CLAIMS = [
      and v("pfsiggroup.ctrl.cosine.significant") == 0
      and v("pfbxsiggroup.ctrl.cosine.significant") > 0
      and v("pfsiggroup.text.significant") == 0 and v("pfbxsiggroup.text.significant") > 0),
-    ("pf ch9/ch10/abstract bx sensitivity: with Holm over the sources, or paired by fold with the "
-     "corrected t, the text-mode effect is not significant; with Holm over the cells, the network "
-     "beats the cosine in exactly one cell",
-     lambda v, t: v("pfbxsens.text.mw.significant") == 0
-     and v("pfbxsens.text.paired.significant") == 0
-     and v("pfbxsens.cosine.significant") == 1),
+    ("pf ch9/ch10/abstract bx sensitivity: with Holm over the sources the text-mode effect stays significant on voice and late "
+     "fusion; paired by fold with the corrected t it does on late fusion only; with Holm over the cells, the network beats the "
+     "cosine in no cell",
+     lambda v, t: v("pfbxsens.text.mw.significant") == 2 and v("pfbxsens.text.paired.significant") == 1
+     and all(v(f"pfbxsens.text.mw.{s}.pholm") < 0.05 for s in ("voice", "latepron"))
+     and v("pfbxsens.text.paired.latepron.pholm") < 0.05 <= v("pfbxsens.text.paired.voice.pholm")
+     and v("pfbxsens.cosine.significant") == 0),
     ("pf ch9 question 4: paired by fold with the corrected t, no source of the first base differs between "
      "seen and unseen phrases either, before any Holm",
      lambda v, t: v("pfsens.text.paired.significant") == 0 and v("pfsens.text.paired.p.min") >= 0.05
@@ -3218,12 +3572,12 @@ CLAIMS = [
      lambda v, t: all(0.8 < v(f"pfbx.dysph.latepron.{s}.rise") / v(f"pfbx.dysph.voice.{s}.rise") < 1
                       and abs(v(f"pfbx.dysph.earlypron.{s}.rise")) < 0.005 for s in ("probes", "test"))),
     ("pf ch9 WORLD: under the per-fold protocol too no EER comparison is significant on either "
-     "base, and none moves the EER by 0.02",
-     lambda v, t: v("world.pf.eer.sig") == 0 and v("world.pf.eer.absmax") < 0.02),
+     "base, and none moves the EER by 0.03",
+     lambda v, t: v("world.pf.eer.sig") == 0 and v("world.pf.eer.bound") < 0.03),
     ("pf ch9: with unseen phrases pronounced EEG is ahead of its late fusion",
      lambda v, t: v("pf01.grid.eegpron.indep.eer") < v("pf01.grid.latepron.indep.eer")),
-    ("pf ch9 Q3: PCA is ahead of the autoencoder in most cells",
-     lambda v, t: v("pf01.cmp.pca_better_ae") > v("pf01.cmp.cells") / 2),
+    ("pf ch9 Q3/ch10: PCA and the autoencoder each have the lower EER in half of the cells",
+     lambda v, t: v("pf01.cmp.pca_better_ae") == v("pf01.cmp.ae_better_pca") == v("pf01.cmp.cells") / 2),
     ("pf ch9 Q3: the SNN-AE won few of the comparison's autoencoder choices, none on imagined EEG",
      lambda v, t: 0 < v("pf01.cmp.ae.snn") < v("pf01.cmp.ae.folds") / 4
      and v("pf01.cmp.ae.snn.eegimag") == 0),
@@ -3385,8 +3739,11 @@ def main() -> int:
     results_layout(n, pathlib.Path(args.level_results).resolve())
     snn_lr_ablation(n, pathlib.Path(args.snn_lr_ablation), draft=args.draft)
     tdbn_ablation(n, pathlib.Path(args.tdbn_report))
+    protocol(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
     pool_choice(n, pathlib.Path(args.level_results))
     residual_connection(n, pathlib.Path(args.level_results))
+    score_normalization(n, pathlib.Path(args.level_results))
+    classic_reference(n, pathlib.Path(args.level_results))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)

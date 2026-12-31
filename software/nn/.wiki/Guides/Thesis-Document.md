@@ -214,6 +214,21 @@ Part 1 follows one real recording to its 24 values; `scripts/analysis/thesis_vec
 Parts 4 to 6 follow one real fold (speakers and extractor, network, authentication); `scripts/analysis/thesis_authentication_example.py` rebuilds the
 network in NumPy (`tables/thesis_authentication_example.tex`, keys `cex.*` for the choices and `aex.*` for the authentication) and writes only if its EER is the recorded one. All of them show the method and must be redrawn by hand when the method changes.
 
+## Every number comes from a program
+
+No number of the text is typed (author's rule, 2026-12-31). Before a sentence is written, the number has a key:
+
+| What the number is | Where it is computed | How the chapter reads it |
+|---|---|---|
+| a result, a count, a design value (folds, speakers, search grid, T) | `scripts/pipeline/thesis/thesis_build_text_numbers.py` (`proto.*` = the protocol) | `\tn{proto.k}` |
+| a term of a worked example, its steps included | `scripts/analysis/thesis_worked_examples.py` -> `tables/thesis_worked_examples.tex` | `\tn{ex.kl.rho}` |
+| a cell of a table | the script named in the table's source line | `\csvreader` |
+| a count written as a word ("quatro rodadas") | an entry of `CLAIMS` in the first script | the build stops when it is false |
+
+A label in a CSV that LaTeX reads must not contain a comma: `\csvreader` drops such a row **in silence** (it hid 12 of 18 rows
+of the score-normalization table). Replacing typed numbers by keys must leave the printed text identical: compile before and after,
+and compare the output of `pdftotext`.
+
 ## Still open
 
 `issues.md` (status section at its top) holds the review items and what is left before the

@@ -41,13 +41,15 @@ from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
 
 ALPHA = 0.05
+VOICE_LABEL = {"clean": "limpa", "probes": "sussurro (sondas)", "test": "sussurro (cadastro e sondas)"}  # no comma: LaTeX drops such a row in silence
+NETWORK_LABEL = {"dsnn": "DSNN", "ann": "Rede gêmea", "cosine": "Cosseno"}
+SOURCE_LABEL = {"all_clean": "todas", "voice": "voz", "earlypron": "fusão precoce", "latepron": "fusão tardia"}
 REPS = (0, 1, 2)
 FOLDS = (0, 1, 2, 3, 4)
 K_FOLDS = 5
 CLFS = ("dsnn", "ann", "cosine")
 TEXTS = ("dep", "indep")
 BASE_LABEL = {"coretto": "Pressel Coretto", "biomex": "BIOMEX-DB"}
-CLF_LABEL = {"dsnn": "Rede de pulsos (DSNN)", "ann": "Rede sem pulsos (ANN)", "cosine": "Cosseno"}
 CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag")
 BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 WHISPER_SOURCES = ("voice", "earlypron", "latepron")
@@ -298,19 +300,18 @@ def run_report(
     csv_path = tables_dir / "snorm_test.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["family", "base", "classifier", "source", "scope", "eer_raw", "eer_snorm", "delta", "p_value", "p_holm"])
+        # The thesis reads this file: labels in Portuguese, and the change as S-norm minus raw (negative = fewer errors).
+        w.writerow(["voice", "base", "classifier", "source", "eer_raw", "eer_snorm", "change", "p_holm"])
         for r in fam_a_rows + fam_b_rows:
             w.writerow([
-                r["family"],
+                VOICE_LABEL[r["scope"]],
                 BASE_LABEL[r["base"]],
-                CLF_LABEL[r["classifier"]],
-                r["source"],
-                r["scope"],
-                f"{r['mean_raw']:.6f}",
-                f"{r['mean_snorm']:.6f}",
-                f"{r['delta']:.6f}",
-                "" if r["p_raw"] is None else f"{r['p_raw']:.6g}",
-                f"{r['p_holm']:.6g}",
+                NETWORK_LABEL[r["classifier"]],
+                SOURCE_LABEL[r["source"]],
+                f"{r['mean_raw']:.4f}",
+                f"{r['mean_snorm']:.4f}",
+                f"{round(r['mean_snorm'], 4) - round(r['mean_raw'], 4):.4f}",
+                f"{r['p_holm']:.3f}",
             ])
 
     print(f"[18_snorm] units={len(seen)} seed_rule={seed_rule} "

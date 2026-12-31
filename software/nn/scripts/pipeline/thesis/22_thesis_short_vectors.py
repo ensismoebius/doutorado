@@ -115,6 +115,7 @@ def eer(distance_same, distance_other):
 
 
 SPEAKERS, RECORDINGS, ENROL, DRAWS = 12, 60, 20, 50
+USEFUL = 3  # case none: only the first features tell the speakers apart
 
 
 def simulate():
@@ -123,7 +124,7 @@ def simulate():
     speaker is enrolled with the mean of 20 recordings, and the other 40 are compared by Euclidean distance."""
     rng = np.random.default_rng(42)
     j = np.arange(max(SIZES))
-    spreads = {"weaker": 2.2 * np.exp(-j / 12), "none": np.where(j < 3, 2.2, 0.0)}
+    spreads = {"weaker": 2.2 * np.exp(-j / 12), "none": np.where(j < USEFUL, 2.2, 0.0)}
     who = np.repeat(np.arange(SPEAKERS), RECORDINGS)
     rows = []
     for case, spread in spreads.items():

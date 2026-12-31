@@ -201,9 +201,12 @@ def test_snorm_real_names_labels_and_refusals() -> None:
         assert rep["verdict_whisper"] == "S-norm helps"
         with (root / "tables/snorm_test.csv").open(encoding="utf-8") as fh:
             rows = list(csv.reader(fh))
-        assert rows[0] == ["family", "base", "classifier", "source", "scope", "eer_raw", "eer_snorm", "delta", "p_value", "p_holm"]
-        assert rows[1][1] == "Pressel Coretto"
-        assert rows[1][2] == "Rede de pulsos (DSNN)"
+        assert rows[0] == ["voice", "base", "classifier", "source", "eer_raw", "eer_snorm", "change", "p_holm"]
+        assert rows[1][:4] == ["limpa", "Pressel Coretto", "DSNN", "todas"]
+        assert len(rows) == 1 + 6 + 12
+        assert '"' not in (root / "tables/snorm_test.csv").read_text(encoding="utf-8")  # LaTeX's csvreader drops a quoted row in silence
+        for row in rows[1:]:  # what a reader computes from the two printed columns; the fixture's S-norm errs less
+            assert abs(float(row[5]) - float(row[4]) - float(row[6])) < 1e-9 and float(row[6]) < 0
         # Missing metrics.csv must refuse (no fallback to summary).
         next(pf.glob("*_metrics.csv")).unlink()
         try:

@@ -1,0 +1,229 @@
+{
+  "classifier": "cosine",
+  "config": {
+    "classifier": {
+      "enabled": true,
+      "text_mode": "dependent",
+      "type": "cosine"
+    },
+    "dataset": {
+      "max_samples": 0,
+      "modality": "voice",
+      "results_dir": "results/thesis/ubm_reference/proof",
+      "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+      "source": "biomex2021"
+    },
+    "degradation": {
+      "enabled": false
+    },
+    "experiment": {
+      "repeats": 3,
+      "run_tag": "proof_biomex_dep_rep2",
+      "seed": 44,
+      "seed_deterministic": false,
+      "seed_rule": "mixed-v2"
+    },
+    "paraconsistent": {
+      "enabled": false
+    },
+    "selection": {
+      "enabled": true,
+      "extractor_candidates": [
+        {
+          "feature_extraction": {
+            "handcrafted": {
+              "cepstral": false,
+              "descriptors": [
+                "energy",
+                "zcr",
+                "entropy",
+                "teager",
+                "jitter",
+                "shimmer"
+              ],
+              "dtwpt_level": 4,
+              "scale": "lfcc",
+              "transform": "dtwpt",
+              "wavelet": "haar"
+            },
+            "strategy": "handcrafted"
+          }
+        }
+      ],
+      "rank_modality": "voice"
+    },
+    "training": {
+      "k_folds": 5,
+      "standardize_features": true
+    }
+  },
+  "config_hash": 10834943203970261686,
+  "dataset": {
+    "n_samples": 6294,
+    "n_stimuli": 10,
+    "n_subjects": 45
+  },
+  "modality": "voice",
+  "protocol": "per-fold",
+  "results": [
+    {
+      "ci95_accuracy": null,
+      "ci95_eer": 0.07525333931166399,
+      "feature_set": "per-fold-voice",
+      "fold_models": [
+        {
+          "epochs_run": 0,
+          "fold": 0,
+          "infer_ms": 192.693753,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.4860543401412092,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 1938.09977,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.822173429557008,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.25980392156862747,
+            "eer_tnorm": 0.26633986928104575,
+            "eer_znorm": 0.2581699346405229,
+            "mean_cohort_score": 0.01838434068881971
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 1,
+          "infer_ms": 192.906281,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.4933431443998122,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 1999.91401,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.8092008196721312,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.25573770491803277,
+            "eer_tnorm": 0.25799180327868854,
+            "eer_znorm": 0.25573770491803277,
+            "mean_cohort_score": -0.0015562080768915566
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 2,
+          "infer_ms": 207.3082,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.4500071609492806,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 1968.356804,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.68970051733405,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.36721311475409835,
+            "eer_tnorm": 0.36823770491803276,
+            "eer_znorm": 0.3719262295081967,
+            "mean_cohort_score": 0.016937253906272823
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 3,
+          "infer_ms": 266.170579,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.5298862537698985,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 2111.775629,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.7958300859983876,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.2665983606557377,
+            "eer_tnorm": 0.25901639344262295,
+            "eer_znorm": 0.2786885245901639,
+            "mean_cohort_score": -0.012796570490370387
+          },
+          "train_ms": 0.0
+        },
+        {
+          "epochs_run": 0,
+          "fold": 4,
+          "infer_ms": 229.827889,
+          "model_path": "",
+          "selection": {
+            "extractor_index": 0,
+            "extractor_label": "handcrafted-lfcc",
+            "extractors": [
+              {
+                "d_penalized": 1.4810236309461897,
+                "label": "handcrafted-lfcc"
+              }
+            ],
+            "fold_ms": 2082.614134,
+            "param_count": 0
+          },
+          "snorm": {
+            "auc_snorm": 0.6992546269597163,
+            "constant_cohorts": 0,
+            "eer_snorm": 0.3660130718954248,
+            "eer_tnorm": 0.36560457516339867,
+            "eer_znorm": 0.36213235294117646,
+            "mean_cohort_score": 0.03166078599539413
+          },
+          "train_ms": 0.0
+        }
+      ],
+      "mean_accuracy": null,
+      "mean_auc": 0.7627464124301335,
+      "mean_eer": 0.3043383692274724,
+      "mean_f1": null,
+      "mean_infer_ms": 217.7813404,
+      "mean_precision": null,
+      "mean_recall": null,
+      "mean_specificity": null,
+      "mean_train_ms": 0.0,
+      "std_accuracy": null,
+      "std_auc": 0.06552103992180185,
+      "std_eer": 0.06061656420559724,
+      "std_f1": null,
+      "std_specificity": null
+    }
+  ],
+  "run_tag": "proof_biomex_dep_rep2",
+  "seed": 44,
+  "text_mode": "dependent"
+}

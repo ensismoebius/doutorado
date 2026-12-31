@@ -1,0 +1,57 @@
+{
+  "experiment": {
+    "run_tag": "proof_biomex_indep",
+    "seed": 42,
+    "seed_rule": "mixed-v2",
+    "repeats": 3,
+    "seed_deterministic": false
+  },
+  "dataset": {
+    "source": "biomex2021",
+    "root": "~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite",
+    "results_dir": "results/thesis/ubm_reference/proof",
+    "modality": "voice",
+    "max_samples": 0
+  },
+  "paraconsistent": {
+    "enabled": false
+  },
+  "classifier": {
+    "type": "cosine",
+    "text_mode": "independent",
+    "enabled": true
+  },
+  "selection": {
+    "enabled": true,
+    "rank_modality": "voice",
+    "extractor_candidates": [
+      {
+        "feature_extraction": {
+          "strategy": "handcrafted",
+          "handcrafted": {
+            "transform": "dtwpt",
+            "scale": "lfcc",
+            "wavelet": "haar",
+            "cepstral": false,
+            "descriptors": [
+              "energy",
+              "zcr",
+              "entropy",
+              "teager",
+              "jitter",
+              "shimmer"
+            ],
+            "dtwpt_level": 4
+          }
+        }
+      }
+    ]
+  },
+  "degradation": {
+    "enabled": false
+  },
+  "training": {
+    "k_folds": 5,
+    "standardize_features": true
+  }
+}

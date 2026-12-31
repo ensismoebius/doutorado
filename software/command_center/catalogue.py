@@ -367,6 +367,10 @@ TABLES_GROUP = Group("Tabelas e testes da tese", {
         "--results", f"{RES}/perfold", "--folds", f"{RES}/authentication_example/folds.json",
         "--out", f"{TABLES}/thesis_authentication_example.tex"),),
         ("python", "coretto"), (f"{TAB}/thesis_authentication_example.tex",), "cerca de 1 min"),
+    "worked_examples": Target("Calcular os exemplos resolvidos da tese", (nn(
+        PY, "scripts/analysis/thesis_worked_examples.py", "--phase00-profiles", f"{PROF}/phase00",
+        "--out", f"{TABLES}/thesis_worked_examples.tex"),),
+        ("python",), (f"{TAB}/thesis_worked_examples.tex",), "poucos segundos"),
 })
 
 

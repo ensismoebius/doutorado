@@ -132,6 +132,8 @@ step "neuron and embedding ablations: the two design tables of ch. 3 (profiles +
 
 step "the autoencoders compared with each other: the four tables of ch. 4"
 "$PY" $T/16_thesis_autoencoder_quality.py
+"$PY" $T/19_thesis_ubm_reference.py --compare --coretto-csv results/thesis/ubm_reference/ubm_reference_coretto.csv \
+  --biomex-csv results/thesis/ubm_reference/ubm_reference_biomex.csv --perfold-results results/thesis/perfold --pfbiomex-results results/thesis/pfbiomex
 "$PY" $T/22_thesis_short_vectors.py
 
 step "preliminary study: the window lengths compared, the two tables of the appendix"
@@ -161,6 +163,8 @@ step "facts about the bases, the AE-input reference, the EEG band power"
 # The same recording enrolled and compared by the network of one fold; stops if the EER is not the recorded one.
 "$PY" $A/thesis_authentication_example.py --db "$DB/database.sqlite" --results $RES/perfold \
   --folds $RES/authentication_example/folds.json --out $TABLES/thesis_authentication_example.tex
+# Every number of the worked examples (ch. 1, 3, 4 and appendices).
+"$PY" $A/thesis_worked_examples.py --phase00-profiles $PROF/phase00 --out $TABLES/thesis_worked_examples.tex
 # The EEG at DTWPT level 4 (phase pflvl4) against the chosen level: same seeds, folds and network.
 "$PY" $A/thesis_eeg_level_effect.py --level4-results $RES/pflvl4 --results $RES --out $RES/eeg_level_effect.csv
 

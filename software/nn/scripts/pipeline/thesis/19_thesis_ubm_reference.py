@@ -33,7 +33,9 @@ before this official script was written, and NO rule was changed after seeing th
          (DSNN, ANN, and cosine from perfold/pfbiomex summaries under --perfold-results and
          --pfbiomex-results), refuses wrong seed_rule or missing folds/base, runs the 12
          Holm-adjusted Nadeau-Bengio corrected-t tests, and writes ubm_reference_tests.csv +
-         ubm_reference_report.json.
+         ubm_reference_report.json + the thesis table (--table).
+  - Added on 2026-12-31, AFTER the results were seen, and reported as exploratory: the no-CMS variant against the
+    three classifiers (12 tests, Holm), and its quiet-frame EER against chance, 0.5 (4 tests, Holm).
 """
 from __future__ import annotations
 
@@ -421,6 +423,37 @@ def load_baselines_from_summaries(
     return out
 
 
+CHANCE = 0.5  # the EER of a system that decides at random
+BASE_LABEL = {"coretto": "Pressel Coretto", "biomex": "BIOMEX-DB"}
+TEXT_LABEL = {"dep": "vistos", "indep": "não vistos"}
+
+
+def quiet_vs_chance(quiet: dict[tuple[str, str], list[float]]) -> list[dict]:
+    """Exploratory: is the EER of the quiet frames different from chance (0.5)? One corrected t per base and text mode, Holm."""
+    rows = []
+    for (base, text), eers in quiet.items():
+        u = np.asarray(eers, dtype=float)
+        p, note = corrected_t(u, np.full_like(u, CHANCE), K_FOLDS)
+        rows.append({"key": f"{base}:{text}", "base": base, "text": text, "mean": float(u.mean()), "p_value": p, "note": note})
+    adj = holm({r["key"]: 1.0 if r["p_value"] is None else r["p_value"] for r in rows})
+    for r in rows:
+        r["p_holm"] = adj[r["key"]]
+    return rows
+
+
+def write_thesis_table(path: pathlib.Path, tests: list[dict]) -> None:
+    """One row per base and text mode: the EER of the UBM (primary, no CMS) and of the three classifiers."""
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh, lineterminator="\n")
+        w.writerow(["base", "stimuli", "ubm", "ubm_nocms", "dsnn", "ann", "cosine"])
+        for base in BASE_LABEL:
+            for text in TEXT_LABEL:
+                of = {t["baseline"]: t for t in tests if (t["base"], t["text"]) == (base, text)}
+                one = of["dsnn"]
+                w.writerow([BASE_LABEL[base], TEXT_LABEL[text], f"{one['ubm_mean']:.4f}", f"{one['ubm256_nocms_mean']:.4f}",
+                            *(f"{of[c]['baseline_mean']:.4f}" for c in ("dsnn", "ann", "cosine"))])
+
+
 def run_compare(
     coretto_csv: pathlib.Path,
     biomex_csv: pathlib.Path,
@@ -428,12 +461,14 @@ def run_compare(
     out_json: pathlib.Path,
     perfold_results: pathlib.Path,
     pfbiomex_results: pathlib.Path,
+    table: pathlib.Path,
 ) -> list[dict]:
     """Join both per-base UBM CSVs with perfold/pfbiomex summaries and run all 12 tests."""
     for p in (coretto_csv, biomex_csv):
         if not p.is_file():
             raise FileNotFoundError(f"Missing required input: {p}")
     ubm_scores: dict[tuple[str, str, int, int], float] = {}
+    nocms_scores: dict[tuple[str, str, int, int], float] = {}
     nocms_means: dict[tuple[str, str], list[float]] = {}
     quiet_means: dict[tuple[str, str], list[float]] = {}
     for base, path in (("coretto", coretto_csv), ("biomex", biomex_csv)):
@@ -446,6 +481,7 @@ def run_compare(
                 raise ValueError(f"{path}: seed_rule must be 'mixed-v2', got {r.get('seed_rule')!r}")
             key = (base, r["text"], int(r["repeat"]), int(r["fold"]))
             ubm_scores[key] = float(r["ubm256_cms"])
+            nocms_scores[key] = float(r["ubm256_nocms"])
             nocms_means.setdefault((base, r["text"]), []).append(float(r["ubm256_nocms"]))
             quiet_means.setdefault((base, r["text"]), []).append(float(r["ubm256_quiet_nocms"]))
     baseline_scores = load_baselines_from_summaries(perfold_results, pfbiomex_results, set(ubm_scores))
@@ -459,7 +495,9 @@ def run_compare(
         w = csv.DictWriter(fh, fieldnames=list(tests[0].keys()))
         w.writeheader()
         w.writerows(tests)
-    out_json.write_text(json.dumps({"tests": tests, "seed_rule": "mixed-v2"}, indent=2) + "\n", encoding="utf-8")
+    write_thesis_table(table, tests)
+    exploratory = {"nocms_tests": compare_ubm_vs_baselines(nocms_scores, baseline_scores), "quiet_nocms_vs_chance": quiet_vs_chance(quiet_means)}
+    out_json.write_text(json.dumps({"tests": tests, "exploratory": exploratory, "seed_rule": "mixed-v2"}, indent=2) + "\n", encoding="utf-8")
     print(f"[19_ubm] wrote {len(tests)} Holm-adjusted tests -> {out_csv}")
     return tests
 
@@ -625,6 +663,7 @@ def main(argv=None) -> int:
     ap.add_argument("--perfold-results", type=pathlib.Path)
     ap.add_argument("--pfbiomex-results", type=pathlib.Path)
     ap.add_argument("--out-json", type=pathlib.Path)
+    ap.add_argument("--table", type=pathlib.Path, default=NN / "../../documentation/00-thesis/monography/tables/ubm_reference.csv")
     args = ap.parse_args(argv)
     if args.self_test:
         return self_test()
@@ -647,7 +686,7 @@ def main(argv=None) -> int:
     out_csv = args.out_csv or (NN / "results/thesis/ubm_reference/ubm_reference_tests.csv")
     out_json = args.out_json or (NN / "results/thesis/ubm_reference/ubm_reference_report.json")
     run_compare(args.coretto_csv, args.biomex_csv, out_csv, out_json,
-                perfold_results=args.perfold_results, pfbiomex_results=args.pfbiomex_results)
+                perfold_results=args.perfold_results, pfbiomex_results=args.pfbiomex_results, table=args.table)
     return 0
 
 
