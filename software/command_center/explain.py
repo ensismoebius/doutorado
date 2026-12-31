@@ -241,6 +241,24 @@ EXPERIMENTS = {
 }
 
 # The signs of the boxes, for a window too low to show them under the map.
+TABS = {  # what each tab of the window is for
+    "guide": (("O que é", "O caminho completo da tese, um passo de cada vez: do computador sem nada instalado até o PDF pronto."),
+              ("Como usar", "Escolha um passo na lista e siga a página dele. O botão \"Rodar este passo\" faz o trabalho, e a página mostra o que saiu.")),
+    "run": (("O que é", "A lista de todos os comandos da tese e a saída do comando que está rodando."),
+            ("Como usar", "Clique em um comando para ler aqui o que ele faz. Os valores dele aparecem ao lado da lista, com o botão Rodar. Dois cliques rodam "
+                          "o comando na hora. Para rodar vários, marque as caixinhas e clique em \"Rodar marcados\".")),
+    "files": (("O que é", "As figuras, as tabelas e os PDFs que os comandos geraram. Os mais novos ficam no começo da lista."),
+              ("Como usar", "Clique em um arquivo para ver o conteúdo ao lado e ler aqui de qual comando ele veio. Dois cliques abrem o arquivo em outro programa.")),
+    "parameters": (("O que é", "Os valores que todos os programas da tese leem, organizados por assunto."),
+                   ("Como usar", "Escolha um assunto e mude o valor no próprio campo. Clique em um cartão para ler aqui o que o valor faz e o que rodar depois "
+                                 "de mudar. Nada é gravado antes de você clicar em Salvar.")),
+    "grid": (("O que é", "O mapa dos experimentos que rodam no grid, com o que já terminou e o que falta."),
+             ("Como usar", "Clique em um experimento do mapa ou em uma etapa para ler aqui o que é. O quadro abaixo das etapas mostra o próximo passo e o botão "
+                           "dele. As linhas do mapa ligam cada experimento aos que dependem dele.")),
+    "pi": (("O que é", "O tempo que cada rede leva para responder em um Raspberry Pi 3, o aparelho pequeno em que o sistema precisa funcionar."),
+           ("Como usar", "Ligue o aparelho e siga o botão do próximo passo. A tabela mostra a resposta mais lenta de cada caso.")),
+}
+
 SIGNS = (
     ("Seta rosa", "É a sua vez. Há um botão para clicar."),
     ("Triângulo azul", "O grid está trabalhando."),
@@ -252,6 +270,10 @@ SIGNS = (
     ("Traço cinza", "Ainda não existe um programa para esta etapa. Os resultados estão guardados."),
     ("Linha contínua", "O experimento de onde a linha sai precisa terminar antes do experimento seguinte."),
     ("Linha tracejada", "O resultado do experimento de onde a linha sai mostra se o experimento seguinte precisa rodar de novo."),
+    ("Ponto na linha", "As linhas se juntam ali. Os experimentos à direita dependem de todos os experimentos à esquerda que chegam ao ponto."),
+    ("Linha interrompida", "Uma linha passa por cima da outra. As duas não têm ligação."),
+    ("Cor da linha", "Cada linha tem a sua cor, de onde ela sai até a ponta das setas. A linha cinza leva ao texto da tese."),
+    ("Linha grossa", "Liga a caixa escolhida às outras. Passe o mouse em uma caixa para apagar as linhas que não são dela."),
 )
 
 

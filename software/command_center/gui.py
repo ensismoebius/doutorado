@@ -2,11 +2,10 @@
 
     software/command_center/run.sh
 
-- On the left: every command, by group, with a box to filter them. The list is read from the
-  repository (discovery.py), again on F5 and whenever the window gets the focus, so a new script
-  appears by itself, marked with ●. Choosing one opens, under the list, what it does, its values and "Rodar".
-- On the right, six tabs: the guide, from a downloaded repository to the final results; the output of the run; the files (pictures, PDFs, tables) beside a
-  preview; the parameters of the thesis, to change them; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
+- On the left: what was clicked last, explained; before any click, what the open tab is for.
+- On the right, six tabs: the guide, from a downloaded repository to the final results; the commands, with their values, "Rodar" and the output (the
+  list is read from the repository by discovery.py, again on F5 and whenever the window gets the focus, so a new script appears by itself, marked
+  with ●); the files (pictures, PDFs, tables) beside a preview; the parameters of the thesis, to change them; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
 
 The window only shows and asks. engine.py runs the commands, in a process of its own, and grid.py
 talks to the cluster; both do the same from a terminal.
@@ -26,12 +25,13 @@ import catalogue
 import descriptions
 import discovery
 import engine
+import explain
 import guide_state
 import menu
 import parameters
 import settings
 import valid
-from catalogue import NEEDS, OUT, REPO, Need, written
+from catalogue import NEEDS, OUT, REPO, Group, Need, written
 
 try:
     from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, Signal
@@ -602,19 +602,20 @@ class ValuesDialog(QDialog):
 
 
 class SidePanel(QFrame):
-    """Something about what was clicked, under the list of commands: a title with a ✕, a text that scrolls, and a foot that does not."""
+    """Something about what was clicked: a title, a text that scrolls, and a foot that does not."""
 
     def __init__(self, close_help):
-        """Start hidden; close_help: the tip of the ✕."""
+        """close_help: the tip of the ✕; with none there is no ✕, and the panel is always there."""
         super().__init__(frameShape=QFrame.Shape.StyledPanel)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(8, 6, 4, 6)
         top = QHBoxLayout()
         self.title = QLabel(wordWrap=True)
-        close = QPushButton("✕", flat=True, clicked=self.hide, toolTip=close_help)
-        close.setFixedWidth(28)
         top.addWidget(self.title, 1)
-        top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
+        if close_help:
+            close = QPushButton("✕", flat=True, clicked=self.hide, toolTip=close_help)
+            close.setFixedWidth(28)
+            top.addWidget(close, 0, Qt.AlignmentFlag.AlignTop)
         layout.addLayout(top)
         self.about = QLabel(wordWrap=True, textInteractionFlags=Qt.TextInteractionFlag.TextSelectableByMouse, alignment=Qt.AlignmentFlag.AlignTop)
         body = QWidget()
@@ -628,39 +629,15 @@ class SidePanel(QFrame):
         self.foot = QVBoxLayout()
         self.foot.setContentsMargins(0, 0, 4, 0)
         layout.addLayout(self.foot)
-        self.hide()
+        self.setVisible(not close_help)
 
     def head(self, text):
         """Set the title."""
         self.title.setText(f"<span style='font-size: 15px'><b>{text}</b></span>")
 
 
-class SideColumn(QSplitter):
-    """The commands and, under them, one SidePanel at a time. The height the author gives it by the divider stays."""
-
-    SHARE, TALLEST = 0.6, 560  # of the column, and in points
-
-    def __init__(self):
-        """Start with nothing."""
-        super().__init__(Qt.Orientation.Vertical, childrenCollapsible=False)
-        self.chosen = None  # the height the author gave
-        self.splitterMoved.connect(lambda *_: setattr(self, "chosen", max(self.sizes()[1:])))
-
-    def room(self, wanted=TALLEST):
-        """The height a panel that wants this much gets."""
-        whole = sum(self.sizes()) or self.height()
-        return self.chosen or int(min(wanted, self.TALLEST, whole * self.SHARE))
-
-    def open(self, panel, wanted=TALLEST):
-        """Show a panel in the place of the other."""
-        height, whole = self.room(wanted), sum(self.sizes()) or self.height()
-        for i in range(1, self.count()):
-            self.widget(i).setVisible(self.widget(i) is panel)
-        self.setSizes([whole - height, *(height if self.widget(i) is panel else 0 for i in range(1, self.count()))])
-
-
 class CommandPanel(SidePanel):
-    """What the chosen command does, its values, and the button that runs it."""
+    """The values of the chosen command, and the button that runs it. What it does is said on the left of the window."""
 
     run = Signal(str, list)  # the command and engine.py's arguments
     edited = Signal(str)  # the command whose values were touched, or put back
@@ -688,10 +665,10 @@ class CommandPanel(SidePanel):
 
     # Its content
 
-    def show_command(self, name, target, about):
+    def show_command(self, name, target):
         """Show a command, with the values typed for it before, if any."""
         self.head(target.label)
-        self.about.setText(about)
+        self.about.hide()
         if self.form is None or self.form.name != name or self.form.target != target:
             if self.form is not None:
                 for old in (self.form.trial, self.form):
@@ -701,7 +678,8 @@ class CommandPanel(SidePanel):
                 self.form = ValuesForm(name, target, narrow=True)
             except (SyntaxError, ValueError) as error:  # a script that cannot be read cannot be filled in; its own run will say more
                 self.form = None
-                self.about.setText(f"{about}<br><span style='color:{RED}'>Não consegui ler os parâmetros do script: {error}</span>")
+                self.about.setText(f"<span style='color:{RED}'>Não consegui ler os parâmetros do script: {error}</span>")
+                self.about.show()
                 self.follow()
                 return
             if name in self.kept:
@@ -748,23 +726,25 @@ class CommandPanel(SidePanel):
 
 
 class Description(SidePanel):
-    """What a step or an experiment of the grid, or a parameter of the thesis, is: only after a click, until it is closed."""
+    """The left of the window: what was clicked last. With nothing clicked, what the open tab is for."""
 
     def __init__(self):
-        """Start hidden."""
-        super().__init__("Fechar (Esc). Clicar de novo no que é explicado aqui abre outra vez")
+        """Always there; the divider beside it can close it."""
+        super().__init__("")
+        self.setMinimumWidth(230)
+        self.resting = ("", "")
+
+    def rest(self, title, text):
+        """What to say while nothing is clicked."""
+        self.resting = (title, text)
+        self.show_text("", "")
 
     def show_text(self, title, text):
-        """Show an explanation, no taller than it needs; no title closes it."""
-        if not title:
-            self.hide()
-            return
+        """Show an explanation; with no title, what the tab is for."""
+        title, text = (title, text) if title else self.resting
         self.head(title)
         self.about.setText(text)
         self.scroll.verticalScrollBar().setValue(0)
-        column = self.parentWidget()
-        width = column.width() - 40
-        column.open(self, self.about.heightForWidth(width) + self.title.heightForWidth(width - 28) + 34)
 
 
 # ── The window ────────────────────────────────────────────────────────────────────────────────
@@ -788,11 +768,13 @@ class Window(QMainWindow):
         self.total = self.finished = self.failed = 0
         central = QWidget()
         layout = QVBoxLayout(central)
-        self.split = QSplitter(Qt.Orientation.Horizontal, childrenCollapsible=False)
-        self.split.addWidget(self.build_left())
+        self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.description = Description()
+        self.split.addWidget(self.description)
         self.split.addWidget(self.build_tabs())
+        self.split.setCollapsible(1, False)  # the description can be put away by the divider
         self.split.setStretchFactor(1, 1)
-        self.split.setSizes([420, 1080])
+        self.split.setSizes([330, 1170])
         layout.addWidget(self.split, 1)
         layout.addLayout(self.build_bottom())
         self.setCentralWidget(central)
@@ -801,13 +783,13 @@ class Window(QMainWindow):
         self.panel.said.connect(lambda text: self.runner.running() or self.status.setText(text))
         QShortcut(QKeySequence(Qt.Key.Key_Escape), self, self.close_boxes)
         QShortcut(QKeySequence.StandardKey.Refresh, self, self.scan)
-        QShortcut(QKeySequence.StandardKey.Find, self, self.filter.setFocus)
+        QShortcut(QKeySequence.StandardKey.Find, self, self.find)
         self.scan()
 
     # Layout
 
-    def build_left(self):
-        """The commands."""
+    def build_run(self):
+        """The commands, and beside them the values of the chosen one over the output of what runs."""
         self.filter = QLineEdit(placeholderText="Procurar um comando (Ctrl+F)", clearButtonEnabled=True)
         self.filter.textChanged.connect(self.apply_filter)
         self.commands = QTreeWidget(columnCount=2, uniformRowHeights=True)
@@ -836,20 +818,27 @@ class Window(QMainWindow):
         legend = QLabel(LEGEND, wordWrap=True)
         legend.setStyleSheet(f"color: {GREY}")
         column.addWidget(legend)
-        self.panel, self.description = CommandPanel(), Description()
-        self.column = SideColumn()
-        for part in (top, self.panel, self.description):
-            self.column.addWidget(part)
-        self.column.setStretchFactor(0, 1)
-        return self.column
+        self.panel = CommandPanel()
+        self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=50000, placeholderText="A saída do comando aparece aqui.")
+        self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
+        self.work = QSplitter(Qt.Orientation.Vertical, childrenCollapsible=False)
+        self.work.addWidget(self.panel)
+        self.work.addWidget(self.log)
+        self.work.setStretchFactor(1, 1)
+        self.work.setSizes([400, 300])
+        run = QSplitter(Qt.Orientation.Horizontal, childrenCollapsible=False)
+        run.addWidget(top)
+        run.addWidget(self.work)
+        run.setStretchFactor(1, 1)
+        run.setSizes([400, 700])
+        return run
 
     def build_tabs(self):
-        """The output, the files, the grid and the Raspberry Pi."""
+        """The guide, the commands, the files, the parameters, the grid and the Raspberry Pi."""
         from grid_panel import GridPanel  # here, so that a problem with the grid files does not stop the window
         self.tabs = QTabWidget()
-        self.log = QPlainTextEdit(readOnly=True, maximumBlockCount=50000)
-        self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
-        self.tabs.addTab(self.log, "Execução")  # the guide's tab is put before it, below: it needs the grid's
+        self.run_tab = self.build_run()
+        self.tabs.addTab(self.run_tab, "Execução")  # the guide's tab is put before it, below: it needs the grid's
         self.tabs.addTab(self.build_files(), "Arquivos")
         from parameters_panel import ParametersPanel
         self.parameters = ParametersPanel(lambda: {f"{g}:{t}": target.label for g, group in self.groups.items() for t, target in group.targets.items()},
@@ -872,12 +861,12 @@ class Window(QMainWindow):
         self.guide.run.connect(lambda name, arguments: self.enqueue(name, arguments, False))
         self.guide.settings_wanted.connect(self.open_settings)
         self.guide.show_file.connect(self.show_result)
-        self.guide.see_output.connect(lambda: self.tabs.setCurrentWidget(self.log))
+        self.guide.see_output.connect(lambda: self.tabs.setCurrentWidget(self.run_tab))
         self.guide.see_grid.connect(lambda: self.tabs.setCurrentWidget(self.grid))
         self.runner.line.connect(self.guide.take_line)
         self.runner.ended.connect(self.guide.command_ended)
         self.tabs.insertTab(0, self.guide, "Guia")
-        self.tabs.setCurrentWidget(self.guide if self.guide_first() else self.log)
+        self.tabs.setCurrentWidget(self.guide if self.guide_first() else self.run_tab)
         self.tabs.currentChanged.connect(self.tab_changed)
         self.tab_changed(0)
         return self.tabs
@@ -897,17 +886,32 @@ class Window(QMainWindow):
         self.preview.show_file(path)
 
     def tab_changed(self, _index):
-        """Only the grid and the parameters have explanations; while the grid is not shown its width must not widen the window."""
+        """Say what the tab is for; while the grid is not shown its width must not widen the window."""
+        self.description.rest(*self.about_tab())
         policy = QSizePolicy.Policy.Preferred if self.tabs.currentWidget() is self.grid else QSizePolicy.Policy.Ignored
         self.grid.setSizePolicy(policy, QSizePolicy.Policy.Preferred)
         if self.tabs.currentWidget() is self.grid:
             self.grid.shown()
-        self.description.hide()  # it was about the other tab
         if self.tabs.currentWidget() is self.parameters:
             self.parameters.shown()
+        if self.tabs.currentWidget() is self.run_tab and self.chosen():
+            self.describe()
         self.pi.shown() if self.tabs.currentWidget() is self.pi else self.pi.hidden()
         if self.tabs.currentWidget() is self.guide:
             self.guide.refresh()
+
+    def about_tab(self):
+        """(title, text) of the open tab, for the left of the window."""
+        tab = next(name for name, widget in (("guide", self.guide), ("run", self.run_tab), ("files", self.files_tab), ("parameters", self.parameters),
+                                             ("grid", self.grid), ("pi", self.pi)) if widget is self.tabs.currentWidget())
+        return self.tabs.tabText(self.tabs.currentIndex()), explain.as_paragraphs(explain.TABS[tab], BLUE)
+
+    def find(self):
+        """Ctrl+F: the search of the open tab, or the one of the commands."""
+        own = {self.parameters: self.parameters.filter, self.files_tab: self.file_filter}.get(self.tabs.currentWidget())
+        if own is None:
+            self.tabs.setCurrentWidget(self.run_tab)
+        (own or self.filter).setFocus()
 
     def build_files(self):
         """The files the commands wrote, beside a preview of the selected one."""
@@ -918,6 +922,7 @@ class Window(QMainWindow):
         self.files.header().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.files.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         self.files.currentItemChanged.connect(lambda item, _: self.preview.show_file(self.path_of(item)))
+        self.files.itemClicked.connect(self.about_file)
         self.files.itemDoubleClicked.connect(lambda item, _: self.path_of(item) and open_outside(self, self.path_of(item)))
         self.file_filter = QLineEdit(placeholderText="Procurar um arquivo", clearButtonEnabled=True)
         self.file_filter.textChanged.connect(lambda text: self.filter_tree(self.files, text))
@@ -1107,11 +1112,9 @@ class Window(QMainWindow):
         """Say what a clicked category is for."""
         if item.parent() is None:
             self.description.show_text(item.text(0), item.toolTip(0))
-        else:
-            self.description.hide()
 
     def describe(self, *_):
-        """Show the selected command in its panel: what it does, and its values."""
+        """Show the selected command: what it does on the left, and its values over the output."""
         name = self.chosen()
         if name is None:
             self.panel.hide()
@@ -1130,24 +1133,10 @@ class Window(QMainWindow):
         lines.append(self.about_valid(name, target))
         lines += [f"<span style='color:{GREY}'>Arquivo: {target.source}</span>"] if target.source else []
         lines.append(f"<span style='color:{GREY}'>No terminal: run.sh {name}</span>")
-        self.panel.show_command(name, target, "<br>".join(line for line in lines if line))
-        if self.panel.isVisible():
-            return
-        row = self.commands.visualItemRect(self.commands.currentItem())
-        bottom = self.commands.viewport().mapTo(self.column, row.bottomLeft()).y()
-        # Opening would put the panel under the pointer: give a double click the time to be one.
-        covered = self.column.isVisible() and bottom > self.column.height() - self.column.room() - 60
-        if covered:
-            QTimer.singleShot(QApplication.doubleClickInterval(), self, self.open_panel)
-        else:
-            self.open_panel()
-
-    def open_panel(self):
-        """Show the chosen command's panel, keeping the command in sight."""
-        if self.chosen() is None:
-            return
-        self.column.open(self.panel)
-        QTimer.singleShot(0, self, lambda: self.commands.currentItem() and self.commands.scrollToItem(self.commands.currentItem()))
+        if self.tabs.currentWidget() is self.run_tab:
+            self.description.show_text(target.label, "<br>".join(line for line in lines if line))
+        self.panel.show_command(name, target)
+        self.panel.show()
 
     def about_valid(self, name, target):
         """What is kept of the last run that ended well, and where it differs from the values of now."""
@@ -1167,9 +1156,9 @@ class Window(QMainWindow):
         return f"<span style='color:{ORANGE}'>{what}: {text.replace('<', '&lt;')}</span>"
 
     def close_boxes(self):
-        """Close what is under the list."""
+        """Put away the values of the command, and what was explained."""
         self.panel.hide()
-        self.description.hide()
+        self.description.show_text("", "")
 
     def mark_edited(self, name):
         """A pencil beside the commands whose values were changed and will run changed."""
@@ -1204,7 +1193,6 @@ class Window(QMainWindow):
         """A double click: run the chosen command as its panel shows it, unless a value has to be confirmed there first."""
         self.describe()
         if self.target(self.chosen()).asks:
-            self.open_panel()
             self.panel.go.setFocus()
         else:
             self.panel.start()
@@ -1268,7 +1256,7 @@ class Window(QMainWindow):
         self.progress.setValue(self.finished)
         self.stop_button.setEnabled(True)
         if show:
-            self.tabs.setCurrentWidget(self.log)
+            self.tabs.setCurrentWidget(self.run_tab)
         self.runner.add(name, arguments)
         self.command_started(self.runner.current)  # again: there may be one more waiting now
 
@@ -1356,6 +1344,21 @@ class Window(QMainWindow):
         self.scan()
 
     # Files
+
+    def about_file(self, item, *_):
+        """Say where a clicked file comes from, or what a clicked command or category makes."""
+        path, above = self.path_of(item), item.parent() if self.path_of(item) else item
+        maker = next((target for group in self.groups.values() for target in group.targets.values() if above and target.label == above.text(0)), None)
+        if maker is None and path is not None:
+            name = next((n for n, run in self.history.items() if str(path.relative_to(REPO)) in run.get("files", [])), None)
+            maker = self.target(name) if name and name.partition(":")[2] in self.groups.get(name.partition(":")[0], Group("", {})).targets else None
+        rows = [("Pasta", str(path.parent.relative_to(REPO))), ("Data", when(path.stat().st_mtime))] if path and path.is_file() else []
+        text = explain.as_paragraphs(rows, BLUE)
+        if maker:
+            text += explain.as_paragraphs([("Gerado pelo comando", maker.label)], BLUE) + descriptions.html(maker.help)
+        elif path is None:
+            return self.description.show_text("", "")
+        self.description.show_text(path.name.replace("_", "_\u200b") if path else maker.label, text)  # a long name may break its line after each _
 
     def draw_files(self, media):
         """List the files by command, newest run first on top, keeping the selected one."""

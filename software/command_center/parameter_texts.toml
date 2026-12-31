@@ -3,7 +3,8 @@
 #
 # [section."<name>"]    label, about (one sentence), after (what to do after a change: a name of AFTER in parameter_file.py)
 # [field."<name>"]      label, what (o que é), does (o que faz), why (para que serve), how (como usar)
-#   optional:           unit; min, max (included); above (not included); choices; whole = false (a list of whole numbers that takes decimals);
+#   optional:           count (of a list whose length cannot change); double (a list [2n, n], of which only n is chosen); item (what each value of a list is called), columns and units (for a list
+#                       of rows with several numbers); unit; min, max (included); above (not included); choices; whole = false (a list of whole numbers that takes decimals);
 #                       even, power_of_two, ascending; care (a warning); locked (why it cannot be changed here)
 # tests/test_parameters_tab.py fails when a parameter has no text, or a text has no parameter.
 
@@ -21,6 +22,7 @@ does = "Define os pesos iniciais das redes, a ordem das gravações no treino e 
 why = "Com a mesma semente, outra pessoa roda o experimento e obtém os mesmos resultados."
 how = "Escreva um número inteiro maior que zero. Um número não é melhor que outro. Troque só para verificar se as conclusões se mantêm com outros sorteios."
 min = 1
+max = 2000000000
 
 [field."experiment.seed.eeg_pairing"]
 label = "Semente do par de voz e EEG imaginado"
@@ -29,6 +31,7 @@ does = "Decide qual gravação de EEG da fala imaginada acompanha cada gravaçã
 why = "A voz e a fala imaginada foram gravadas em momentos diferentes. A fusão das duas precisa de pares, e a semente mantém os mesmos pares em todos os experimentos."
 how = "Escreva um número inteiro maior que zero. Os resultados com fala imaginada mudam um pouco com outro número."
 min = 1
+max = 2000000000
 
 [field."experiment.seed.degradation"]
 label = "Semente da alteração da voz"
@@ -37,6 +40,7 @@ does = "Define o ruído do sussurro e as variações sorteadas em cada gravaçã
 why = "Todas as redes recebem as mesmas gravações alteradas, e a comparação entre elas fica justa."
 how = "Escreva um número inteiro maior que zero. A calibração da disfonia usa a mesma semente e precisa rodar antes dos experimentos."
 min = 1
+max = 2000000000
 
 [field."experiment.seed.repeats"]
 label = "Repetições de cada configuração"
@@ -104,7 +108,7 @@ label = "Medidas de cada faixa"
 what = "A lista de medidas calculadas em cada faixa de frequência."
 does = "Cada medida acrescenta um número por faixa ao vetor de características."
 why = "Cada medida descreve um lado do sinal, como a energia, a regularidade ou a variação entre períodos."
-how = "Escreva os nomes separados por ponto e vírgula. Para testar o efeito de uma medida, retire o nome dela da lista."
+how = "Marque as medidas que entram. Para testar o efeito de uma, desmarque só ela."
 choices = ["energy", "zcr", "entropy", "teager", "jitter", "shimmer"]
 care = "O tamanho do vetor muda com a lista. As figuras e as tabelas que mostram esse tamanho precisam ser conferidas."
 
@@ -114,8 +118,9 @@ label = "Níveis testados em todos os sinais"
 what = "Os níveis de decomposição comparados no primeiro teste de níveis, para a voz e para o EEG."
 does = "Para cada nível da lista, o teste calcula todas as características manuais e mede o quanto elas separam os locutores."
 why = "Esse teste mostra qual nível usar em cada sinal."
-how = "Escreva números inteiros separados por ponto e vírgula. Cada nível a mais dobra o número de faixas de frequência."
+how = "Marque os níveis do teste. Cada nível a mais dobra o número de faixas de frequência."
 min = 1
+ascending = true
 
 [field."experiment.dtwpt.eeg_level_sweep"]
 max = 8
@@ -123,8 +128,9 @@ label = "Níveis baixos testados só no EEG"
 what = "Os níveis de decomposição acrescentados ao teste do EEG."
 does = "Estende o teste de níveis do EEG com níveis menores que os do primeiro teste."
 why = "O EEG tem poucas frequências úteis, e um nível baixo pode separar melhor os locutores."
-how = "Escreva números inteiros separados por ponto e vírgula. Um nível que também está no outro teste liga os dois e permite conferir se eles concordam."
+how = "Marque os níveis do teste. Um nível que também está no outro teste liga os dois e permite conferir se eles concordam."
 min = 1
+ascending = true
 
 [field."experiment.dtwpt.level_voice"]
 max = 11
@@ -165,6 +171,7 @@ how = "Escreva uma potência de 2, como 512, 1024 ou 2048. Para saber a duraçã
 unit = "amostras"
 min = 2
 power_of_two = true
+max = 32768
 
 [field."experiment.dtwpt.hop_samples"]
 label = "Passo entre os quadros"
@@ -193,41 +200,45 @@ locked = "O programa em C++ aceita só este valor. Para usar outro, é preciso m
 [field."experiment.autoencoder.sizes_tiny"]
 label = "Camadas da versão pequena (tiny)"
 what = "O número de neurônios das duas camadas do codificador na menor versão."
-does = "O primeiro número é a camada do meio. O segundo é o vetor que resume a gravação."
+does = "O número escolhido é o tamanho do vetor que resume a gravação. A camada do meio, antes dele, tem o dobro."
 why = "Mostra se um resumo bem curto ainda separa os locutores."
-how = "Escreva dois números inteiros separados por ponto e vírgula. O primeiro é sempre o dobro do segundo, porque o programa monta a rede assim."
+how = "Escolha só o tamanho do vetor que resume a gravação. A camada do meio tem sempre o dobro e é calculada sozinha."
 min = 1
+double = true
 
 [field."experiment.autoencoder.sizes_small"]
 label = "Camadas da versão média (small)"
 what = "O número de neurônios das duas camadas do codificador na versão média."
-does = "O primeiro número é a camada do meio. O segundo é o vetor que resume a gravação."
+does = "O número escolhido é o tamanho do vetor que resume a gravação. A camada do meio, antes dele, tem o dobro."
 why = "Fica entre a menor e a maior versão e mostra como o tamanho afeta o resultado."
-how = "Escreva dois números inteiros separados por ponto e vírgula. O primeiro é sempre o dobro do segundo, porque o programa monta a rede assim."
+how = "Escolha só o tamanho do vetor que resume a gravação. A camada do meio tem sempre o dobro e é calculada sozinha."
 min = 1
+double = true
 
 [field."experiment.autoencoder.sizes_base"]
 label = "Camadas da versão grande (base)"
 what = "O número de neurônios das duas camadas do codificador na maior versão."
-does = "O primeiro número é a camada do meio. O segundo é o vetor que resume a gravação."
+does = "O número escolhido é o tamanho do vetor que resume a gravação. A camada do meio, antes dele, tem o dobro."
 why = "Mostra se um resumo mais comprido compensa o custo de uma rede maior."
-how = "Escreva dois números inteiros separados por ponto e vírgula. O primeiro é sempre o dobro do segundo, porque o programa monta a rede assim."
+how = "Escolha só o tamanho do vetor que resume a gravação. A camada do meio tem sempre o dobro e é calculada sozinha."
 min = 1
+double = true
 
 [field."experiment.autoencoder.depths"]
 label = "Quantidades de camadas testadas"
 what = "Quantas camadas o codificador tem no teste dos autoencoders mais profundos."
 does = "Para cada quantidade da lista, o teste treina autoencoders com camadas a mais antes do vetor final."
 why = "Mostra se uma rede mais profunda resume melhor o espectro."
-how = "Escreva números inteiros a partir de 3, separados por ponto e vírgula. A versão com duas camadas já existe e não entra na lista. Cada camada tem o dobro da seguinte, e a primeira não pode ser maior que a entrada."
+how = "Use uma caixa para cada quantidade, a partir de 3. A versão com duas camadas já existe e não entra na lista. Cada camada tem o dobro da seguinte, e a primeira não pode ser maior que a entrada."
 min = 3
+ascending = true
 
 [field."experiment.autoencoder.encodings"]
 label = "Formas de transformar o sinal em pulsos"
 what = "As codificações de entrada testadas no autoencoder com pulsos (SNN-AE)."
 does = "Cada codificação da lista vira um autoencoder a mais em cada tamanho."
 why = "O teste mostra qual forma de entrada preserva melhor a informação do sinal."
-how = "Escreva os nomes separados por ponto e vírgula: direct entrega o valor direto à rede, latency usa o instante do pulso e poisson usa a quantidade de pulsos."
+how = "Marque as formas testadas: direct entrega o valor direto à rede, latency usa o instante do pulso e poisson usa a quantidade de pulsos."
 choices = ["direct", "latency", "poisson"]
 
 [field."experiment.autoencoder.snn_time_steps"]
@@ -325,7 +336,7 @@ label = "Reinícios do potencial testados"
 what = "As outras formas de reiniciar o potencial depois do disparo, testadas nos autoencoders e nas redes de autenticação."
 does = "Cada forma da lista vira uma rede a mais no teste de neurônios."
 why = "Mostra se a forma de reinício muda o erro."
-how = "Escreva os nomes separados por ponto e vírgula. A forma que já é usada como referência não entra na lista."
+how = "Marque as formas testadas. A que já é usada como referência não entra na lista."
 choices = ["zero", "subtract"]
 
 [field."experiment.autoencoder.ablation_surrogates"]
@@ -333,7 +344,7 @@ label = "Gradientes substitutos testados"
 what = "As outras curvas usadas no lugar da derivada do disparo, testadas nos autoencoders e nas redes de autenticação."
 does = "Cada curva da lista vira uma rede a mais no teste de neurônios."
 why = "O disparo não tem derivada útil, e o treino usa uma curva no lugar dela. O teste mostra se a escolha da curva importa."
-how = "Escreva os nomes separados por ponto e vírgula. A curva que já é usada como referência não entra na lista."
+how = "Marque as curvas testadas. A que já é usada como referência não entra na lista."
 choices = ["exponential", "fast_sigmoid", "sigmoid", "piecewise_linear"]
 
 # ── PCA ─────────────────────────────────────────────────────────────────────
@@ -348,9 +359,10 @@ label = "Tamanhos do vetor da PCA"
 what = "Quantos números a PCA guarda de cada gravação."
 does = "Cada tamanho da lista vira um extrator a mais na comparação."
 why = "Mostra quanto o espectro pode ser reduzido sem perder o que distingue as pessoas."
-how = "Escreva números inteiros de 1 a 256, separados por ponto e vírgula. Um tamanho novo entra também na lista do estudo dos vetores curtos."
+how = "Use uma caixa para cada tamanho, de 1 a 256. Um tamanho novo entra também na lista do estudo dos vetores curtos."
 min = 1
 max = 256
+ascending = true
 
 # ── DSNN ────────────────────────────────────────────────────────────────────
 
@@ -372,8 +384,9 @@ label = "Outros números de passos testados"
 what = "Os números de passos de tempo comparados com o valor de referência."
 does = "Cada número da lista vira uma rede a mais no teste de neurônios."
 why = "Mostra se a rede precisa de tantos passos ou se responde bem com menos."
-how = "Escreva números inteiros separados por ponto e vírgula. O valor de referência não entra na lista."
+how = "Use uma caixa para cada número de passos. O valor de referência não entra na lista."
 min = 1
+ascending = true
 
 [field."experiment.dsnn.membrane_reset"]
 label = "Reinício do potencial"
@@ -419,7 +432,7 @@ label = "Outras ativações testadas"
 what = "As funções de ativação comparadas com a de referência."
 does = "Cada função da lista vira uma rede a mais no teste de neurônios."
 why = "Dá à ANN gêmea a mesma chance de ajuste que a DSNN recebe."
-how = "Escreva os nomes separados por ponto e vírgula. A função de referência não entra na lista."
+how = "Marque as funções testadas. A de referência não entra na lista."
 choices = ["relu", "leaky_relu", "tanh"]
 
 # ── Treino do classificador ─────────────────────────────────────────────────
@@ -505,23 +518,25 @@ label = "Quantidades de neurônios testadas"
 what = "O número de neurônios da camada oculta em cada opção de rede."
 does = "Cada valor é combinado com todas as outras opções desta seção."
 why = "Uma rede pequena pode não aprender, e uma rede grande pode decorar. A escolha fica com os dados de treino."
-how = "Escreva números inteiros separados por ponto e vírgula. Um valor a mais aumenta o número de treinos de todas as dobras."
+how = "Use uma caixa para cada quantidade. Um valor a mais aumenta o número de treinos de todas as dobras."
 min = 1
+ascending = true
 
 [field."experiment.selection.residual_blocks"]
 label = "Quantidades de blocos residuais testadas"
 what = "Quantos blocos com conexão residual vêm depois da primeira camada, em cada opção de rede."
 does = "Cada valor é combinado com todas as outras opções desta seção. O valor zero deixa só a primeira camada."
 why = "Mostra se uma rede mais profunda ajuda a reconhecer a pessoa."
-how = "Escreva números inteiros a partir de 0, separados por ponto e vírgula. Um valor a mais aumenta o número de treinos de todas as dobras."
+how = "Use uma caixa para cada quantidade, a partir de 0. Um valor a mais aumenta o número de treinos de todas as dobras."
 min = 0
+ascending = true
 
 [field."experiment.selection.learning_rates"]
 label = "Taxas de aprendizado testadas"
 what = "Os tamanhos de ajuste dos pesos em cada opção de rede."
 does = "Cada valor é combinado com todas as outras opções desta seção."
 why = "A melhor taxa depende do tamanho da rede, e por isso ela é escolhida junto."
-how = "Escreva números maiores que zero, separados por ponto e vírgula. Um valor a mais aumenta o número de treinos de todas as dobras."
+how = "Use uma caixa para cada taxa. Um valor a mais aumenta o número de treinos de todas as dobras."
 above = 0
 
 [field."experiment.selection.weight_decays"]
@@ -529,8 +544,9 @@ label = "Reduções dos pesos testadas"
 what = "As forças que puxam os pesos para zero em cada opção de rede."
 does = "Cada valor é combinado com todas as outras opções desta seção. O valor zero desliga a redução."
 why = "Mostra se segurar o crescimento dos pesos ajuda a rede com pessoas novas."
-how = "Escreva números a partir de 0, separados por ponto e vírgula. Um valor a mais aumenta o número de treinos de todas as dobras."
+how = "Use uma caixa para cada valor. O 0 é a rede sem redução dos pesos. Um valor a mais aumenta o número de treinos de todas as dobras."
 min = 0
+ascending = true
 
 [field."experiment.selection.pfskip_hidden_width"]
 label = "Neurônios no teste da conexão residual"
@@ -546,9 +562,10 @@ label = "Profundidades no teste da conexão residual"
 what = "Quantos blocos a rede tem no teste que compara a rede com e sem a conexão residual."
 does = "Para cada valor maior que zero, o teste treina uma rede com a conexão e outra sem."
 why = "A conexão residual foi criada para redes profundas. O teste mostra a partir de quantos blocos ela faz diferença."
-how = "Escreva pelo menos cinco números inteiros, em ordem crescente, separados por ponto e vírgula. A lista começa com 0, que é a rede sem blocos, e precisa ter o 1."
 care = "O relatório desse teste compara profundidades específicas. Se a lista mudar, confira o relatório e o texto do capítulo 4."
 min = 0
+count = 5
+how = "Troque o valor em qualquer uma das cinco caixas. O 0, que é a rede sem blocos, e o 1 precisam ficar. O relatório usa a posição de cada valor, e por isso a lista tem sempre cinco."
 
 [field."experiment.selection.pflvl4_dtwpt_level"]
 max = 8
@@ -571,39 +588,49 @@ label = "Graus de mistura com sussurro"
 what = "Quanto da voz é trocado por sussurro em cada teste."
 does = "O valor 0,5 mistura metade voz e metade sussurro. O valor 1 deixa só o sussurro."
 why = "Mostra como o erro sobe à medida que a voz fica mais soprosa."
-how = "Escreva números maiores que 0 e até 1, separados por ponto e vírgula. A voz sem alteração já entra nas tabelas e não precisa estar na lista."
+how = "Use uma caixa para cada grau, maior que 0 e até 1. O valor 0,25 troca um quarto da voz por sussurro. A voz sem alteração já entra nas tabelas e não precisa estar na lista."
 care = "As tabelas da tese têm uma coluna para cada grau. Se a quantidade de graus mudar, as tabelas do capítulo 4 precisam ser refeitas à mão."
 above = 0
 max = 1
+item = "Grau"
+ascending = true
 
 [field."experiment.dysphonia.world_rough_targets"]
 label = "Graus de voz áspera"
 what = "A irregularidade desejada em cada grau de voz áspera: a variação do tom e a variação do volume."
 does = "Cada par de valores vira um grau de voz áspera criado pelo programa WORLD."
 why = "Imita a rouquidão, em que as cordas vocais vibram de forma irregular."
-how = "Escreva os dois valores de cada grau com uma barra no meio, e separe os graus com ponto e vírgula. Exemplo: 0,5 / 0,5; 1 / 1. O primeiro é a variação do tom em %, e o segundo é a variação do volume em dB."
+how = "Cada linha da tabela é um grau, com duas colunas: a variação do tom e a variação do volume. O × retira um grau, e o botão embaixo acrescenta outro."
 care = "Depois de mudar, a calibração da disfonia precisa rodar antes dos experimentos."
 above = 0
+item = "Grau"
+columns = ["Variação do tom", "Variação do volume"]
+units = ["%", "dB"]
+ascending = true
 
 [field."experiment.dysphonia.world_tremor_depths_pct"]
 label = "Graus de voz trêmula"
 what = "Quanto o tom da voz sobe e desce em cada grau de tremor."
 does = "Cada valor vira um grau de voz trêmula criado pelo programa WORLD."
 why = "Imita o tremor vocal, em que o tom oscila algumas vezes por segundo."
-how = "Escreva números maiores que zero, separados por ponto e vírgula. O valor 4 faz o tom oscilar 4% em torno do normal."
+how = "Use uma caixa para cada grau. O valor 4 faz o tom oscilar 4% em torno do normal."
 unit = "%"
 care = "Depois de mudar, a calibração da disfonia precisa rodar antes dos experimentos."
 above = 0
 whole = false
+item = "Grau"
+ascending = true
 
 [field."experiment.dysphonia.world_break_rates_per_s"]
 label = "Falhas de voz por segundo"
 what = "Quantas falhas a voz tem por segundo em cada grau."
 does = "Cada valor cria dois testes: um em que o tom salta e outro em que a voz some por um instante."
 why = "Imita a voz que falha no meio da fala."
-how = "Escreva números maiores que zero, separados por ponto e vírgula. O valor 0,5 é uma falha a cada 2 segundos."
+how = "Use uma caixa para cada grau. O valor 0,5 é uma falha a cada 2 segundos."
 unit = "falhas por segundo"
 above = 0
+item = "Grau"
+ascending = true
 
 [field."experiment.dysphonia.tremor_rate_hz"]
 label = "Velocidade do tremor"
@@ -622,6 +649,7 @@ why = "Mantém o mesmo tipo de falha, para a comparação mostrar só o efeito d
 how = "Escreva um número maior que zero, em milissegundos. Depois, rode a calibração da disfonia antes dos experimentos."
 unit = "ms"
 above = 0
+max = 500
 
 # ── Calibração da disfonia ──────────────────────────────────────────────────
 
@@ -743,7 +771,7 @@ label = "Variações do tom testadas"
 what = "Os valores pedidos ao programa WORLD para a variação do tom."
 does = "Para cada valor, a calibração altera a voz, mede o resultado no Praat e desenha uma curva."
 why = "O valor medido nunca é igual ao pedido. A curva mostra o que pedir para chegar ao grau desejado."
-how = "Escreva números crescentes separados por ponto e vírgula. A lista precisa ir além do maior grau planejado."
+how = "Use uma caixa para cada valor. Eles se ordenam sozinhos, e o maior precisa passar do maior grau planejado."
 unit = "%"
 above = 0
 
@@ -753,7 +781,7 @@ label = "Variações do volume testadas"
 what = "Os valores pedidos ao programa WORLD para a variação do volume."
 does = "Para cada valor, a calibração altera a voz, mede o resultado no Praat e desenha uma curva."
 why = "O valor medido nunca é igual ao pedido. A curva mostra o que pedir para chegar ao grau desejado."
-how = "Escreva números crescentes separados por ponto e vírgula. A lista precisa ir além do maior grau planejado."
+how = "Use uma caixa para cada valor. Eles se ordenam sozinhos, e o maior precisa passar do maior grau planejado."
 unit = "dB"
 above = 0
 
@@ -763,7 +791,7 @@ label = "Forças do tremor testadas"
 what = "Os valores pedidos ao programa WORLD para a força do tremor."
 does = "Para cada valor, a calibração altera a voz, mede o resultado e desenha uma curva."
 why = "O valor medido nunca é igual ao pedido. A curva mostra o que pedir para chegar ao grau desejado."
-how = "Escreva números crescentes separados por ponto e vírgula. A lista precisa ir além do maior grau planejado."
+how = "Use uma caixa para cada valor. Eles se ordenam sozinhos, e o maior precisa passar do maior grau planejado."
 unit = "%"
 above = 0
 whole = false
@@ -774,7 +802,7 @@ label = "Alternâncias do período testadas"
 what = "Os valores pedidos para a diferença de duração entre uma vibração e a seguinte."
 does = "Para cada valor, a calibração cria uma voz com vibrações que alternam entre longas e curtas, e mede o resultado."
 why = "Imita a voz dupla (diplofonia), em que se ouvem dois tons ao mesmo tempo."
-how = "Escreva números crescentes separados por ponto e vírgula."
+how = "Use uma caixa para cada valor. Eles se ordenam sozinhos."
 unit = "%"
 above = 0
 whole = false
@@ -785,7 +813,7 @@ label = "Alternâncias do volume testadas"
 what = "Os valores pedidos para a diferença de volume entre uma vibração e a seguinte."
 does = "Para cada valor, a calibração cria uma voz com vibrações que alternam entre fortes e fracas, e mede o resultado."
 why = "Imita a voz dupla (diplofonia), em que se ouvem dois tons ao mesmo tempo."
-how = "Escreva números crescentes separados por ponto e vírgula."
+how = "Use uma caixa para cada valor. Eles se ordenam sozinhos."
 unit = "dB"
 above = 0
 
@@ -994,6 +1022,7 @@ does = "Com o mesmo número, o teste repete os mesmos embaralhamentos."
 why = "O valor de p da tese pode ser reproduzido por outra pessoa."
 how = "Escreva um número inteiro. Se o valor de p mudar muito com outra semente, aumente o número de embaralhamentos."
 min = 0
+max = 2000000000
 
 [section."report.response_time"]
 label = "Tempo de resposta no Raspberry Pi"
@@ -1028,7 +1057,7 @@ label = "Tamanhos de vetor comparados"
 what = "Quantas características os vetores têm no estudo."
 does = "Para cada tamanho, o estudo mede a pontuação paraconsistente e o erro da autenticação."
 why = "Mostra se a pontuação e o erro concordam sobre o melhor tamanho."
-how = "Escreva números inteiros crescentes separados por ponto e vírgula. A lista precisa ter o 8, o 16 e todos os tamanhos da PCA."
+how = "Use uma caixa para cada tamanho. Eles se ordenam sozinhos. A lista precisa ter o 8, o 16 e todos os tamanhos da PCA."
 care = "Um tamanho novo exige rodar de novo as medidas com dados reais, e não só a simulação."
 min = 1
 max = 256
@@ -1072,6 +1101,7 @@ does = "Com o mesmo número, a simulação repete os mesmos sorteios."
 why = "Os valores da tese podem ser reproduzidos por outra pessoa."
 how = "Escreva um número inteiro."
 min = 0
+max = 2000000000
 
 [field."report.short_vectors.spread"]
 label = "Diferença entre as pessoas"
@@ -1117,12 +1147,14 @@ does = "Com o mesmo número, a conta repete os mesmos pesos."
 why = "Os valores do capítulo 2 podem ser reproduzidos por outra pessoa."
 how = "Escreva um número inteiro. Esta semente não afeta os experimentos."
 min = 0
+max = 2000000000
 
 [field."report.initial_firing_rate.scales"]
 label = "Aumentos da entrada testados"
 what = "Por quanto a entrada é multiplicada em cada medida."
 does = "Repete a conta com a entrada original e com a entrada aumentada."
 why = "Mostra que o silêncio dos neurônios vem do tamanho pequeno da entrada."
-how = "Escreva números maiores que zero, separados por ponto e vírgula. O texto do capítulo 2 usa os valores atuais, e tirar um deles faz a geração dos números parar."
+how = "Use uma caixa para cada aumento. O texto do capítulo 2 usa os valores atuais, e tirar um deles faz a geração dos números parar."
 above = 0
 whole = false
+ascending = true

@@ -1,7 +1,7 @@
 """The window's Parâmetros tab: the values that every program of the thesis reads, to look at and to change.
 
 The subjects are on the left. Each parameter of the chosen subject is a card with its name, what it is, and a field to change it.
-A click on a card explains the parameter under the list of commands. What was changed and not saved stays marked: ✎ what the
+A click on a card explains the parameter on the left of the window. What was changed and not saved stays marked: ✎ what the
 person wrote, ⇄ what moved by itself because it depends on that, with the reason, and ✗ what stops the saving. Nothing is written
 before "Salvar".
 
@@ -12,16 +12,16 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFontMetrics
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea,
-    QSizePolicy, QSplitter, QVBoxLayout, QWidget)
+    QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout,
+    QWidget)
 
 import explain
 import gui
 import parameter_file as pf
+from parameter_fields import field_for
 
 CHANGED = "changed"  # the first line of the subjects
-TYPING_MS = 600  # a pause this long means that the person finished typing
-ABOUT = "Escolha um assunto e mude o valor no próprio campo. Clique em um cartão para ler a explicação completa, embaixo da lista de comandos."
+ABOUT = "Escolha um assunto e mude o valor no próprio campo. Clique em um cartão para ler a explicação completa, à esquerda."
 WARNING = ("Os resultados guardados foram feitos com os valores antigos. Até os experimentos rodarem de novo, a geração dos números da tese "
            "vai parar e avisar quais faltam.")
 
@@ -46,18 +46,10 @@ def paragraph(text=""):
     return label
 
 
-class Options(QComboBox):
-    """A list of options that the wheel of the mouse does not change while the page is scrolled."""
-
-    def wheelEvent(self, event):  # noqa: N802 -- Qt's name
-        """Leave the wheel to the page."""
-        event.ignore()
-
-
 class Card(QFrame):
     """One parameter: its name, what it is, the field with its value, and what happened to it."""
 
-    typed = Signal(str, str)  # the parameter and the text of the value
+    typed = Signal(str)  # the parameter: what is in its field changed
     clicked = Signal(str)
     undone = Signal(str)
 
@@ -71,89 +63,56 @@ class Card(QFrame):
         shade = self.palette().text().color()
         softer = f"color: rgba({shade.red()}, {shade.green()}, {shade.blue()}, 175)"
         what.setStyleSheet(softer)
-        self.boxes = {}
-        self.timer = QTimer(self, singleShot=True, interval=TYPING_MS)
-        self.timer.timeout.connect(self.tell)
-        if about.locked:
-            self.field = QLabel()
-        elif about.choices and isinstance(value, str):
-            self.field = Options()
-            self.field.addItems(about.choices)
-            self.field.activated.connect(self.tell)
-        elif about.choices:
-            self.field = QWidget()
-            column = QVBoxLayout(self.field)
-            column.setContentsMargins(0, 0, 0, 0)
-            for choice in about.choices:
-                self.boxes[choice] = QCheckBox(choice)
-                self.boxes[choice].clicked.connect(self.tell)
-                column.addWidget(self.boxes[choice])
-        else:
-            self.field = QLineEdit()
-            self.field.textEdited.connect(lambda _: self.timer.start())
-            self.field.editingFinished.connect(self.left)
-        self.field.setFixedWidth(170)
-        self.field.setAccessibleName(about.label)
+        self.field = field_for(about, value)
+        self.field.told.connect(lambda: self.typed.emit(key))
         self.said = paragraph()
         self.undo = QPushButton("Desfazer", clicked=lambda: self.undone.emit(key), toolTip="Volta ao valor do arquivo e desfaz também o que mudou junto")
-        texts, right, row = QVBoxLayout(), QVBoxLayout(), QHBoxLayout(self)
+        texts, right, row, whole = QVBoxLayout(), QVBoxLayout(), QHBoxLayout(), QVBoxLayout(self)
         texts.setSpacing(4)
         right.setSpacing(4)
-        for part in (self.name, what, self.said):
-            texts.addWidget(part)
-        texts.addStretch(1)
-        right.addWidget(self.field)
-        if about.locked or about.unit:
-            unit = QLabel("🔒 só para consulta" if about.locked else about.unit)
-            unit.setStyleSheet(softer)
+        texts.addWidget(self.name)
+        texts.addWidget(what)
+        unit = QLabel("🔒 só para consulta" if about.locked else about.unit)
+        unit.setStyleSheet(softer)
+        unit.setVisible(bool(unit.text()))
+        if self.field.wide:
+            texts.addWidget(self.field)
+            texts.addWidget(unit)
+        else:
+            self.field.setFixedWidth(170)
+            right.addWidget(self.field)
             right.addWidget(unit)
-        right.addWidget(self.undo)
+        self.undo.setFixedWidth(100 if self.field.wide else 170)
+        if not self.field.wide:
+            right.addWidget(self.undo)
         right.addStretch(1)
-        row.setContentsMargins(12, 9, 12, 9)
+        texts.addStretch(1)
         row.setSpacing(16)
         row.addLayout(texts, 1)
         row.addLayout(right)
+        whole.setContentsMargins(12, 9, 12, 9)
+        whole.setSpacing(4)
+        whole.addLayout(row)
+        last = QHBoxLayout()
+        last.addWidget(self.said, 1)
+        if self.field.wide:
+            last.addWidget(self.undo, 0, Qt.AlignmentFlag.AlignBottom)
+        whole.addLayout(last)
         self.said.hide()
         self.undo.hide()
+        self.watch()
+
+    def watch(self):
+        """Know of the clicks in every part, also in the boxes that were just made."""
         for part in (self, *self.findChildren(QWidget)):
+            part.removeEventFilter(self)
             part.installEventFilter(self)
 
     def eventFilter(self, part, event):  # noqa: N802 -- Qt's name
         """A click anywhere in the card, or reaching its field by the keyboard, chooses it."""
-        if event.type() == QEvent.Type.MouseButtonPress and part is not self.undo or event.type() == QEvent.Type.FocusIn and part is not self.undo:
+        if event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.FocusIn) and part is not self.undo:
             self.clicked.emit(self.key)
         return super().eventFilter(part, event)
-
-    def text(self):
-        """The value in the field, as text."""
-        if self.boxes:
-            # The order the person knows stays; a new one goes to the end.
-            chosen = [c for c, box in self.boxes.items() if box.isChecked()]
-            return "; ".join(sorted(chosen, key=lambda c: self.order.index(c) if c in self.order else len(self.order)))
-        return self.field.currentText() if isinstance(self.field, QComboBox) else self.field.text()
-
-    def tell(self, *_):
-        """Say what is in the field."""
-        self.timer.stop()
-        self.typed.emit(self.key, self.text())
-
-    def left(self):
-        """Enter, or the person went to another field: what was typed counts at once."""
-        if self.timer.isActive():
-            self.tell()
-        self.show_value(self.value)
-
-    def show_value(self, text):
-        """Put a value in the field, unless the person is writing there."""
-        self.value = text
-        if self.boxes:
-            self.order = text.split("; ")
-            for choice, box in self.boxes.items():
-                box.setChecked(choice in self.order)
-        elif isinstance(self.field, QComboBox):
-            self.field.setCurrentText(text)
-        elif self.field.text() != text and not (isinstance(self.field, QLineEdit) and self.field.hasFocus() and self.field.isModified()):
-            self.field.setText(text)
 
     def show_state(self, sign, colour, said, chosen):
         """sign and colour: what happened to it, or nothing; said: the line under it; chosen: whether it is being explained."""
@@ -171,14 +130,14 @@ class Card(QFrame):
 class ParametersPanel(QWidget):
     """The Parâmetros tab."""
 
-    explained = Signal(str, str)  # a title and a text for the panel under the list of commands
+    explained = Signal(str, str)  # a title and a text for the panel on the left of the window
     saved_values = Signal()  # the file was written
 
     def __init__(self, names=dict, busy=lambda: False):
         """names(): {command: label}, for the texts; busy(): whether a command is running, that may be reading the file."""
         super().__init__()
         self.names, self.busy = names, busy
-        self.saved, self.stored, self.edits, self.wrong = {}, {}, {}, {}  # wrong: {key: (text that is no value, what is wrong)}
+        self.saved, self.stored, self.edits, self.wrong = {}, {}, {}, {}  # wrong: {key: what is wrong with what is written}
         self.sections, self.fields = pf.texts()
         self.state = pf.Settled({}, {}, {})
         self.news = ""  # what the last button said
@@ -285,15 +244,19 @@ class ParametersPanel(QWidget):
 
     # Changing
 
-    def typed(self, key, text):
-        """A value was typed or chosen."""
+    def typed(self, key):
+        """What is in the field of a parameter changed."""
         self.news = ""
         try:
-            value = pf.parse(text, self.saved[key], self.fields[key])
+            value = self.cards[key].field.read()
         except pf.ParameterError as error:
-            self.wrong[key] = (text, str(error))
+            self.wrong[key] = str(error)
             self.settle()
             return
+        self.set(key, value)
+
+    def set(self, key, value):
+        """A new value of a parameter, not saved."""
         self.wrong.pop(key, None)
         self.edits.pop(key, None)
         # Kept only when it says something: back to the value of the file, it is no change any more.
@@ -301,12 +264,29 @@ class ParametersPanel(QWidget):
             self.edits[key] = value
         self.settle()
 
+    def flush(self):
+        """What is being typed counts now: before a button is obeyed."""
+        for card in self.cards.values():
+            card.field.flush()
+
+    def forbidden(self, key, value):
+        """Why a parameter cannot have this value, or nothing: the rules are asked, with everything else as it is on the screen."""
+        state = pf.settle(self.saved, {**{k: v for k, v in self.edits.items() if k != key}, key: value})
+        return state.problems.get(key) or next((said for k, said in state.problems.items() if k not in self.state.problems), "")
+
+    def offer(self):
+        """In the cards on the screen, disable each × and each tick that would break a rule."""
+        for key, card in self.cards.items():
+            if not card.isHidden():
+                for value, allow in card.field.choices_left():
+                    allow("" if key in self.state.problems else self.forbidden(key, value))
+
     def undo(self, key):
         """Undo a parameter, or what moved it."""
         self.news = ""
         self.wrong.pop(key, None)
         self.edits.pop(self.root_of(key), None)
-        self.cards[key].timer.stop()
+        self.cards[key].field.timer.stop()
         self.settle(written=True)
 
     def root_of(self, key):
@@ -341,9 +321,9 @@ class ParametersPanel(QWidget):
         self.state = pf.settle(self.saved, self.edits)
         changed = self.changed()
         for key, card in self.cards.items():
-            if written and isinstance(card.field, QLineEdit):
-                card.field.setModified(False)
-            card.show_value(self.wrong[key][0] if key in self.wrong else pf.shown(self.state.values[key]))
+            if key not in self.wrong:
+                card.field.put(self.state.values[key], force=written)
+                card.watch()
         self.mark(changed)
         for i in range(self.subjects.count()):
             item = self.subjects.item(i)
@@ -370,18 +350,20 @@ class ParametersPanel(QWidget):
 
     def situation(self, key, changed):
         """(sign, colour, words) of a parameter."""
-        before = f" No arquivo: {pf.shown(self.saved[key])}." if changed else ""
+        about = self.fields[key]
+        before = f" No arquivo: {pf.phrase(self.saved[key], about)}." if changed else ""
         if key in self.wrong:
-            return "✗", gui.RED, f"Valor inválido: {self.wrong[key][1]}.{before}"
+            return "✗", gui.RED, f"{self.wrong[key][:1].upper()}{self.wrong[key][1:]}.{before}"
         if key in self.state.problems:
             return "✗", gui.RED, f"{self.state.problems[key]}{before}"
         if key in self.state.moved:
             why, cause = self.state.moved[key]
             return "⇄", gui.ORANGE, f"Mudou junto com \"{self.fields[cause].label}\". {why}{before}"
         if changed:
-            return "✎", gui.BLUE, f"Você mudou. Ainda não foi salvo.{before}"
+            doubt = pf.suspicious(self.state.values[key], self.saved[key])
+            return "✎", gui.BLUE, f"Você mudou. Ainda não foi salvo.{before}{f' {doubt}' if doubt else ''}"
         if key in self.stored and not pf.same(self.stored[key], self.saved[key]):
-            return "", "", f"Salvo. No repositório ainda está {pf.shown(self.stored[key])}."
+            return "", "", f"Salvo. No repositório ainda está {pf.phrase(self.stored[key], about)}."
         return "", "", ""
 
     def show_notice(self, changed):
@@ -389,9 +371,10 @@ class ParametersPanel(QWidget):
         def link(key):
             return f"<a href='{key}' style='color: palette(text)'><b>{safe(self.fields[key].label)}</b></a>"
         lines = [f"✗ {link(k)}: {safe(said)}" for k, said in
-                 [*((k, w[1]) for k, w in self.wrong.items()), *((k, p) for k, p in self.state.problems.items() if k not in self.wrong)]]
+                 [*self.wrong.items(), *((k, p) for k, p in self.state.problems.items() if k not in self.wrong)]]
         for key, (why, cause) in self.state.moved.items():
-            lines.append(f"⇄ {link(key)} mudou sozinho de {safe(pf.shown(self.saved[key]))} para <b>{safe(pf.shown(self.state.values[key]))}</b>, "
+            lines.append(f"⇄ {link(key)} mudou sozinho de {safe(pf.phrase(self.saved[key], self.fields[key]))} para "
+                         f"<b>{safe(pf.phrase(self.state.values[key], self.fields[key]))}</b>, "
                          f"porque você mudou {link(self.root_of(cause))}. {safe(why)}")
         if self.news:
             lines.append(safe(self.news))
@@ -429,6 +412,7 @@ class ParametersPanel(QWidget):
         if self.cards:
             self.nothing.setText("Nenhum parâmetro tem essas palavras." if words else "Nenhum parâmetro foi modificado.")
             self.nothing.setVisible(not headed)
+            self.offer()
 
     def go(self, key):
         """Show a card, wherever it is, and explain it."""
@@ -441,13 +425,13 @@ class ParametersPanel(QWidget):
     # Explaining
 
     def choose(self, key):
-        """Mark a card and explain its parameter under the list of commands."""
+        """Mark a card and explain its parameter on the left of the window."""
         self.key = key
         self.mark(self.changed())
         self.explain()
 
     def explain(self):
-        """Explain what is chosen, under the list of commands."""
+        """Explain what is chosen, on the left of the window."""
         key = self.key
         if not self.isVisible() or key is None or not self.saved:
             return
@@ -463,6 +447,9 @@ class ParametersPanel(QWidget):
 
     def ask_effect(self):
         """Find which experiments these values would send back to the grid."""
+        self.flush()
+        if self.wrong or self.state.problems:
+            return
         values = dict(self.state.values)
         self.effect_button.setText("Comparando com os resultados…")
         self.effect_button.setEnabled(False)
@@ -487,11 +474,14 @@ class ParametersPanel(QWidget):
         lines = []
         for key in self.changed():
             how = "mudou junto" if key in self.state.moved else "você mudou"
-            lines.append(f"• {self.fields[key].label}: {pf.shown(self.saved[key])} → {pf.shown(self.state.values[key])} ({how})")
+            lines.append(f"• {self.fields[key].label}: {pf.phrase(self.saved[key], self.fields[key])} → {pf.phrase(self.state.values[key], self.fields[key])} ({how})")
         return "\n".join(lines)
 
     def save(self):
         """Ask, and write the file."""
+        self.flush()
+        if not self.save_button.isEnabled():
+            return  # what was still being typed is wrong, and its card says so
         if self.busy():
             QMessageBox.information(self, "Comando em andamento", "Um comando está rodando e pode estar lendo os parâmetros. Espere ele terminar para salvar.")
             return
@@ -513,6 +503,7 @@ class ParametersPanel(QWidget):
 
     def may_close(self):
         """Ask before the window closes with changes that were not saved."""
+        self.flush()
         if not self.saved or not self.changed():
             return True
         return QMessageBox.question(self, "Parâmetros sem salvar", f"Fechar sem salvar estas mudanças?\n\n{self.summary()}") == QMessageBox.StandardButton.Yes

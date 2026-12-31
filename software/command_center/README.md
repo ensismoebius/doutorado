@@ -23,9 +23,10 @@ It uses the machine's one Python environment (`~/.venv`). The button
 | Part | What it does |
 |---|---|
 | Guia | the way from a machine with nothing on it to the final results, one step at a time (below). It is the first tab for who has not run anything yet, or has chosen a way in it |
-| list on the left | every command, by what it is for; type a word of its name or of its description to find it; a click on a category says what it is for; a click opens its panel, a double click runs it; tick several, or a category's box to tick all of its commands, and "Rodar marcados" runs them in order |
-| under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, when to use it and what it leaves, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well. "Só para experimentar" is beside **Rodar** when the command says which files it writes. A legend of the signs ✓ ✗ ✎ ● is under the list |
-| Execução | the output, as it comes; the first step that fails stops the command |
+| on the left | the description of what was clicked last: a command, a category, a file, a parameter, an experiment or a step. Before any click, and after Esc, what the open tab is for. The divider puts it away |
+| Execução: the list | every command, by what it is for; type a word of its name or of its description to find it (Ctrl+F); a click on a category says what it is for; a click shows the values of the command, a double click runs it; tick several, or a category's box to tick all of its commands, and "Rodar marcados" runs them in order. A legend of the signs ✓ ✗ ✎ ● is under the list |
+| Execução: the values | every option, constant and environment variable of the scripts of the chosen command ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well. "Só para experimentar" is beside **Rodar** when the command says which files it writes. Esc or ✕ closes it |
+| Execução: the output | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
 | Parâmetros | every value the programs of the thesis read, to look at and to change (below) |
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
@@ -36,7 +37,7 @@ It uses the machine's one Python environment (`~/.venv`). The button
 
 `software/nn/src/experiments/thesis/thesis_parameters.toml` is the one file with the values that the programs of the thesis read. The tab
 "Parâmetros" has the subjects on the left and, for the chosen one, a card for each parameter: its name, what it is, and the field to change
-it. A click on a card explains the parameter under the list of commands: what it is, what it does, what for, how to use it, the values it
+it. A click on a card explains the parameter on the left of the window: what it is, what it does, what for, how to use it, the values it
 accepts, what moves with it, what to do after a change and which programs read it.
 
 - **What was changed stays marked until it is saved**: ✎ blue is what you wrote; ⇄ orange is what moved by itself, with the reason in the card
@@ -44,6 +45,10 @@ accepts, what moves with it, what to do after a change and which programs read i
   "Só o que mudou" puts all of them on one page.
 - **Values that depend on one another never disagree.** What you wrote wins and the others follow (the FFT size follows the frame, the
   learning rate follows the optimizer). When no correction is safe, the field turns red instead.
+- **The field fits the value**, so that a mistake is hard to write: a list to choose from, boxes to tick, − and + that stop at the limits, one
+  box per number of a list, a table with named columns for pairs, and one number where the other is calculated. A × or a tick that would break a
+  rule is disabled and its tip says why. A new box starts empty and blocks the saving until it is filled. A value 10 times larger or smaller than
+  the one of the file is pointed out. `parameter_fields.py` has the fields; the rules stay in `parameter_file.py` alone.
 - **"Ver o que precisa rodar de novo"** compares the values on the screen with the stored results, before saving. It takes about a minute.
 - Saving changes only the values, never the comments, and is refused while a command runs or when the file changed meanwhile.
 
@@ -234,6 +239,10 @@ The texts are in `explain.py`; an experiment without one is explained from its o
 The same in a terminal: `run.sh jobs guide` (the map) and `run.sh jobs guide pfneuron` (what it is, and the steps).
 `workflow.py` decides the steps for both; the order between experiments is in `campaigns.py` (`needs`,
 `decided_by`, `after`), and a new phase takes its place by itself.
+
+**The lines of the map** go around the boxes, never behind them (`flow_routes.py`): the boxes stand in rows, and a line only goes along the
+spaces between rows and columns. The experiments that wait for exactly the same things share one line; a dot is where lines join, an
+interrupted line only passes over another. Each line has its colour, up to the heads of its arrows; the mouse on a box fades the lines of the others.
 
 **Who sends.** The window only hands over the list. The *programa de envio*, a small process on the
 cluster's login node (`grid_remote.py`), offers the tasks, one experiment at a time; "Enviar este

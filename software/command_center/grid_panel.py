@@ -217,7 +217,7 @@ class GridPanel(QWidget):
         self.signs = QPushButton("O que significam os sinais?", flat=True, visible=False, clicked=self.explain_signs)
         row.addWidget(self.signs)
         column.addLayout(row)
-        self.map = flow_view.FlowMap()
+        self.map = flow_view.MapView()
         self.map.chosen.connect(self.open_experiment)
         column.addWidget(self.map)
         self.legend = QWidget()

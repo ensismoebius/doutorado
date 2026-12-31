@@ -67,8 +67,6 @@ def test_a_click_on_a_category_says_what_it_is_for(window):
     branch = category(window, "bases:coretto")
     window.about_category(branch)
     assert "Bases de dados" in window.description.title.text() and "Baixar" in window.description.about.text()
-    window.about_category(branch.child(0))
-    assert window.description.isHidden()
 
 
 def test_with_a_filter_the_group_box_ticks_only_what_is_in_view(window):
@@ -138,88 +136,85 @@ def test_a_value_that_cannot_run_blocks_the_button(window, started):
     assert started == []
 
 
-def test_the_panel_opens_under_the_list_and_closes(window, started):
+@pytest.fixture
+def shown(window, monkeypatch):
+    """The window on the screen, with a grid tab that connects to nothing."""
+    monkeypatch.setattr(window.grid, "shown", lambda: None)
     window.resize(1280, 760)
     window.show()
     window.activateWindow()  # Esc only reaches the window in use
     assert QTest.qWaitForWindowActive(window)
-    before = window.split.sizes()
-    window.commands.setCurrentItem(row(window, "figures:lif_spikes_figure"))
-    panel = window.panel
-    QTest.qWait(gui.QApplication.doubleClickInterval() + 100)  # it waits when it would open under the pointer
-    assert panel.isVisible() and window.split.sizes() == before  # the views on the right keep their width
-    bottom = window.commands.mapTo(window, window.commands.rect().bottomLeft()).y()
-    assert bottom <= panel.mapTo(window, panel.rect().topLeft()).y() and window.commands.height() > 80
-    seen = window.commands.visualItemRect(window.commands.currentItem())
-    assert window.commands.viewport().rect().contains(seen)  # the chosen command stays in sight
-    height = panel.height()
-    window.commands.setCurrentItem(row(window, "thesis:pdf"))
+    window.tabs.setCurrentWidget(window.run_tab)
+    yield window
+    window.tabs.setCurrentWidget(window.run_tab)
+    window.hide()
+
+
+def test_the_commands_are_in_the_run_tab_with_the_values_over_the_output(shown, started):
+    for part in (shown.commands, shown.panel, shown.log):
+        assert shown.run_tab.isAncestorOf(part)
+    shown.commands.setCurrentItem(row(shown, "figures:lif_spikes_figure"))
     QTest.qWait(20)
-    assert panel.height() == height  # the list does not move from one command to the next, so a double click hits
-    panel.go.click()
-    assert started and panel.isVisible()  # ready for another run
-    QTest.keyClick(window, Qt.Key.Key_Escape)
-    assert not panel.isVisible()
-    window.commands.itemClicked.emit(row(window, "thesis:pdf"), 0)
-    assert panel.isVisible()
-    window.hide()
+    left = shown.commands.mapTo(shown, shown.commands.rect().topRight()).x()
+    assert left <= shown.panel.mapTo(shown, shown.panel.rect().topLeft()).x()
+    assert shown.panel.mapTo(shown, shown.panel.rect().bottomLeft()).y() <= shown.log.mapTo(shown, shown.log.rect().topLeft()).y()
+    assert shown.commands.height() > 400 and shown.log.height() > 80
+    shown.commands.setCurrentItem(row(shown, "thesis:pdf"))
+    shown.panel.go.click()
+    assert started and shown.panel.isVisible()  # ready for another run
+    QTest.keyClick(shown, Qt.Key.Key_Escape)
+    assert not shown.panel.isVisible()
+    shown.commands.itemClicked.emit(row(shown, "thesis:pdf"), 0)
+    assert shown.panel.isVisible()
 
 
-def test_a_double_click_on_a_low_row_is_not_covered_by_the_panel(window, started):
-    window.resize(1280, 760)
-    window.show()
-    window.commands.scrollToTop()
-    view = window.commands.viewport()
-    low = window.commands.itemAt(QPoint(200, view.height() - 12))
-    while low is not None and not low.data(0, gui.ROLE):
-        low = window.commands.itemAbove(low)
-    window.panel.hide()
-    where = window.commands.visualItemRect(low).center()
-    QTest.mouseClick(view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, where)
-    assert window.commands.currentItem() is low and window.commands.itemAt(where) is low  # still under the pointer
-    window.hide()
+def test_the_left_has_only_the_description_of_what_was_clicked(shown):
+    left = shown.split.widget(0)
+    assert left is shown.description and not left.findChildren(gui.QTreeWidget) and not left.findChildren(gui.QPushButton)
+    shown.commands.setCurrentItem(row(shown, "thesis:pdf"))
+    assert left.title.text().count("Gerar o PDF da tese") == 1 and "O que faz" in left.about.text()
+    shown.tabs.setCurrentWidget(shown.grid)
+    assert "O mapa dos experimentos" in left.about.text()  # before any click, what the tab is for
+    shown.grid.explained.emit("Etapa: Rodar", "<p>O grid fazendo as contas.</p>" * 40)
+    assert "Etapa: Rodar" in left.title.text()
+    QTest.keyClick(shown, Qt.Key.Key_Escape)
+    assert "Etapa: Rodar" not in left.title.text() and left.isVisible()
+    shown.grid.explained.emit("Etapa: Rodar", "x")
+    shown.tabs.setCurrentWidget(shown.run_tab)  # it was about the grid tab
+    assert "Gerar o PDF da tese" in left.title.text()  # the chosen command again
 
 
-def test_the_description_shares_the_column_of_the_commands(window, monkeypatch):
-    monkeypatch.setattr(window.grid, "shown", lambda: None)
-    window.resize(1280, 760)
-    window.show()
-    window.activateWindow()
-    assert QTest.qWaitForWindowActive(window)
-    window.tabs.setCurrentWidget(window.grid)
-    box = window.description
-    assert not box.isVisible()
-    window.grid.explained.emit("Etapa: Rodar", "<p>O grid fazendo as contas.</p>" * 40)
-    QTest.qWait(20)
-    assert box.isVisible() and window.commands.isVisible() and window.commands.height() > 80
-    assert window.commands.mapTo(window, window.commands.rect().bottomLeft()).y() <= box.mapTo(window, box.rect().topLeft()).y()
-    QTest.keyClick(window, Qt.Key.Key_Escape)
-    assert not box.isVisible()
-    window.grid.explained.emit("Etapa: Rodar", "x")
-    window.tabs.setCurrentIndex(0)  # it is about the grid tab
-    assert not box.isVisible()
-    window.hide()
+def test_reading_the_repository_again_does_not_change_what_is_explained_in_another_tab(shown):
+    shown.commands.setCurrentItem(row(shown, "thesis:pdf"))
+    shown.tabs.setCurrentWidget(shown.grid)
+    shown.grid.explained.emit("Etapa: Rodar", "x")
+    shown.draw_history()
+    assert "Etapa: Rodar" in shown.description.title.text()
 
 
-def test_one_panel_at_a_time_and_the_height_the_author_gave(window, monkeypatch):
-    monkeypatch.setattr(window.grid, "shown", lambda: None)
-    window.resize(1280, 760)
-    window.show()
-    window.tabs.setCurrentWidget(window.grid)
-    window.commands.setCurrentItem(row(window, "thesis:pdf"))
-    window.open_panel()
-    window.grid.explained.emit("Etapa: Rodar", "x")
-    assert window.description.isVisible() and not window.panel.isVisible()
-    window.commands.itemClicked.emit(row(window, "thesis:pdf"), 0)
-    window.open_panel()
-    assert window.panel.isVisible() and not window.description.isVisible()
-    window.column.chosen = 250
-    window.grid.explained.emit("Etapa: Rodar", "x")
-    QTest.qWait(20)
-    assert abs(window.description.height() - 250) <= 3
-    window.column.chosen = None
-    window.tabs.setCurrentIndex(0)
-    window.hide()
+def test_every_tab_says_what_it_is_for(shown):
+    said = set()
+    for i in range(shown.tabs.count()):
+        shown.tabs.setCurrentIndex(i)
+        said.add(shown.about_tab()[1])
+        assert "O que é" in shown.about_tab()[1] and "Como usar" in shown.about_tab()[1]
+    assert len(said) == shown.tabs.count() == 6
+
+
+def test_a_click_on_a_file_says_which_command_made_it(shown):
+    shown.tabs.setCurrentWidget(shown.files_tab)
+    target = shown.target("figures:lif_spikes_figure")
+    items = shown.files.findItems(target.label, Qt.MatchFlag.MatchExactly | Qt.MatchFlag.MatchRecursive)
+    shown.about_file(items[0].child(0))
+    assert f"</b> {target.label}" in shown.description.about.text() and "Pasta" in shown.description.about.text()
+
+
+def test_ctrl_f_goes_to_the_search_of_the_open_tab(shown):
+    for tab, field in ((shown.files_tab, shown.file_filter), (shown.parameters, shown.parameters.filter), (shown.grid, shown.filter)):
+        shown.tabs.setCurrentWidget(tab)
+        shown.find()
+        assert shown.focusWidget() is field, (tab, shown.focusWidget())
+    assert shown.tabs.currentWidget() is shown.run_tab  # the grid has none: the one of the commands
 
 
 def run_to_the_end(window, *commands):

@@ -83,6 +83,11 @@ class Field:
     even: bool = False
     power_of_two: bool = False
     ascending: bool = False
+    count: int = 0  # of a list whose length cannot change
+    double: bool = False  # [2n, n]: only n is chosen
+    item: str = ""  # what each value of a list is called
+    columns: tuple = ()  # the names of the numbers of each item, when it has more than one
+    units: tuple = ()  # one for each column
     care: str = ""
     locked: str = ""
 
@@ -219,9 +224,36 @@ def shown(value):
     return (format(Decimal(text), "f") if "e" in text else text).replace(".", ",")
 
 
-def _number(text, whole):
+def phrase(value, about):
+    """A value in a sentence: as shown(), and what each number is when there are two of them."""
+    if about.columns:
+        return "; ".join(" e ".join(with_unit(shown(n), u) for n, u in zip(item, about.units, strict=True)) for item in value)
+    if about.double:
+        return f"vetor de {shown(value[1])} e camada do meio de {shown(value[0])}"
+    return with_unit(shown(value), about.unit)
+
+
+def with_unit(text, unit):
+    """A number and its unit, as they are written in Portuguese: 4%, 80 ms."""
+    return text + ("" if unit in ("", "%") else " ") + unit
+
+
+def suspicious(value, saved):
+    """A number much larger or smaller than the one in the file: how many times, in words, or nothing. It does not stop anything."""
+    if isinstance(value, (list, str)) or not value or not saved:
+        return ""
+    times = value / saved
+    if not (times >= 10 or times <= 0.1):
+        return ""
+    return f"Confira: é {shown(round(max(times, 1 / times), 1)).removesuffix(',0')} vezes {'maior' if times > 1 else 'menor'} que o do arquivo."
+
+
+def number(text, whole):
     """A number as it was typed: with a decimal comma or point it is a decimal one."""
-    text = text.strip().replace(",", ".")
+    text = text.strip()
+    if re.fullmatch(r"[1-9]\d{0,2}\.\d{3}", text):
+        raise ParameterError(f"\"{text}\" pode ser {text.replace('.', '')} ou {text.partition('.')[0]}. Escreva sem ponto, ou com vírgula")
+    text = text.replace(",", ".")
     if re.fullmatch(r"[+-]?\d+", text):
         return int(text)
     try:
@@ -244,6 +276,23 @@ def _items(text):
     return [part.strip() for part in text.split(";") if part.strip()]
 
 
+def only_whole(now, about):
+    """Whether a list takes only whole numbers; now: its value in the file."""
+    return about.whole if about.whole is not None else all(isinstance(v, int) for v in now)
+
+
+def arranged(value, now, about):
+    """A list as the file writes it: in order when the order says nothing, and 1 or 1.0 as the other values are written.
+
+    The programs name files after the text of a number: 1.0 would become "10", the name of another level."""
+    decimals = all(isinstance(n, float) for n in _numbers(now))
+
+    def written(n):
+        return float(n) if decimals else int(n) if float(n).is_integer() else n
+    result = [[written(n) for n in v] if isinstance(v, list) else written(v) for v in value]
+    return sorted(result) if about.ascending else result
+
+
 def parse(text, now, about):
     """The value that a text means; now: the value in the file, that says of what kind it is."""
     text = text.strip()
@@ -255,14 +304,13 @@ def parse(text, now, about):
         if isinstance(now[0], str):
             return _items(text)
         if isinstance(now[0], list):
-            pairs = [[_number(x, False) for x in item.split("/")] for item in _items(text)]
+            pairs = [[number(x, False) for x in item.split("/")] for item in _items(text)]
             if any(len(p) != len(now[0]) for p in pairs):
                 raise ParameterError(f"cada item precisa de {len(now[0])} valores separados por uma barra")
-            return pairs
-        whole = about.whole if about.whole is not None else all(isinstance(v, int) for v in now)
-        return [_number(item, whole) for item in _items(text)]
-    number = _number(text, isinstance(now, int))
-    return number if isinstance(now, int) else float(number)
+            return arranged(pairs, now, about)
+        return arranged([number(item, only_whole(now, about)) for item in _items(text)], now, about)
+    typed = number(text, isinstance(now, int))
+    return typed if isinstance(now, int) else float(typed)
 
 
 # ── What a value may be ───────────────────────────────────────────────────────────────────────
@@ -275,6 +323,21 @@ def _numbers(value):
     return [] if isinstance(value, str) else [value]
 
 
+def problem_of_number(about, n):
+    """What is wrong with one number of a value, or nothing."""
+    if about.min is not None and n < about.min:
+        return f"{shown(n)} é pequeno demais. O menor valor é {shown(about.min)}"
+    if about.above is not None and n <= about.above:
+        return f"{shown(n)} não serve. O valor precisa ser maior que {shown(about.above)}"
+    if about.max is not None and n > about.max:
+        return f"{shown(n)} é grande demais. O maior valor é {shown(about.max)}"
+    if about.even and n % 2:
+        return f"{shown(n)} é ímpar. O valor precisa ser par"
+    if about.power_of_two and n & (n - 1):
+        return f"{shown(n)} não é uma potência de 2. Use {shown(1 << (n.bit_length() - 1))} ou {shown(1 << n.bit_length())}"
+    return ""
+
+
 def problem(about, value):
     """What is wrong with one value by itself, or nothing."""
     items = value if isinstance(value, (list, tuple)) else [value]
@@ -283,19 +346,13 @@ def problem(about, value):
     if about.choices and (unknown := [v for v in items if v not in about.choices]):
         return f"\"{unknown[0]}\" não existe. Use: {', '.join(about.choices)}"
     for n in _numbers(value):
-        if about.min is not None and n < about.min:
-            return f"{shown(n)} é pequeno demais. O menor valor é {shown(about.min)}"
-        if about.above is not None and n <= about.above:
-            return f"{shown(n)} não serve. O valor precisa ser maior que {shown(about.above)}"
-        if about.max is not None and n > about.max:
-            return f"{shown(n)} é grande demais. O maior valor é {shown(about.max)}"
-        if about.even and n % 2:
-            return f"{shown(n)} é ímpar. O valor precisa ser par"
-        if about.power_of_two and n & (n - 1):
-            return f"{shown(n)} não é uma potência de 2. Use {shown(1 << (n.bit_length() - 1))} ou {shown(1 << n.bit_length())}"
+        if said := problem_of_number(about, n):
+            return said
     if isinstance(value, (list, tuple)):
         if any(v in items[:i] for i, v in enumerate(items)):
             return "há um valor repetido na lista"
+        if about.count and len(items) != about.count:
+            return f"a lista precisa ter {about.count} valores, porque o relatório usa a posição de cada um"
         if about.ascending and items != sorted(items):
             return "os valores precisam estar em ordem crescente"
     return ""
@@ -350,6 +407,12 @@ def _depth_fits(v, depth):
 def _inner_limit(v, speakers):
     """The people left to train when one fold is out: no more inner rounds than that."""
     return speakers - math.ceil(speakers / v[FOLDS])
+
+
+def _same_name(numbers):
+    """Whether two numbers give the same name of file: the programs take the comma out, and 1.5 and 15 are both "15"."""
+    names = [str(n).replace(".", "") for n in numbers]
+    return len(set(names)) < len(names)
 
 
 def _above_targets(sweep, target):
@@ -431,11 +494,15 @@ def links(speakers):
         Link((S + "pfskip_hidden_width", S + "hidden_widths"), lambda v: v[S + "pfskip_hidden_width"] not in v[S + "hidden_widths"],
              "O teste da conexão residual usa uma das quantidades de neurônios testadas na escolha da rede.",
              {S + "hidden_widths": lambda v, _: {S + "pfskip_hidden_width": min(v[S + "hidden_widths"], key=lambda w: abs(w - v[S + "pfskip_hidden_width"]))}}),
-        Link((S + "pfskip_blocks",), lambda v: v[S + "pfskip_blocks"][:2] != [0, 1] or len(v[S + "pfskip_blocks"]) < 5,
-             "O relatório desse teste precisa de pelo menos cinco profundidades, e as duas primeiras são 0 e 1."),
+        Link((S + "pfskip_blocks",), lambda v: v[S + "pfskip_blocks"][:2] != [0, 1],
+             "O relatório desse teste compara as outras profundidades com 0 e com 1. As duas precisam estar na lista."),
         # Dysphonia.
         Link((DYS + "whisper_levels",), lambda v: any(not math.isclose(100 * x, round(100 * x)) for x in v[DYS + "whisper_levels"]),
              "Use no máximo duas casas decimais, porque o nome dos arquivos leva o grau em %."),
+        Link((DYS + "world_rough_targets",), lambda v: _same_name(pair[0] for pair in v[DYS + "world_rough_targets"]),
+             "Dois graus não podem ter a mesma variação do tom, porque o nome dos arquivos leva só esse número, sem a vírgula."),
+        Link((DYS + "world_break_rates_per_s",), lambda v: _same_name(v[DYS + "world_break_rates_per_s"]),
+             "O nome dos arquivos leva o número sem a vírgula, e dois destes valores ficariam com o mesmo nome."),
         Link((C + "min_span_s", DYS + "tremor_rate_hz"), lambda v: v[C + "min_span_s"] * v[DYS + "tremor_rate_hz"] < CYCLES - 1e-9,
              f"O trecho medido precisa ter pelo menos {CYCLES} ciclos do tremor.",
              {DYS + "tremor_rate_hz": lambda v, _: {C + "min_span_s": math.ceil(1000 * CYCLES / v[DYS + "tremor_rate_hz"] - 1e-9) / 1000}}),
@@ -599,9 +666,9 @@ def explanation(key, value, saved, stored, said="", names=None):
     rows += [("Valores aceitos", rules(about))] if rules(about) and not about.locked else []
     rows += [("Cuidado", about.care)] if about.care else []
     rows += [("Muda junto com", "; ".join(linked(key, fields)) + ".")] if linked(key, fields) and not about.locked else []
-    now = f"{shown(value)}{f' {about.unit}' if about.unit else ''}"
-    rows.append(("Valor", f"{now}." if same(value, saved) else f"{now}, ainda não salvo. No arquivo está {shown(saved)}."))
-    rows += [("Na tese guardada no repositório", f"{shown(stored)}.")] if stored is not None and not same(stored, saved) else []
+    now = phrase(value, about)
+    rows.append(("Valor", f"{now}." if same(value, saved) else f"{now}, ainda não salvo. No arquivo está {phrase(saved, about)}."))
+    rows += [("Na tese guardada no repositório", f"{phrase(stored, about)}.")] if stored is not None and not same(stored, saved) else []
     if not about.locked:
         rows.append(("Se você mudar", ("Antes de salvar, use \"Ver o que precisa rodar de novo\". Depois de salvar: " if sections[about.section].after == "experiment" else "")
                      + after_in_words([sections[about.section].after], names or {})))
