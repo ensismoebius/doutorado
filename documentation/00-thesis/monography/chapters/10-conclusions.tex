@@ -43,13 +43,12 @@
 		nenhuma \ac{PCA} se aproximou do extrator manual. Levados ao mesmo
 		classificador, com o melhor de cada família escolhido em cada dobra, os
 		automatizados ficam atrás do manual na voz e no \ac{EEG} de fala
-		pronunciada; no de fala imaginada, a \ac{PCA} com oito componentes fica à
-		frente e tem o menor \ac{EER} de todo o experimento
-		($\tn{pf01.cmp.eegimag.indep.pca.eer}$, com estímulos não vistos). Nenhuma
-		dessas diferenças é significativa. Duas consequências: a \ac{PCA} tem
-		\ac{EER} menor que o dos \textit{autoencoders} em
-		\tn{pf01.cmp.pca_better_ae} das \tn{pf01.cmp.cells} combinações, sem
-		diferença significativa; e o critério
+		pronunciada. No \ac{EEG} de fala imaginada, a \ac{PCA} com oito
+		componentes erra menos que o manual e tem o menor \ac{EER} de todo o
+		experimento ($\tn{pf01.cmp.eegimag.dep.pca.eer}$, com estímulos vistos).
+		Nenhuma dessas diferenças é significativa. A \ac{PCA} e o
+		\textit{autoencoder} se equilibram: cada um tem o menor \ac{EER} em
+		\tn{pf01.cmp.pca_better_ae} das \tn{pf01.cmp.cells} combinações. O critério
 		paraconsistente ordenou as famílias como o \ac{EER} em dois dos três sinais, mas não no
 		\ac{EEG} de fala imaginada, onde levou as dobras a escolher o extrator
 		manual embora a \ac{PCA} desse \ac{EER} menor.
@@ -66,22 +65,29 @@
 		BIOMEX-DB, isso não vale para todas: a voz com estímulos vistos fica à
 		frente de parte das configurações de \ac{EEG} e de fusão. A fusão de voz e
 		\ac{EEG} não se distingue do \ac{EEG} sozinho, e o \ac{EEG} de fala
-		imaginada não se distingue do de fala pronunciada.
+		imaginada não se distingue do de fala pronunciada. Na voz sem
+		degradação, as redes também não superaram o modelo geral de vozes, um método
+		clássico de verificação de locutor (\autoref{sec:resUbmReferencia}). Nenhuma
+		das \tn{ubm.tests} comparações detectou diferença. Uma variante desse método,
+		analisada de forma exploratória, teve \ac{EER} menor que o da \ac{DSNN} em
+		\tn{ubm.x.lower.dsnn} das \tn{ubm.cells} combinações de base e estímulos, sem
+		diferença significativa.
 
-		\par \textbf{Escolher dentro da dobra não muda as conclusões na base de Pressel
-		Coretto.} Comparado
-		com a configuração fixa, que usava o extrator escolhido com todos os
-		locutores e um classificador sem ajuste, o protocolo por dobra baixa o
-		\ac{EER} da voz e eleva o da maior parte das fusões (em média
-		$\tn{pf01.vsfixed.dsnn.fusion.mean}$), e não torna significativo nenhum
-		teste nessa base (\autoref{sec:perfoldVsFixed}).
+		\par \textbf{Na base de Pressel Coretto, a escolha em cada dobra reduziu o erro
+		da voz e aumentou o das fusões.} A comparação é com a configuração fixa, que
+		usava o extrator escolhido com todos os locutores e um classificador sem
+		ajuste. O \ac{EER} das \tn{pf01.vsfixed.dsnn.fusion.n} configurações de
+		fusão subiu $\tn{pf01.vsfixed.dsnn.fusion.mean}$ em média. Na configuração
+		fixa, um único teste era significativo: o do extrator manual contra o
+		\textit{autoencoder} no \ac{EEG} de fala pronunciada com estímulos não
+		vistos. Com a escolha em cada dobra, nenhum teste detecta diferença nessa
+		base (\autoref{sec:perfoldVsFixed}).
 
 		\par \textbf{Os resultados se repetem numa segunda base.} Executadas numa
 		única rodada na BIOMEX-DB, com o método congelado e \tn{base.biomex.kept}
 		locutores (\autoref{sec:resultadosBiomex}), as mesmas configurações dão
 		\ac{EER} médio de $\tn{pfbx.mean.dsnn}$, contra $\tn{pfbx.coretto.mean.dsnn}$
-		nas mesmas configurações da outra base, com o maior \ac{EER} na mesma
-		configuração. Das conclusões
+		nas mesmas configurações da outra base. Das conclusões
 		que ela permite testar, cinco se repetem e duas mudam nas famílias de
 		testes declaradas antes da execução: a \ac{DSNN} passa a superar o cosseno
 		direto, e os estímulos não vistos passam a piorar a voz e a fusão tardia.
@@ -90,24 +96,25 @@
 		correção de Holm feita em cada par, a \ac{DSNN} supera o cosseno em
 		\tn{pfbxsiggroup.ctrl.cosine.significant} dos
 		\tn{pfbxsens.cosine.cells} pares; com a correção estendida a todos
-		eles, em \tn{pfbxsens.cosine.significant}.
-		O efeito dos estímulos não vistos não resiste à correção entre as fontes
-		nem ao teste pareado por dobra.
+		eles, em nenhum.
+		O efeito dos estímulos não vistos na fusão tardia resiste à correção entre
+		as fontes e ao teste pareado por dobra. O efeito na voz resiste só à
+		primeira.
 		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
 		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
 		diferença tem o mesmo sinal e não é significativa. A tese adota a leitura
 		do protocolo por dobra (\autoref{sec:resultadosBiomex}).
 
 		\par \textbf{A rede de pulsos não se justificou, nem por desempenho nem
-		por energia.} Sua gêmea não pulsante, com o mesmo grafo e a mesma busca
-		de hiperparâmetros, atinge \ac{EER} que não se distingue do dela. A rede
+		por energia.} Sua gêmea não pulsante, escolhida em cada
+		dobra pela mesma regra, atinge \ac{EER} que não se distingue do dela. A rede
 		de pulsos gasta de $\tn{pf01.energy.ratio.nj.min}$ a
 		$\tn{pf01.energy.ratio.nj.max}$ vezes a energia da gêmea por amostra na
 		estimativa primária, e gasta mais que ela sob todas as hipóteses de
-		memória. Na contagem que considera apenas a aritmética, a diferença
-		encolhe, mas não se inverte: a razão fica entre
-		$\tn{pf01.energy.ratio.ops_nj.min}$ e
-		$\tn{pf01.energy.ratio.ops_nj.max}$. Com as duas redes no mesmo tamanho, na
+		memória. Contando só a aritmética, a razão vai de
+		$\tn{pf01.energy.ratio.ops_nj.min}$ a
+		$\tn{pf01.energy.ratio.ops_nj.max}$, e a rede de pulsos gasta menos em
+		\tn{pf01.energy.ops_cheaper} das \tn{pf01.n.grid} configurações. Com as duas redes no mesmo tamanho, na
 		configuração fixa, a rede de pulsos também gasta mais, sob todas as
 		hipóteses (\autoref{chap:testsResults}). Quanto ao tempo, todas as
 		configurações medidas respondem em menos de $\tn{rt.limit.s}$\,s em um
@@ -139,8 +146,9 @@
 		\par \textbf{Ver ou não o estímulo no treino muda pouco}: na base de
 		Pressel Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (estímulos
 		vistos) a $\tn{pf01.text.mean.unseen}$ (estímulos não vistos), sem diferença
-		significativa em nenhuma fonte; na BIOMEX-DB, a piora da voz e da fusão
-		tardia só é significativa quando cada fonte é corrigida em separado.
+		significativa em nenhuma fonte; na BIOMEX-DB, a voz e a fusão tardia pioram de forma
+		significativa, e na fusão tardia o efeito resiste também ao teste pareado
+		por dobra.
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
@@ -182,7 +190,7 @@
 				Estudar bases públicas de fala imaginada & Mantido e ampliado & A base de \citeonline{10.1117/12.2255697}, citada no projeto, é a principal (\autoref{sec:baseDeSinais}); a BIOMEX-DB, só com fala pronunciada, serviu à replicação (\autoref{sec:biomex}) \\
 				Criar uma base com a voz e o \ac{EEG} de pessoas com disfonia severa & Retirado & As duas bases usadas não têm locutores disfônicos; a disfonia foi simulada na voz das suas gravações (\autoref{sec:disfoniaSimulada}) \\
 				Comparar características manuais com as aprendidas por \textit{autoencoders} & Mantido e ampliado & A escolha seguiu a engenharia paraconsistente, como previsto, e a \ac{PCA} entrou como referência linear (\autoref{sec:protocoloDuasFases}) \\
-				Comparar uma rede residual com uma rede residual de pulsos na autenticação & Mantido e ampliado & As duas redes têm de 0 a 2 blocos residuais, escolhidos em cada dobra, e o teste das conexões residuais mede se elas diminuem o erro (\autoref{sec:testeConexaoResidual}). A comparação das características sem rede e a energia de inferência foram acrescentadas (\autoref{sec:fase01}) \\
+				Comparar uma rede residual com uma rede residual de pulsos na autenticação & Mantido e ampliado & Cada dobra escolhe quantos blocos residuais a rede tem: de \tn{proto.blocks.1} a \tn{proto.blocks.3} nas fusões e de \tn{proto.skip.b0} a \tn{proto.skip.b8} na voz e no \ac{EEG} isolados. O teste das conexões residuais mede se elas diminuem o erro (\autoref{sec:testeConexaoResidual}). A comparação das características sem rede e a energia de inferência foram acrescentadas (\autoref{sec:fase01}) \\
 				Comparar o custo computacional do treinamento das duas redes & Mantido, em andamento & \pendenteMarca{[PENDENTE: tempo de treinamento]} \\
 				Avaliar as modalidades dependente e independente de texto & Mantido & Estímulos vistos e não vistos no treino, com o mesmo conjunto de treino (\autoref{sec:questoesPesquisa}) \\
 				Implementar em C/C++, para uso \textit{off-line} e, se possível, em tempo real & Mantido & Implementação em C++, com o tempo de resposta medido num Raspberry Pi~3 (\autoref{sec:resTempoResposta}) \\
@@ -344,7 +352,7 @@
 			\item {\sloppy\textbf{As características manuais do \ac{EEG} têm resolução
 			espectral grossa.} Os níveis de decomposição que a varredura escolheu
 			para o \ac{EEG}, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$
-			(\autoref{sec:nivelDtwpt}), dão a 1024\,Hz sub-bandas de
+			(\autoref{sec:nivelDtwpt}), dão a \tn{base.biomex.eeg.sample.rate}\,Hz sub-bandas de
 			$\tn{lvl.eegpron.chosen.width}$ e $\tn{lvl.eegimag.chosen.width}$\,Hz.
 			Como a base já distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, quase toda a
 			potência cai na primeira sub-banda, que contém juntos os ritmos
@@ -356,12 +364,13 @@
 			\item \textbf{O vocabulário é pequeno}: onze estímulos, entre vogais e
 			palavras isoladas. ``Estímulos não vistos'' significa outros itens desse
 			mesmo vocabulário;
-			\item \textbf{A busca de hiperparâmetros é compacta.} São 36 combinações
-			(largura, blocos residuais, taxa de aprendizado e decaimento de peso),
-			com $T = 16$ fixo para a rede de pulsos e uma validação interna de 3
-			locutores; as escolhas variam de dobra para dobra
-			(\autoref{sec:perfoldEscolhas}). Os resultados descrevem o melhor de
-			cada família entre essas combinações, e não o melhor que ela poderia atingir.
+			\item \textbf{A busca de hiperparâmetros é compacta.} Cada configuração de rede testa,
+			no máximo, \tn{proto.grid} combinações de largura, número de blocos residuais, taxa de
+			aprendizado e decaimento de peso. Poucos locutores avaliam cada combinação:
+			\tn{proto.coretto.eval} por rodada na base de Pressel Coretto e
+			\tn{proto.biomex.eval} na BIOMEX-DB. As escolhas variam de uma dobra para outra
+			(\autoref{sec:perfoldEscolhas}). Os resultados descrevem o melhor de cada família
+			entre as redes testadas, e outras redes da mesma família podem atingir um \ac{EER} menor.
 		\end{itemize}
 
 	\section{Trabalhos futuros}
@@ -413,11 +422,11 @@
 			na BIOMEX-DB;
 
 			\item \textbf{Refinar a decomposição do \ac{EEG}}: reamostrá-lo para
-			128\,Hz antes da \ac{DTWPT} e decompô-lo até o nível 4 daria
-			sub-bandas de 4\,Hz, que separam os ritmos $\delta$, $\theta$,
+			\tn{base.biomex.eeg.native.rate}\,Hz antes da \ac{DTWPT} e decompô-lo até o nível \tn{proto.level4} daria
+			sub-bandas de \tn{proto.eeg.native.width}\,Hz, que separam os ritmos $\delta$, $\theta$,
 			$\alpha$ e $\beta$. O filtro de 2 a 40\,Hz da base permite essa
 			reamostragem, porque deixa praticamente toda a potência do sinal
-			abaixo de 64\,Hz. Falta também medir o efeito da exclusão das tentativas com
+			abaixo de \tn{proto.eeg.native.nyquist}\,Hz. Falta também medir o efeito da exclusão das tentativas com
 			piscada sobre o \ac{EER};
 
 			\item \textbf{Descobrir quais regiões do cérebro identificam o

@@ -44,8 +44,8 @@
 			\endlastfoot
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 00\_thesis\_\allowbreak generate\_\allowbreak profiles.py} & Escreve os arquivos de configuração (``perfis'', em \ac{JSON}) das duas fases, da replicação e da disfonia simulada, e a lista que os declara; os perfis por dobra levam os candidatos e as combinações de hiperparâmetros, e os da configuração fixa, os vencedores da Fase~00 e a calibração da disfonia, lidos dos resultados, sem valor provisório; um teste automatizado recusa um perfil que a lista não declare. \\
 			\raggedright\texttt{.wiki/\allowbreak Experiments/\allowbreak Thesis-\allowbreak Per-\allowbreak Fold-\allowbreak Protocol.md} & O pré-registro do protocolo por dobra (\autoref{sec:fase01}): a regra, escrita antes da execução desta rodada por dobra, depois de ajustes anteriores feitos na mesma base, e as emendas datadas, cada uma antes da execução que ela afeta. \\
-			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak phase00/}, \texttt{perfold/}, \texttt{phase01/} & Os perfis: um por execução da Fase~00, um por configuração da Fase~01 (protocolo por dobra) e um por configuração da configuração fixa de comparação. \\
-			\raggedright\texttt{thesis} (programa C++) & Executa um perfil: carrega a base, extrai as características, pontua pela engenharia paraconsistente (Fase~00) ou treina e avalia o classificador (Fase~01). Num perfil por dobra, faz em cada dobra a ordenação dos candidatos, a busca interna e o retreino (\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak lib/\allowbreak src/\allowbreak ThesisPerFold.cpp}) e grava as escolhas da dobra junto com o resultado. \\
+			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/} & Os perfis. Cada experimento tem uma pasta aqui, e os resultados dele ficam na pasta de mesmo nome em \texttt{results/\allowbreak thesis/} (\autoref{tab:diretoriosExecucao}). \\
+			\raggedright\texttt{thesis} (programa C++) & Executa um perfil: carrega a base, extrai as características, pontua pela engenharia paraconsistente (Fase~00) ou treina e avalia o classificador (Fase~01). Num perfil por dobra, faz em cada dobra a ordenação dos candidatos, a busca interna e o retreino (\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak lib/\allowbreak src/\allowbreak ThesisPerFold.cpp}) e grava as escolhas da dobra junto com o resultado. Quando a rede da dobra já foi escolhida e treinada em \texttt{pfneuron/} ou \texttt{pfskip/}, o programa carrega esse modelo e apenas calcula as pontuações e as métricas. \\
 			\raggedright\texttt{thesis -{}-warm-feature-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak feature\_\allowbreak cache.sbatch} & Calcula uma vez as características manuais de cada sinal e as guarda num cache em disco, que as execuções por dobra só leem; a chave do cache inclui a revisão do código e uma impressão digital dos dados, e uma entrada ausente interrompe a execução em vez de recalculá-la. \\
 			\raggedright\texttt{thesis -{}-warm-degraded-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak degraded\_\allowbreak cache.sbatch} & Altera uma vez cada voz, em cada tipo e grau de disfonia simulada, e guarda a gravação alterada em disco. As execuções que testam a voz com disfonia só leem esses arquivos. Um arquivo ausente, corrompido ou de outra revisão do código interrompe a execução. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 01\_thesis\_\allowbreak phase00\_\allowbreak rank.py} & Ordena os extratores da Fase~00 por $D_{\text{penalizado}}$, escreve o vencedor de cada sinal e o melhor de cada família, e a posição do vencedor em cada subconjunto de locutores; recusa um conjunto de resultados incompleto e sinaliza empates exatos. \\
@@ -69,11 +69,11 @@
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak pilot/}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 06\_thesis\_\allowbreak identity\_\allowbreak pilot.py} & Os perfis do piloto de identidade (ressíntese sem edição contra a voz original) e o veredito do piloto. \\
 			\raggedright\texttt{thesis\_features} (programa C++); \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 07\_thesis\_\allowbreak identity\_\allowbreak margin.py} & Escreve os vetores de características, limpos e degradados, de um perfil; o segundo calcula a margem de verificação por locução e o teste da ressíntese. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak world\_\allowbreak voicing.py} & Lista as vozes em que o WORLD não encontra trecho sonoro; usado por \texttt{biomex\_verify.py} para provar a exclusão dos três pares da BIOMEX-DB. \\
-			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak world/}, \texttt{bxworld/}, \texttt{pfworld/}, \texttt{pfbxworld/} & Os perfis do experimento de disfonia com o vocoder WORLD, nas duas bases, na configuração fixa e por dobra: controle de ressíntese e 14 níveis por fonte e cenário. \\
+			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak world/}, \texttt{bxworld/}, \texttt{pfworld/}, \texttt{pfbxworld/} & Os perfis do experimento de disfonia com o vocoder WORLD, nas duas bases, na configuração fixa e por dobra: controle de ressíntese e \tn{world.levels} níveis por fonte e cenário. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 08\_thesis\_\allowbreak world\_\allowbreak analysis.py}, \texttt{09\_thesis\_\allowbreak world\_\allowbreak floor.py} & A análise do experimento com o WORLD (margem por locução, confirmatória; \ac{EER}, descritivo, também por dobra com \texttt{-{}-protocol per-fold}) e o teste do efeito de piso, cada regra escrita antes da execução (\autoref{sec:resultadosWorld}). \\
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak pftdbn/}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 12\_thesis\_\allowbreak tdbn\_\allowbreak ablation.sh}, \texttt{12\_thesis\_\allowbreak tdbn\_\allowbreak ablation\_\allowbreak report.py} & Os perfis da ablação da \ac{TDBN} nas duas bases, os testes de significância dos dois braços e o relatório, que aplica a regra de leitura escrita antes da execução e gera a \autoref{tab:ablacaoTdbn}. \\
 			\raggedright\texttt{thesis\_snn\_\allowbreak lr\_scale\_\allowbreak ablation} (programa C++) & Treina a \ac{DSNN} com cada fator de escala $s$ da taxa de aprendizado de $R$, $C$ e $V_{th}$ nas mesmas dobras e escreve \texttt{results/\allowbreak thesis/\allowbreak ablation\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale/\allowbreak results.csv} (\autoref{sec:resAblacaoLrBiofisico}). \\
-			\raggedright\texttt{results/\allowbreak thesis/\allowbreak phase00/}, \texttt{perfold/}, \texttt{pfbiomex/}, \texttt{pfworld/}, \texttt{pfbxworld/}, \texttt{phase01/}, \texttt{biomex/}, \texttt{pilot/}, \texttt{world/}, \texttt{bxworld/}, \texttt{pftdbn/} & Resultados brutos de cada execução, os modelos treinados (por dobra, nas execuções por dobra), as escolhas de cada dobra e os testes de significância. \\
+			\raggedright\texttt{results/\allowbreak thesis/} & Os resultados, com uma pasta para cada experimento (\autoref{tab:diretoriosExecucao}): os valores brutos de cada execução, os modelos treinados (por dobra, nas execuções por dobra), as escolhas de cada dobra e os testes de significância. \\
 			\raggedright\texttt{results/\allowbreak thesis/\allowbreak dysphonia\_\allowbreak calibration/}, \texttt{identity\_\allowbreak margin/}, \texttt{world\_\allowbreak margin/}, \texttt{world\_\allowbreak analysis/} & A calibração da disfonia, o teste da ressíntese, as características do experimento com o WORLD e as suas análises. \\
 		\end{longtable}
 		}
@@ -226,7 +226,7 @@
 			\endlastfoot
 			\raggedright\texttt{\_summary.json} & A configuração completa que a execução leu (o campo \texttt{config}), a sua impressão digital, a semente e os resultados agregados; é o registro de referência da execução. \\
 			\raggedright\texttt{\_metrics.csv} & Uma linha por dobra: \ac{EER}, \ac{AUC}, acurácia e as demais métricas, os tempos de treino e de inferência e o caminho do modelo salvo. \\
-			\raggedright\texttt{\_comparison.dat} & A média de cada métrica sobre as dobras e, para a acurácia e a \ac{EER}, também o desvio-padrão e o intervalo de confiança de 95\,\%, em colunas separadas por espaço. \\
+			\raggedright\texttt{\_comparison.dat} & A média de cada métrica sobre as dobras e, para a acurácia e a \ac{EER}, também o desvio-padrão e o intervalo de confiança de \tn{proto.confidence}\,\%, em colunas separadas por espaço. \\
 			\raggedright\texttt{\_learning\_\allowbreak curves.dat} & Uma linha por dobra e época: perda de treino e de validação, duração da época, taxa de disparo e operações sinápticas da rede de pulsos. Falta nas execuções que não treinam (a similaridade do cosseno). \\
 			\raggedright\texttt{\_paraconsistent.csv} & Os valores $\alpha$ e $\beta$, os graus de certeza $G_1$ e de contradição $G_2$, e as distâncias $D_{1,0}$ e $D_{\text{penalizado}}$ de cada extrator (\autoref{sec:analiseParaconsistente}). \\
 			\raggedright\texttt{\_paraconsistent\_\allowbreak subsets.csv} & As mesmas grandezas em cada subconjunto de locutores (Fase~00 e varreduras), usadas para medir a estabilidade do vencedor. \\
@@ -243,10 +243,16 @@
 		\subsection{Os diretórios de execução}
 
 		\par A \autoref{tab:diretoriosExecucao} lista os diretórios de \texttt{results/thesis/}.
-		Cada um guarda resultados de uma única revisão do código, com os perfis numa pasta de mesmo nome em
+		Os perfis de cada um ficam numa pasta de mesmo nome em
 		\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/}; a sonda dos
 		níveis altos da \ac{DTWPT} guarda os seus perfis dentro do próprio diretório de resultados.
 		Os valores da tabela são contados nos arquivos por \texttt{thesis\_build\_\allowbreak text\_\allowbreak numbers.py}.
+		Quase todos os diretórios guardam resultados de uma única revisão do código. Três foram
+		executados em dois envios, e a tabela mostra as duas revisões. Em \texttt{perfold/} e
+		\texttt{pfbiomex/}, o primeiro envio tem as execuções sem rede a escolher, e o segundo, as
+		que usam a rede escolhida em cada dobra. Em \texttt{pfskip/}, a voz da BIOMEX-DB foi
+		executada depois das outras fontes. As execuções que usam a rede escolhida não salvam
+		modelos: elas leem os de \texttt{pfneuron/} e \texttt{pfskip/}.
 		Na sonda, \tn{layout.p00probe.failed} dos \tn{layout.p00probe.profiles} perfis terminam sem
 		resultado, porque nesses níveis as sub-bandas ficam curtas demais para um dos descritores: o
 		\textit{jitter} pede três picos positivos por sub-banda e, no nível mais alto, a taxa de
@@ -269,9 +275,12 @@
 			\texttt{p00probe/} & Sonda dos níveis altos da \ac{DTWPT} numa só configuração (\autoref{sec:nivelDtwpt}) & \tn{layout.p00probe.profiles} & \tn{layout.p00probe.runs} & \tn{layout.p00probe.models} & \texttt{\tn{layout.p00probe.commit}} \\
 			\texttt{p00frm/} & Janela inteira contra quadros curtos (\autoref{sec:quadrosDtwpt}) & \tn{layout.p00frm.profiles} & \tn{layout.p00frm.runs} & \tn{layout.p00frm.models} & \texttt{\tn{layout.p00frm.commit}\newline /\tn{layout.p00frm.tree}} \\
 			\texttt{p00neuron/} & Outros neurônios no \ac{SNN}-AE, base inteira (\autoref{sec:aeQualidade}) & \tn{layout.p00neuron.profiles} & \tn{layout.p00neuron.runs} & \tn{layout.p00neuron.models} & \texttt{\tn{layout.p00neuron.commit}\newline /\tn{layout.p00neuron.tree}} \\
-			\texttt{perfold/} & Fase~01 pelo protocolo por dobra, resultado principal (\autoref{chap:testsResults:sec:Fase01}) & \tn{layout.perfold.profiles} & \tn{layout.perfold.runs} & \tn{layout.perfold.models} & \texttt{\tn{layout.perfold.commit}\newline /\tn{layout.perfold.tree}} \\
+			\texttt{perfold/} & Fase~01 pelo protocolo por dobra, resultado principal (\autoref{chap:testsResults:sec:Fase01}) & \tn{layout.perfold.profiles} & \tn{layout.perfold.runs} & \tn{layout.perfold.models} & \texttt{\tn{layout.perfold.trained.commit}\newline /\tn{layout.perfold.trained.tree}}\newline \texttt{\tn{layout.perfold.commit}\newline /\tn{layout.perfold.tree}} \\
+			\texttt{pfneuron/} & Alternativas das redes, por dobra (\autoref{sec:ablacaoRedes}) & \tn{layout.pfneuron.profiles} & \tn{layout.pfneuron.runs} & \tn{layout.pfneuron.models} & \texttt{\tn{layout.pfneuron.commit}\newline /\tn{layout.pfneuron.tree}} \\
+			\texttt{pfskip/} & Conexões residuais e número de blocos, por dobra (\autoref{sec:resConexaoResidual}) & \tn{layout.pfskip.profiles} & \tn{layout.pfskip.runs} & \tn{layout.pfskip.models} & \texttt{\tn{layout.pfskip.other.commit}\newline /\tn{layout.pfskip.other.tree}}\newline \texttt{\tn{layout.pfskip.commit}\newline /\tn{layout.pfskip.tree}} \\
+			\texttt{pflvl4/} & \ac{EEG} no nível~\tn{proto.level4} da \ac{DTWPT}, por dobra (\autoref{sec:nivelEer}) & \tn{layout.pflvl4.profiles} & \tn{layout.pflvl4.runs} & \tn{layout.pflvl4.models} & \texttt{\tn{layout.pflvl4.commit}\newline /\tn{layout.pflvl4.tree}} \\
 			\texttt{phase01/} & Fase~01 na configuração fixa de comparação (\autoref{sec:perfoldVsFixed}) & \tn{layout.phase01.profiles} & \tn{layout.phase01.runs} & \tn{layout.phase01.models} & \texttt{\tn{layout.phase01.commit}\newline /\tn{layout.phase01.tree}} \\
-			\texttt{pfbiomex/} & Replicação na BIOMEX-DB, por dobra (\autoref{sec:resultadosBiomex}) & \tn{layout.pfbiomex.profiles} & \tn{layout.pfbiomex.runs} & \tn{layout.pfbiomex.models} & \texttt{\tn{layout.pfbiomex.commit}\newline /\tn{layout.pfbiomex.tree}} \\
+			\texttt{pfbiomex/} & Replicação na BIOMEX-DB, por dobra (\autoref{sec:resultadosBiomex}) & \tn{layout.pfbiomex.profiles} & \tn{layout.pfbiomex.runs} & \tn{layout.pfbiomex.models} & \texttt{\tn{layout.pfbiomex.trained.commit}\newline /\tn{layout.pfbiomex.trained.tree}}\newline \texttt{\tn{layout.pfbiomex.commit}\newline /\tn{layout.pfbiomex.tree}} \\
 			\texttt{biomex/} & Replicação na BIOMEX-DB, configuração fixa (\autoref{sec:resultadosBiomex}) & \tn{layout.biomex.profiles} & \tn{layout.biomex.runs} & \tn{layout.biomex.models} & \texttt{\tn{layout.biomex.commit}\newline /\tn{layout.biomex.tree}} \\
 			\texttt{pilot/} & Piloto de identidade da ressíntese (\autoref{sec:disfoniaSimulada}) & \tn{layout.pilot.profiles} & \tn{layout.pilot.runs} & \tn{layout.pilot.models} & \texttt{\tn{layout.pilot.commit}} \\
 			\texttt{pfworld/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfworld.profiles} & \tn{layout.pfworld.runs} & \tn{layout.pfworld.models} & \texttt{\tn{layout.pfworld.commit}\newline /\tn{layout.pfworld.tree}} \\
@@ -325,8 +334,8 @@
 		(\texttt{thesis\_\allowbreak gridunesp.sbatch}) recusa gravar num diretório que já tenha marcadores
 		de outra revisão ou de outro número de \textit{threads}; uma execução refeita começa,
 		portanto, num diretório vazio, e o diretório anterior sai de \texttt{results/thesis/}
-		(se tinha sido registrado, continua no histórico do git). Assim, cada diretório tem uma
-		única revisão, e o gerador dos números do texto recusa um diretório com duas.
+		(se tinha sido registrado, continua no histórico do git). O gerador dos números do
+		texto recusa um diretório com revisões que não estejam declaradas.
 
 		\par A marca \texttt{+dirty} depois do \textit{commit} indica que a cópia de trabalho
 		tinha alterações não registradas quando o código foi enviado. Isso ocorreu em
@@ -749,9 +758,9 @@
 	\section{Escolha do comprimento da janela}
 	\label{apend:estudoPreliminar:sec:janela}
 
-		\par O estudo começou com janelas de \tn{prelim.pre.window} amostras sem ter medido outro comprimento. Um teste comparou depois cinco comprimentos: 64, 128, 256, 512 e 1024 amostras. Nas bases de fala, com \tn{prelim.window.voice.rate} amostras por segundo, eles vão de \tn{prelim.window.voice.first} a \tn{prelim.window.voice.last} milissegundos de sinal. Nas bases de \ac{EEG}, com \tn{prelim.window.eeg.rate} amostras por segundo, vão de \tn{prelim.window.eeg.first} a \tn{prelim.window.eeg.last} segundos.
+		\par O estudo começou com janelas de \tn{prelim.pre.window} amostras sem ter medido outro comprimento. Um teste comparou depois cinco comprimentos: \tn{prelim.window.length.1}, \tn{prelim.window.length.2}, \tn{prelim.window.length.3}, \tn{prelim.window.length.4} e \tn{prelim.window.length.5} amostras. Nas bases de fala, com \tn{prelim.window.voice.rate} amostras por segundo, eles vão de \tn{prelim.window.voice.first} a \tn{prelim.window.voice.last} milissegundos de sinal. Nas bases de \ac{EEG}, com \tn{prelim.window.eeg.rate} amostras por segundo, vão de \tn{prelim.window.eeg.first} a \tn{prelim.window.eeg.last} segundos.
 
-		\par A camada de código cresce junto com a janela. Para uma janela de $M$ amostras, ela tem $d = M/16$ valores na fala e $d = M/4$ no \ac{EEG}. Com 64 amostras de fala, por exemplo, o código tem 4 valores; com 1024, tem 64. Todos os comprimentos têm assim a mesma taxa de compressão.
+		\par A camada de código cresce junto com a janela. Para uma janela de $M$ amostras, ela tem $d = M/\tn{prelim.window.voice.factor}$ valores na fala e $d = M/\tn{prelim.window.eeg.factor}$ no \ac{EEG}. Com \tn{prelim.window.length.1} amostras de fala, por exemplo, o código tem \tn{prelim.window.voice.code.first} valores; com \tn{prelim.window.length.5}, tem \tn{prelim.window.voice.code.last}. Todos os comprimentos têm assim a mesma taxa de compressão.
 
 		\par Cada dobra escolhe o seu comprimento pelo erro de validação. Para cada comprimento, o \ac{SNN}-AE e o \ac{ANN}-AE treinam com os grupos de treino e reconstroem as janelas dos grupos de validação. A média dos erros das duas redes, nas \tn{prelim.main.seeds} repetições, é a pontuação do comprimento. A dobra fica com o comprimento de menor pontuação, e o erro de teste não entra na escolha.
 
@@ -763,7 +772,7 @@
 			\tableZebraStripe
 			\footnotesize
 			\begin{tabular}{@{}lrrrrrr@{}}
-				\tableHeaderRow \textbf{Base} & \hd{\textbf{Dobras}} & \hd{\textbf{64}} & \hd{\textbf{128}} & \hd{\textbf{256}} & \hd{\textbf{512}} & \hd{\textbf{1024}} \\
+				\tableHeaderRow \textbf{Base} & \hd{\textbf{Dobras}} & \hd{\textbf{\tn{prelim.window.length.1}}} & \hd{\textbf{\tn{prelim.window.length.2}}} & \hd{\textbf{\tn{prelim.window.length.3}}} & \hd{\textbf{\tn{prelim.window.length.4}}} & \hd{\textbf{\tn{prelim.window.length.5}}} \\
 				\csvreader[late after line=\\, late after last line=\\]{tables/prelim_window_choice.csv}{}%
 					{\csvcoli & \csvcolii & \dec{\csvcoliii} (\csvcoliv) & \dec{\csvcolv} (\csvcolvi) & \dec{\csvcolvii} (\csvcolviii) & \dec{\csvcolix} (\csvcolx) & \ifcsvstrcmp{\csvcolxi}{}{---}{\dec{\csvcolxi} (\csvcolxii)}}%
 				\bottomrule
@@ -771,16 +780,16 @@
 			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{12\_\allowbreak meeting01\_\allowbreak window\_\allowbreak choice.py}).}
 		\end{table}
 
-		\par As janelas curtas tiveram os menores erros de validação nas quatro bases (\autoref{tab:estudoPreliminarJanela}). Das \tn{prelim.window.folds} dobras, \tn{prelim.window.chosen.64} escolheram 64 amostras, \tn{prelim.window.chosen.128} escolheram 128 e \tn{prelim.window.chosen.256} escolheu 256. A janela de 1024 amostras foi testada só no FSDD e no EEGMMIDB, e teve o maior erro nas duas.
+		\par As janelas curtas tiveram os menores erros de validação nas quatro bases (\autoref{tab:estudoPreliminarJanela}). Das \tn{prelim.window.folds} dobras, \tn{prelim.window.chosen.64} escolheram \tn{prelim.window.length.1} amostras, \tn{prelim.window.chosen.128} escolheram \tn{prelim.window.length.2} e \tn{prelim.window.chosen.256} escolheu \tn{prelim.window.length.3}. A janela de \tn{prelim.window.length.5} amostras foi testada só no FSDD e no EEGMMIDB, e teve o maior erro nas duas.
 
-		\par Essa escolha tem dois limites. O primeiro é que 64 amostras é o menor comprimento testado: uma janela ainda mais curta pode ter erro menor. O segundo vem da padronização. A média e o desvio-padrão de cada janela não passam pela camada de código, e o modelo os recebe prontos. Um trecho de 1024 amostras tem um par desses valores quando é uma única janela, e \tn{prelim.window.pieces} pares quando é cortado em janelas de 64. A padronização favorece, portanto, as janelas curtas.
+		\par Essa escolha tem dois limites. O primeiro é que \tn{prelim.window.length.1} amostras é o menor comprimento testado: uma janela ainda mais curta pode ter erro menor. O segundo vem da padronização. A média e o desvio-padrão de cada janela não passam pela camada de código, e o modelo os recebe prontos. Um trecho de \tn{prelim.window.length.5} amostras tem um par desses valores quando é uma única janela, e \tn{prelim.window.pieces} pares quando é cortado em janelas de \tn{prelim.window.length.1}. A padronização favorece, portanto, as janelas curtas.
 
 		\par O comprimento muda a comparação com a \ac{PCA}. A \autoref{tab:estudoPreliminarJanelaTeste} traz o erro de teste em cada comprimento, lido depois da escolha.
 
 		% Colunas: base,length,groups,pca,ann,snn,ann_minus_pca,ann_wins
 		\begin{table}[!htb]
 			\centering
-			\caption[Estudo preliminar: erro de teste por comprimento da janela]{EQM de teste do estudo preliminar por comprimento da janela, em amostras: média dos grupos de teste (locutores ou sujeitos) das dobras de resultado. ``Diferença'' é o erro do \ac{ANN}-AE menos o da \ac{PCA}. A última coluna conta os grupos em que o \ac{ANN}-AE errou menos que a \ac{PCA}. Em Siena, com 256 amostras, os erros diferem um pouco dos da \autoref{tab:estudoPreliminarEqm}, que faz a média das dobras, porque as dobras dessa base têm números diferentes de sujeitos.}
+			\caption[Estudo preliminar: erro de teste por comprimento da janela]{EQM de teste do estudo preliminar por comprimento da janela, em amostras: média dos grupos de teste (locutores ou sujeitos) das dobras de resultado. ``Diferença'' é o erro do \ac{ANN}-AE menos o da \ac{PCA}. A última coluna conta os grupos em que o \ac{ANN}-AE errou menos que a \ac{PCA}. Em Siena, com \tn{prelim.window.length.3} amostras, os erros diferem um pouco dos da \autoref{tab:estudoPreliminarEqm}, que faz a média das dobras, porque as dobras dessa base têm números diferentes de sujeitos.}
 			\label{tab:estudoPreliminarJanelaTeste}
 			\tableZebraStripe
 			\footnotesize
@@ -793,16 +802,16 @@
 			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{12\_\allowbreak meeting01\_\allowbreak window\_\allowbreak choice.py}).}
 		\end{table}
 
-		\par A vantagem da \ac{PCA} sobre o \ac{ANN}-AE cresce com o comprimento nas quatro bases. No FSDD, por exemplo, a diferença vai de $\tn{prelim.window.fsdd.64.dpca}$ com 64 amostras a $\tn{prelim.window.fsdd.1024.dpca}$ com 1024. No \ac{EEG}, a \ac{PCA} erra menos que o \ac{ANN}-AE em todos os grupos e em todos os comprimentos. Na fala com 64 amostras, a diferença entre os dois é menor que 0,01: o \ac{ANN}-AE errou menos em \tn{prelim.window.fsdd.64.annwins} dos \tn{prelim.window.fsdd.groups} locutores do FSDD e em \tn{prelim.window.audiomnist.64.annwins} dos \tn{prelim.window.audiomnist.groups} do AudioMNIST. O \ac{SNN}-AE tem erro médio maior que o da \ac{PCA} em todos os comprimentos.
+		\par A vantagem da \ac{PCA} sobre o \ac{ANN}-AE cresce com o comprimento nas quatro bases. No FSDD, por exemplo, a diferença vai de $\tn{prelim.window.fsdd.64.dpca}$ com \tn{prelim.window.length.1} amostras a $\tn{prelim.window.fsdd.1024.dpca}$ com \tn{prelim.window.length.5}. No \ac{EEG}, a \ac{PCA} erra menos que o \ac{ANN}-AE em todos os grupos e em todos os comprimentos. Na fala com \tn{prelim.window.length.1} amostras, a diferença entre os dois é menor que \tn{prelim.window.voice.bound}: o \ac{ANN}-AE errou menos em \tn{prelim.window.fsdd.64.annwins} dos \tn{prelim.window.fsdd.groups} locutores do FSDD e em \tn{prelim.window.audiomnist.64.annwins} dos \tn{prelim.window.audiomnist.groups} do AudioMNIST. O \ac{SNN}-AE tem erro médio maior que o da \ac{PCA} em todos os comprimentos.
 
-		\par A \ac{PCA} não entra na pontuação. O comprimento escolhido é, portanto, o melhor para as duas redes. A \ac{PCA} tem no FSDD o seu menor erro com 1024 amostras ($\tn{prelim.window.fsdd.1024.pca}$).
+		\par A \ac{PCA} não entra na pontuação. O comprimento escolhido é, portanto, o melhor para as duas redes. A \ac{PCA} tem no FSDD o seu menor erro com \tn{prelim.window.length.5} amostras ($\tn{prelim.window.fsdd.1024.pca}$).
 
 		\par \pendenteMarca{[PENDENTE: Tabelas~\ref{tab:estudoPreliminarEqm} e~\ref{tab:estudoPreliminarDif} com o comprimento de cada dobra]}
 
 	\section{A PCA contra os dois \textit{autoencoders}}
 	\label{apend:estudoPreliminar:sec:pca}
 
-		\par Para comparar um \textit{autoencoder} com a \ac{PCA}, o estudo calcula uma diferença $d_g$ em cada grupo de teste $g$. A diferença $d_g$ é o EQM médio do \textit{autoencoder} nas janelas do grupo, com as sementes promediadas, menos o EQM médio da \ac{PCA} nas mesmas janelas. Uma diferença positiva indica que a \ac{PCA} errou menos. Sobre os grupos, o estudo calcula a média das diferenças, o intervalo de confiança de 95\% pela distribuição $t$ de Student e o valor de $p$ do teste $t$ de uma amostra (\autoref{sec:valorP}). O método de Holm \cite{holm1979simple} corrige o valor $p$ entre as referências com que cada \textit{autoencoder} é comparado na mesma base: três para o \ac{SNN}-AE (a \ac{PCA}, o \ac{ANN}-AE e o preditor da média) e duas para o \ac{ANN}-AE (a \ac{PCA} e o preditor da média).
+		\par Para comparar um \textit{autoencoder} com a \ac{PCA}, o estudo calcula uma diferença $d_g$ em cada grupo de teste $g$. A diferença $d_g$ é o EQM médio do \textit{autoencoder} nas janelas do grupo, com as sementes promediadas, menos o EQM médio da \ac{PCA} nas mesmas janelas. Uma diferença positiva indica que a \ac{PCA} errou menos. Sobre os grupos, o estudo calcula a média das diferenças, o intervalo de confiança de \tn{proto.confidence}\% pela distribuição $t$ de Student e o valor de $p$ do teste $t$ de uma amostra (\autoref{sec:valorP}). O método de Holm \cite{holm1979simple} corrige o valor $p$ entre as referências com que cada \textit{autoencoder} é comparado na mesma base: três para o \ac{SNN}-AE (a \ac{PCA}, o \ac{ANN}-AE e o preditor da média) e duas para o \ac{ANN}-AE (a \ac{PCA} e o preditor da média).
 
 		\begin{table}[!htb]
 			\centering
@@ -823,13 +832,13 @@
 
 		\begin{table}[!htb]
 			\centering
-			\caption[Estudo preliminar: diferença de erro para a PCA]{Diferença média de erro entre cada \textit{autoencoder} e a \ac{PCA} no estudo preliminar, sobre os grupos de teste (locutores ou sujeitos). Um valor positivo indica que a \ac{PCA} errou menos. IC 95\%: intervalo de confiança de 95\% da média; $p$: valor $p$ do teste $t$ corrigido pelo método de Holm.}
+			\caption[Estudo preliminar: diferença de erro para a PCA]{Diferença média de erro entre cada \textit{autoencoder} e a \ac{PCA} no estudo preliminar, sobre os grupos de teste (locutores ou sujeitos). Um valor positivo indica que a \ac{PCA} errou menos. IC \tn{proto.confidence}\%: intervalo de confiança de \tn{proto.confidence}\% da média; $p$: valor $p$ do teste $t$ corrigido pelo método de Holm.}
 			\label{tab:estudoPreliminarDif}
 			\begin{tabular}{lrcrrcr}
 				\toprule
 				& \multicolumn{3}{c}{\ac{SNN}-AE $-$ \ac{PCA}} & \multicolumn{3}{c}{\ac{ANN}-AE $-$ \ac{PCA}} \\
 				\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-				Base & Média & IC 95\% & $p$ & Média & IC 95\% & $p$ \\
+				Base & Média & IC \tn{proto.confidence}\% & $p$ & Média & IC \tn{proto.confidence}\% & $p$ \\
 				\midrule
 				FSDD       & \tn{prelim.main.fsdd.snn.dpca}       & [\tn{prelim.main.fsdd.snn.dpcalo}; \tn{prelim.main.fsdd.snn.dpcahi}]             & \tn{prelim.main.fsdd.snn.pholm}       & \tn{prelim.main.fsdd.ann.dpca}       & [\tn{prelim.main.fsdd.ann.dpcalo}; \tn{prelim.main.fsdd.ann.dpcahi}]             & \tn{prelim.main.fsdd.ann.pholm} \\
 				AudioMNIST & \tn{prelim.main.audiomnist.snn.dpca} & [\tn{prelim.main.audiomnist.snn.dpcalo}; \tn{prelim.main.audiomnist.snn.dpcahi}] & \tn{prelim.main.audiomnist.snn.pholm} & \tn{prelim.main.audiomnist.ann.dpca} & [\tn{prelim.main.audiomnist.ann.dpcalo}; \tn{prelim.main.audiomnist.ann.dpcahi}] & \tn{prelim.main.audiomnist.ann.pholm} \\
@@ -840,7 +849,7 @@
 			\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{results/meeting01}).}
 		\end{table}
 
-		\par A \autoref{tab:estudoPreliminarEqm} traz o erro de cada modelo, e a \autoref{tab:estudoPreliminarDif} traz as diferenças para a \ac{PCA}. Nas quatro bases, a \ac{PCA} errou menos que os dois \textit{autoencoders}: todos os intervalos ficam acima de zero, e todos os valores $p$ corrigidos ficam abaixo de 0,05. No FSDD, o intervalo se apoia em só \tn{prelim.main.fsdd.groups} locutores. Entre os dois \textit{autoencoders}, o \ac{ANN}-AE errou menos que o \ac{SNN}-AE nas quatro bases.
+		\par A \autoref{tab:estudoPreliminarEqm} traz o erro de cada modelo, e a \autoref{tab:estudoPreliminarDif} traz as diferenças para a \ac{PCA}. Nas quatro bases, a \ac{PCA} errou menos que os dois \textit{autoencoders}: todos os intervalos ficam acima de zero, e todos os valores $p$ corrigidos ficam abaixo de \tn{proto.alpha}. No FSDD, o intervalo se apoia em só \tn{prelim.main.fsdd.groups} locutores. Entre os dois \textit{autoencoders}, o \ac{ANN}-AE errou menos que o \ac{SNN}-AE nas quatro bases.
 
 	\section{Pré-validação dos \textit{autoencoders} de sequência}
 	\label{apend:estudoPreliminar:sec:seq}
@@ -900,7 +909,7 @@
 				Neurônio do decodificador do \ac{SNN}-AE & neurônio \ac{LIF} e ReLU com vazamento & ReLU com vazamento \\
 				Pesos iniciais & inicialização de Xavier e de He & Xavier, nos dois \textit{autoencoders} \\
 				Início da contagem da parada antecipada & níveis de erro abaixo do erro do preditor da média & contagem só depois de um erro 10\% menor que o do preditor \\
-				Máximo de épocas & treinos de até 30 e de até 60 épocas do \ac{SNN}-AE e do \ac{ANN}-AE & \tn{prelim.main.epochs} épocas \\
+				Máximo de épocas & treinos de até \tn{prelim.pre.epochs} e de até \tn{prelim.main.epochs} épocas do \ac{SNN}-AE e do \ac{ANN}-AE & \tn{prelim.main.epochs} épocas \\
 				Treino do Transformer-AE & treino original, taxa de aprendizado que cresce aos poucos no início e normalização antes de cada subcamada & treino original \\
 				\bottomrule
 			\end{tabular}
@@ -921,7 +930,7 @@
 	\chapter{Regularização em redes neurais}
 	\label{chap:regularizacao}
 
-		\par Este apêndice explica três técnicas de regularização. O decaimento de peso é um dos hiperparâmetros da busca feita dentro de cada dobra, com os valores $0$ e $10^{-4}$. A penalidade de esparsidade não é usada nos experimentos e aparece aqui porque a terceira técnica parte dela. A regularização da taxa de disparo é usada só no codificador do \ac{SNN}-AE da Fase~00 (\autoref{sec:snnAeFrReg}).
+		\par Este apêndice explica três técnicas de regularização. O decaimento de peso é um dos hiperparâmetros da busca feita dentro de cada dobra, com os valores $\tn{proto.wd.1}$ e $\tn{proto.wd.2}$. A penalidade de esparsidade não é usada nos experimentos e aparece aqui porque a terceira técnica parte dela. A regularização da taxa de disparo é usada só no codificador do \ac{SNN}-AE da Fase~00 (\autoref{sec:snnAeFrReg}).
 
 	\section{Decaimento de Peso (Regularização L2)}
 		\label{Apend:regularization}
@@ -931,14 +940,14 @@
 		\end{equation}
 		Suponha que a matriz de pesos \( W \) seja:
 		\[ W = \begin{bmatrix} 
-			1 & 0{,}5 \\
-			-0{,}3 & 0{,}8 \\
+			\tn{ex.l2.w11} & \tn{ex.l2.w12} \\
+			\tn{ex.l2.w21} & \tn{ex.l2.w22} \\
 		\end{bmatrix} \]
-		Com \( \lambda = 0{,}1 \), o termo de regularização vale
+		Com \( \lambda = \tn{ex.l2.lam} \), o termo de regularização vale
 		\begin{align*}
-			\lambda \textstyle\sum_{ij} W_{ij}^2 &= 0{,}1 \times \big(1^2 + 0{,}5^2 + (-0{,}3)^2 + 0{,}8^2\big)\\
-			&= 0{,}1 \times (1 + 0{,}25 + 0{,}09 + 0{,}64)\\
-			&= 0{,}1 \times 1{,}98 = 0{,}198 \qquad.
+			\lambda \textstyle\sum_{ij} W_{ij}^2 &= \tn{ex.l2.lam} \times \big(\tn{ex.l2.w11}^2 + \tn{ex.l2.w12}^2 + (\tn{ex.l2.w21})^2 + \tn{ex.l2.w22}^2\big)\\
+			&= \tn{ex.l2.lam} \times (\tn{ex.l2.sq1} + \tn{ex.l2.sq2} + \tn{ex.l2.sq3} + \tn{ex.l2.sq4})\\
+			&= \tn{ex.l2.lam} \times \tn{ex.l2.sum} = \tn{ex.l2.pen} \qquad.
 		\end{align*}
 		O otimizador atualiza os pesos com o gradiente da perda total. O gradiente do termo de regularização leva cada peso em direção a zero e, assim, favorece pesos menores, o que reduz o sobreajuste.
 
@@ -948,9 +957,9 @@
 		\begin{equation}
 			\theta \leftarrow \theta - \eta\, \lambda\, \theta \qquad.
 		\end{equation}
-		A cada passo, o peso perde a fração $\eta\lambda$ do seu valor. Com $\eta = 0{,}01$ e $\lambda = 0{,}1$, cada peso é multiplicado a cada passo por
+		A cada passo, o peso perde a fração $\eta\lambda$ do seu valor. Com $\eta = \tn{ex.wd.eta}$ e $\lambda = \tn{ex.wd.lam}$, cada peso é multiplicado a cada passo por
 		\begin{equation*}
-			1 - \eta\,\lambda = 1 - 0{,}01 \times 0{,}1 = 1 - 0{,}001 = 0{,}999 \qquad,
+			1 - \eta\,\lambda = 1 - \tn{ex.wd.eta} \times \tn{ex.wd.lam} = 1 - \tn{ex.wd.frac} = \tn{ex.wd.mult} \qquad,
 		\end{equation*}
 		e se aproxima lentamente de zero. Um peso que reduz a perda recebe gradientes que compensam esse encolhimento e mantém o seu valor. Um peso que quase não recebe gradiente diminui até ficar perto de zero.
 
@@ -967,18 +976,18 @@
 			\Omega(h) = \sum_i \left(\rho \log(\rho / \hat{\rho}_i) + (1 - \rho) \log((1 - \rho) / (1 - \hat{\rho}_i))\right)
 		\end{equation}
 
-		\par Seja $\rho = 0{,}2$, e seja uma unidade oculta $i$ cujas ativações em quatro amostras de treino valem $0{,}9$; $0{,}1$; $0{,}8$ e $0{,}2$, de modo que a sua ativação média é
+		\par Seja $\rho = \tn{ex.kl.rho}$, e seja uma unidade oculta $i$ cujas ativações em quatro amostras de treino valem $\tn{ex.kl.a1}$; $\tn{ex.kl.a2}$; $\tn{ex.kl.a3}$ e $\tn{ex.kl.a4}$, de modo que a sua ativação média é
 		\begin{equation*}
-			\hat{\rho}_i = \frac{0{,}9+0{,}1+0{,}8+0{,}2}{4} = \frac{2{,}0}{4} = 0{,}5 \qquad.
+			\hat{\rho}_i = \frac{\tn{ex.kl.a1}+\tn{ex.kl.a2}+\tn{ex.kl.a3}+\tn{ex.kl.a4}}{\tn{ex.kl.n}} = \frac{\tn{ex.kl.sum}}{\tn{ex.kl.n}} = \tn{ex.kl.mean} \qquad.
 		\end{equation*}
 		A penalidade de esparsidade dessa unidade, com o logaritmo natural, é:
 		
 		\begin{equation}
 			\begin{aligned}
-				\Omega(h_i) &= 0{,}2 \ln(0{,}2 / 0{,}5) + 0{,}8 \ln(0{,}8 / 0{,}5) \\
-							&= 0{,}2 \times (-0{,}9163) + 0{,}8 \times 0{,}4700 \\
-							&= -0{,}1833 + 0{,}3760 \\
-							&= 0{,}1927 
+				\Omega(h_i) &= \tn{ex.kl.rho} \ln(\tn{ex.kl.rho} / \tn{ex.kl.mean}) + \tn{ex.kl.rest} \ln(\tn{ex.kl.rest} / \tn{ex.kl.mean.rest}) \\
+							&= \tn{ex.kl.rho} \times (\tn{ex.kl.ln1}) + \tn{ex.kl.rest} \times \tn{ex.kl.ln2} \\
+							&= \tn{ex.kl.t1} + \tn{ex.kl.t2} \\
+							&= \tn{ex.kl.total} 
 			\end{aligned}
 		\end{equation}
 		\par A penalidade vale zero quando $\hat{\rho}_i = \rho$ e cresce à medida que $\hat{\rho}_i$ se afasta de $\rho$. Durante o treinamento, junto com as demais parcelas da perda, ela favorece ativações médias próximas de $\rho$.
@@ -1000,24 +1009,24 @@
 		\end{equation}
 		Enquanto $r_\ell$ estiver dentro da faixa, os dois termos $\max(0, \cdot)$ valem zero e nada é penalizado; fora dela, a penalidade cresce com o quadrado da distância até o limite mais próximo.
 
-		\par Sejam $r_{\min}=0{,}10$, $r_{\max}=0{,}80$ e $\lambda = 0{,}5$, os valores usados no \ac{SNN}-AE da Fase~00. Uma camada com taxa média $r_\ell = 0{,}02$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
+		\par Sejam $r_{\min}=\tn{ex.fr.min}$, $r_{\max}=\tn{ex.fr.max}$ e $\lambda = \tn{ex.fr.lam}$, os valores usados no \ac{SNN}-AE da Fase~00. Uma camada com taxa média $r_\ell = \tn{ex.fr.low}$, abaixo de $r_{\min}$, recebe apenas o primeiro termo:
 		\begin{equation}
-			\Omega = 0{,}5 \times (0{,}10 - 0{,}02)^2 = 0{,}5 \times 0{,}0064 = 0{,}0032 \qquad.
+			\Omega = \tn{ex.fr.lam} \times (\tn{ex.fr.min} - \tn{ex.fr.low})^2 = \tn{ex.fr.lam} \times \tn{ex.fr.sq} = \tn{ex.fr.omega} \qquad.
 		\end{equation}
-		Uma camada com $r_\ell = 0{,}40$, dentro da faixa, recebe penalidade nula.
+		Uma camada com $r_\ell = \tn{ex.fr.fine}$, dentro da faixa, recebe penalidade nula.
 
 		\par Sejam $s_j$ o pulso ($0$ ou $1$) do $j$-ésimo par neurônio-instante da camada, $n$ o número desses pares (o número de neurônios vezes o número de passos de tempo) e $\operatorname{clamp}(r_\ell, r_{\min}, r_{\max})$ a função que limita $r_\ell$ ao intervalo $[r_{\min}, r_{\max}]$. O gradiente da penalidade em relação a cada pulso é
 		\begin{equation}
 			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} = \frac{2\lambda}{n}\big(r_\ell - \operatorname{clamp}(r_\ell, r_{\min}, r_{\max})\big) \qquad.
 		\end{equation}
-		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=0{,}02$ e $\lambda=0{,}5$, sejam
+		\par \textbf{Exemplo numérico.} Na camada do exemplo anterior, com $r_\ell=\tn{ex.fr.low}$ e $\lambda=\tn{ex.fr.lam}$, sejam
 		\begin{equation*}
-			n = 4~\text{neurônios} \times 5~\text{passos de tempo} = 20~\text{pares} \qquad.
+			n = \tn{ex.fr.neurons}~\text{neurônios} \times \tn{ex.fr.steps}~\text{passos de tempo} = \tn{ex.fr.pairs}~\text{pares} \qquad.
 		\end{equation*}
 		Como $r_\ell$ está abaixo do limite inferior, o gradiente é
 		\begin{align*}
-			\operatorname{clamp}(0{,}02,\,0{,}10,\,0{,}80) &= 0{,}10 \qquad,\\
-			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times0{,}5}{20}\,(0{,}02-0{,}10) = 0{,}05\times(-0{,}08) = -0{,}004 \qquad.
+			\operatorname{clamp}(\tn{ex.fr.low},\,\tn{ex.fr.min},\,\tn{ex.fr.max}) &= \tn{ex.fr.min} \qquad,\\
+			\frac{\partial \Omega_{\text{disparo}}}{\partial s_j} &= \frac{2\times\tn{ex.fr.lam}}{\tn{ex.fr.pairs}}\,(\tn{ex.fr.low}-\tn{ex.fr.min}) = \tn{ex.fr.coeff}\times(\tn{ex.fr.gap}) = \tn{ex.fr.grad} \qquad.
 		\end{align*}
 		A atualização subtrai o gradiente. Com o gradiente negativo, ela favorece mais disparos nessa camada, que está abaixo de $r_{\min}$.
 

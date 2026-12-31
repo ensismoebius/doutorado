@@ -14,7 +14,11 @@
 	configurações e a Fase~01, \tn{pf01.n.total}, com o extrator e os
 	hiperparâmetros escolhidos dentro de cada dobra; as \tn{p01.n.total} da
 	configuração fixa, que a precedeu, entram como comparação
-	(\autoref{sec:perfoldVsFixed}). Cada uma foi executada três
+	(\autoref{sec:perfoldVsFixed}). Outras \tn{layout.pfneuron.profiles}
+	configurações testam as alternativas das redes (\autoref{sec:ablacaoRedes}),
+	\tn{layout.pfskip.profiles} testam as conexões residuais
+	(\autoref{sec:testeConexaoResidual}) e \tn{layout.pflvl4.profiles} repetem o
+	\ac{EEG} no nível~\tn{proto.level4} (\autoref{sec:nivelEer}). Cada uma foi executada três
 	vezes, em um processo de um único \textit{thread}, no \textit{cluster}
 	GridUnesp, com o mesmo código de extração e de classificação nas duas fases. Tanto as tabelas quanto os números
 	citados nas frases são lidos por \textit{scripts} dos arquivos de resultado
@@ -44,9 +48,9 @@
 		determinísticos: as três repetições dão o mesmo número, e a coluna traz
 		``---'' em vez de um zero que sugeriria uma precisão que não foi medida;
 		\item $\sigma_{\text{loc}}$: desvio padrão de $D_{\text{penalizado}}$ entre os
-		15 subconjuntos que deixam um locutor de fora. Mede o quanto a pontuação
+		\tn{base.coretto.subjects} subconjuntos que deixam um locutor de fora. Mede o quanto a pontuação
 		depende de quais locutores foram observados;
-		\item \textit{dobras}: em quantas das 15 dobras da Fase~01 a configuração
+		\item \textit{dobras}: em quantas das \tn{proto.measures} dobras da Fase~01 a configuração
 		teria o menor $D_{\text{penalizado}}$ do sinal se a seleção olhasse apenas os
 		locutores de treino daquela dobra, com todos os estímulos (a seleção da
 		Fase~01 usa só os estímulos de treino, \autoref{sec:perfoldEscolhas});
@@ -97,8 +101,8 @@
 		\tn{p00.voice.stab.fold.losses}, uma seleção feita só com os locutores de
 		treino teria escolhido outro extrator, e em uma delas o vencedor cai para
 		a \tn{p00.voice.stab.fold.worst}ª posição. Essa queda parece maior do que
-		é: as 55 melhores configurações da voz cabem em uma faixa de
-		$\tn{p00.voice.spread.top55}$ de $D_{\text{penalizado}}$, de modo que pequenas
+		é: as \tn{p00.voice.stab.fold.worst} melhores configurações da voz cabem em uma faixa de
+		$\tn{p00.voice.spread.worst}$ de $D_{\text{penalizado}}$, de modo que pequenas
 		variações trocam muitas posições.
 	\end{itemize}
 	\par O que varia entre as dobras, na voz, é a \textit{wavelet}. Os
@@ -119,7 +123,7 @@
 	\tn{p00.eegpron.best.ae.label} no \ac{EEG} de fala pronunciada
 	($\tn{p00.eegpron.best.ae.dpen}$) e o \tn{p00.eegimag.best.ae.label} no de
 	fala imaginada ($\tn{p00.eegimag.best.ae.dpen}$). A melhor \ac{PCA} é a de
-	$k = 8$ nos três, com $\tn{p00.voice.best.pca.dpen}$,
+	$k = \tn{proto.pca.1}$ nos três, com $\tn{p00.voice.best.pca.dpen}$,
 	$\tn{p00.eegpron.best.pca.dpen}$ e $\tn{p00.eegimag.best.pca.dpen}$. O
 	extrator manual vencedor tem $\tn{p00.voice.winner.dpen}$,
 	$\tn{p00.eegpron.winner.dpen}$ e $\tn{p00.eegimag.winner.dpen}$. A distância
@@ -135,7 +139,7 @@
 		\item \textbf{A melhor \ac{PCA} não fica atrás do melhor \textit{autoencoder}.} A
 		melhor \ac{PCA} tem $\bar{D}_{\text{penalizado}}$ menor que o melhor
 		\textit{autoencoder} de duas camadas nos três sinais. Comparando tamanho a
-		tamanho ($k = 8$, $16$ e $32$ contra os latentes \texttt{tiny},
+		tamanho ($k = \tn{proto.pca.1}$, $\tn{proto.pca.2}$ e $\tn{proto.pca.3}$ contra os latentes \texttt{tiny},
 		\texttt{small} e \texttt{base}), a \ac{PCA} vence
 		\tn{p00.voice.size.pca_wins} das 3 comparações na voz,
 		\tn{p00.eegpron.size.pca_wins} no \ac{EEG} de fala pronunciada e
@@ -266,17 +270,17 @@
 
 	\par O \ac{ANN}-AE com seis camadas é o único \textit{autoencoder} da tabela com distância menor que a da \ac{PCA}, e só no \ac{EEG} de fala imaginada. Essa vantagem não está estabelecida. A distância desse \ac{ANN}-AE vai de $\tn{aeq.depth.ann.eegimag.6.min}$ a $\tn{aeq.depth.ann.eegimag.6.max}$ entre as três repetições, e o maior desses valores está acima do da \ac{PCA} ($\tn{aeq.eegimag.pca.dpen}$). Também nesse sinal o extrator manual continua à frente: a distância do \ac{ANN}-AE supera a dele em $\tn{aeq.eegimag.hcgap.sigmas}$ vezes o $\sigma_{\text{loc}}$ do manual.
 
-	\par \textbf{Com seis camadas, a distância do \ac{ANN}-AE diminui.} A \autoref{tab:aeCamadas} muda só a quantidade de camadas do codificador. A camada de código tem sempre 8 valores (\texttt{tiny}), o único tamanho testado com todas as quantidades, de duas a seis camadas. O \ac{SNN}-AE usa a codificação por latência, a de menor distância média na Fase~00.
+	\par \textbf{Com seis camadas, a distância do \ac{ANN}-AE diminui.} A \autoref{tab:aeCamadas} muda só a quantidade de camadas do codificador. A camada de código tem sempre \tn{proto.ae.code} valores (\texttt{tiny}), o único tamanho testado com todas as quantidades, de duas a seis camadas. O \ac{SNN}-AE usa a codificação por latência, a de menor distância média na Fase~00.
 
 	% Colunas: autoencoder,signal,layers2..layers6
 	\par\medskip
 	{\footnotesize\setlength{\tabcolsep}{4pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
-		\caption[Distância dos autoencoders por quantidade de camadas]{$\bar{D}_{\text{penalizado}}$ do \ac{ANN}-AE e do \ac{SNN}-AE com 8 valores na camada de código e 2, 3, 4, 5 e 6 camadas no codificador (menor = melhor). Cada valor é a média de três repetições, com todos os locutores da base de \citeonline{10.1117/12.2255697}} \label{tab:aeCamadas} \\
-		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{5}} & \hd{\textbf{6}} \\
+		\caption[Distância dos autoencoders por quantidade de camadas]{$\bar{D}_{\text{penalizado}}$ do \ac{ANN}-AE e do \ac{SNN}-AE com \tn{proto.ae.code} valores na camada de código e \tn{proto.ae.layers.1}, \tn{proto.ae.layers.2}, \tn{proto.ae.layers.3}, \tn{proto.ae.layers.4} e \tn{proto.ae.layers.5} camadas no codificador (menor = melhor). Cada valor é a média de três repetições, com todos os locutores da base de \citeonline{10.1117/12.2255697}} \label{tab:aeCamadas} \\
+		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{\tn{proto.ae.layers.1}}} & \hd{\textbf{\tn{proto.ae.layers.2}}} & \hd{\textbf{\tn{proto.ae.layers.3}}} & \hd{\textbf{\tn{proto.ae.layers.4}}} & \hd{\textbf{\tn{proto.ae.layers.5}}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{5}} & \hd{\textbf{6}} \\
+		\tableHeaderRow \textbf{Autoencoder} & \hd{\textbf{Sinal}} & \hd{\textbf{\tn{proto.ae.layers.1}}} & \hd{\textbf{\tn{proto.ae.layers.2}}} & \hd{\textbf{\tn{proto.ae.layers.3}}} & \hd{\textbf{\tn{proto.ae.layers.4}}} & \hd{\textbf{\tn{proto.ae.layers.5}}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -321,10 +325,10 @@
 	{\footnotesize\setlength{\tabcolsep}{4pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
-		\caption[Melhor autoencoder e melhor extrator manual em cada dobra]{Menor $D_{\text{penalizado}}$ de cada família de extratores em uma dobra, em média nas \tn{aeq.folds} dobras (menor = melhor). A coluna ``AE, 2 camadas'' considera só os \tn{abl.ae.initial} \textit{autoencoders} da Fase~00, e a coluna ``AE, todos'', os \tn{abl.ae.total}. A última coluna conta as dobras em que o melhor dos \tn{abl.ae.total} \textit{autoencoders} teve distância menor que o melhor extrator manual} \label{tab:aeContraManual} \\
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, 2 camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
+		\caption[Melhor autoencoder e melhor extrator manual em cada dobra]{Menor $D_{\text{penalizado}}$ de cada família de extratores em uma dobra, em média nas \tn{aeq.folds} dobras (menor = melhor). A coluna ``AE, \tn{proto.ae.layers.1} camadas'' considera só os \tn{abl.ae.initial} \textit{autoencoders} da Fase~00, e a coluna ``AE, todos'', os \tn{abl.ae.total}. A última coluna conta as dobras em que o melhor dos \tn{abl.ae.total} \textit{autoencoders} teve distância menor que o melhor extrator manual} \label{tab:aeContraManual} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, \tn{proto.ae.layers.1} camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, 2 camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{AE, \tn{proto.ae.layers.1} camadas}} & \hd{\textbf{AE, todos}} & \hd{\textbf{Dobras}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -338,29 +342,29 @@
 
 	\par Na voz da BIOMEX-DB, o melhor \textit{autoencoder} de duas camadas vence o melhor extrator manual em \tn{aeq.bx.voice.fold.wins.two} das \tn{aeq.folds} dobras. Quando os \textit{autoencoders} mais profundos também concorrem, o vencedor das \tn{aeq.bx.voice.fold.wins} dobras é sempre um \ac{ANN}-AE com \tn{aeq.bx.voice.layers.min} a \tn{aeq.bx.voice.layers.max} camadas. Nessas dobras, as redes de autenticação recebem o vetor desse \ac{ANN}-AE. Nas outras \tn{aeq.fold.kept} dobras, elas recebem o vetor do extrator manual. O experimento não explica por que a vantagem do \textit{autoencoder} sobre o extrator manual aparece só na voz da BIOMEX-DB.
 
-	\par Contra a \ac{PCA} de 8, 16 e 32 valores, o melhor \textit{autoencoder} vence nas \tn{aeq.folds} dobras dos dois sinais da BIOMEX-DB. Na base de \citeonline{10.1117/12.2255697}, ele vence em \tn{aeq.co.eegimag.fold.wins.pca} dobras no \ac{EEG} de fala imaginada, em \tn{aeq.co.voice.fold.wins.pca} na voz e em \tn{aeq.co.eegpron.fold.wins.pca} no \ac{EEG} de fala pronunciada.
+	\par Contra a \ac{PCA} de \tn{proto.pca.1}, \tn{proto.pca.2} e \tn{proto.pca.3} valores, o melhor \textit{autoencoder} vence nas \tn{aeq.folds} dobras dos dois sinais da BIOMEX-DB. Na base de \citeonline{10.1117/12.2255697}, ele vence em \tn{aeq.co.eegimag.fold.wins.pca} dobras no \ac{EEG} de fala imaginada, em \tn{aeq.co.voice.fold.wins.pca} na voz e em \tn{aeq.co.eegpron.fold.wins.pca} no \ac{EEG} de fala pronunciada.
 
 	\subsection{O tamanho do vetor e a pontuação paraconsistente}
 	\label{sec:vetoresCurtos}
 
-	\par A \ac{PCA} entra na comparação com $k = 8$, $16$ e $32$ valores, os mesmos tamanhos da camada de código dos \textit{autoencoders}. Uma \ac{PCA} menor pode ter distância menor. Na voz da BIOMEX-DB, por exemplo, a distância média é $\tn{sv.bx.voice.3.d}$ com 3 valores e $\tn{sv.bx.voice.8.d}$ com 8. Esta subseção verifica se, nesses casos, a distância menor vem acompanhada de uma autenticação melhor. A verificação tem três partes: uma conta com oito gravações, uma simulação e os cinco sinais das duas bases.
+	\par A \ac{PCA} entra na comparação com $k = \tn{proto.pca.1}$, $\tn{proto.pca.2}$ e $\tn{proto.pca.3}$ valores, os mesmos tamanhos da camada de código dos \textit{autoencoders}. Uma \ac{PCA} menor pode ter distância menor. Na voz da BIOMEX-DB, por exemplo, a distância média é $\tn{sv.bx.voice.3.d}$ com \tn{sv.size.2} valores e $\tn{sv.bx.voice.8.d}$ com \tn{proto.pca.1}. Esta subseção verifica se, nesses casos, a distância menor vem acompanhada de uma autenticação melhor. A verificação tem três partes: uma conta com oito gravações, uma simulação e os cinco sinais das duas bases.
 
 	\par \textbf{A distância pode aumentar quando o vetor ganha uma característica útil.} Os graus $\alpha$ e $\beta$ são médias sobre as características (\autoref{sec:analiseParaconsistente}). Uma característica que separa os locutores pior que a média das outras diminui $\alpha$ ou aumenta $\beta$, e a distância cresce. Isso acontece mesmo quando ela traz uma informação que faltava às outras.
 
-	\par A \autoref{fig:vetoresCurtosExemplo} mostra um exemplo com dois locutores e quatro gravações de cada um. Na característica 1, as gravações do locutor A valem $0$, $0{,}2$, $0{,}2$ e $0{,}5$, e as do locutor B valem $0{,}5$, $0{,}8$, $0{,}8$ e $1$. O valor $0{,}5$ aparece nos dois. Só com essa característica, a gravação de A e a de B que valem $0{,}5$ são iguais, e nenhum classificador consegue distingui-las.
+	\par A \autoref{fig:vetoresCurtosExemplo} mostra um exemplo com dois locutores e quatro gravações de cada um. Na característica 1, as gravações do locutor A valem $\tn{ex.sv.f1.a1}$, $\tn{ex.sv.f1.a2}$, $\tn{ex.sv.f1.a3}$ e $\tn{ex.sv.f1.a4}$, e as do locutor B valem $\tn{ex.sv.f1.b1}$, $\tn{ex.sv.f1.b2}$, $\tn{ex.sv.f1.b3}$ e $\tn{ex.sv.f1.b4}$. O valor $\tn{ex.sv.shared}$ aparece nos dois. Só com essa característica, a gravação de A e a de B que valem $\tn{ex.sv.shared}$ são iguais, e nenhum classificador consegue distingui-las.
 
 	\begin{figure}[htb]
 		\centering
-		\caption[Uma característica a mais separa os locutores e aumenta a distância]{Oito gravações de dois locutores, descritas (a) só pela característica 1 e (b) pelas características 1 e 2. Em (a), as faixas claras vão do menor ao maior valor de cada locutor, e as duas faixas se tocam em $0{,}5$. O locutor A tem duas gravações com o valor $0{,}2$, e o locutor B, duas com o valor $0{,}8$; em (b), a característica 2 as separa. A reta tracejada deixa todas as gravações de A de um lado e todas as de B do outro, e mesmo assim $D_{\text{penalizado}}$ é maior em (b)}
+		\caption[Uma característica a mais separa os locutores e aumenta a distância]{Oito gravações de dois locutores, descritas (a) só pela característica 1 e (b) pelas características 1 e 2. Em (a), as faixas claras vão do menor ao maior valor de cada locutor, e as duas faixas se tocam em $\tn{ex.sv.shared}$. O locutor A tem duas gravações com o valor $\tn{ex.sv.twice.a}$, e o locutor B, duas com o valor $\tn{ex.sv.twice.b}$; em (b), a característica 2 as separa. A reta tracejada deixa todas as gravações de A de um lado e todas as de B do outro, e mesmo assim $D_{\text{penalizado}}$ é maior em (b)}
 		\includegraphics[width=0.95\linewidth]{images/shortVectorsExample}
 		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak short\_\allowbreak vectors\_\allowbreak figures.py}).}
 		\label{fig:vetoresCurtosExemplo}
 	\end{figure}
 
-	\par Os valores já estão entre 0 e 1. Os dois locutores têm amplitude $0{,}5$, e só as duas gravações de valor $0{,}5$ caem na faixa do outro locutor:
+	\par Os valores já estão entre 0 e 1. Os dois locutores têm amplitude $\tn{ex.sv.range1}$, e só as duas gravações de valor $\tn{ex.sv.shared}$ caem na faixa do outro locutor:
 	\begin{align*}
-		\alpha &= 1 - 0{,}5 = \tn{sv.hand.one.alpha} \qquad,\\
-		F &= 2 \times 1 \times 4 \times 1 = \tn{sv.hand.one.f} \qquad,\\
+		\alpha &= 1 - \tn{ex.sv.range1} = \tn{sv.hand.one.alpha} \qquad,\\
+		F &= 2 \times 1 \times \tn{ex.sv.recordings} \times \tn{ex.sv.width1} = \tn{sv.hand.one.f} \qquad,\\
 		\beta &= \frac{R}{F} = \frac{\tn{sv.hand.one.r}}{\tn{sv.hand.one.f}} = \tn{sv.hand.one.beta} \qquad,\\
 		G_1 &= \tn{sv.hand.one.alpha} - \tn{sv.hand.one.beta} = \tn{sv.hand.one.gone} \qquad,\\
 		G_2 &= \tn{sv.hand.one.alpha} + \tn{sv.hand.one.beta} - 1 = \tn{sv.hand.one.gtwo} \qquad,\\
@@ -369,11 +373,11 @@
 		&= \tn{sv.hand.one.d} \qquad.
 	\end{align*}
 
-	\par A característica 2 vale $0$, $0$, $1$ e $0$ nas gravações de A, e $1$, $1$, $0$ e $1$ nas de B. Sozinha, ela separa mal os locutores, porque os dois têm gravações com 0 e com 1. A amplitude dela é 1 nos dois, e os seus oito valores caem na faixa do outro locutor. Junto com a característica 1, porém, ela resolve a dúvida: das duas gravações com $0{,}5$ na característica 1, a de A tem 0 na característica 2, e a de B tem 1. Com o vetor de duas características,
+	\par A característica 2 vale $\tn{ex.sv.f2.a1}$, $\tn{ex.sv.f2.a2}$, $\tn{ex.sv.f2.a3}$ e $\tn{ex.sv.f2.a4}$ nas gravações de A, e $\tn{ex.sv.f2.b1}$, $\tn{ex.sv.f2.b2}$, $\tn{ex.sv.f2.b3}$ e $\tn{ex.sv.f2.b4}$ nas de B. Sozinha, ela separa mal os locutores, porque os dois têm gravações com 0 e com 1. A amplitude dela é \tn{ex.sv.range2} nos dois, e os seus oito valores caem na faixa do outro locutor. Junto com a característica 1, porém, ela resolve a dúvida: das duas gravações com $\tn{ex.sv.shared}$ na característica 1, a de A tem \tn{ex.sv.second.a} na característica 2, e a de B tem \tn{ex.sv.second.b}. Com o vetor de duas características,
 	\begin{align*}
-		\alpha &= 1 - \frac{0{,}5 + 1}{2} = \tn{sv.hand.two.alpha} \qquad,\\
-		F &= 2 \times 1 \times 4 \times 2 = \tn{sv.hand.two.f} \qquad,\\
-		\beta &= \frac{R}{F} = \frac{2 + 8}{\tn{sv.hand.two.f}} = \frac{\tn{sv.hand.two.r}}{\tn{sv.hand.two.f}} = \tn{sv.hand.two.beta} \qquad,\\
+		\alpha &= 1 - \frac{\tn{ex.sv.range1} + \tn{ex.sv.range2}}{2} = \tn{sv.hand.two.alpha} \qquad,\\
+		F &= 2 \times 1 \times \tn{ex.sv.recordings} \times \tn{ex.sv.width2} = \tn{sv.hand.two.f} \qquad,\\
+		\beta &= \frac{R}{F} = \frac{\tn{ex.sv.inside1} + \tn{ex.sv.inside2}}{\tn{sv.hand.two.f}} = \frac{\tn{sv.hand.two.r}}{\tn{sv.hand.two.f}} = \tn{sv.hand.two.beta} \qquad,\\
 		G_1 &= \tn{sv.hand.two.alpha} - \tn{sv.hand.two.beta} = \tn{sv.hand.two.gone} \qquad,\\
 		G_2 &= \tn{sv.hand.two.alpha} + \tn{sv.hand.two.beta} - 1 = \tn{sv.hand.two.gtwo} \qquad,\\
 		D_{\text{penalizado}} &= \sqrt{(\tn{sv.hand.two.gone} - 1)^2 + (\tn{sv.hand.two.gtwo})^2} + (2 - \sqrt{2}) \times |\tn{sv.hand.two.gtwo}| \\
@@ -382,35 +386,35 @@
 	\end{align*}
 	Os locutores passaram a ser separáveis por uma reta, e a distância subiu de $\tn{sv.hand.one.d}$ para $\tn{sv.hand.two.d}$.
 
-	\par \textbf{Na simulação, a distância cresce com o vetor, ajudem ou não as características novas.} A simulação sorteia \tn{sv.sim.speakers} locutores com \tn{sv.sim.recordings} gravações cada, descritas por 32 características, e usa só as $k$ primeiras. Cada locutor é cadastrado pela média de \tn{sv.sim.enrol} gravações, e as outras \tn{sv.sim.probe} são comparadas com os cadastros pela distância euclidiana, o que dá o \ac{EER}. No primeiro caso, todas as características distinguem os locutores, cada uma um pouco menos que a anterior. No segundo, só as 3 primeiras distinguem, e as outras são ruído. A \autoref{tab:vetoresCurtosSimulacao} traz a média de \tn{sv.sim.draws} sorteios.
+	\par \textbf{Na simulação, a distância cresce com o vetor, ajudem ou não as características novas.} A simulação sorteia \tn{sv.sim.speakers} locutores com \tn{sv.sim.recordings} gravações cada, descritas por \tn{sv.size.last} características, e usa só as $k$ primeiras. Cada locutor é cadastrado pela média de \tn{sv.sim.enrol} gravações, e as outras \tn{sv.sim.probe} são comparadas com os cadastros pela distância euclidiana, o que dá o \ac{EER}. No primeiro caso, todas as características distinguem os locutores, cada uma um pouco menos que a anterior. No segundo, só as \tn{sv.sim.useful} primeiras distinguem, e as outras são ruído. A \autoref{tab:vetoresCurtosSimulacao} traz a média de \tn{sv.sim.draws} sorteios.
 
 	% Colunas: case,measure,k2,k3,k4,k6,k8,k12,k16,k32
 	\par\medskip
 	{\footnotesize\setlength{\tabcolsep}{4pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}Y{0.21\textwidth}lrrrrrrrr@{}}
-		\caption[Distância e EER simulados por tamanho do vetor]{$D_{\text{penalizado}}$ e \ac{EER} de vetores simulados com $k$ características, de 2 a 32. Nas duas medidas, menor = melhor} \label{tab:vetoresCurtosSimulacao} \\
-		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{6}} & \hd{\textbf{8}} & \hd{\textbf{12}} & \hd{\textbf{16}} & \hd{\textbf{32}} \\
+		\caption[Distância e EER simulados por tamanho do vetor]{$D_{\text{penalizado}}$ e \ac{EER} de vetores simulados com $k$ características, de \tn{sv.size.1} a \tn{sv.size.last}. Nas duas medidas, menor = melhor} \label{tab:vetoresCurtosSimulacao} \\
+		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{\tn{sv.size.1}}} & \hd{\textbf{\tn{sv.size.2}}} & \hd{\textbf{\tn{sv.size.3}}} & \hd{\textbf{\tn{sv.size.4}}} & \hd{\textbf{\tn{sv.size.5}}} & \hd{\textbf{\tn{sv.size.6}}} & \hd{\textbf{\tn{sv.size.7}}} & \hd{\textbf{\tn{sv.size.8}}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{2}} & \hd{\textbf{3}} & \hd{\textbf{4}} & \hd{\textbf{6}} & \hd{\textbf{8}} & \hd{\textbf{12}} & \hd{\textbf{16}} & \hd{\textbf{32}} \\
+		\tableHeaderRow \textbf{Características} & \hd{\textbf{Medida}} & \hd{\textbf{\tn{sv.size.1}}} & \hd{\textbf{\tn{sv.size.2}}} & \hd{\textbf{\tn{sv.size.3}}} & \hd{\textbf{\tn{sv.size.4}}} & \hd{\textbf{\tn{sv.size.5}}} & \hd{\textbf{\tn{sv.size.6}}} & \hd{\textbf{\tn{sv.size.7}}} & \hd{\textbf{\tn{sv.size.8}}} \\
 		\endhead
 		\endfoot
 		\bottomrule
 		\endlastfoot
 		\csvreader[late after line=\\, late after last line=]{tables/short_vectors_simulation.csv}{}%
-			{\ifcsvstrequal{\csvcoli}{weaker}{todas distinguem}{só 3 distinguem} & \ifcsvstrequal{\csvcolii}{D}{$D_{\text{penalizado}}$}{\ac{EER}} & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \dec{\csvcolviii} & \dec{\csvcolix} & \dec{\csvcolx}}%
+			{\ifcsvstrequal{\csvcoli}{weaker}{todas distinguem}{só \tn{sv.sim.useful} distinguem} & \ifcsvstrequal{\csvcolii}{D}{$D_{\text{penalizado}}$}{\ac{EER}} & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \dec{\csvcolviii} & \dec{\csvcolix} & \dec{\csvcolx}}%
 	\end{longtable}%
 	}
 	\vspace{\TableGap}
 	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{22\_\allowbreak thesis\_\allowbreak short\_\allowbreak vectors.py}).}
 
-	\par Nos dois casos, a distância quase não muda de 2 para 3 características e cresce de 3 até 32. O \ac{EER} se comporta de outro modo. Quando todas as características distinguem os locutores, ele cai de $\tn{sv.sim.weaker.2.eer}$, com 2, para $\tn{sv.sim.weaker.16.eer}$, com 16. Quando só 3 distinguem, o menor \ac{EER} ocorre com 3, e ele sobe a partir daí. A distância, portanto, não informa em qual dos dois casos um vetor está.
+	\par Nos dois casos, a distância quase não muda de \tn{sv.size.1} para \tn{sv.size.2} características e cresce de \tn{sv.size.2} até \tn{sv.size.last}. O \ac{EER} se comporta de outro modo. Quando todas as características distinguem os locutores, ele cai de $\tn{sv.sim.weaker.2.eer}$, com \tn{sv.size.1}, para $\tn{sv.sim.weaker.16.eer}$, com \tn{sv.size.7}. Quando só \tn{sv.sim.useful} distinguem, o menor \ac{EER} ocorre com \tn{sv.size.2}, e ele sobe a partir daí. A distância, portanto, não informa em qual dos dois casos um vetor está.
 
-	\par \textbf{Nos sinais das duas bases, a distância prefere vetores curtos em quatro dos cinco, e a autenticação piora bastante em dois.} A \ac{PCA} foi calculada com \tn{sv.sizes} tamanhos, de 2 a 32 valores. A distância usa só os locutores de treino de cada dobra. O \ac{EER} vem da \ac{DSNN} na configuração fixa (\autoref{sec:perfoldVsFixed}), com estímulos vistos e com locutores de teste ausentes do treino. Só $k$ muda de uma execução para outra: a rede mantém 128 neurônios por camada em todos os tamanhos. Cada valor é a média de três repetições de cinco dobras. A \autoref{fig:vetoresCurtosSinais} mostra as duas medidas.
+	\par \textbf{Nos sinais das duas bases, a distância prefere vetores curtos em quatro dos cinco, e a autenticação piora bastante em dois.} A \ac{PCA} foi calculada com \tn{sv.sizes} tamanhos, de \tn{sv.size.1} a \tn{sv.size.last} valores. A distância usa só os locutores de treino de cada dobra. O \ac{EER} vem da \ac{DSNN} na configuração fixa (\autoref{sec:perfoldVsFixed}), com estímulos vistos e com locutores de teste ausentes do treino. Só $k$ muda de uma execução para outra: a rede mantém \tn{proto.fixed.width} neurônios por camada em todos os tamanhos. Cada valor é a média de três repetições de cinco dobras. A \autoref{fig:vetoresCurtosSinais} mostra as duas medidas.
 
 	\begin{figure}[htb]
 		\centering
-		\caption[Distância e EER da PCA por tamanho do vetor]{$\bar{D}_{\text{penalizado}}$ (em cima) e \ac{EER} da \ac{DSNN} (embaixo) da \ac{PCA} com $k$ valores, nos cinco sinais das duas bases. Nas duas medidas, menor = melhor. O círculo marca o menor valor de cada curva, e a faixa cinza, os tamanhos menores que 8}
+		\caption[Distância e EER da PCA por tamanho do vetor]{$\bar{D}_{\text{penalizado}}$ (em cima) e \ac{EER} da \ac{DSNN} (embaixo) da \ac{PCA} com $k$ valores, nos cinco sinais das duas bases. Nas duas medidas, menor = melhor. O círculo marca o menor valor de cada curva, e a faixa cinza, os tamanhos menores que \tn{proto.pca.1}}
 		\includegraphics[width=\linewidth]{images/shortVectorsSizes}
 		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak short\_\allowbreak vectors\_\allowbreak figures.py}).}
 		\label{fig:vetoresCurtosSinais}
@@ -423,10 +427,10 @@
 	{\footnotesize\setlength{\tabcolsep}{4pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrr@{}}
-		\caption[Tamanho da PCA que a distância escolheria e o seu EER]{Tamanho da \ac{PCA} que a distância escolheria entre \tn{sv.sizes} opções, de 2 a 32 valores, e o \ac{EER} correspondente. ``Dobras'': em quantas das 15 dobras a menor distância é a de um vetor com menos de 8 valores. ``$k$'': o tamanho de menor distância média} \label{tab:vetoresCurtosSinais} \\
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = 8$}} \\
+		\caption[Tamanho da PCA que a distância escolheria e o seu EER]{Tamanho da \ac{PCA} que a distância escolheria entre \tn{sv.sizes} opções, de \tn{sv.size.1} a \tn{sv.size.last} valores, e o \ac{EER} correspondente. ``Dobras'': em quantas das \tn{proto.measures} dobras a menor distância é a de um vetor com menos de \tn{proto.pca.1} valores. ``$k$'': o tamanho de menor distância média} \label{tab:vetoresCurtosSinais} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = \tn{proto.pca.1}$}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = 8$}} \\
+		\tableHeaderRow \textbf{Base} & \hd{\textbf{Sinal}} & \hd{\textbf{Dobras}} & \hd{\textbf{$k$}} & \hd{\textbf{EER com esse $k$}} & \hd{\textbf{EER com $k = \tn{proto.pca.1}$}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -438,21 +442,21 @@
 	\vspace{\TableGap}
 	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{22\_\allowbreak thesis\_\allowbreak short\_\allowbreak vectors.py}).}
 
-	\par Em \tn{sv.short} das \tn{sv.folds} dobras, a menor distância é a de um vetor com menos de 8 valores. O efeito dessa preferência sobre o \ac{EER} depende do sinal:
+	\par Em \tn{sv.short} das \tn{sv.folds} dobras, a menor distância é a de um vetor com menos de \tn{proto.pca.1} valores. O efeito dessa preferência sobre o \ac{EER} depende do sinal:
 	\begin{itemize}
-		\item na voz da BIOMEX-DB e no \ac{EEG} de fala imaginada, o \ac{EER} do tamanho preferido é maior que o de 8 valores em $\tn{sv.bx.voice.rise}$ e em $\tn{sv.co.eegimag.rise}$, e é maior em cada uma das três repetições;
-		\item no \ac{EEG} de fala pronunciada, a diferença para 8 valores é pequena: $\tn{sv.co.eegpron.rise}$ na base de Pressel Coretto e $\tn{sv.bx.eegpron.rise}$ na BIOMEX-DB;
-		\item na voz da base de Pressel Coretto, a distância já prefere 8 valores.
+		\item na voz da BIOMEX-DB e no \ac{EEG} de fala imaginada, o \ac{EER} do tamanho preferido é maior que o de \tn{proto.pca.1} valores em $\tn{sv.bx.voice.rise}$ e em $\tn{sv.co.eegimag.rise}$, e é maior em cada uma das três repetições;
+		\item no \ac{EEG} de fala pronunciada, a diferença para \tn{proto.pca.1} valores é pequena: $\tn{sv.co.eegpron.rise}$ na base de Pressel Coretto e $\tn{sv.bx.eegpron.rise}$ na BIOMEX-DB;
+		\item na voz da base de Pressel Coretto, a distância já prefere \tn{proto.pca.1} valores.
 	\end{itemize}
 	Nenhum teste de significância foi feito com essas diferenças. Elas foram medidas só com a \ac{DSNN} e com estímulos vistos; com outro classificador, ou com estímulos não vistos, a curva do \ac{EER} pode ser outra.
 
-	\par Antes de os \ac{EER} serem lidos, foram escritas duas condições, e qualquer uma delas derrubaria a afirmação de que a distância prefere vetores curtos demais. A primeira era a \ac{PCA} de 3 valores ter, na voz da BIOMEX-DB, \ac{EER} menor ou igual ao da \ac{PCA} de 8. A segunda era algum tamanho menor que 8 ter, em três ou mais sinais, \ac{EER} menor que o de 8 valores ou no máximo $0{,}01$ maior. A primeira não ocorreu, e a segunda ocorreu em dois sinais, os dois \ac{EEG} de fala pronunciada.
+	\par Antes de os \ac{EER} serem lidos, foram escritas duas condições, e qualquer uma delas derrubaria a afirmação de que a distância prefere vetores curtos demais. A primeira era a \ac{PCA} de \tn{sv.size.2} valores ter, na voz da BIOMEX-DB, \ac{EER} menor ou igual ao da \ac{PCA} de \tn{proto.pca.1}. A segunda era algum tamanho menor que \tn{proto.pca.1} ter, em três ou mais sinais, \ac{EER} menor que o de \tn{proto.pca.1} valores ou no máximo $\tn{sv.close}$ maior. A primeira não ocorreu, e a segunda ocorreu em dois sinais, os dois \ac{EEG} de fala pronunciada.
 
-	\par \textbf{A \ac{PCA} fica com 8, 16 e 32 valores.} Esses tamanhos foram fixados antes deste teste, para que a \ac{PCA} e os \textit{autoencoders} fossem comparados com vetores do mesmo tamanho. O teste acrescenta um motivo para não oferecer tamanhos menores: a distância os escolheria na maioria das dobras, e em dois sinais essa escolha levaria a um \ac{EER} bem maior.
+	\par \textbf{A \ac{PCA} fica com \tn{proto.pca.1}, \tn{proto.pca.2} e \tn{proto.pca.3} valores.} Esses tamanhos foram fixados antes deste teste, para que a \ac{PCA} e os \textit{autoencoders} fossem comparados com vetores do mesmo tamanho. O teste acrescenta um motivo para não oferecer tamanhos menores: a distância os escolheria na maioria das dobras, e em dois sinais essa escolha levaria a um \ac{EER} bem maior.
 
-	\par A regra tem um efeito sobre a comparação entre a \ac{PCA} e os \textit{autoencoders}. Se a \ac{PCA} concorresse com os \tn{sv.sizes} tamanhos, o melhor \textit{autoencoder} venceria em \tn{sv.bx.voice.winsall} dobras na voz da BIOMEX-DB, em vez de \tn{sv.bx.voice.wins}. No \ac{EEG} da BIOMEX-DB, seriam \tn{sv.bx.eegpron.winsall} em vez de \tn{sv.bx.eegpron.wins}, e no \ac{EEG} de fala imaginada, \tn{sv.co.eegimag.winsall} em vez de \tn{sv.co.eegimag.wins}. Nos outros dois sinais, a contagem seria a mesma. As vitórias dos \textit{autoencoders} valem, portanto, contra a \ac{PCA} de 8, 16 e 32 valores.
+	\par A regra tem um efeito sobre a comparação entre a \ac{PCA} e os \textit{autoencoders}. Se a \ac{PCA} concorresse com os \tn{sv.sizes} tamanhos, o melhor \textit{autoencoder} venceria em \tn{sv.bx.voice.winsall} dobras na voz da BIOMEX-DB, em vez de \tn{sv.bx.voice.wins}. No \ac{EEG} da BIOMEX-DB, seriam \tn{sv.bx.eegpron.winsall} em vez de \tn{sv.bx.eegpron.wins}, e no \ac{EEG} de fala imaginada, \tn{sv.co.eegimag.winsall} em vez de \tn{sv.co.eegimag.wins}. Nos outros dois sinais, a contagem seria a mesma. As vitórias dos \textit{autoencoders} valem, portanto, contra a \ac{PCA} de \tn{proto.pca.1}, \tn{proto.pca.2} e \tn{proto.pca.3} valores.
 
-	\par \textbf{A preferência por vetores curtos também atua entre 8, 16 e 32 valores.} Entre esses três tamanhos, a distância escolhe sempre 8, nas \tn{sv.folds} dobras. O menor \ac{EER} médio entre os três, porém, é o de 16 valores em quatro dos cinco sinais. Em dois deles, a voz da BIOMEX-DB e o \ac{EEG} de fala pronunciada da base de Pressel Coretto, 16 valores erram menos que 8 nas três repetições. Na voz da BIOMEX-DB, o \ac{EER} é $\tn{sv.bx.voice.16.eer}$ com 16 valores e $\tn{sv.bx.voice.8.eer}$ com 8. Essa é uma limitação do critério de escolha desta tese: quando dois extratores têm tamanhos diferentes, parte da diferença entre as suas distâncias pode vir do tamanho.
+	\par \textbf{A preferência por vetores curtos também atua entre \tn{proto.pca.1}, \tn{proto.pca.2} e \tn{proto.pca.3} valores.} Entre esses três tamanhos, a distância escolhe sempre \tn{proto.pca.1}, nas \tn{sv.folds} dobras. O menor \ac{EER} médio entre os três, porém, é o de \tn{proto.pca.2} valores em quatro dos cinco sinais. Em dois deles, a voz da BIOMEX-DB e o \ac{EEG} de fala pronunciada da base de Pressel Coretto, \tn{proto.pca.2} valores erram menos que \tn{proto.pca.1} nas três repetições. Na voz da BIOMEX-DB, o \ac{EER} é $\tn{sv.bx.voice.16.eer}$ com \tn{proto.pca.2} valores e $\tn{sv.bx.voice.8.eer}$ com \tn{proto.pca.1}. Essa é uma limitação do critério de escolha desta tese: quando dois extratores têm tamanhos diferentes, parte da diferença entre as suas distâncias pode vir do tamanho.
 
 	\section{Fase 01 --- Autenticação}
 
@@ -471,13 +475,13 @@
 
 	\par \textbf{Como ler as comparações.} Cada configuração fornece
 	\begin{equation*}
-		3~\text{repetições} \times 5~\text{dobras} = 15~\text{valores de EER} \qquad,
+		\tn{proto.reps}~\text{repetições} \times \tn{proto.k}~\text{dobras} = \tn{proto.measures}~\text{valores de EER} \qquad,
 	\end{equation*}
 	que não são independentes entre si. As comparações usam o teste $t$ corrigido para validação cruzada
 	repetida, com correção de Holm dentro de cada família de comparações, e as
 	famílias foram fixadas antes da execução (\autoref{sec:fase01}). O resultado
 	de cada comparação é o valor de $p$ corrigido, $p_{\text{Holm}}$: se ele é
-	menor que $0{,}05$, a diferença é significativa (\autoref{sec:valorP}). Com 15
+	menor que $\tn{proto.alpha}$, a diferença é significativa (\autoref{sec:valorP}). Com \tn{proto.measures}
 	locutores, esse teste tem pouco poder: diferenças de \ac{EER} de vários
 	pontos percentuais podem não atingir significância. ``Não significativo''
 	deve ser lido, neste capítulo, como ``os dados não permitem afirmar'', e não
@@ -557,7 +561,7 @@
 	\label{sec:perfoldEscolhas}
 
 	\par A Tabela~\ref{tab:perfoldSelection} mostra, para cada configuração da comparação de fontes, dos
-	controles e da comparação de extratores, o extrator e os hiperparâmetros que as 15 dobras escolheram: a
+	controles e da comparação de extratores, o extrator e os hiperparâmetros que as \tn{proto.measures} dobras escolheram: a
 	escolha mais frequente, em quantas dobras, e quantas diferentes apareceram.
 
 	\par \textbf{No \ac{EEG}, o vencedor da Fase~00 domina todas as configurações, mas sem
@@ -580,8 +584,8 @@
 	\tn{p00.voice.stab.fold.wins} na voz; as dobras o escolheram em
 	\tn{pf01.sel.eeg.mode.folds.max} e em \tn{pf01.sel.voice.mode.folds.max}.
 	As duas contagens usam os mesmos locutores de treino de cada dobra, mas
-	estímulos diferentes: a Fase~00 pontua todos os 11 estímulos, e a dobra
-	pontua só os 5 estímulos de treino do modo de texto (\autoref{sec:fase01}).
+	estímulos diferentes: a Fase~00 pontua todos os \tn{proto.stimuli} estímulos, e a dobra
+	pontua só os \tn{proto.stimuli.train} estímulos de treino do modo de texto (\autoref{sec:fase01}).
 	Com menos tentativas por locutor, a ordenação muda mais de uma dobra para
 	outra.
 
@@ -598,7 +602,7 @@
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.22\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
-		\caption[O que as dobras escolheram]{Extrator e hiperparâmetros escolhidos pelas 15 dobras de cada configuração: a escolha mais frequente (em quantas dobras) e o número de escolhas diferentes. Os hiperparâmetros aparecem como largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica um empate entre $n$ combinações; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
+		\caption[O que as dobras escolheram]{Extrator e hiperparâmetros escolhidos pelas \tn{proto.measures} dobras de cada configuração: a escolha mais frequente (em quantas dobras) e o número de escolhas diferentes. Os hiperparâmetros aparecem como largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica um empate entre $n$ combinações; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
@@ -672,22 +676,19 @@
 	primária, a \ac{DSNN} gasta de $\tn{pf01.energy.ratio.nj.min}$ a
 	$\tn{pf01.energy.ratio.nj.max}$ vezes a energia da \ac{ANN} (na voz com estímulos vistos,
 	$\tn{pf01.energy.voice.dsnn.nj}$\,nJ contra
-	$\tn{pf01.energy.voice.ann.nj}$\,nJ por amostra), e o mesmo vale sob todas as
-	hipóteses de memória (a razão vai até $\tn{pf01.energy.ratio.all.max}$). A
-	diferença encolhe, mas não inverte, na contagem que ignora a memória:
-	contando apenas a aritmética, a razão vai de
-	$\tn{pf01.energy.ratio.ops_nj.min}$ a $\tn{pf01.energy.ratio.ops_nj.max}$,
-	com o menor hiato no \ac{EEG} de fala imaginada com estímulos vistos
-	($\tn{pf01.energy.eegimag.ratio.ops_nj}$) --- ainda a favor da gêmea, mas por
-	pouco. Essa proximidade vem do tamanho, e não do neurônio: as buscas das
-	duas redes escolheram, nessa combinação, redes de tamanhos diferentes. A
-	diferença que decide, nos outros casos, vem dos acessos à memória, que o
-	modelo cobra a cada evento de disparo.
+	$\tn{pf01.energy.voice.ann.nj}$\,nJ por amostra), e gasta mais também sob
+	todas as hipóteses de memória, até $\tn{pf01.energy.ratio.all.max}$ vezes. Sem
+	os acessos à memória, a diferença encolhe e chega a se inverter: contando só a
+	aritmética, a razão vai de $\tn{pf01.energy.ratio.ops_nj.min}$ a
+	$\tn{pf01.energy.ratio.ops_nj.max}$, e a \ac{DSNN} gasta menos em
+	\tn{pf01.energy.ops_cheaper} das \tn{pf01.n.grid} configurações. O que põe a
+	\ac{DSNN} acima da gêmea em todas as \tn{pf01.n.grid} são os acessos à memória,
+	que o modelo cobra a cada disparo.
 
 	\par \textbf{As duas redes no mesmo tamanho.} Sob o protocolo por dobra,
 	cada busca escolhe o tamanho da sua rede, e a razão mistura o efeito do
 	neurônio com o do tamanho. Na configuração fixa, as duas redes têm a
-	mesma arquitetura ($H = 128$ e $B = 1$, \autoref{sec:arquiteturasRedes}).
+	mesma arquitetura ($H = \tn{proto.fixed.width}$ e $B = \tn{proto.fixed.blocks}$, \autoref{sec:arquiteturasRedes}).
 	Nela, a \ac{DSNN} gasta de $\tn{p01.energy.ratio.nj.min}$ a
 	$\tn{p01.energy.ratio.nj.max}$ vezes a energia da gêmea na estimativa
 	primária, e a razão fica entre $\tn{p01.energy.ratio.all.min}$ e
@@ -695,14 +696,14 @@
 	conta apenas a aritmética.
 
 	\par O motivo desse resultado está nos passos de tempo. A
-	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = 16$
+	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = \tn{proto.steps}$
 	passos de tempo, e só economiza onde os neurônios ficam em silêncio. Na
 	configuração fixa, que tem uma arquitetura só e permite a conta exata, a
 	\ac{DSNN} da voz dá cerca de $\tn{p01.energy.voice.spikes}$ disparos por
 	amostra, de $\tn{p01.dsnn.spike.slots}$ possíveis (duas camadas pulsantes de
-	128 neurônios em 16 passos): cerca de
+	\tn{proto.fixed.width} neurônios em \tn{proto.steps} passos): cerca de
 	$\tn{p01.energy.voice.spike.share}$\,\% dos neurônios disparam a cada passo,
-	e a atividade não é esparsa o bastante para compensar os 16 passos. Como o
+	e a atividade não é esparsa o bastante para compensar os \tn{proto.steps} passos. Como o
 	\ac{EER} das duas redes não se distingue (seção anterior), a escolha da rede
 	de pulsos \textbf{não se justifica por energia} nesta arquitetura e neste
 	modelo de custo. O resultado vale para uma estimativa analítica em
@@ -717,10 +718,10 @@
 	{\scriptsize\setlength{\tabcolsep}{1.5pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.55cm}lrrrrrrrrr@{}}
-		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de 8\,KB, 32\,KB e 1\,MB; apenas aritmética} \label{tab:perfoldEnergy} \\
-		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
+		\caption[Energia de inferência da DSNN e da rede gêmea]{Energia de inferência estimada por amostra (apenas o classificador; média sobre as dobras, cada uma com as redes que a sua busca escolheu). As seis últimas colunas são a razão DSNN/ANN sob cada hipótese: primária; primeira camada recalculada a cada passo; toda a memória em SRAM de \tn{proto.sram.1}, \tn{proto.sram.2} e \tn{proto.sram.3}; apenas aritmética} \label{tab:perfoldEnergy} \\
+		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{\tn{proto.sram.1}}} & \hd{\textbf{\tn{proto.sram.2}}} & \hd{\textbf{\tn{proto.sram.3}}} & \hd{\textbf{Aritm.}} \\
 		\endfirsthead
-		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{8\,KB}} & \hd{\textbf{32\,KB}} & \hd{\textbf{1\,MB}} & \hd{\textbf{Aritm.}} \\
+		\tableHeaderRow \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Disparos}} & \hd{\textbf{DSNN (nJ)}} & \hd{\textbf{ANN (nJ)}} & \hd{\textbf{Prim.}} & \hd{\textbf{Exec.}} & \hd{\textbf{\tn{proto.sram.1}}} & \hd{\textbf{\tn{proto.sram.2}}} & \hd{\textbf{\tn{proto.sram.3}}} & \hd{\textbf{Aritm.}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -741,7 +742,7 @@
 	{\footnotesize\setlength{\tabcolsep}{2.5pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrrrrr@{}}
-		\caption[Tempo de resposta no Raspberry Pi 3]{Tempo de resposta no Raspberry Pi~3 Model~B, em milissegundos: o extrator mais lento de cada tipo, a rede mais lenta e a comparação. O total soma o extrator mais lento da linha, a rede e a comparação; a última coluna é a parte que ele ocupa do limite de 2\,s. Os tempos são arredondados para cima} \label{tab:tempoResposta} \\
+		\caption[Tempo de resposta no Raspberry Pi 3]{Tempo de resposta no Raspberry Pi~3 Model~B, em milissegundos: o extrator mais lento de cada tipo, a rede mais lenta e a comparação. O total soma o extrator mais lento da linha, a rede e a comparação; a última coluna é a parte que ele ocupa do limite de \tn{rt.limit.s}\,s. Os tempos são arredondados para cima} \label{tab:tempoResposta} \\
 		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{Rede}} & \hd{\textbf{Comp.}} & \hd{\textbf{Total}} & \hd{\textbf{\%}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Base} & \hd{\textbf{Fonte}} & \hd{\textbf{Manual}} & \hd{\textbf{PCA}} & \hd{\textbf{ANN-AE}} & \hd{\textbf{SNN-AE}} & \hd{\textbf{Rede}} & \hd{\textbf{Comp.}} & \hd{\textbf{Total}} & \hd{\textbf{\%}} \\
@@ -762,20 +763,20 @@
 	\end{equation*}
 	que são $\tn{rt.worst.percent}\,\%$ dos $\tn{rt.limit.ms}$\,ms permitidos.
 
-	\par \textbf{O extrator manual ocupa a maior parte do tempo.} A rede que autentica leva no máximo $\tn{rt.network.max}$\,ms. Na voz da base de \citeonline{10.1117/12.2255697}, o extrator manual mais lento leva $\tn{rt.co.voice.hc}$\,ms, e o \ac{SNN}-AE mais lento, $\tn{rt.co.voice.snn}$\,ms. A diferença vem da conta que cada um faz. A \ac{DTWPT} filtra o sinal inteiro de novo a cada nível de decomposição, com filtros de até 46 coeficientes. Os \textit{autoencoders} e a \ac{PCA} leem o espectro de potência, calculado uma única vez, e depois só processam 256 valores.
+	\par \textbf{O extrator manual ocupa a maior parte do tempo.} A rede que autentica leva no máximo $\tn{rt.network.max}$\,ms. Na voz da base de \citeonline{10.1117/12.2255697}, o extrator manual mais lento leva $\tn{rt.co.voice.hc}$\,ms, e o \ac{SNN}-AE mais lento, $\tn{rt.co.voice.snn}$\,ms. A diferença vem da conta que cada um faz. A \ac{DTWPT} filtra o sinal inteiro de novo a cada nível de decomposição, com filtros de até \tn{rt.max.taps} coeficientes. Os \textit{autoencoders} e a \ac{PCA} leem o espectro de potência, calculado uma única vez, e depois só processam 256 valores.
 
 	\par \textbf{A fusão precoce custa mais que a tardia na BIOMEX-DB.} A \ac{DTWPT} completa o sinal com zeros até a próxima potência de dois. A voz dessa base tem $\tn{rt.bx.samples.voice}$ amostras e é completada até $\tn{rt.bx.padded.voice}$. Unida ao \ac{EEG}, ela passa a ter $\tn{rt.bx.samples.early}$ amostras e é completada até $\tn{rt.bx.padded.early}$, o dobro. Na fusão tardia, os dois sinais são filtrados separadamente, a voz com $\tn{rt.bx.padded.voice}$ amostras e o \ac{EEG} com $\tn{rt.bx.padded.eeg}$. O tempo do extrator manual é, assim, de $\tn{rt.bx.earlypron.hc}$\,ms na fusão precoce e de $\tn{rt.bx.latepron.hc}$\,ms na tardia.
 
-	\par \textbf{O que o resultado permite afirmar.} O tempo de resposta não impede o uso de nenhum dos extratores nem de nenhuma das redes avaliadas em um Raspberry Pi~3 Model~B. A conclusão vale para gravações com a duração das duas bases, de 4\,s e de 1\,s de voz, e não inclui a aquisição dos sinais.
+	\par \textbf{O que o resultado permite afirmar.} O tempo de resposta não impede o uso de nenhum dos extratores nem de nenhuma das redes avaliadas em um Raspberry Pi~3 Model~B. A conclusão vale para gravações com a duração das duas bases, de \tn{rt.co.voice.s}\,s e de \tn{rt.bx.voice.s}\,s de voz, e não inclui a aquisição dos sinais.
 
 	\subsection{Disfonia simulada}
 
 	\par A Tabela~\ref{tab:perfoldDysphonia} mostra o \ac{EER} de cada fonte que
 	contém voz conforme a voz de teste é substituída pela sua versão sussurrada
-	(\autoref{sec:disfoniaSimulada}), do nível 0 (voz limpa) ao nível 1 (sussurro puro),
+	(\autoref{sec:disfoniaSimulada}), do nível \tn{proto.whisper.0} (voz limpa) ao nível \tn{proto.whisper.4} (sussurro puro),
 	nos dois cenários: só as sondas degradadas, ou cadastro e sondas.
 
-	\par \textbf{A voz tende a piorar; as fusões mudam menos.} Do nível 0 ao nível 1,
+	\par \textbf{A voz tende a piorar; as fusões mudam menos.} Do nível \tn{proto.whisper.0} ao nível \tn{proto.whisper.4},
 	o \ac{EER} da voz sobe $\tn{pf01.dysph.voice.probes.rise}$ quando só as sondas
 	são degradadas e $\tn{pf01.dysph.voice.test.rise}$ quando o cadastro também é.
 	Nas fusões, a subida não passa de $\tn{pf01.dysph.latepron.test.rise}$ (fusão
@@ -807,9 +808,9 @@
 	\tableZebraStripe
 	\begin{longtable}{@{}llrrrrr@{}}
 		\caption{EER sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra, sobre a voz limpa de treino)} \label{tab:perfoldDysphonia} \\
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{\tn{proto.whisper.0}}} & \hd{\textbf{\tn{proto.whisper.1}}} & \hd{\textbf{\tn{proto.whisper.2}}} & \hd{\textbf{\tn{proto.whisper.3}}} & \hd{\textbf{\tn{proto.whisper.4}}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{\tn{proto.whisper.0}}} & \hd{\textbf{\tn{proto.whisper.1}}} & \hd{\textbf{\tn{proto.whisper.2}}} & \hd{\textbf{\tn{proto.whisper.3}}} & \hd{\textbf{\tn{proto.whisper.4}}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -836,13 +837,13 @@
 
 	\par \textbf{Em quais descritores a ressíntese age.} Na base de \citeonline{10.1117/12.2255697}, o teste da
 	margem mostrou que a ressíntese, sozinha, afasta a voz do seu locutor (\autoref{sec:disfoniaSimulada}).
-	Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das 16 sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de 25\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$), mas a do sussurro também ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$): a informação de locutor que a ressíntese perturba está nos mesmos descritores pelos quais o sussurro age, e que os perfis de disfonia editariam.
+	Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das \tn{lvl.voice.chosen.bands} sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de \tn{proto.whisper.1.pct}\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$), mas a do sussurro também ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$): a informação de locutor que a ressíntese perturba está nos mesmos descritores pelos quais o sussurro age, e que os perfis de disfonia editariam.
 
 	\par \textbf{Na base de Pressel Coretto, a rugosidade, o tremor forte e as quebras afônicas mudam a
 	identidade além da ressíntese.} \tn{world.co.sig} dos \tn{world.levels} níveis diferem do
-	controle. Os cinco níveis de rugosidade reduzem a margem; o efeito cresce de 0,5 a 2\,\% de
+	controle. Os cinco níveis de rugosidade reduzem a margem; o efeito cresce de \tn{world.level.rough-j05.jitter} a \tn{world.level.rough-j2.jitter}\,\% de
 	\textit{jitter} e depois para em torno de $\tn{world.co.rough-j2.mean}$. O tremor só
-	reduz a margem a 10\,\% ($\tn{world.co.tremor-d10.mean}$), e os saltos de altura não a
+	reduz a margem a \tn{world.level.tremor-d10.f0}\,\% ($\tn{world.co.tremor-d10.mean}$), e os saltos de altura não a
 	alteram. Os trechos afônicos, ao contrário, \emph{aumentam} a margem em relação ao controle,
 	tanto mais quanto mais frequentes (até $\tn{world.co.aphonic-r2.mean}$). Esse sinal é relativo
 	ao controle, que mudou a margem em $\tn{world.co.controlclean.mean}$ em relação à voz
@@ -871,7 +872,7 @@
 	apenas descritivamente (\tn{world.floor.co.speakers} locutores), a relação é forte e também
 	tem o sinal oposto ($r = \tn{world.floor.co.r}$): lá a rugosidade afasta mais os locutores que
 	guardam pouca margem. Com \tn{world.floor.bx.speakers} locutores, o teste só tem poder de
-	80\,\% para correlações a partir de \tn{world.floor.bx.power.r}; um piso mais fraco não está
+	\tn{world.floor.power}\,\% para correlações a partir de \tn{world.floor.bx.power.r}; um piso mais fraco não está
 	excluído, e o resultado nulo da BIOMEX-DB continua sem explicação.
 
 	\par \textbf{No \ac{EER}, nada muda além da ressíntese, nos dois protocolos.}
@@ -880,10 +881,10 @@
 	significativa (\tn{world.pf.co.eer.n} na base de Pressel Coretto,
 	\tn{world.pf.bx.eer.n} na BIOMEX-DB; $p_{\text{Holm}} \ge
 	\tn{world.pf.eer.pholm.min}$), e nenhuma diferença passa de
-	\tn{world.pf.eer.absmax}. Na configuração fixa, o mesmo: nenhuma das
+	\tn{world.pf.eer.bound}. Na configuração fixa, o mesmo: nenhuma das
 	\tn{world.eer.n} é significativa ($p_{\text{Holm}} \ge
 	\tn{world.eer.pholm.min}$), e nenhuma diferença passa de
-	\tn{world.eer.absmax}. As edições da fonte que mudam a margem por locução na
+	\tn{world.eer.bound}. As edições da fonte que mudam a margem por locução na
 	base de Pressel Coretto não chegam a mudar a taxa de erro do sistema. Como na
 	\autoref{sec:disfoniaSimulada}, os níveis são descritos pelo valor acústico
 	medido, e não por uma severidade percebida: nenhum ouvinte os avaliou.
@@ -893,34 +894,34 @@
 	\tableZebraStripe
 	\setlength{\tabcolsep}{3pt}
 	\begin{longtable}{@{}lrcrrcr@{}}
-		\caption[Disfonia por edição da fonte: margem de verificação]{Variação da margem de verificação por locução de cada nível em relação ao controle de ressíntese, na fonte de voz (média dos locutores, intervalo de confiança de 95\,\% pelo teste $t$, $p$ corrigido por Holm sobre os \tn{world.levels} níveis de cada base)} \label{tab:worldMargin} \\
+		\caption[Disfonia por edição da fonte: margem de verificação]{Variação da margem de verificação por locução de cada nível em relação ao controle de ressíntese, na fonte de voz (média dos locutores, intervalo de confiança de \tn{proto.confidence}\,\% pelo teste $t$, $p$ corrigido por Holm sobre os \tn{world.levels} níveis de cada base)} \label{tab:worldMargin} \\
 		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Pressel Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
-		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
+		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC \tn{proto.confidence}\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC \tn{proto.confidence}\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Nível} & \multicolumn{3}{c}{\hd{\textbf{Pressel Coretto}}} & \multicolumn{3}{c}{\hd{\textbf{BIOMEX-DB}}} \\
-		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC 95\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
+		\tableHeaderRow & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC \tn{proto.confidence}\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{IC \tn{proto.confidence}\,\%}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
 		\endhead
 		\endfoot
 		\bottomrule
 		\endlastfoot
 		\multicolumn{7}{@{}l}{\textbf{Rugosidade (\textit{jitter}, \textit{shimmer})}} \\
-		\quad 0,5\,\%, 0,5\,dB & $\tn{world.co.rough-j05.mean}$ & $[\tn{world.co.rough-j05.lo};\ \tn{world.co.rough-j05.hi}]$ & \tn{world.co.rough-j05.pholm} & $\tn{world.bx.rough-j05.mean}$ & $[\tn{world.bx.rough-j05.lo};\ \tn{world.bx.rough-j05.hi}]$ & \tn{world.bx.rough-j05.pholm} \\
-		\quad 1\,\%, 1\,dB & $\tn{world.co.rough-j1.mean}$ & $[\tn{world.co.rough-j1.lo};\ \tn{world.co.rough-j1.hi}]$ & \tn{world.co.rough-j1.pholm} & $\tn{world.bx.rough-j1.mean}$ & $[\tn{world.bx.rough-j1.lo};\ \tn{world.bx.rough-j1.hi}]$ & \tn{world.bx.rough-j1.pholm} \\
-		\quad 2\,\%, 1,5\,dB & $\tn{world.co.rough-j2.mean}$ & $[\tn{world.co.rough-j2.lo};\ \tn{world.co.rough-j2.hi}]$ & \tn{world.co.rough-j2.pholm} & $\tn{world.bx.rough-j2.mean}$ & $[\tn{world.bx.rough-j2.lo};\ \tn{world.bx.rough-j2.hi}]$ & \tn{world.bx.rough-j2.pholm} \\
-		\quad 4\,\%, 1,5\,dB & $\tn{world.co.rough-j4.mean}$ & $[\tn{world.co.rough-j4.lo};\ \tn{world.co.rough-j4.hi}]$ & \tn{world.co.rough-j4.pholm} & $\tn{world.bx.rough-j4.mean}$ & $[\tn{world.bx.rough-j4.lo};\ \tn{world.bx.rough-j4.hi}]$ & \tn{world.bx.rough-j4.pholm} \\
-		\quad 7\,\%, 1,5\,dB & $\tn{world.co.rough-j7.mean}$ & $[\tn{world.co.rough-j7.lo};\ \tn{world.co.rough-j7.hi}]$ & \tn{world.co.rough-j7.pholm} & $\tn{world.bx.rough-j7.mean}$ & $[\tn{world.bx.rough-j7.lo};\ \tn{world.bx.rough-j7.hi}]$ & \tn{world.bx.rough-j7.pholm} \\
+		\quad \tn{world.level.rough-j05.jitter}\,\%, \tn{world.level.rough-j05.shimmer}\,dB & $\tn{world.co.rough-j05.mean}$ & $[\tn{world.co.rough-j05.lo};\ \tn{world.co.rough-j05.hi}]$ & \tn{world.co.rough-j05.pholm} & $\tn{world.bx.rough-j05.mean}$ & $[\tn{world.bx.rough-j05.lo};\ \tn{world.bx.rough-j05.hi}]$ & \tn{world.bx.rough-j05.pholm} \\
+		\quad \tn{world.level.rough-j1.jitter}\,\%, \tn{world.level.rough-j1.shimmer}\,dB & $\tn{world.co.rough-j1.mean}$ & $[\tn{world.co.rough-j1.lo};\ \tn{world.co.rough-j1.hi}]$ & \tn{world.co.rough-j1.pholm} & $\tn{world.bx.rough-j1.mean}$ & $[\tn{world.bx.rough-j1.lo};\ \tn{world.bx.rough-j1.hi}]$ & \tn{world.bx.rough-j1.pholm} \\
+		\quad \tn{world.level.rough-j2.jitter}\,\%, \tn{world.level.rough-j2.shimmer}\,dB & $\tn{world.co.rough-j2.mean}$ & $[\tn{world.co.rough-j2.lo};\ \tn{world.co.rough-j2.hi}]$ & \tn{world.co.rough-j2.pholm} & $\tn{world.bx.rough-j2.mean}$ & $[\tn{world.bx.rough-j2.lo};\ \tn{world.bx.rough-j2.hi}]$ & \tn{world.bx.rough-j2.pholm} \\
+		\quad \tn{world.level.rough-j4.jitter}\,\%, \tn{world.level.rough-j4.shimmer}\,dB & $\tn{world.co.rough-j4.mean}$ & $[\tn{world.co.rough-j4.lo};\ \tn{world.co.rough-j4.hi}]$ & \tn{world.co.rough-j4.pholm} & $\tn{world.bx.rough-j4.mean}$ & $[\tn{world.bx.rough-j4.lo};\ \tn{world.bx.rough-j4.hi}]$ & \tn{world.bx.rough-j4.pholm} \\
+		\quad \tn{world.level.rough-j7.jitter}\,\%, \tn{world.level.rough-j7.shimmer}\,dB & $\tn{world.co.rough-j7.mean}$ & $[\tn{world.co.rough-j7.lo};\ \tn{world.co.rough-j7.hi}]$ & \tn{world.co.rough-j7.pholm} & $\tn{world.bx.rough-j7.mean}$ & $[\tn{world.bx.rough-j7.lo};\ \tn{world.bx.rough-j7.hi}]$ & \tn{world.bx.rough-j7.pholm} \\
 		\multicolumn{7}{@{}l}{\textbf{Tremor (amplitude da oscilação do F0)}} \\
-		\quad 2\,\% & $\tn{world.co.tremor-d2.mean}$ & $[\tn{world.co.tremor-d2.lo};\ \tn{world.co.tremor-d2.hi}]$ & \tn{world.co.tremor-d2.pholm} & $\tn{world.bx.tremor-d2.mean}$ & $[\tn{world.bx.tremor-d2.lo};\ \tn{world.bx.tremor-d2.hi}]$ & \tn{world.bx.tremor-d2.pholm} \\
-		\quad 4\,\% & $\tn{world.co.tremor-d4.mean}$ & $[\tn{world.co.tremor-d4.lo};\ \tn{world.co.tremor-d4.hi}]$ & \tn{world.co.tremor-d4.pholm} & $\tn{world.bx.tremor-d4.mean}$ & $[\tn{world.bx.tremor-d4.lo};\ \tn{world.bx.tremor-d4.hi}]$ & \tn{world.bx.tremor-d4.pholm} \\
-		\quad 10\,\% & $\tn{world.co.tremor-d10.mean}$ & $[\tn{world.co.tremor-d10.lo};\ \tn{world.co.tremor-d10.hi}]$ & \tn{world.co.tremor-d10.pholm} & $\tn{world.bx.tremor-d10.mean}$ & $[\tn{world.bx.tremor-d10.lo};\ \tn{world.bx.tremor-d10.hi}]$ & \tn{world.bx.tremor-d10.pholm} \\
+		\quad \tn{world.level.tremor-d2.f0}\,\% & $\tn{world.co.tremor-d2.mean}$ & $[\tn{world.co.tremor-d2.lo};\ \tn{world.co.tremor-d2.hi}]$ & \tn{world.co.tremor-d2.pholm} & $\tn{world.bx.tremor-d2.mean}$ & $[\tn{world.bx.tremor-d2.lo};\ \tn{world.bx.tremor-d2.hi}]$ & \tn{world.bx.tremor-d2.pholm} \\
+		\quad \tn{world.level.tremor-d4.f0}\,\% & $\tn{world.co.tremor-d4.mean}$ & $[\tn{world.co.tremor-d4.lo};\ \tn{world.co.tremor-d4.hi}]$ & \tn{world.co.tremor-d4.pholm} & $\tn{world.bx.tremor-d4.mean}$ & $[\tn{world.bx.tremor-d4.lo};\ \tn{world.bx.tremor-d4.hi}]$ & \tn{world.bx.tremor-d4.pholm} \\
+		\quad \tn{world.level.tremor-d10.f0}\,\% & $\tn{world.co.tremor-d10.mean}$ & $[\tn{world.co.tremor-d10.lo};\ \tn{world.co.tremor-d10.hi}]$ & \tn{world.co.tremor-d10.pholm} & $\tn{world.bx.tremor-d10.mean}$ & $[\tn{world.bx.tremor-d10.lo};\ \tn{world.bx.tremor-d10.hi}]$ & \tn{world.bx.tremor-d10.pholm} \\
 		\multicolumn{7}{@{}l}{\textbf{Saltos de altura (por segundo)}} \\
-		\quad 0,5/s & $\tn{world.co.jump-r05.mean}$ & $[\tn{world.co.jump-r05.lo};\ \tn{world.co.jump-r05.hi}]$ & \tn{world.co.jump-r05.pholm} & $\tn{world.bx.jump-r05.mean}$ & $[\tn{world.bx.jump-r05.lo};\ \tn{world.bx.jump-r05.hi}]$ & \tn{world.bx.jump-r05.pholm} \\
-		\quad 1/s & $\tn{world.co.jump-r1.mean}$ & $[\tn{world.co.jump-r1.lo};\ \tn{world.co.jump-r1.hi}]$ & \tn{world.co.jump-r1.pholm} & $\tn{world.bx.jump-r1.mean}$ & $[\tn{world.bx.jump-r1.lo};\ \tn{world.bx.jump-r1.hi}]$ & \tn{world.bx.jump-r1.pholm} \\
-		\quad 2/s & $\tn{world.co.jump-r2.mean}$ & $[\tn{world.co.jump-r2.lo};\ \tn{world.co.jump-r2.hi}]$ & \tn{world.co.jump-r2.pholm} & $\tn{world.bx.jump-r2.mean}$ & $[\tn{world.bx.jump-r2.lo};\ \tn{world.bx.jump-r2.hi}]$ & \tn{world.bx.jump-r2.pholm} \\
+		\quad \tn{world.level.jump-r05.rate}/s & $\tn{world.co.jump-r05.mean}$ & $[\tn{world.co.jump-r05.lo};\ \tn{world.co.jump-r05.hi}]$ & \tn{world.co.jump-r05.pholm} & $\tn{world.bx.jump-r05.mean}$ & $[\tn{world.bx.jump-r05.lo};\ \tn{world.bx.jump-r05.hi}]$ & \tn{world.bx.jump-r05.pholm} \\
+		\quad \tn{world.level.jump-r1.rate}/s & $\tn{world.co.jump-r1.mean}$ & $[\tn{world.co.jump-r1.lo};\ \tn{world.co.jump-r1.hi}]$ & \tn{world.co.jump-r1.pholm} & $\tn{world.bx.jump-r1.mean}$ & $[\tn{world.bx.jump-r1.lo};\ \tn{world.bx.jump-r1.hi}]$ & \tn{world.bx.jump-r1.pholm} \\
+		\quad \tn{world.level.jump-r2.rate}/s & $\tn{world.co.jump-r2.mean}$ & $[\tn{world.co.jump-r2.lo};\ \tn{world.co.jump-r2.hi}]$ & \tn{world.co.jump-r2.pholm} & $\tn{world.bx.jump-r2.mean}$ & $[\tn{world.bx.jump-r2.lo};\ \tn{world.bx.jump-r2.hi}]$ & \tn{world.bx.jump-r2.pholm} \\
 		\multicolumn{7}{@{}l}{\textbf{Trechos afônicos (por segundo)}} \\
-		\quad 0,5/s & $\tn{world.co.aphonic-r05.mean}$ & $[\tn{world.co.aphonic-r05.lo};\ \tn{world.co.aphonic-r05.hi}]$ & \tn{world.co.aphonic-r05.pholm} & $\tn{world.bx.aphonic-r05.mean}$ & $[\tn{world.bx.aphonic-r05.lo};\ \tn{world.bx.aphonic-r05.hi}]$ & \tn{world.bx.aphonic-r05.pholm} \\
-		\quad 1/s & $\tn{world.co.aphonic-r1.mean}$ & $[\tn{world.co.aphonic-r1.lo};\ \tn{world.co.aphonic-r1.hi}]$ & \tn{world.co.aphonic-r1.pholm} & $\tn{world.bx.aphonic-r1.mean}$ & $[\tn{world.bx.aphonic-r1.lo};\ \tn{world.bx.aphonic-r1.hi}]$ & \tn{world.bx.aphonic-r1.pholm} \\
-		\quad 2/s & $\tn{world.co.aphonic-r2.mean}$ & $[\tn{world.co.aphonic-r2.lo};\ \tn{world.co.aphonic-r2.hi}]$ & \tn{world.co.aphonic-r2.pholm} & $\tn{world.bx.aphonic-r2.mean}$ & $[\tn{world.bx.aphonic-r2.lo};\ \tn{world.bx.aphonic-r2.hi}]$ & \tn{world.bx.aphonic-r2.pholm} \\
+		\quad \tn{world.level.aphonic-r05.rate}/s & $\tn{world.co.aphonic-r05.mean}$ & $[\tn{world.co.aphonic-r05.lo};\ \tn{world.co.aphonic-r05.hi}]$ & \tn{world.co.aphonic-r05.pholm} & $\tn{world.bx.aphonic-r05.mean}$ & $[\tn{world.bx.aphonic-r05.lo};\ \tn{world.bx.aphonic-r05.hi}]$ & \tn{world.bx.aphonic-r05.pholm} \\
+		\quad \tn{world.level.aphonic-r1.rate}/s & $\tn{world.co.aphonic-r1.mean}$ & $[\tn{world.co.aphonic-r1.lo};\ \tn{world.co.aphonic-r1.hi}]$ & \tn{world.co.aphonic-r1.pholm} & $\tn{world.bx.aphonic-r1.mean}$ & $[\tn{world.bx.aphonic-r1.lo};\ \tn{world.bx.aphonic-r1.hi}]$ & \tn{world.bx.aphonic-r1.pholm} \\
+		\quad \tn{world.level.aphonic-r2.rate}/s & $\tn{world.co.aphonic-r2.mean}$ & $[\tn{world.co.aphonic-r2.lo};\ \tn{world.co.aphonic-r2.hi}]$ & \tn{world.co.aphonic-r2.pholm} & $\tn{world.bx.aphonic-r2.mean}$ & $[\tn{world.bx.aphonic-r2.lo};\ \tn{world.bx.aphonic-r2.hi}]$ & \tn{world.bx.aphonic-r2.pholm} \\
 	\end{longtable}%
 	}
 	\vspace{\TableGap}
@@ -948,15 +949,14 @@
 		($\tn{pf01.cmp.eegpron.dep.hc.eer}$ contra
 		$\tn{pf01.cmp.eegpron.dep.ae.eer}$ e $\tn{pf01.cmp.eegpron.dep.pca.eer}$
 		com estímulos vistos);
-		\item no \textbf{\ac{EEG} de fala imaginada}, os dois automatizados ficam à
-		frente do manual nos dois modos (o \textit{autoencoder}, com
-		$\tn{pf01.cmp.eegimag.dep.ae.eer}$ e $\tn{pf01.cmp.eegimag.indep.ae.eer}$),
-		e a \ac{PCA} fica à frente de ambos ($\tn{pf01.cmp.eegimag.dep.pca.eer}$ contra
-		$\tn{pf01.cmp.eegimag.dep.hc.eer}$ com estímulos vistos;
-		$\tn{pf01.cmp.eegimag.indep.pca.eer}$ contra
-		$\tn{pf01.cmp.eegimag.indep.hc.eer}$ com não vistos). O \ac{EER} da
-		\ac{PCA} com estímulos não vistos é o menor de todo o experimento, abaixo
-		do da melhor configuração da comparação de fontes ($\tn{pf01.best.eer}$).
+		\item no \textbf{\ac{EEG} de fala imaginada}, a \ac{PCA} erra menos que o
+		manual, e o manual, menos que o \textit{autoencoder}:
+		$\tn{pf01.cmp.eegimag.dep.pca.eer}$, $\tn{pf01.cmp.eegimag.dep.hc.eer}$ e
+		$\tn{pf01.cmp.eegimag.dep.ae.eer}$ com estímulos vistos;
+		$\tn{pf01.cmp.eegimag.indep.pca.eer}$, $\tn{pf01.cmp.eegimag.indep.hc.eer}$ e
+		$\tn{pf01.cmp.eegimag.indep.ae.eer}$ com não vistos. O \ac{EER} da \ac{PCA}
+		com estímulos vistos é o menor de todo o experimento, abaixo do
+		$\tn{pf01.best.eer}$ da melhor configuração da comparação de fontes.
 	\end{itemize}
 
 	\par \textbf{O critério paraconsistente antecipou dois dos três sinais.} Na
@@ -979,8 +979,9 @@
 	pode ser tomada como a ordem do \ac{EER}. Entre famílias, as duas
 	discordaram em um dos três sinais. Dentro de uma mesma família, a
 	concordância foi medida em dois casos. No nível de decomposição do
-	\ac{EEG} (\autoref{sec:nivelEer}), as duas discordaram na base de Pressel
-	Coretto e concordaram na BIOMEX-DB. No tamanho da \ac{PCA}
+	\ac{EEG} (\autoref{sec:nivelEer}), o nível escolhido por
+	$D_{\text{penalizado}}$ na base de Pressel Coretto também deu o menor
+	\ac{EER} médio, nas duas bases. No tamanho da \ac{PCA}
 	(\autoref{sec:vetoresCurtos}), a menor distância média e o menor \ac{EER}
 	médio ocorreram com tamanhos diferentes nos cinco sinais das duas bases.
 
@@ -989,7 +990,7 @@
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{1.5pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.065\textwidth}>{\raggedright\arraybackslash}p{0.085\textwidth}@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.105\textwidth}rr@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.12\textwidth}rr@{\hspace{4pt}}>{\raggedright\arraybackslash}p{0.07\textwidth}rr@{}}
-		\caption[Extratores comparados pelo mesmo classificador]{EER do melhor extrator de cada família, escolhido em cada dobra pela ordenação sobre os seus locutores de treino, pela mesma DSNN com a busca de hiperparâmetros. A coluna do extrator mostra o mais escolhido e em quantas das 15 dobras} \label{tab:perfoldExtractors} \\
+		\caption[Extratores comparados pelo mesmo classificador]{EER do melhor extrator de cada família, escolhido em cada dobra pela ordenação sobre os seus locutores de treino, pela mesma DSNN com a busca de hiperparâmetros. A coluna do extrator mostra o mais escolhido e em quantas das \tn{proto.measures} dobras} \label{tab:perfoldExtractors} \\
 		\tableHeaderRow \textbf{Sinal} & \hd{\textbf{Estímulos}} & \hd{\textbf{Manual}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Autoencoder}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{PCA}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Sinal} & \hd{\textbf{Estímulos}} & \hd{\textbf{Manual}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{Autoencoder}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} & \hd{\textbf{PCA}} & \hd{\textbf{EER}} & \hd{\textbf{$\sigma$}} \\
@@ -1008,8 +1009,8 @@
 
 	\par \textbf{A pergunta.} O nível de decomposição de cada sinal foi
 	escolhido pelo critério da Fase~00 (\autoref{sec:nivelDtwpt}). No
-	\ac{EEG}, os níveis escolhidos (2 na fala pronunciada, 3 na imaginada)
-	baixaram o $D_{\text{penalizado}}$ em relação ao nível~4, o
+	\ac{EEG}, os níveis escolhidos (\tn{lvl.eegpron.chosen} na fala pronunciada, \tn{lvl.eegimag.chosen} na imaginada)
+	baixaram o $D_{\text{penalizado}}$ em relação ao nível~\tn{proto.level4}, o
 	da voz, que serve aqui de comparação. Pelo
 	critério da Fase~00, isso quer dizer que os vetores de características
 	separam melhor os locutores. Quer dizer também que o classificador erra
@@ -1026,20 +1027,18 @@
 			\tableHeaderRow & \hd{\textbf{$D_{\text{penalizado}}$ (Fase~00)}} & \hd{\textbf{\hac{EER} (Fase~01)}} \\
 			Pergunta que responde & os vetores de um mesmo locutor estão próximos entre si e longe dos dos outros? & quanto o sistema erra ao aceitar ou recusar alguém? \\
 			Quando & antes de qualquer classificador & depois de treinar o classificador \\
-			Com quais locutores & todos os 15, com os rótulos de todos & locutores de teste que o classificador não viu \\
+			Com quais locutores & todos os \tn{base.coretto.subjects}, com os rótulos de todos & locutores de teste que o classificador não viu \\
 			\bottomrule
 		\end{tabular}
 		\legend{Fonte: Elaborado pelo autor, 2026.}
 	\end{table}
-
-	\par \pendenteMarca{[PENDENTE: refazer a comparação com as duas execuções na mesma regra de sementes e com a mesma rede]}
 
 	\par \textbf{Como foi comparado.} As configurações de \ac{EEG} do protocolo por
 	dobra foram executadas nos dois níveis, com as mesmas sementes, as mesmas
 	dobras e a configuração inicial das redes (\autoref{tab:ablacaoRedesBracos}).
 	Só o nível mudou entre as duas execuções. Basta, então, comparar cada
 	configuração consigo mesma: o \ac{EER} no nível escolhido menos o \ac{EER} no
-	nível~4. Uma diferença negativa é melhora. A \autoref{tab:nivelEer} faz isso
+	nível~\tn{proto.level4}. Uma diferença negativa é melhora. A \autoref{tab:nivelEer} faz isso
 	para a \ac{DSNN}, a rede gêmea e o cosseno. A comparação é descritiva: nenhum
 	teste foi declarado para ela.
 
@@ -1058,12 +1057,12 @@
 
 	\begin{table}[htb]
 		\centering
-		\caption[EER do EEG no nível 4 e no nível escolhido]{\ac{EER} médio de cada configuração de \ac{EEG} no protocolo por dobra, com o nível~4 e com o nível escolhido (2 na fala pronunciada, 3 na imaginada). Diferença $=$ nível escolhido $-$ nível~4; negativa é melhora}
+		\caption[EER do EEG no nível \protect\tn{proto.level4} e no nível escolhido]{\ac{EER} médio de cada configuração de \ac{EEG} no protocolo por dobra, com o nível~\tn{proto.level4} e com o nível escolhido (\tn{lvl.eegpron.chosen} na fala pronunciada, \tn{lvl.eegimag.chosen} na imaginada). Diferença $=$ nível escolhido $-$ nível~\tn{proto.level4}; negativa é melhora}
 		\label{tab:nivelEer}
 		\tableZebraStripe
 		\small
 		\begin{tabular}{@{}lrrr@{}}
-			\tableHeaderRow \textbf{Classificador, \hac{EEG}, estímulos} & \hd{\textbf{Nível 4}} & \hd{\textbf{Nível escolhido}} & \hd{\textbf{Diferença}} \\
+			\tableHeaderRow \textbf{Classificador, \hac{EEG}, estímulos} & \hd{\textbf{Nível \tn{proto.level4}}} & \hd{\textbf{Nível escolhido}} & \hd{\textbf{Diferença}} \\
 		\multicolumn{4}{@{}l}{\textit{Base de Pressel Coretto}} \\
 		DSNN, pronunciada, vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.dep.diff}$ \\
 		DSNN, pronunciada, não vistos & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.old}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.new}$ & $\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$ \\
@@ -1089,28 +1088,28 @@
 		\legend{Fonte: Elaborado pelo autor, 2026.}
 	\end{table}
 
-	\par \textbf{Na base de Pressel Coretto, a autenticação piorou na maioria das
-	configurações.} O \ac{EER} subiu em \tn{lvl.eer.pf01.worse} das
-	\tn{lvl.eer.pf01.n} configurações e caiu em \tn{lvl.eer.pf01.better}; a diferença média é de
-	$\tn{lvl.eer.pf01.mean}$. A maior alta é a da \ac{DSNN} no \ac{EEG} de fala
-	pronunciada com estímulos não vistos ($\tn{lvl.eer.pf01.dsnn.eegpron.indep.diff}$);
-	a maior queda, a do cosseno no \ac{EEG} de fala imaginada com estímulos
-	vistos ($\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$).
+	\par \textbf{Na base de Pressel Coretto, o \ac{EER} caiu na maioria das
+	configurações.} O \ac{EER} caiu em \tn{lvl.eer.pf01.better} das
+	\tn{lvl.eer.pf01.n} configurações e subiu em \tn{lvl.eer.pf01.worse}; a diferença média é de
+	$\tn{lvl.eer.pf01.mean}$. A maior queda é a do cosseno no \ac{EEG} de fala
+	imaginada com estímulos vistos ($\tn{lvl.eer.pf01.cosine.eegimag.dep.diff3}$).
+	A maior alta é a do cosseno no \ac{EEG} de fala pronunciada com estímulos
+	vistos ($\tn{lvl.eer.pf01.cosine.eegpron.dep.diff3}$).
 
-	\par \textbf{Na BIOMEX-DB, melhorou.} O \ac{EER} caiu
-	em \tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n} configurações, com diferença média de
-	$\tn{lvl.eer.pfbx.mean}$.
+	\par \textbf{Na BIOMEX-DB, o \ac{EER} também caiu.} A queda ocorreu em
+	\tn{lvl.eer.pfbx.better} das \tn{lvl.eer.pfbx.n} configurações, com diferença média de
+	$\tn{lvl.eer.pfbx.mean}$. As maiores são as do cosseno:
+	$\tn{lvl.eer.pfbx.cosine.eegpron.dep.diff3}$ com estímulos vistos e
+	$\tn{lvl.eer.pfbx.cosine.eegpron.indep.diff3}$ com estímulos não vistos. Nas
+	redes neurais, nenhuma diferença passou de $\tn{lvl.eer.pfbx.nets.maxabs}$.
 
-	\par \textbf{Leitura.} Na base em que o nível foi escolhido, as duas
-	grandezas da \autoref{tab:dpenVsEer} discordaram: o nível que separa melhor
-	os locutores antes do classificador não foi o que autenticou melhor. Na base
-	independente, concordaram. As diferenças são pequenas (a maior em módulo é a de $\tn{lvl.eer.pf01.cosine.eegimag.dep.diff}$ da
-	\autoref{tab:nivelEer}) e nenhuma foi testada, de modo que isso é uma tendência, não um resultado. A
-	tese mantém os níveis medidos, por uma razão de método: a regra de escolha
-	foi fixada antes de qualquer \ac{EER} nos níveis escolhidos ser visto. Escolher o nível~4 porque ele
-	deu \ac{EER} menor seria escolher pelo resultado de teste --- e uma
-	escolha assim deixa o \ac{EER} reportado otimista sem que nenhum número
-	denuncie, a falha silenciosa que o protocolo por dobra existe para evitar.
+	\par \textbf{Leitura.} O nível do \ac{EEG} foi escolhido com os rótulos dos
+	\tn{base.coretto.subjects} locutores de Pressel Coretto, os mesmos locutores que medem o \ac{EER}
+	nessa base. Parte da queda nela pode vir dessa escolha. A BIOMEX-DB recebeu o
+	nível já escolhido, e por isso a queda nela não pode vir de um ajuste aos seus
+	locutores. As diferenças são pequenas (a maior é de
+	$\tn{lvl.eer.all.maxabs}$, com \ac{EER} entre $\tn{lvl.eer.all.min}$ e
+	$\tn{lvl.eer.all.max}$) e nenhuma foi testada: elas indicam uma tendência.
 
 	\subsection{Comparação com a configuração fixa}
 	\label{sec:perfoldVsFixed}
@@ -1121,27 +1120,36 @@
 	nos dois protocolos, lado a lado. A comparação é descritiva; nenhum teste foi
 	declarado para ela.
 
-	\par \textbf{Escolher dentro da dobra melhora a voz e piora a fusão.} Na
-	\ac{DSNN}, o \ac{EER} da voz cai nos dois modos de texto
-	($\tn{pf01.vsfixed.dsnn.voice.dep.diff}$ com estímulos vistos,
-	$\tn{pf01.vsfixed.dsnn.voice.indep.diff}$ com não vistos), e o de
-	\tn{pf01.vsfixed.dsnn.fusion.up} das \tn{pf01.vsfixed.dsnn.fusion.n} configurações
-	de fusão sobe, em média $\tn{pf01.vsfixed.dsnn.fusion.mean}$ e até
-	$\tn{pf01.vsfixed.dsnn.fusion.max}$; no \ac{EEG} sozinho, a média sobe
-	$\tn{pf01.vsfixed.dsnn.eeg.mean}$. Duas leituras cabem, e estes dados não
+	\par \textbf{A escolha em cada dobra reduziu o erro da voz e aumentou o das
+	fusões.} Na \ac{DSNN}, o \ac{EER} da voz caiu
+	$\tn{pf01.vsfixed.dsnn.voice.dep.size}$ com estímulos vistos e
+	$\tn{pf01.vsfixed.dsnn.voice.indep.size}$ com não vistos, em relação à
+	configuração fixa. O do \ac{EEG} sozinho caiu em
+	\tn{pf01.vsfixed.dsnn.eeg.down} das \tn{pf01.vsfixed.dsnn.eeg.n}
+	configurações, e a média das \tn{pf01.vsfixed.dsnn.eeg.n} ficou
+	$\tn{pf01.vsfixed.dsnn.eeg.meansize}$ menor. O das fusões subiu nas
+	\tn{pf01.vsfixed.dsnn.fusion.n} configurações,
+	$\tn{pf01.vsfixed.dsnn.fusion.mean}$ em média e
+	$\tn{pf01.vsfixed.dsnn.fusion.max}$ no pior caso. Duas leituras cabem, e estes dados não
 	as separam. Na primeira, a configuração fixa era otimista para as fusões: o
 	extrator escolhido com todos os locutores e uma arquitetura que servia bem a
-	elas. Na segunda, a busca interna, com 9 locutores de treino e 3 de
+	elas. Na segunda, a busca interna, com \tn{proto.coretto.fit} locutores de treino e \tn{proto.coretto.eval} de
 	validação, é ruidosa e às vezes escolhe pior do que a configuração fixa; a
 	instabilidade das escolhas (\autoref{sec:perfoldEscolhas}) é compatível com
 	ela. Nas duas, os números do protocolo por dobra são os que um sistema
 	montado sem ver os locutores de teste obteria, e é por isso que a tese os
 	cita.
 
-	\par \textbf{As conclusões não mudam.} Na base de Pressel Coretto, nenhuma família
-	de testes declarada era significativa na configuração fixa, e nenhuma é no
-	protocolo por dobra. As conclusões das seções anteriores valem para os dois
-	protocolos; o que muda são os números de cada configuração.
+	\par \textbf{Um teste muda de resultado.} No \ac{EEG} de fala pronunciada com
+	estímulos não vistos, o \textit{autoencoder} erra mais que o extrator manual
+	nos dois protocolos. A diferença de \ac{EER} é de
+	$\tn{sig.cmp_eegpron_indep.cmp-ae_eegpron_indep.delta}$ na configuração fixa e
+	de $\tn{pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.delta}$ com a escolha em
+	cada dobra. Ela só é significativa na configuração fixa ($p_{\text{Holm}} =
+	\tn{sig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm}$, contra
+	$\tn{pfsig.cmp_eegpron_indep.cmp-ae_eegpron_indep.pholm}$ na escolha em cada
+	dobra). Os outros testes declarados para a base de Pressel Coretto não
+	detectam diferença em nenhum dos dois protocolos.
 
 	\par \textbf{Dois fatores que só a configuração fixa tem.} Na
 	configuração fixa, a comparação de fontes também varia o esquema de validação e a
@@ -1176,7 +1184,7 @@
 	dois esquemas, de modo que a diferença não vem de otimismo por seleção.
 	Ela mistura, porém, dois efeitos: a aninhada treina com menos dados e usa
 	parada antecipada na validação (\autoref{sec:fase01}), e a plana treina as
-	50 épocas sem parada antecipada. Os dados não separam os dois efeitos.
+	\tn{proto.epochs} épocas sem parada antecipada. Os dados não separam os dois efeitos.
 
 	\Phaseonetable{tables/phase01_auth.csv}%
 		{Comparação de fontes na configuração fixa (vencedor da Fase 00 escolhido na base inteira, classificador sem ajuste), com os fatores de validação e padronização, ordenada por EER médio crescente}%
@@ -1204,44 +1212,44 @@
 	\subsection{Fator de escala da taxa de aprendizado biofísica}
 	\label{sec:resAblacaoLrBiofisico}
 
-	\par A taxa de aprendizado de $R$, $C$ e $V_{th}$ é a taxa global multiplicada por um fator $s$ (\autoref{sec:bpttBiofisicos}). Esta ablação testa cinco valores, $s \in \{0;\ 0{,}01;\ 0{,}1;\ 1{,}0;\ 10{,}0\}$, na \ac{DSNN} e na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de 5 dobras por locutor em 3 repetições, o que dá 15 dobras por sinal. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes são os mesmos para todos os valores de $s$.
+	\par A taxa de aprendizado de $R$, $C$ e $V_{th}$ é a taxa global multiplicada por um fator $s$ (\autoref{sec:bpttBiofisicos}). Esta ablação testa cinco valores, $s \in \{\tn{lrs.scale.s0};\ \tn{lrs.scale.s001};\ \tn{lrs.scale.s01};\ \tn{lrs.scale.s1};\ \tn{lrs.scale.s10}\}$, na \ac{DSNN} e na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de \tn{proto.k} dobras por locutor em \tn{proto.reps} repetições, o que dá 15 dobras por sinal. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes são os mesmos para todos os valores de $s$.
 
-	\par A \autoref{tab:ablationSnnLrScale} traz os resultados. Cada valor de $s$ é comparado com $s = 0{,}1$, o valor usado nas demais execuções desta tese, pelas 15 diferenças de \ac{EER} entre dobras iguais. O teste é o mesmo das outras comparações (\autoref{lst:significancia}): o $t$ corrigido para validação cruzada repetida, com a correção de Holm sobre as \tn{lrs.tests} comparações da tabela.
+	\par A \autoref{tab:ablationSnnLrScale} traz os resultados. Cada valor de $s$ é comparado com $s = \tn{lrs.scale.s01}$, o valor usado nas demais execuções desta tese, pelas \tn{proto.measures} diferenças de \ac{EER} entre dobras iguais. O teste é o mesmo das outras comparações (\autoref{lst:significancia}): o $t$ corrigido para validação cruzada repetida, com a correção de Holm sobre as \tn{lrs.tests} comparações da tabela.
 
 	\begin{table}[htb]
 		\centering
-		\caption[Ablação controlada do fator de escala $s$ para $R$, $C$ e $V_{th}$]{Ablação controlada do fator de escala $s$ aplicado à taxa de aprendizado de $R$, $C$ e $V_{th}$ na \ac{DSNN} (15 dobras por sinal, $\eta_{\text{global}} = 10^{-3}$, 50 épocas). A \ac{EER} é a média $\pm$ o desvio-padrão entre as dobras; $p$ compara a linha com $s = 0{,}1$, antes da correção de Holm. As colunas $\tau$ e $V_{th}$ mostram o menor e o maior valor entre camadas e dobras ao fim do treino; a coluna Disparo, a menor e a maior taxa média de disparo de uma camada LIF no teste}
+		\caption[Ablação controlada do fator de escala $s$ para $R$, $C$ e $V_{th}$]{Ablação controlada do fator de escala $s$ aplicado à taxa de aprendizado de $R$, $C$ e $V_{th}$ na \ac{DSNN} (\tn{proto.measures} dobras por sinal, $\eta_{\text{global}} = \tn{proto.fixed.lr}$, \tn{proto.epochs} épocas). A \ac{EER} é a média $\pm$ o desvio-padrão entre as dobras; $p$ compara a linha com $s = \tn{lrs.scale.s01}$, antes da correção de Holm. As colunas $\tau$ e $V_{th}$ mostram o menor e o maior valor entre camadas e dobras ao fim do treino; a coluna Disparo, a menor e a maior taxa média de disparo de uma camada LIF no teste}
 		\label{tab:ablationSnnLrScale}
 		\footnotesize\setlength{\tabcolsep}{3pt}
 		\tableZebraStripe
 		\begin{tabular}{@{}l c c c c c c c@{}}
 			\tableHeaderRow \textbf{Sinal} & \hd{\textbf{$s$}} & \hd{\textbf{EER (\%)}} & \hd{\textbf{$p$}} & \hd{\textbf{Perda}} & \hd{\textbf{$\tau$ final}} & \hd{\textbf{$V_{th}$ final}} & \hd{\textbf{Disparo (\%)}} \\
-			Voz & $0$ & $\tn{lrs.voice.s0.eer} \pm \tn{lrs.voice.s0.eersd}$ & $\tn{lrs.voice.s0.p}$ & $\tn{lrs.voice.s0.loss}$ & $\tn{lrs.voice.s0.taumin}$ a $\tn{lrs.voice.s0.taumax}$ & $\tn{lrs.voice.s0.vthmin}$ a $\tn{lrs.voice.s0.vthmax}$ & $\tn{lrs.voice.s0.frmin}$ a $\tn{lrs.voice.s0.frmax}$ \\
-			Voz & $0{,}01$ & $\tn{lrs.voice.s001.eer} \pm \tn{lrs.voice.s001.eersd}$ & $\tn{lrs.voice.s001.p}$ & $\tn{lrs.voice.s001.loss}$ & $\tn{lrs.voice.s001.taumin}$ a $\tn{lrs.voice.s001.taumax}$ & $\tn{lrs.voice.s001.vthmin}$ a $\tn{lrs.voice.s001.vthmax}$ & $\tn{lrs.voice.s001.frmin}$ a $\tn{lrs.voice.s001.frmax}$ \\
-			Voz & $0{,}1$ & $\tn{lrs.voice.s01.eer} \pm \tn{lrs.voice.s01.eersd}$ & -- & $\tn{lrs.voice.s01.loss}$ & $\tn{lrs.voice.s01.taumin}$ a $\tn{lrs.voice.s01.taumax}$ & $\tn{lrs.voice.s01.vthmin}$ a $\tn{lrs.voice.s01.vthmax}$ & $\tn{lrs.voice.s01.frmin}$ a $\tn{lrs.voice.s01.frmax}$ \\
-			Voz & $1$ & $\tn{lrs.voice.s1.eer} \pm \tn{lrs.voice.s1.eersd}$ & $\tn{lrs.voice.s1.p}$ & $\tn{lrs.voice.s1.loss}$ & $\tn{lrs.voice.s1.taumin}$ a $\tn{lrs.voice.s1.taumax}$ & $\tn{lrs.voice.s1.vthmin}$ a $\tn{lrs.voice.s1.vthmax}$ & $\tn{lrs.voice.s1.frmin}$ a $\tn{lrs.voice.s1.frmax}$ \\
-			Voz & $10$ & $\tn{lrs.voice.s10.eer} \pm \tn{lrs.voice.s10.eersd}$ & $\tn{lrs.voice.s10.p}$ & $\tn{lrs.voice.s10.loss}$ & $\tn{lrs.voice.s10.taumin}$ a $\tn{lrs.voice.s10.taumax}$ & $\tn{lrs.voice.s10.vthmin}$ a $\tn{lrs.voice.s10.vthmax}$ & $\tn{lrs.voice.s10.frmin}$ a $\tn{lrs.voice.s10.frmax}$ \\
+			Voz & $\tn{lrs.scale.s0}$ & $\tn{lrs.voice.s0.eer} \pm \tn{lrs.voice.s0.eersd}$ & $\tn{lrs.voice.s0.p}$ & $\tn{lrs.voice.s0.loss}$ & $\tn{lrs.voice.s0.taumin}$ a $\tn{lrs.voice.s0.taumax}$ & $\tn{lrs.voice.s0.vthmin}$ a $\tn{lrs.voice.s0.vthmax}$ & $\tn{lrs.voice.s0.frmin}$ a $\tn{lrs.voice.s0.frmax}$ \\
+			Voz & $\tn{lrs.scale.s001}$ & $\tn{lrs.voice.s001.eer} \pm \tn{lrs.voice.s001.eersd}$ & $\tn{lrs.voice.s001.p}$ & $\tn{lrs.voice.s001.loss}$ & $\tn{lrs.voice.s001.taumin}$ a $\tn{lrs.voice.s001.taumax}$ & $\tn{lrs.voice.s001.vthmin}$ a $\tn{lrs.voice.s001.vthmax}$ & $\tn{lrs.voice.s001.frmin}$ a $\tn{lrs.voice.s001.frmax}$ \\
+			Voz & $\tn{lrs.scale.s01}$ & $\tn{lrs.voice.s01.eer} \pm \tn{lrs.voice.s01.eersd}$ & -- & $\tn{lrs.voice.s01.loss}$ & $\tn{lrs.voice.s01.taumin}$ a $\tn{lrs.voice.s01.taumax}$ & $\tn{lrs.voice.s01.vthmin}$ a $\tn{lrs.voice.s01.vthmax}$ & $\tn{lrs.voice.s01.frmin}$ a $\tn{lrs.voice.s01.frmax}$ \\
+			Voz & $\tn{lrs.scale.s1}$ & $\tn{lrs.voice.s1.eer} \pm \tn{lrs.voice.s1.eersd}$ & $\tn{lrs.voice.s1.p}$ & $\tn{lrs.voice.s1.loss}$ & $\tn{lrs.voice.s1.taumin}$ a $\tn{lrs.voice.s1.taumax}$ & $\tn{lrs.voice.s1.vthmin}$ a $\tn{lrs.voice.s1.vthmax}$ & $\tn{lrs.voice.s1.frmin}$ a $\tn{lrs.voice.s1.frmax}$ \\
+			Voz & $\tn{lrs.scale.s10}$ & $\tn{lrs.voice.s10.eer} \pm \tn{lrs.voice.s10.eersd}$ & $\tn{lrs.voice.s10.p}$ & $\tn{lrs.voice.s10.loss}$ & $\tn{lrs.voice.s10.taumin}$ a $\tn{lrs.voice.s10.taumax}$ & $\tn{lrs.voice.s10.vthmin}$ a $\tn{lrs.voice.s10.vthmax}$ & $\tn{lrs.voice.s10.frmin}$ a $\tn{lrs.voice.s10.frmax}$ \\
 			\midrule
-			\ac{EEG} & $0$ & $\tn{lrs.eegpron.s0.eer} \pm \tn{lrs.eegpron.s0.eersd}$ & $\tn{lrs.eegpron.s0.p}$ & $\tn{lrs.eegpron.s0.loss}$ & $\tn{lrs.eegpron.s0.taumin}$ a $\tn{lrs.eegpron.s0.taumax}$ & $\tn{lrs.eegpron.s0.vthmin}$ a $\tn{lrs.eegpron.s0.vthmax}$ & $\tn{lrs.eegpron.s0.frmin}$ a $\tn{lrs.eegpron.s0.frmax}$ \\
-			\ac{EEG} & $0{,}01$ & $\tn{lrs.eegpron.s001.eer} \pm \tn{lrs.eegpron.s001.eersd}$ & $\tn{lrs.eegpron.s001.p}$ & $\tn{lrs.eegpron.s001.loss}$ & $\tn{lrs.eegpron.s001.taumin}$ a $\tn{lrs.eegpron.s001.taumax}$ & $\tn{lrs.eegpron.s001.vthmin}$ a $\tn{lrs.eegpron.s001.vthmax}$ & $\tn{lrs.eegpron.s001.frmin}$ a $\tn{lrs.eegpron.s001.frmax}$ \\
-			\ac{EEG} & $0{,}1$ & $\tn{lrs.eegpron.s01.eer} \pm \tn{lrs.eegpron.s01.eersd}$ & -- & $\tn{lrs.eegpron.s01.loss}$ & $\tn{lrs.eegpron.s01.taumin}$ a $\tn{lrs.eegpron.s01.taumax}$ & $\tn{lrs.eegpron.s01.vthmin}$ a $\tn{lrs.eegpron.s01.vthmax}$ & $\tn{lrs.eegpron.s01.frmin}$ a $\tn{lrs.eegpron.s01.frmax}$ \\
-			\ac{EEG} & $1$ & $\tn{lrs.eegpron.s1.eer} \pm \tn{lrs.eegpron.s1.eersd}$ & $\tn{lrs.eegpron.s1.p}$ & $\tn{lrs.eegpron.s1.loss}$ & $\tn{lrs.eegpron.s1.taumin}$ a $\tn{lrs.eegpron.s1.taumax}$ & $\tn{lrs.eegpron.s1.vthmin}$ a $\tn{lrs.eegpron.s1.vthmax}$ & $\tn{lrs.eegpron.s1.frmin}$ a $\tn{lrs.eegpron.s1.frmax}$ \\
-			\ac{EEG} & $10$ & $\tn{lrs.eegpron.s10.eer} \pm \tn{lrs.eegpron.s10.eersd}$ & $\tn{lrs.eegpron.s10.p}$ & $\tn{lrs.eegpron.s10.loss}$ & $\tn{lrs.eegpron.s10.taumin}$ a $\tn{lrs.eegpron.s10.taumax}$ & $\tn{lrs.eegpron.s10.vthmin}$ a $\tn{lrs.eegpron.s10.vthmax}$ & $\tn{lrs.eegpron.s10.frmin}$ a $\tn{lrs.eegpron.s10.frmax}$ \\
+			\ac{EEG} & $\tn{lrs.scale.s0}$ & $\tn{lrs.eegpron.s0.eer} \pm \tn{lrs.eegpron.s0.eersd}$ & $\tn{lrs.eegpron.s0.p}$ & $\tn{lrs.eegpron.s0.loss}$ & $\tn{lrs.eegpron.s0.taumin}$ a $\tn{lrs.eegpron.s0.taumax}$ & $\tn{lrs.eegpron.s0.vthmin}$ a $\tn{lrs.eegpron.s0.vthmax}$ & $\tn{lrs.eegpron.s0.frmin}$ a $\tn{lrs.eegpron.s0.frmax}$ \\
+			\ac{EEG} & $\tn{lrs.scale.s001}$ & $\tn{lrs.eegpron.s001.eer} \pm \tn{lrs.eegpron.s001.eersd}$ & $\tn{lrs.eegpron.s001.p}$ & $\tn{lrs.eegpron.s001.loss}$ & $\tn{lrs.eegpron.s001.taumin}$ a $\tn{lrs.eegpron.s001.taumax}$ & $\tn{lrs.eegpron.s001.vthmin}$ a $\tn{lrs.eegpron.s001.vthmax}$ & $\tn{lrs.eegpron.s001.frmin}$ a $\tn{lrs.eegpron.s001.frmax}$ \\
+			\ac{EEG} & $\tn{lrs.scale.s01}$ & $\tn{lrs.eegpron.s01.eer} \pm \tn{lrs.eegpron.s01.eersd}$ & -- & $\tn{lrs.eegpron.s01.loss}$ & $\tn{lrs.eegpron.s01.taumin}$ a $\tn{lrs.eegpron.s01.taumax}$ & $\tn{lrs.eegpron.s01.vthmin}$ a $\tn{lrs.eegpron.s01.vthmax}$ & $\tn{lrs.eegpron.s01.frmin}$ a $\tn{lrs.eegpron.s01.frmax}$ \\
+			\ac{EEG} & $\tn{lrs.scale.s1}$ & $\tn{lrs.eegpron.s1.eer} \pm \tn{lrs.eegpron.s1.eersd}$ & $\tn{lrs.eegpron.s1.p}$ & $\tn{lrs.eegpron.s1.loss}$ & $\tn{lrs.eegpron.s1.taumin}$ a $\tn{lrs.eegpron.s1.taumax}$ & $\tn{lrs.eegpron.s1.vthmin}$ a $\tn{lrs.eegpron.s1.vthmax}$ & $\tn{lrs.eegpron.s1.frmin}$ a $\tn{lrs.eegpron.s1.frmax}$ \\
+			\ac{EEG} & $\tn{lrs.scale.s10}$ & $\tn{lrs.eegpron.s10.eer} \pm \tn{lrs.eegpron.s10.eersd}$ & $\tn{lrs.eegpron.s10.p}$ & $\tn{lrs.eegpron.s10.loss}$ & $\tn{lrs.eegpron.s10.taumin}$ a $\tn{lrs.eegpron.s10.taumax}$ & $\tn{lrs.eegpron.s10.vthmin}$ a $\tn{lrs.eegpron.s10.vthmax}$ & $\tn{lrs.eegpron.s10.frmin}$ a $\tn{lrs.eegpron.s10.frmax}$ \\
 			\bottomrule
 		\end{tabular}
 		\legend{\raggedright Fonte: Elaborado pelo autor, 2026 (\texttt{tools/\allowbreak thesis\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale\_\allowbreak ablation.cpp} e \texttt{thesis\_\allowbreak build\_\allowbreak text\_\allowbreak numbers.py}, base de \citeonline{10.1117/12.2255697}).}
 	\end{table}
 
-	\par \textbf{O efeito no erro.} Nenhum valor de $s$ difere de $0{,}1$ de forma detectável: o menor $p$ é $\tn{lrs.p.min}$ antes da correção, e todos os $p_{\text{Holm}}$ são iguais a $\tn{lrs.pholm.min}$. A menor \ac{EER} média dos dois sinais ocorre em $s = 10$ ($\tn{lrs.voice.s10.eer}\%$ em voz e $\tn{lrs.eegpron.s10.eer}\%$ em \ac{EEG}, contra $\tn{lrs.voice.s01.eer}\%$ e $\tn{lrs.eegpron.s01.eer}\%$ em $s = 0{,}1$). Com 15 dobras, os dados não permitem dizer se essa vantagem é real ou acaso.
+	\par \textbf{O efeito no erro.} Nenhum valor de $s$ difere de $\tn{lrs.scale.s01}$ de forma detectável: o menor $p$ é $\tn{lrs.p.min}$ antes da correção, e todos os $p_{\text{Holm}}$ são iguais a $\tn{lrs.pholm.min}$. A menor \ac{EER} média dos dois sinais ocorre em $s = \tn{lrs.scale.s10}$ ($\tn{lrs.voice.s10.eer}\%$ em voz e $\tn{lrs.eegpron.s10.eer}\%$ em \ac{EEG}, contra $\tn{lrs.voice.s01.eer}\%$ e $\tn{lrs.eegpron.s01.eer}\%$ em $s = \tn{lrs.scale.s01}$). Com \tn{proto.measures} dobras, os dados não permitem dizer se essa vantagem é real ou acaso.
 
-	\par \textbf{O efeito nos neurônios.} Com $s = 0{,}1$, os parâmetros biofísicos terminam o treino perto do valor inicial: $R$ e $C$ mudam no máximo $\tn{lrs.eegpron.s01.rcdrift}\%$, $\tau = R \cdot C$ no máximo $\tn{lrs.eegpron.s01.taudrift}\%$ e $V_{th}$ no máximo $\tn{lrs.eegpron.s01.vthdrift}\%$. Com $s = 10$, $\tau$ chega a $\tn{lrs.eegpron.s10.taumax}$ e o limiar de algumas camadas termina negativo, até $\tn{lrs.voice.s10.vthmin}$. Um neurônio com limiar negativo dispara mesmo com o potencial em zero, isto é, sem receber corrente. A atividade se desequilibra: há camadas que disparam em $\tn{lrs.eegpron.s10.frmin}\%$ dos passos e camadas que disparam em $\tn{lrs.eegpron.s10.frmax}\%$. A perda final de treino é $\tn{lrs.voice.s10.lossratio}$ vezes a de $s = 0{,}1$ em voz e $\tn{lrs.eegpron.s10.lossratio}$ vezes em \ac{EEG}.
+	\par \textbf{O efeito nos neurônios.} Com $s = \tn{lrs.scale.s01}$, os parâmetros biofísicos terminam o treino perto do valor inicial: $R$ e $C$ mudam no máximo $\tn{lrs.eegpron.s01.rcdrift}\%$, $\tau = R \cdot C$ no máximo $\tn{lrs.eegpron.s01.taudrift}\%$ e $V_{th}$ no máximo $\tn{lrs.eegpron.s01.vthdrift}\%$. Com $s = \tn{lrs.scale.s10}$, $\tau$ chega a $\tn{lrs.eegpron.s10.taumax}$ e o limiar de algumas camadas termina negativo, até $\tn{lrs.voice.s10.vthmin}$. Um neurônio com limiar negativo dispara mesmo com o potencial em zero, isto é, sem receber corrente. A atividade se desequilibra: há camadas que disparam em $\tn{lrs.eegpron.s10.frmin}\%$ dos passos e camadas que disparam em $\tn{lrs.eegpron.s10.frmax}\%$. A perda final de treino é $\tn{lrs.voice.s10.lossratio}$ vezes a de $s = \tn{lrs.scale.s01}$ em voz e $\tn{lrs.eegpron.s10.lossratio}$ vezes em \ac{EEG}.
 
-	\par \textbf{O valor mantido.} O fator $s = 0{,}1$ foi fixado antes desta ablação e permanece. Os resultados da tabela são medidos nos locutores de teste; adotar $s = 10$ por causa deles seria escolher um hiperparâmetro com os dados reservados para a avaliação. Para saber se um fator maior melhora a autenticação, $s$ precisaria entrar na busca interna de cada dobra, feita só com os locutores de treino.
+	\par \textbf{O valor mantido.} O fator $s = \tn{lrs.scale.s01}$ foi fixado antes desta ablação e permanece. Os resultados da tabela são medidos nos locutores de teste; adotar $s = \tn{lrs.scale.s10}$ por causa deles seria escolher um hiperparâmetro com os dados reservados para a avaliação. Para saber se um fator maior melhora a autenticação, $s$ precisaria entrar na busca interna de cada dobra, feita só com os locutores de treino.
 
 	\subsection{Normalização em lote dependente do limiar}
 	\label{sec:resAblacaoTdbn}
 
-	\par A \ac{DSNN} das demais execuções não normaliza a corrente que chega aos neurônios \ac{LIF}. Esta ablação verifica se a falta da \ac{TDBN} (\autoref{sec:tdbn}) prejudicou a autenticação. Ela repete, com a \ac{TDBN} desligada e ligada ($\alpha = 1$), as \tn{tdbn.cells} combinações de base, fonte e modo de texto da \ac{DSNN} sem degradação da voz. Os dois braços usam as mesmas dobras, os mesmos candidatos a extrator e as mesmas combinações de hiperparâmetros, e cada um faz a sua própria busca dentro de cada dobra. A regra de leitura foi escrita antes da execução: a falta da \ac{TDBN} prejudicou a rede se, em alguma combinação, a \ac{EER} com ela for menor e $p_{\text{Holm}} < 0{,}05$.
+	\par A \ac{DSNN} das demais execuções não normaliza a corrente que chega aos neurônios \ac{LIF}. Esta ablação verifica se a falta da \ac{TDBN} (\autoref{sec:tdbn}) prejudicou a autenticação. Ela repete, com a \ac{TDBN} desligada e ligada ($\alpha = 1$), as \tn{tdbn.cells} combinações de base, fonte e modo de texto da \ac{DSNN} sem degradação da voz. Os dois braços usam as mesmas dobras, os mesmos candidatos a extrator e as mesmas combinações de hiperparâmetros, e cada um faz a sua própria busca dentro de cada dobra. A regra de leitura foi escrita antes da execução: a falta da \ac{TDBN} prejudicou a rede se, em alguma combinação, a \ac{EER} com ela for menor e $p_{\text{Holm}} < \tn{proto.alpha}$.
 
 	% Colunas: base,source,text,eer_none,eer_tdbn,delta,p_value,p_holm
 	\par\medskip
@@ -1270,17 +1278,141 @@
 	\subsection{Referência clássica para a voz}
 	\label{sec:resUbmReferencia}
 
-	\par \pendenteMarca{[PENDENTE: \ac{EER} do modelo geral de vozes nas dobras da tese (\autoref{sec:ubmReferencia})]}
+	\par O modelo geral de vozes é um método clássico de verificação de locutor
+	(\autoref{sec:ubmReferencia}). Este teste mostra se ele erra menos que os
+	classificadores da tese nas mesmas gravações de voz sem degradação.
+
+	\begin{table}[htb]
+		\centering
+		\caption[EER do modelo geral de vozes e dos classificadores da tese]{\ac{EER} médio em \tn{proto.measures} dobras, com a voz sem degradação. ``Modelo geral'' é a configuração principal do modelo geral de vozes, que subtrai a média de cada coeficiente em cada gravação. ``Sem subtração'' é a variante que não faz essa conta}
+		\label{tab:ubmReferencia}
+		\tableZebraStripe
+		\footnotesize\setlength{\tabcolsep}{3.5pt}
+		\begin{tabular}{@{}llrrrrr@{}}
+			\tableHeaderRow \textbf{Base} & \hd{\textbf{Estímulos}} & \hd{\textbf{Modelo geral}} & \hd{\textbf{Sem subtração}} & \hd{\textbf{\hac{DSNN}}} & \hd{\textbf{Rede gêmea}} & \hd{\textbf{Cosseno}} \\
+			\csvreader[late after line=\\]{tables/ubm_reference.csv}{}%
+				{\csvcoli & \csvcolii & \dec{\csvcoliii} & \dec{\csvcoliv} & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii}}%
+			\bottomrule
+		\end{tabular}
+		\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{19\_\allowbreak thesis\_\allowbreak ubm\_\allowbreak reference.py}).}
+	\end{table}
+
+	\par A primeira linha mostra como ler a tabela. Na base de Pressel Coretto, com
+	estímulos vistos, o \ac{EER} do modelo geral menos o da \ac{DSNN} é
+	\begin{equation*}
+		\tn{ubm.co.dep.eer} - \tn{ubm.co.dep.dsnn.eer} = \tn{ubm.co.dep.dsnn.change} \qquad.
+	\end{equation*}
+	O modelo geral errou mais, mas a diferença não é significativa ($p_{\text{Holm}} =
+	\tn{ubm.co.dep.dsnn.pholm}$).
+
+	\par \textbf{Nenhuma diferença foi detectada na configuração principal.} O \ac{EER}
+	do modelo geral foi maior que o da \ac{DSNN} em \tn{ubm.higher.dsnn} das
+	\tn{ubm.cells} combinações de base e estímulos, maior que o da rede gêmea em
+	\tn{ubm.higher.ann} e maior que o do cosseno em \tn{ubm.higher.cosine}. Nenhuma das
+	\tn{ubm.tests} diferenças é significativa.
+
+	\par \textbf{Sem a subtração da média, o modelo geral errou menos.} Cada janela da
+	gravação é descrita por \tn{ubm.coefficients} coeficientes, e a configuração principal
+	subtrai de cada um a sua média na gravação. Sem essa conta, o \ac{EER} caiu nas
+	\tn{ubm.x.fell} combinações e ficou abaixo do \ac{EER} da \ac{DSNN} em
+	\tn{ubm.x.lower.dsnn} delas. A maior distância está na BIOMEX-DB, com estímulos não
+	vistos: $\tn{ubm.bx.indep.x.eer}$, contra $\tn{ubm.bx.indep.dsnn.eer}$ da \ac{DSNN}.
+	Os testes dessa variante foram feitos depois de os resultados serem vistos e são
+	exploratórios. Com a correção de Holm sobre \tn{ubm.tests} comparações, só as
+	diferenças para o cosseno na BIOMEX-DB são significativas ($p_{\text{Holm}} =
+	\tn{ubm.bx.dep.x.cosine.pholm}$ com estímulos vistos e
+	$\tn{ubm.bx.indep.x.cosine.pholm}$ com não vistos). Nenhuma diferença para a
+	\ac{DSNN} é significativa (o menor $p_{\text{Holm}}$ é $\tn{ubm.x.dsnn.pholm.min}$).
+
+	\par \textbf{O que a subtração retira.} A média de um coeficiente reúne o efeito
+	fixo do microfone e parte do timbre do locutor. Para saber quanto da informação
+	existe sem a voz, a variante foi repetida só com os \tn{ubm.quiet.pct}\,\% de
+	janelas mais silenciosas de cada gravação. O \ac{EER} ficou entre
+	$\tn{ubm.quiet.min}$ e $\tn{ubm.quiet.max}$. Na BIOMEX-DB, ele é significativamente
+	menor que $\tn{ubm.chance}$, o valor do acaso: até o trecho com pouca voz traz
+	alguma informação sobre o locutor. Ela pode vir do microfone, do ruído do ambiente,
+	da respiração ou do eco da fala, e o teste não separa essas origens.
+
+	\par \textbf{O que o resultado permite afirmar.} Na voz sem degradação, as redes da
+	tese não superaram um método clássico. Nas duas bases, o cadastro e o teste foram
+	gravados no mesmo dia, e parte da vantagem da variante pode vir das condições da
+	gravação.
 
 	\subsection{Normalização da pontuação}
 	\label{sec:resNormPontuacao}
 
-	\par \pendenteMarca{[PENDENTE: \ac{EER} com e sem a normalização, por base e classificador (\autoref{sec:normPontuacao})]}
+	\par A normalização desconta do cosseno o quanto cada gravação se parece com
+	os outros locutores (\autoref{sec:normPontuacao}). Este teste mostra se esse
+	desconto reduz o \ac{EER}. As redes são as mesmas, e só a pontuação muda.
+
+	% Colunas: voice,base,classifier,source,eer_raw,eer_snorm,change,p_holm
+	\par\medskip
+	{\fontsize{9.3}{11.6}\selectfont\setlength{\tabcolsep}{2.1pt}
+	\tableZebraStripe
+	\begin{longtable}{@{}llllrrrr@{}}
+		\caption[EER sem e com a normalização da pontuação]{\ac{EER} médio em \tn{proto.measures} dobras, sem e com a normalização da pontuação. Com a voz limpa, cada linha é a média de todas as fontes da base e dos dois modos de texto. Com o sussurro, é a média dos quatro níveis de degradação. $\Delta$ é o \ac{EER} com a normalização menos o \ac{EER} sem ela: quando é negativo, a normalização reduziu o erro} \label{tab:normPontuacao} \\
+		\tableHeaderRow \textbf{Voz} & \hd{\textbf{Base}} & \hd{\textbf{Classificador}} & \hd{\textbf{Fonte}} & \hd{\textbf{Sem}} & \hd{\textbf{Com}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
+		\endfirsthead
+		\tableHeaderRow \textbf{Voz} & \hd{\textbf{Base}} & \hd{\textbf{Classificador}} & \hd{\textbf{Fonte}} & \hd{\textbf{Sem}} & \hd{\textbf{Com}} & \hd{\textbf{$\Delta$}} & \hd{\textbf{$p_{\text{Holm}}$}} \\
+		\endhead
+		\endfoot
+		\bottomrule
+		\endlastfoot
+		\csvreader{tables/snorm_test.csv}{}%
+			{\csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \dec{\csvcolv} & \dec{\csvcolvi} & \dec{\csvcolvii} & \dec{\csvcolviii} \\}%
+	\end{longtable}%
+	}
+	\vspace{\TableGap}
+	\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{18\_\allowbreak thesis\_\allowbreak snorm\_\allowbreak report.py}).}
+
+	\par A primeira linha mostra como ler a tabela. Na \ac{DSNN}, com a voz limpa da
+	base de Pressel Coretto, o \ac{EER} é $\tn{snorm.ex.raw}$ sem a normalização e
+	$\tn{snorm.ex.snorm}$ com ela:
+	\begin{equation*}
+		\Delta = \tn{snorm.ex.snorm} - \tn{snorm.ex.raw} = \tn{snorm.ex.change} \qquad.
+	\end{equation*}
+	O erro caiu, mas a queda não é significativa ($p_{\text{Holm}} =
+	\tn{snorm.ex.pholm}$).
+
+	\par \textbf{Nenhum efeito foi detectado.} Com a voz limpa, o \ac{EER} caiu nas
+	\tn{snorm.clean.n} comparações, entre $\tn{snorm.clean.fall.min}$ e
+	$\tn{snorm.clean.fall.max}$. Com o sussurro, caiu em \tn{snorm.whisper.fell} das
+	\tn{snorm.whisper.n} e subiu nas outras \tn{snorm.whisper.rose}; a maior queda é
+	de $\tn{snorm.whisper.fall.max}$, e a maior alta, de
+	$\tn{snorm.whisper.rise.max}$. Nenhuma das \tn{snorm.tests} diferenças é
+	significativa. Nas rodadas internas das \tn{snorm.inner.folds} dobras que usam a
+	camada de saída, o \ac{EER} com a normalização foi $\tn{snorm.inner.rise}$ maior,
+	em média.
+
+	\par \textbf{O que o teste não mostra.} O grupo de referência só tem vozes sem
+	degradação, e um grupo com vozes sussurradas não foi testado. O teste também não
+	demonstra que as duas pontuações tenham o mesmo desempenho. Os outros resultados
+	deste capítulo usam o cosseno sem normalização.
 
 	\subsection{Conexões residuais}
 	\label{sec:resConexaoResidual}
 
-	\par \pendenteMarca{[PENDENTE: \ac{EER} com e sem a conexão residual, por rede e número de blocos (\autoref{sec:testeConexaoResidual})]}
+	\par \textbf{O efeito da conexão residual sobre o \ac{EER}.} A conexão residual soma a entrada de cada bloco da rede à saída desse bloco. A pergunta é se essa soma reduz o \ac{EER} com pessoas novas. O teste da \autoref{sec:testeConexaoResidual} treinou a mesma rede com a soma e sem ela, com \tn{proto.skip.b1}, \tn{proto.skip.b2}, \tn{proto.skip.b4} e \tn{proto.skip.b8} blocos. A \autoref{fig:residualConnectionEer} mostra os \ac{EER} médios das duas versões.
+
+	\begin{figure}[H]
+		\centering
+		\caption[EER das redes com e sem a conexão residual]{\ac{EER} médio de teste das redes com e sem a conexão residual, por número de blocos; quanto menor o \ac{EER}, menos a rede erra. Cada ponto é a média de \tn{proto.measures} dobras (\tn{proto.reps} repetições de \tn{proto.k}), e em cada dobra entram os sinais isolados da base e os dois modos de texto. A rede de \tn{proto.skip.b0} blocos não tem conexão residual. O valor de $p_{\text{Holm}}$ abaixo de cada par de pontos compara as duas versões, e um efeito é reconhecido quando ele é menor que $\tn{proto.alpha}$}
+		\includegraphics[width=0.95\linewidth]{images/residualConnectionEer.pdf}
+		\legend{Fonte: Elaborado pelo autor, 2026.}
+		\label{fig:residualConnectionEer}
+	\end{figure}
+
+	\par A \ac{DSNN} de \tn{proto.skip.b8} blocos na BIOMEX-DB mostra como ler a figura. O \ac{EER} médio é $\tn{skip.bx.dsnn.b8.with}$ com a conexão residual e $\tn{skip.bx.dsnn.b8.without}$ sem ela. A diferença é
+	\begin{equation*}
+		\text{EER sem a conexão} - \text{EER com a conexão} = \tn{skip.bx.dsnn.b8.without} - \tn{skip.bx.dsnn.b8.with} = \tn{skip.bx.dsnn.b8.delta} \qquad.
+	\end{equation*}
+	Essa diferença tem $p_{\text{Holm}} = \tn{skip.bx.dsnn.b8.pholm}$, acima do limite de $\tn{proto.alpha}$. É o menor $p_{\text{Holm}}$ das \tn{skip.tests} comparações, e portanto nenhuma delas detectou efeito da conexão residual.
+
+	\par Os \ac{EER} médios da \ac{DSNN} seguem, porém, um padrão. Eles são maiores sem a conexão residual nas duas bases e em todos os números de blocos, e a diferença cresce com o número de blocos. Com \tn{proto.skip.b8} blocos, ela chega a $\tn{skip.co.dsnn.b8.delta}$ na base de Pressel Coretto. Na rede gêmea, nenhuma diferença passa de $\tn{skip.ann.bound}$. O teste não confirmou o padrão da \ac{DSNN}, e também não demonstra que as duas versões tenham o mesmo desempenho.
+
+	\par \textbf{O efeito do número de blocos sobre o \ac{EER}.} O teste comparou as redes de \tn{proto.skip.b0}, \tn{proto.skip.b4} e \tn{proto.skip.b8} blocos com a de \tn{proto.skip.b1} bloco. As redes de \tn{proto.skip.b1}, \tn{proto.skip.b4} e \tn{proto.skip.b8} blocos têm a conexão residual. Nenhuma das \tn{skip.depth.tests} comparações detectou efeito do número de blocos. O menor $p_{\text{Holm}}$, $\tn{skip.depth.pholm.min}$, é o da rede gêmea de \tn{proto.skip.b8} blocos na BIOMEX-DB, que errou mais do que a de \tn{proto.skip.b1} bloco.
+
+	\par \textbf{O erro de treino das redes de \tn{proto.skip.b8} blocos.} A conexão residual foi proposta para redes em que acrescentar camadas piora até o erro de treino. Esse erro é a perda média no fim do treino, calculada com as gravações usadas para treinar a rede. Na \ac{DSNN} de \tn{proto.skip.b8} blocos, o erro de treino é $\tn{skip.loss.dsnn.b8.with}$ com a conexão residual e $\tn{skip.loss.dsnn.b8.without}$ sem ela. Na rede gêmea de \tn{proto.skip.b8} blocos, é $\tn{skip.loss.ann.b8.with}$ com a conexão residual e $\tn{skip.loss.ann.b8.without}$ sem ela. Nenhum teste estatístico foi aplicado ao erro de treino, e esses valores não mostram a causa das diferenças de \ac{EER}.
 
 	\section{Replicação na BIOMEX-DB}
 		\label{sec:resultadosBiomex}
@@ -1313,10 +1445,13 @@
 	$\tn{pfbx.coretto.mean.dsnn}$ nas mesmas configurações da outra base; uma a
 	uma, as diferenças vão de $\tn{pfbx.vs.coretto.diff.min}$ a
 	$\tn{pfbx.vs.coretto.diff.max}$, e a BIOMEX-DB tem o \ac{EER} menor em
-	\tn{pfbx.vs.coretto.lower} das \tn{pfbx.cells}. A configuração de maior \ac{EER} é a mesma nas
-	duas bases (\tn{pfbx.worst.label}); a de menor, não: na BIOMEX-DB é
-	\tn{pfbx.best.label} ($\ac{EER} = \tn{pfbx.best.eer}$), e na outra base,
-	entre estas configurações, \tn{pfbx.coretto.best.label}. Ao contrário da outra base,
+	\tn{pfbx.vs.coretto.lower} das \tn{pfbx.cells}. Entre as
+	\tn{pfbx.cells} configurações que as duas bases têm, a de maior \ac{EER} na
+	BIOMEX-DB é a fusão precoce com estímulos não vistos ($\tn{pfbx.worst.eer}$), e
+	a de menor, a fusão tardia com estímulos vistos ($\tn{pfbx.best.eer}$). Na base
+	de Pressel Coretto, a de maior é a voz ($\tn{pfbx.coretto.worst.eer}$), e a de
+	menor, o \ac{EEG} de fala pronunciada ($\tn{pfbx.coretto.best.eer}$), as duas
+	com estímulos não vistos. Só na BIOMEX-DB
 	a voz com estímulos vistos fica à frente de parte das configurações de \ac{EEG} e de
 	fusão (\tn{pfbx.voice.first_rank}ª posição de \tn{pfbx.cells}).
 
@@ -1345,47 +1480,41 @@
 	os \tn{pfbx.cells} pares de fonte e modo de texto, e a diferença é significativa em
 	\tn{pfbxsiggroup.ctrl.cosine.significant} deles. Cada par é uma família
 	própria, e a correção de Holm corrige apenas as duas comparações de controle
-	desse par. Com a correção estendida aos \tn{pfbxsens.cosine.cells} pares, a
-	diferença continua significativa em \tn{pfbxsens.cosine.significant}
-	($p_{\text{Holm}} = \tn{pfbxsens.cosine.pholm.min}$). Na outra base, nenhuma era:
-	o que lá era ``uma melhora de alguns pontos percentuais que os dados não
-	permitem confirmar'' encontra confirmação parcial nas famílias declaradas, com três vezes mais locutores. A
+	desse par. Com a correção estendida aos \tn{pfbxsens.cosine.cells} pares,
+	nenhuma diferença é significativa (o menor $p_{\text{Holm}}$ é
+	$\tn{pfbxsens.cosine.pholm.min}$). Na base de Pressel Coretto, nenhuma era
+	significativa nem com a correção dentro de cada par. A
 	energia aponta na mesma direção da outra base: a \ac{DSNN} gasta de
 	$\tn{pfbx.energy.ratio.min}$ a $\tn{pfbx.energy.ratio.max}$ vezes a energia
 	da gêmea (na base de Pressel Coretto, de $\tn{pf01.energy.ratio.nj.min}$ a
 	$\tn{pf01.energy.ratio.nj.max}$), e em nenhuma configuração gasta menos que ela.
 
 	\par \textbf{A disfonia simulada não tem efeito significativo}, como na
-	outra base. A Tabela~\ref{tab:pfbiomexDysphonia} mostra a forma: do nível 0
-	ao 1, o \ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ (só sondas)
+	outra base. A Tabela~\ref{tab:pfbiomexDysphonia} mostra a forma: do nível \tn{proto.whisper.0}
+	ao \tn{proto.whisper.4}, o \ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ (só sondas)
 	e $\tn{pfbx.dysph.voice.test.rise}$ (cadastro e sondas), o da fusão tardia
 	sobe quase o mesmo ($\tn{pfbx.dysph.latepron.probes.rise}$ e
 	$\tn{pfbx.dysph.latepron.test.rise}$), e o da fusão precoce quase não muda;
 	nenhuma das \tn{pfbxsiggroup.dysph.n} comparações é significativa
 	($p_{\text{Holm}} \ge \tn{pfbxsiggroup.dysph.pholm.min}$).
 
-	\par \textbf{O efeito do modo de texto.} Estímulos não
-	vistos dão \ac{EER} maior em todas as fontes, e a diferença é significativa
-	na voz ($\Delta = \tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$,
-	$p_{\text{Holm}} = \tn{pfbxsig.text_voice.dsnn_voice_indep.pholm}$) e na
-	fusão tardia ($\Delta = \tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$,
+	\par \textbf{O efeito do modo de texto.} Os estímulos não vistos aumentam o
+	\ac{EER} em todas as fontes, e o aumento é significativo na voz
+	($\tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$, com $p_{\text{Holm}} =
+	\tn{pfbxsig.text_voice.dsnn_voice_indep.pholm}$) e na fusão tardia
+	($\tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$, com
 	$p_{\text{Holm}} = \tn{pfbxsig.text_latepron.dsnn_latepron_indep.pholm}$).
-	Esse resultado depende de duas escolhas de método. A primeira é o alcance da
-	correção: cada família do modo de texto tem uma única comparação, e por isso
-	o seu $p_{\text{Holm}}$ é o próprio $p$. Com a correção estendida às
-	\tn{pfbxsens.text.mw.sources} fontes, nenhuma diferença é significativa
-	($p_{\text{Holm}} \ge \tn{pfbxsens.text.mw.pholm.min}$). A segunda é o
-	teste: o de Mann--Whitney trata as 15 dobras como independentes, o que torna o
-	seu $p$ otimista. As dobras dos dois modos com a mesma repetição e o mesmo
-	índice têm a mesma semente e, por isso, os mesmos locutores de teste e os
-	mesmos estímulos de treino. Pareadas assim e comparadas pelo teste $t$
-	corrigido, com a correção de Holm entre as fontes, as diferenças também não
-	são significativas ($p_{\text{Holm}} \ge \tn{pfbxsens.text.paired.pholm.min}$).
-	As famílias declaradas antes da execução continuam sendo o resultado
-	principal; esta análise de sensibilidade mostra que o efeito do modo de texto
-	na BIOMEX-DB não resiste a uma correção mais ampla. As duas fontes em que a
-	diferença aparece antes dessas correções são as que leem a voz, o que é coerente com a voz depender mais do
-	estímulo que o \ac{EEG}.
+	Duas verificações mostram quanto esse resultado depende do método. A primeira
+	estende a correção de Holm, que só abrangia uma comparação por fonte, às
+	\tn{pfbxsens.text.mw.sources} fontes: os dois aumentos continuam
+	significativos ($p_{\text{Holm}} = \tn{pfbxsens.text.mw.voice.pholm}$ na voz e
+	$\tn{pfbxsens.text.mw.latepron.pholm}$ na fusão tardia). A segunda troca o
+	teste de Mann--Whitney, que trata as \tn{proto.measures} dobras como independentes e por isso
+	dá um $p$ otimista. O teste $t$ corrigido compara dobras com os mesmos
+	locutores de teste e os mesmos estímulos de treino. Com ele, o aumento
+	continua significativo na fusão tardia ($p_{\text{Holm}} =
+	\tn{pfbxsens.text.paired.latepron.pholm}$), mas não na voz
+	($p_{\text{Holm}} = \tn{pfbxsens.text.paired.voice.pholm}$).
 
 	% Colunas: source,text,coretto_dsnn_eer,dsnn_eer,dsnn_std,ann_eer,ann_std,cosine_eer,dsnn_nj,ann_nj,dsnn_over_ann
 	\par\medskip
@@ -1411,10 +1540,10 @@
 	{\footnotesize\setlength{\tabcolsep}{3pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.13\textwidth}rrrrrrr@{}}
-		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível 0 ao 1, nesta base (``Subida'') e na outra (``Pressel Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
+		\caption[Disfonia simulada na BIOMEX-DB]{EER na BIOMEX-DB sob disfonia simulada, por nível de degradação da voz de teste (estímulos vistos; extrator e hiperparâmetros escolhidos em cada dobra); as duas últimas colunas são a subida do \ac{EER} do nível \tn{proto.whisper.0} ao \tn{proto.whisper.4}, nesta base (``Subida'') e na outra (``Pressel Coretto'', Tabela~\ref{tab:perfoldDysphonia})} \label{tab:pfbiomexDysphonia} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{\tn{proto.whisper.0}}} & \hd{\textbf{\tn{proto.whisper.1}}} & \hd{\textbf{\tn{proto.whisper.2}}} & \hd{\textbf{\tn{proto.whisper.3}}} & \hd{\textbf{\tn{proto.whisper.4}}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
 		\endfirsthead
-		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{0}} & \hd{\textbf{0,25}} & \hd{\textbf{0,5}} & \hd{\textbf{0,75}} & \hd{\textbf{1}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
+		\tableHeaderRow \textbf{Fonte} & \hd{\textbf{Voz degradada}} & \hd{\textbf{\tn{proto.whisper.0}}} & \hd{\textbf{\tn{proto.whisper.1}}} & \hd{\textbf{\tn{proto.whisper.2}}} & \hd{\textbf{\tn{proto.whisper.3}}} & \hd{\textbf{\tn{proto.whisper.4}}} & \hd{\textbf{Subida}} & \hd{\textbf{Pressel Coretto}} \\
 		\endhead
 		\endfoot
 		\bottomrule
@@ -1430,7 +1559,7 @@
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.24\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
-		\caption[O que as dobras escolheram na BIOMEX-DB]{Extrator e hiperparâmetros escolhidos pelas 15 dobras de cada configuração na BIOMEX-DB (mesma leitura da Tabela~\ref{tab:perfoldSelection})} \label{tab:pfbiomexSelection} \\
+		\caption[O que as dobras escolheram na BIOMEX-DB]{Extrator e hiperparâmetros escolhidos pelas \tn{proto.measures} dobras de cada configuração na BIOMEX-DB (mesma leitura da Tabela~\ref{tab:perfoldSelection})} \label{tab:pfbiomexSelection} \\
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
@@ -1451,9 +1580,9 @@
 	disfonia simulada não tem efeito significativo. Duas mudam,
 	ambas de não significativo para significativo nas famílias declaradas: a
 	rede treinada supera o cosseno direto, e os estímulos não vistos pioram a voz
-	e a fusão tardia. Sob uma correção que abrange todos os pares de fonte e modo de texto, ou todas as
-	fontes, a primeira mudança fica restrita a \tn{pfbxsens.cosine.significant}
-	par, e a segunda desaparece. Nenhuma conclusão se inverte. Na configuração fixa, a
+	e a fusão tardia. Com a correção estendida a todos os pares, a primeira mudança
+	não se mantém. A segunda se mantém nas duas verificações na fusão tardia e em
+	uma delas na voz. Nenhuma conclusão se inverte. Na configuração fixa, a
 	replicação tinha lido outra coisa em dois pontos: lá a fusão tardia superava
 	a voz significativamente nos dois modos de texto, e o modo de texto não tinha
 	efeito significativo em fonte alguma. As duas leituras que mudam com o
@@ -1556,16 +1685,17 @@
 	\ac{PCA}, com o menor \ac{EER} do experimento. A afirmação que os dados
 	sustentam é que, nesta base e com este classificador, \textbf{a extração
 	automatizada não supera a manual de forma estabelecida na autenticação}, com
-	um vetor de 8 a 32 características, e que o seu único ganho, no \ac{EEG} de
+	um vetor de \tn{proto.pca.1} a \tn{proto.pca.3} características, e que o seu único ganho, no \ac{EEG} de
 	fala imaginada, não é significativo. Não se distinguir não é ser
 	equivalente: nenhuma margem de equivalência foi declarada antes da execução,
 	e uma diferença menor que a que estes testes detectam continua possível.
 
-	\par Duas observações completam a resposta. Primeiro, a \ac{PCA} tem
-	\ac{EER} menor que o do \textit{autoencoder} em \tn{pf01.cmp.pca_better_ae}
-	das \tn{pf01.cmp.cells} combinações, mas nenhuma das diferenças é
-	significativa ($p_{\text{Holm}} \ge \tn{pfsens.pca_ae.pholm.min}$). O treino de um modelo não linear não se justificou diante de
-	uma projeção linear do mesmo espectro. Segundo, o \textit{autoencoder}
+	\par Duas observações completam a resposta. Primeiro, a \ac{PCA} e o
+	\textit{autoencoder} se equilibram: cada um tem o menor \ac{EER} em
+	\tn{pf01.cmp.pca_better_ae} das \tn{pf01.cmp.cells} combinações, e nenhuma das
+	diferenças é significativa ($p_{\text{Holm}} \ge \tn{pfsens.pca_ae.pholm.min}$).
+	O treino de um modelo não linear não trouxe vantagem detectável sobre uma
+	projeção linear do mesmo espectro. Segundo, o \textit{autoencoder}
 	escolhido foi quase sempre o convencional: na base inteira, o melhor foi um
 	\ac{ANN}-AE nos três sinais, e nas dobras da
 	comparação o \ac{SNN}-AE (com codificação \texttt{latency}) venceu só
@@ -1577,8 +1707,8 @@
 
 	\subsection*{Questão 4 --- O desempenho é afetado pela dependência de texto?}
 
-	\par \textbf{Pouco, na direção esperada, e sem significância robusta nas
-	duas bases.} Os dois modos treinam com
+	\par \textbf{Pouco, na direção esperada, e sem significância na
+	base de Pressel Coretto.} Os dois modos treinam com
 	os mesmos estímulos e diferem apenas em o teste usar esses estímulos ou outros
 	(\autoref{sec:fase01}). Na base de Pressel Coretto, o \ac{EER} médio das
 	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
@@ -1595,10 +1725,10 @@
 	\tn{pfsens.text.paired.sources} diferenças é significativa ($p \ge
 	\tn{pfsens.text.paired.p.min}$, antes da correção de Holm). Na BIOMEX-DB, os estímulos não vistos
 	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz
-	e na fusão tardia (\autoref{sec:resultadosBiomex}). Essa diferença não
-	resiste à correção de Holm entre as fontes nem ao teste pareado por dobra
-	($p_{\text{Holm}} \ge \tn{pfbxsens.text.mw.pholm.min}$ e
-	$p_{\text{Holm}} \ge \tn{pfbxsens.text.paired.pholm.min}$).
+	e na fusão tardia (\autoref{sec:resultadosBiomex}). Na fusão tardia,
+	a diferença resiste à correção de Holm entre as fontes e ao teste pareado por
+	dobra ($p_{\text{Holm}} = \tn{pfbxsens.text.paired.latepron.pholm}$). Na voz,
+	ela resiste só à correção entre as fontes.
 
 	\par A leitura é que o sistema reconhece sobretudo o locutor, e não o
 	estímulo: na base de Pressel Coretto, testar com estímulos que a rede nunca viu custa,
