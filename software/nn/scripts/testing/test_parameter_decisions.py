@@ -23,11 +23,11 @@ import parameter_decisions as pd  # noqa: E402
 
 
 # Experiments that are still on the cluster: their results reach git when they end. Remove a name when it is committed.
-ON_THE_CLUSTER = {"pfneuron"}
+ON_THE_CLUSTER = set()
 # Experiments whose results here come from the re-run of 2026-12, while others are still those of before it. The two rounds used
 # different choices, so these are checked against the recorded choice (ResultsOfTheRerun) and not against the older results. Add a
 # name when its new results are committed; when all of them are home, empty this set: every result is then of one round again.
-RERUN_HOME = {"pfskip"}
+RERUN_HOME = {"pfneuron", "pfskip", "pftdbn"}
 
 
 def dependents_here(decision):
@@ -250,8 +250,8 @@ class AutoencoderChoice(unittest.TestCase):
         changed, cells = self.run_with(lambda base, i: 0.5 if base == one and i == 20 else 2.0)
         self.assertEqual({g: n for g, n in changed.items() if n}, {"coretto2017/voice/all": 1, "coretto2017/voice/ae": 1})
         states = {d.key: pd.compare(decision, d, cells) for d in dependents_here(decision) if d.key not in ON_THE_CLUSTER}
-        self.assertEqual({k: s.state for k, s in states.items()}, {"pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun",
-                                                                   "pfbxworld": "ok"})
+        expected = {"pftdbn": "rerun", "perfold": "rerun", "pfbiomex": "ok", "pfworld": "rerun", "pfbxworld": "ok"}
+        self.assertEqual({k: s.state for k, s in states.items()}, {k: v for k, v in expected.items() if k not in RERUN_HOME})
         self.assertEqual(len(states["perfold"].differ), 2)
 
     def test_no_choice_without_the_time_on_the_device_or_with_a_slow_configuration(self):
