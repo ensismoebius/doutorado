@@ -367,6 +367,9 @@ TABLES_GROUP = Group("Tabelas e testes da tese", {
         "--results", f"{RES}/perfold", "--folds", f"{RES}/authentication_example/folds.json",
         "--out", f"{TABLES}/thesis_authentication_example.tex"),),
         ("python", "coretto"), (f"{TAB}/thesis_authentication_example.tex",), "cerca de 1 min"),
+    "historical_facts": Target("Recalcular os números tirados de resultados antigos", (nn(
+        PY, "scripts/analysis/thesis_historical_facts.py"),),
+        ("python",), (f"software/nn/{RES}/historical_facts.csv",), "poucos segundos"),
     "worked_examples": Target("Calcular os exemplos resolvidos da tese", (nn(
         PY, "scripts/analysis/thesis_worked_examples.py", "--phase00-profiles", f"{PROF}/phase00",
         "--perfold-profiles", f"{PROF}/perfold", "--base-facts", f"{RES}/base_facts.csv",
@@ -375,7 +378,7 @@ TABLES_GROUP = Group("Tabelas e testes da tese", {
     "initial_firing_rate": Target("Medir os disparos iniciais do SNN-AE", (nn(
         PY, "scripts/analysis/thesis_initial_firing_rate.py", "--phase00-profiles", f"{PROF}/phase00",
         "--out", f"{RES}/initial_firing_rate.csv"),),
-        ("python",), ("results/thesis/initial_firing_rate.csv",), "cerca de 1 min"),
+        ("python",), (f"software/nn/{RES}/initial_firing_rate.csv",), "cerca de 1 min"),
 })
 
 

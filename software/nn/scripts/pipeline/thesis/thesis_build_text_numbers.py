@@ -2412,6 +2412,30 @@ def literature_search_counts(n: Numbers, results_root: pathlib.Path) -> None:
         n.count(f"lit.search.{r['key']}", int(r["count"]))
 
 
+def historical_facts(n: Numbers, results_root: pathlib.Path) -> None:
+    """hist.*: facts measured from git history by thesis_historical_facts.py (results/thesis/historical_facts.csv)."""
+    path = results_root / "historical_facts.csv"
+    with path.open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    if not rows:
+        fail(f"{path}: no rows in historical_facts.csv")
+    for r in rows:
+        k, val = r["key"], r["value"]
+        if k in {"hist.eeg_scales.files", "hist.eeg_scales.pairs", "hist.eeg_scales.pairs_equal",
+                 "hist.eeg_scales.pairs_differ", "hist.block_mean.files", "hist.block_mean.configs"}:
+            n.count(k, int(val))
+        elif k == "hist.eeg_scales.diff_wavelets":
+            n.text(k, val)
+        elif k in {"hist.eeg_scales.diff_min", "hist.eeg_scales.diff_max"}:
+            fv = float(val)
+            n.num(f"{k}.mantissa1", fv * 1e6, 1)
+            n.num(f"{k}.mantissa2", fv * 1e6, 2)
+        else:
+            n.num(k, float(val), 4)
+            if k in {"hist.block_mean.all.eer_min", "hist.block_mean.all.eer_max"}:
+                n.num(f"{k}.2", float(val), 2)
+
+
 def ch3_facts(n: Numbers, base_facts_path: pathlib.Path) -> None:
     """Facts read from importer/converter/C++/figure sources for chapter 3 (08-proposedApproach.tex)."""
     # 0. Coretto sample rates from importer (cross-checked against ThesisDataset.cpp)
@@ -2485,6 +2509,70 @@ def ch3_facts(n: Numbers, base_facts_path: pathlib.Path) -> None:
     n.count("ae.block.eeg.samples", co_e // 256)
     n.num("ae.welch.voice.hz", (co_aud_sr / 2.0) / 256.0, 2)
     n.count("ae.welch.eeg.hz", int((co_eeg_sr / 2.0) / 256.0))
+    # 7. Remaining Chapter 3 derived/TOML/C++ facts (part-102 B)
+    co_pron = int(bf["base.coretto.trials.pronounced"])
+    co_subj = int(bf["base.coretto.subjects"])
+    n.num("co.pron.per_speaker", co_pron / co_subj, 1)
+    n.count("base.coretto.df", co_subj - 1)
+    # Zero-padding sizes
+    def _next_pow2(x: int) -> int:
+        return 1 << (x - 1).bit_length()
+    n.count("base.coretto.eeg.total_samples", co_e)
+    n.count("base.biomex.eeg.total_samples", bx_e)
+    n.count("base.coretto.eeg.padded", _next_pow2(co_e))
+    n.count("base.biomex.eeg.padded", _next_pow2(bx_e))
+    n.count("base.coretto.voice.padded", _next_pow2(co_v))
+    n.count("base.biomex.voice.padded", _next_pow2(bx_v))
+    # Phase 00 combinatorics imported from 00_thesis_generate_profiles.py (zero typed counts)
+    import importlib.util as _ilu
+    _gen_spec = _ilu.spec_from_file_location("thesis_gen_profiles", HERE / "00_thesis_generate_profiles.py")
+    _gen = _ilu.module_from_spec(_gen_spec)
+    _gen_spec.loader.exec_module(_gen)
+    n_wav = len(_gen.WAVELETS)
+    n_desc = len(_PARAMS.get("experiment.dtwpt.descriptors"))
+    n_sizes = len(_gen.SIZES)
+    n_enc = len(_gen.ENCODINGS)
+    _p00_dir = HERE.parents[2] / "src/experiments/thesis/profiles/phase00"
+    _voice_hc = sorted(_p00_dir.glob("p00_hc_*_voice.json"))
+    _eeg_hc = sorted(_p00_dir.glob("p00_hc_*_eegpron.json"))
+    n.count("p00.n.wavelets", n_wav)
+    n.count("p00.n.descriptors", n_desc)
+    n.count("p00.n.hc.voice", len(_voice_hc))
+    n.count("p00.n.hc.eeg", len(_eeg_hc))
+    n.count("p00.n.hc.eeg_repeated", len(_voice_hc) - len(_eeg_hc))
+    n.count("p00.n.ae", n_sizes * n_enc + n_sizes)
+    n.count("p00.n.pca", len(_gen.PCA_K))
+    # SNN-AE temporal encoding noise & thresholds
+    ae_t = _PARAMS.get("experiment.autoencoder.snn_time_steps")
+    n.count("ae.snn.t", ae_t)
+    n.num("ae.snn.vth.direct", _PARAMS.get("experiment.autoencoder.vth_direct"), 1)
+    n.num("ae.snn.vth.temporal", _PARAMS.get("experiment.autoencoder.vth_temporal"), 1)
+    n.num("ae.enc.poisson.sigma", math.sqrt(0.25 / ae_t), 3)
+    n.num("ae.enc.poisson.sigma.pct", 100.0 * math.sqrt(0.25 / ae_t), 1)
+    n.num("ae.enc.latency.half_step", 0.5 / (ae_t - 1), 3)
+    n.num("ae.enc.latency.offset0", 1.0 / ae_t, 4)
+    # Bark/Mel vector sizes
+    n.count("scale.voice.bark.values", int(n.values["scale.voice.bark.groups"][1]) * n_desc)
+    n.count("scale.voice.mel.values", int(n.values["scale.voice.mel.groups"][1]) * n_desc)
+    # Whisper LPC synthesis parameters from VoiceDegradation.cpp
+    vd_src = (HERE.parents[2] / "src/experiments/thesis/lib/src/VoiceDegradation.cpp").read_text(encoding="utf-8")
+    m_fr = re.search(r"std::lround\(([0-9.]+)\s*\*\s*sample_rate_hz\s*/\s*2\.0\)\)\s*\*\s*2", vd_src)
+    m_or = re.search(r"(\d+)\s*\+\s*std::lround\(sample_rate_hz\s*/\s*([0-9.]+)\)", vd_src)
+    if not (m_fr and m_or):
+        fail("VoiceDegradation.cpp: frame or LPC order formula not found")
+    wh_frame = round(float(m_fr.group(1)) * co_aud_sr / 2.0) * 2
+    wh_order = int(m_or.group(1)) + round(co_aud_sr / float(m_or.group(2)))
+    n.count("whisper.lpc.frame_samples", wh_frame)
+    n.count("whisper.lpc.hop_samples", wh_frame // 2)
+    n.count("whisper.lpc.order", wh_order)
+    # Praat shimmer amplitude factor passed by 05_thesis_dysphonia_calibration.py
+    cal_src = (HERE / "05_thesis_dysphonia_calibration.py").read_text(encoding="utf-8")
+    m_sf = re.search(r"periodicity\(x,\s*span,\s*[0-9.]+,\s*([0-9.]+)\)", cal_src)
+    if not m_sf:
+        fail("05_thesis_dysphonia_calibration.py: shimmer amplitude factor not found")
+    sf = float(m_sf.group(1))
+    n.num("cal.praat.shimmer_factor", sf, 1)
+    n.num("cal.praat.shimmer_db_cap", 20.0 * math.log10(sf), 1)
 
 
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
@@ -3273,6 +3361,14 @@ CLAIMS = [
      lambda v, t: v("snn.ae.extra_params") == 6),
     ("ch3 descriptors: prose word 'três picos' matches ThesisHandcraftedFeatures.cpp peaks.size() < 3",
      lambda v, t: v("cpp.descriptor.min_peaks") == 3),
+    ("ch3 framing caveat: 'cerca de 130' utterances/speaker matches 1974/15 = 131.6 within 5",
+     lambda v, t: abs(v("co.pron.per_speaker") - 130) < 5),
+    ("ch3 test-speaker words: 'três' test speakers and '12' training speakers partition the 15 speakers",
+     lambda v, t: v("proto.coretto.test") == 3 and v("proto.coretto.train") + v("proto.coretto.test") == v("base.coretto.subjects")),
+    ("ch3 repetition prose: 'três vezes' matches proto.reps",
+     lambda v, t: v("proto.reps") == 3),
+    ("ch3 outer folds prose: '15' outer folds = proto.k * proto.reps",
+     lambda v, t: v("proto.k") * v("proto.reps") == v("proto.measures") == 15),
     ("ch3 network choice: 22 combinations and 330 choices per network, no effect detected in either, nor between the two "
      "initial networks; the piecewise linear network with the output layer is chosen most",
      lambda v, t: all(v(f"pool.{k}.cells") == 22 and v(f"pool.{k}.significant") == 0 for k in ("dsnn", "ann", "twin"))
@@ -3824,6 +3920,229 @@ def check_claims(n: Numbers, draft: bool = False) -> None:
     print(f"[text-numbers] {len(CLAIMS)} prose statements checked against the results")
 
 
+def _fmt_thousands_tex(x: int) -> str:
+    return f"{x:,}".replace(",", r"\,")
+
+
+def ch3_arch_and_levels(n: Numbers, base_facts_path: pathlib.Path) -> None:
+    """Chapter 3 items 1-5 (part-103): early fusion, AE TOML, parameter counts, DTWPT level table."""
+    with base_facts_path.open(encoding="utf-8") as fh:
+        bf = {r["key"]: r["value"] for r in csv.DictReader(fh)}
+    co_v = int(bf["base.coretto.voice.window.samples"])
+    co_e = int(bf["base.coretto.eeg.channels"]) * int(bf["base.coretto.eeg.channel.samples"])
+    bx_v = int(bf["base.biomex.voice.window.samples"])
+    bx_e = int(bf["base.biomex.eeg.channels"]) * int(bf["base.biomex.eeg.channel.samples"])
+    co_aud_sr = int(n.values["base.coretto.voice.sample.rate"][1])
+    co_eeg_sr = int(n.values["base.coretto.eeg.sample.rate"][1])
+    co_subj = int(bf["base.coretto.subjects"])
+    # 1. Early fusion totals & ratios
+    n.count("ef.coretto.total", co_v + co_e)
+    n.num("ef.coretto.ratio", co_e / (co_v + co_e), 3)
+    n.count("ef.biomex.total", bx_v + bx_e)
+    n.num("ef.biomex.ratio", bx_e / (bx_v + bx_e), 3)
+    n.count("ef.rate_ratio", round(co_aud_sr / co_eeg_sr))
+    # 2. AE TOML parameters
+    ae_in = _PARAMS.get("experiment.autoencoder.input_width")
+    n.count("ae.input.width", ae_in)
+    n.count("ae.epochs", _PARAMS.get("experiment.autoencoder.epochs"))
+    n.count("ae.batch", _PARAMS.get("experiment.autoencoder.batch_size"))
+    for sz in ("tiny", "small", "base"):
+        h, c = _PARAMS.get(f"experiment.autoencoder.sizes_{sz}")
+        n.count(f"ae.sizes.{sz}.h", h)
+        n.count(f"ae.sizes.{sz}.c", c)
+    # 3. Parameter counts (computed from TOML + LifBPTT.hpp param_ptrs_)
+    lif_src = (HERE.parents[2] / "include/layers/spiking/LifBPTT.hpp").read_text(encoding="utf-8")
+    m_lif = re.search(r"std::array<Tensor\*,\s*(\d+)>\s*param_ptrs_", lif_src)
+    if not m_lif:
+        fail("LifBPTT.hpp: param_ptrs_ array size not found")
+    n_lif = int(m_lif.group(1))
+    for sz in ("tiny", "small", "base"):
+        h, c = _PARAMS.get(f"experiment.autoencoder.sizes_{sz}")
+        ann_p = (ae_in + 1) * h + (h + 1) * c + (c + 1) * h + (h + 1) * ae_in
+        snn_p = ann_p + 2 * n_lif
+        n.text(f"ae.params.ann.{sz}", _fmt_thousands_tex(ann_p))
+        n.text(f"ae.params.snn.{sz}", _fmt_thousands_tex(snn_p))
+    d_v = int(n.values["proto.d.voice"][1])
+    widths = _PARAMS.get("experiment.selection.hidden_widths")
+    blocks = _PARAMS.get("experiment.selection.residual_blocks")
+    h_min, h_max = min(widths), max(widths)
+    b_min, b_max = min(blocks), max(blocks)
+    h_fix, b_fix = (int(n.values[f"proto.fixed.{k}"][1]) for k in ("width", "blocks"))
+    def _cls_ann(h: int, b: int) -> int:
+        return (d_v + 1) * h + b * (h + 1) * h + (h + 1) * co_subj
+    for tag, h, b in (("min", h_min, b_min), ("max", h_max, b_max), ("fixed", h_fix, b_fix)):
+        ap = _cls_ann(h, b)
+        dp = ap + n_lif * (b + 1)
+        tp = dp + 2 * h * (b + 1)
+        n.text(f"cls.params.ann.{tag}", _fmt_thousands_tex(ap))
+        n.text(f"cls.params.dsnn.{tag}", _fmt_thousands_tex(dp))
+        n.text(f"cls.params.tdbn.{tag}", _fmt_thousands_tex(tp))
+    n.count("cls.lif.params_per_layer", n_lif)
+    # 5. DTWPT level table (L1..L6) from Nyquist rates and descriptor count
+    n_desc = len(_PARAMS.get("experiment.dtwpt.descriptors"))
+    v_nyq, e_nyq = co_aud_sr / 2.0, co_eeg_sr / 2.0
+    n.num("dtwpt.voice.nyquist", v_nyq, 0)
+    n.num("dtwpt.eeg.nyquist", e_nyq, 0)
+    for lv in range(1, 7):
+        bands = 1 << lv
+        vw = v_nyq / bands
+        ew = e_nyq / bands
+        n.count(f"lvltab.{lv}.bands", bands)
+        if vw.is_integer():
+            n.num(f"lvltab.{lv}.voice_hz", vw, 0)
+        else:
+            # 22050 / 8 = 2756.25 is an exact tie; round half-up so the table keeps printing 2756,3.
+            from decimal import Decimal, ROUND_HALF_UP
+            vw_q = Decimal(str(v_nyq)) / Decimal(bands)
+            vw_r = vw_q.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+            vw_en = str(vw_r)
+            n.put(f"lvltab.{lv}.voice_hz", vw_en.replace(".", "{,}"), vw_en)
+        n.num(f"lvltab.{lv}.eeg_hz", ew, 0)
+        n.count(f"lvltab.{lv}.values", bands * n_desc)
+    # Residue counts for level 4 and level 2 (all bands except the first 0..32/128 Hz band)
+    for lv in (2, 4):
+        b = 1 << lv
+        n.count(f"lvl{lv}.res.bands", b - 1)
+        n.count(f"lvl{lv}.res.values", (b - 1) * n_desc)
+
+
+def ch3_part103b(n: Numbers, base_facts_path: pathlib.Path) -> None:
+    """Chapter 3 items 6-10 (part-103b): durations, pow2 exponents, whisper LPC ms & power table, memory bits."""
+    with base_facts_path.open(encoding="utf-8") as fh:
+        bf = {r["key"]: r["value"] for r in csv.DictReader(fh)}
+    co_aud_sr = int(n.values["base.coretto.voice.sample.rate"][1])
+    co_eeg_sr = int(n.values["base.coretto.eeg.sample.rate"][1])
+    bx_aud_sr = int(bf["base.biomex.voice.sample.rate"])
+    bx_eeg_sr = int(bf["base.biomex.eeg.sample.rate"])
+    # 6. Signal durations (s) and power-of-2 exponents of padded lengths
+    def seconds(base: str, samples: str, rate: int) -> int:
+        whole, rest = divmod(int(bf[f"base.{base}.{samples}"]), rate)
+        if rest:
+            fail(f"base.{base}.{samples} is not a whole number of seconds at {rate} Hz")
+        return whole
+    n.count("base.coretto.eeg.seconds", seconds("coretto", "eeg.channel.samples", co_eeg_sr))
+    n.count("base.biomex.eeg.seconds", seconds("biomex", "eeg.channel.samples", bx_eeg_sr))
+    n.count("base.coretto.voice.seconds", seconds("coretto", "voice.window.samples", co_aud_sr))
+    n.count("base.biomex.voice.seconds", seconds("biomex", "voice.window.samples", bx_aud_sr))
+    for key_p, key_e in (
+        ("base.coretto.eeg.padded", "pow2.coretto.eeg.exp"),
+        ("base.biomex.eeg.padded", "pow2.biomex.eeg.exp"),
+        ("base.coretto.voice.padded", "pow2.coretto.voice.exp"),
+        ("base.biomex.voice.padded", "pow2.biomex.voice.exp"),
+        ("rt.co.padded.early", "pow2.coretto.early.exp"),
+        ("rt.bx.padded.early", "pow2.biomex.early.exp"),
+    ):
+        val = int(n.values[key_p][1].replace(",", ""))
+        if val & (val - 1):
+            fail(f"{key_p}={val} is not a power of 2")
+        n.count(key_e, val.bit_length() - 1)
+    # 9. Whisper LPC frame duration (ms) from VoiceDegradation.cpp & power-preserved table
+    vd_src = (HERE.parents[2] / "src/experiments/thesis/lib/src/VoiceDegradation.cpp").read_text(encoding="utf-8")
+    m_fr = re.search(r"std::lround\(([0-9.]+)\s*\*\s*sample_rate_hz\s*/\s*2\.0\)\)\s*\*\s*2", vd_src)
+    if not m_fr:
+        fail("VoiceDegradation.cpp: frame duration factor not found")
+    n.count("whisper.lpc.frame_ms", round(float(m_fr.group(1)) * 1000.0))
+    wh_levels = [0.0, *_PARAMS.get("experiment.dysphonia.whisper_levels")]
+    for i, lv in enumerate(wh_levels):
+        n.count(f"whisper.pow.{i}", round(100.0 * (1.0 - lv)))
+    # 10. Network word width in bits from memp.word (bytes)
+    n.count("memp.word.bits", int(n.values["memp.word"][1]) * 8)
+
+
+def ch3_part104(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path) -> None:
+    """Chapter 3 item 7 (part-104): factors and products of counts from profiles and generator constants."""
+    import importlib.util as _ilu
+    _gen_spec = _ilu.spec_from_file_location("thesis_gen_profiles_104", HERE / "00_thesis_generate_profiles.py")
+    _gen = _ilu.module_from_spec(_gen_spec)
+    _gen_spec.loader.exec_module(_gen)
+
+    # Phase 00 combinatorics from actual profile JSONs
+    p00_dir = profiles_root / "phase00"
+    voice_hc = sorted(p00_dir.glob("p00_hc_*_voice.json"))
+    eeg_hc = sorted(p00_dir.glob("p00_hc_*_eegpron.json"))
+    scales_v = {json.loads(p.read_text(encoding="utf-8"))["feature_extraction"]["handcrafted"]["scale"] for p in voice_hc}
+    scales_e = {json.loads(p.read_text(encoding="utf-8"))["feature_extraction"]["handcrafted"]["scale"] for p in eeg_hc}
+    cats_v = {json.loads(p.read_text(encoding="utf-8"))["feature_extraction"]["handcrafted"]["cepstral"] for p in voice_hc}
+    cats_e = {json.loads(p.read_text(encoding="utf-8"))["feature_extraction"]["handcrafted"]["cepstral"] for p in eeg_hc}
+    if cats_v != cats_e:
+        fail(f"phase00 voice categories {cats_v} != eeg categories {cats_e}")
+    n_wav = len(_gen.WAVELETS)
+    n_sizes = len(_gen.SIZES)
+    n_enc = len(_gen.ENCODINGS)
+    n_sig = len(_gen.SIGNALS)
+    if n_wav * len(scales_v) * len(cats_v) != len(voice_hc):
+        fail(f"phase00 voice HC product {n_wav}*{len(scales_v)}*{len(cats_v)} != {len(voice_hc)}")
+    if n_wav * len(scales_e) * len(cats_e) != len(eeg_hc):
+        fail(f"phase00 eeg HC product {n_wav}*{len(scales_e)}*{len(cats_e)} != {len(eeg_hc)}")
+    n.count("p00.n.scales.voice", len(scales_v))
+    n.count("p00.n.scales.eeg", len(scales_e))
+    n.count("p00.n.categories", len(cats_v))
+    n.count("p00.n.ae.sizes", n_sizes)
+    n.count("p00.n.ae.encodings", n_enc)
+    n.count("p00.n.ae.snn", n_sizes * n_enc)
+    n.count("p00.n.signals", n_sig)
+    # The subsets the ranking was really repeated on; the text says they are one per speaker left out and one per outer fold.
+    with (results_root / "phase00/winner_stability.csv").open(encoding="utf-8") as fh:
+        kinds = [k for _, k in {(r["subset"], r["kind"]) for r in csv.DictReader(fh)}]
+    if sorted(kinds.count(k) for k in set(kinds)) != sorted(int(n.values[k][1]) for k in ("base.coretto.subjects", "proto.measures")):
+        fail(f"winner_stability.csv: {len(kinds)} subsets, not one per speaker plus one per outer fold")
+    n.count("p00.stability.subsets", len(kinds))
+    for i, k in enumerate(_PARAMS.get("experiment.pca.components"), 1):
+        n.count(f"pca.k.{i}", k)
+
+    # Phase 01 fixed grid axes from p01_dsnn_*.json
+    p01_grid = sorted((profiles_root / "phase01").glob("p01_dsnn_*.json"))
+    p01_sources, p01_text, p01_cv, p01_std = set(), set(), set(), set()
+    for p in p01_grid:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        ds = d["dataset"]
+        p01_sources.add((ds["source"], ds["modality"], ds.get("fusion_mode"), ds.get("eeg_condition")))
+        p01_cv.add(d["training"]["nested_cv"])
+        p01_std.add(d["training"]["standardize_features"])
+        tag = d["experiment"]["run_tag"]
+        p01_text.add("dep" if "_dep_" in tag else "indep" if "_indep_" in tag else tag)
+    if len(p01_sources) != len(_gen.SOURCES):
+        fail(f"phase01 sources {len(p01_sources)} != generator SOURCES {len(_gen.SOURCES)}")
+    if len(p01_sources) * len(p01_text) * len(p01_cv) * len(p01_std) != len(p01_grid):
+        fail("phase01 grid product does not match p01_dsnn_*.json count")
+    n.count("p01.n.sources", len(p01_sources))
+    n.count("p01.n.text_modes", len(p01_text))
+    n.count("p01.n.cv_schemes", len(p01_cv))
+    n.count("p01.n.std_modes", len(p01_std))
+
+    # AE depth & neuron ablation factors
+    n.count("abl.ae.alt_surrogates", len(_gen._ABLATION_SURROGATES))
+    ae_in = _PARAMS.get("experiment.autoencoder.input_width")
+    d_min = min(_gen.AE_DEPTHS)
+    shapes_sum = 0
+    for sz, (_, c) in _gen.SIZES.items():
+        d_max = max(d for d in _gen.AE_DEPTHS if c * (1 << (d - 1)) <= ae_in)
+        n_sh = d_max - d_min + 1
+        shapes_sum += n_sh
+        n.count(f"abl.ae.depth.{sz}.max", d_max)
+        n.count(f"abl.ae.shapes.{sz}", n_sh)
+    if shapes_sum != int(n.values["abl.ae.shapes"][1]):
+        fail(f"abl.ae shapes sum {shapes_sum} != {n.values['abl.ae.shapes'][1]}")
+
+    # pfskip residual shortcut grid from pfskip/*.json
+    pfskip_files = sorted((profiles_root / "pfskip").glob("*.json"))
+    skip_sigs, versions, widths = set(), set(), set()
+    for p in pfskip_files:
+        profile = json.loads(p.read_text(encoding="utf-8"))
+        ds = profile["dataset"]
+        versions.add(profile["classifier"]["residual_shortcut"])
+        widths.update(profile["selection"]["hidden_widths"])
+        skip_sigs.add((ds["source"], ds["modality"], ds.get("eeg_condition")))
+    n_skip_opts = int(n.values["abl.skip.options"][1])
+    n_skip_nets = int(n.values["proto.depth.nets"][1])
+    if len(skip_sigs) * len(p01_text) * n_skip_nets * n_skip_opts != len(pfskip_files):
+        fail("pfskip product does not match pfskip/*.json count")
+    n.count("skip.n.signals", len(skip_sigs))
+    n.count("skip.n.configs", len(pfskip_files))
+    n.count("skip.n.versions", len(versions))  # with and without the residual connection
+    n.count("proto.skip.width", _only(list(widths), "pfskip width"))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Write the numbers the thesis prose quotes.")
     for arg in ("--phase00-profiles", "--phase00-results", "--phase01-profiles",
@@ -3901,11 +4220,15 @@ def main() -> int:
     classic_reference(n, pathlib.Path(args.level_results))
     encoder_activity(n, pathlib.Path(args.level_results))
     literature_search_counts(n, pathlib.Path(args.level_results))
+    historical_facts(n, pathlib.Path(args.level_results))
     ch3_facts(n, pathlib.Path(args.base_facts))
+    ch3_arch_and_levels(n, pathlib.Path(args.base_facts))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)
     response_time(n, pathlib.Path(args.response_time))
+    ch3_part103b(n, pathlib.Path(args.base_facts))
+    ch3_part104(n, pathlib.Path(args.level_profiles), pathlib.Path(args.level_results))
     prelim(n, pathlib.Path(args.prelim_summary), pathlib.Path(args.prelim_profile),
            pathlib.Path(args.prelim_significance), pathlib.Path(args.prelim_overview),
            pathlib.Path(args.prelim_config))

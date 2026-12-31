@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import pathlib
+import subprocess
 import sys
 
 import pytest
@@ -183,3 +184,22 @@ def test_a_run_that_writes_nothing_is_refused(tmp_path: pathlib.Path, monkeypatc
     inp.read_text(encoding="utf-8")
     with pytest.raises(RuntimeError, match="zero outputs recorded"):
         dm.record("grp", manifest_path=manifest, repo_root=repo)
+
+
+def test_results_in_the_git_history_are_a_source(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """git opens those files, not the program: they are declared, stored with the whole commit, and refused when they do not exist."""
+    repo, manifest, _ = _make_mini_repo(tmp_path, monkeypatch)
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"]
+    (repo / "res/old.csv").write_text("1\n", encoding="utf-8")
+    subprocess.run([*git[:3], "init", "-q"], check=True)
+    subprocess.run([*git, "add", "res/old.csv"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "old result"], check=True)
+    commit = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+
+    dm.track()
+    (repo / "res/facts.csv").write_text("k,1\n", encoding="utf-8")
+    entry = dm.record("facts", history=[f"{commit[:9]}:res/old.csv"], manifest_path=manifest, repo_root=repo)
+    assert entry["history"] == [f"{commit}:res/old.csv"]
+    for wrong in (f"{commit}:res/absent.csv", "0123456789:res/old.csv", commit):
+        with pytest.raises(RuntimeError, match="history source"):
+            dm.record("facts", history=[wrong], manifest_path=manifest, repo_root=repo)

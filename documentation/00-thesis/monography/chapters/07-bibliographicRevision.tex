@@ -1905,23 +1905,23 @@
 			\end{equation*}
 			Com $\Delta t = 1$ e $C = 1$, o $\beta = 0{,}5$ do exemplo corresponde a $R = 1/\ln 2 \approx 1{,}4427$, pois $e^{-\ln 2} = 0{,}5$. Então
 			\begin{align*}
-				\frac{\partial \beta}{\partial R} &= \frac{0{,}5 \times 1}{1{,}4427^2 \times 1} = \frac{0{,}5}{2{,}0814} \approx 0{,}2402 \qquad,\\
-				\frac{\partial\mathcal{L}}{\partial R} &= (-3) \times 0{,}2402 \approx -0{,}7206 \qquad,\\
-				\frac{\partial \beta}{\partial C} &= \frac{0{,}5 \times 1}{1{,}4427 \times 1^2} \approx 0{,}3466 \qquad,\\
-				\frac{\partial\mathcal{L}}{\partial C} &= (-3) \times 0{,}3466 \approx -1{,}0398 \qquad.
+				\frac{\partial \beta}{\partial R} &= \tn{ex.bio.eq.db.dr} \qquad,\\
+				\frac{\partial\mathcal{L}}{\partial R} &= \tn{ex.bio.eq.dl.dr} \qquad,\\
+				\frac{\partial \beta}{\partial C} &= \tn{ex.bio.eq.db.dc} \qquad,\\
+				\frac{\partial\mathcal{L}}{\partial C} &= \tn{ex.bio.eq.dl.dc} \qquad.
 			\end{align*}
 
 			\par \textbf{3. A atualização.} A regra de atualização de $R$ é a mesma dos pesos. Com $\eta = 0{,}1$, como no exemplo anterior,
 			\begin{align*}
 				R &\leftarrow R - \eta \cdot \frac{\partial\mathcal{L}}{\partial R}\\
-				&= 1{,}4427 - 0{,}1 \times (-0{,}7206)\\
-				&= 1{,}4427 + 0{,}07206 \approx 1{,}5148 \qquad.
+				&= \tn{ex.bio.eq.r.upd1}\\
+				&= \tn{ex.bio.eq.r.upd2} \qquad.
 			\end{align*}
 			Com o novo $R$, o neurônio vaza menos, e o potencial final sobe em direção ao alvo:
 			\begin{align*}
-				\beta &= e^{-1/1{,}5148} \approx 0{,}5168 \qquad,\\
-				V(3) &= 2 \times 0{,}5168^2 + 2 \approx 2{,}5342 \qquad,\\
-				\mathcal{L} &= \frac{1}{2}\,(2{,}5342 - 4)^2 \approx 1{,}0743 \qquad,
+				\beta &= \tn{ex.bio.eq.b.new} \qquad,\\
+				V(3) &= \tn{ex.bio.eq.v3.new} \qquad,\\
+				\mathcal{L} &= \tn{ex.bio.eq.loss.new} \qquad,
 			\end{align*}
 			A perda cai abaixo do valor inicial de $1{,}125$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa dez vezes menor que a dos pesos e ficam fora do decaimento de peso, conforme detalhado ao final desta subseção. O exemplo acima usou $\eta = 0{,}1$ apenas para mostrar o sentido da mudança.
 
@@ -2074,30 +2074,30 @@
 					\sigma_k^2 = \frac{1}{N}\sum_{i=1}^{N}\left(X_{k,i}-\mu_k\right)^2 \qquad.
 				\end{equation}
 
-				\par \textbf{Exemplo.} Sejam $T = 2$ passos, $B = 2$ amostras (logo $N = 4$) e um único neurônio, que recebe as correntes $0$ e $2$ no passo 1 e $4$ e $6$ no passo 2. A média e a variância dos quatro valores são
+				\par \textbf{Exemplo.} Sejam $T = \tn{ex.tdbn.t}$ passos, $B = \tn{ex.tdbn.b}$ amostras (logo $N = \tn{ex.tdbn.n}$) e um único neurônio, que recebe as correntes $\tn{ex.tdbn.x1}$ e $\tn{ex.tdbn.x2}$ no passo 1 e $\tn{ex.tdbn.x3}$ e $\tn{ex.tdbn.x4}$ no passo 2. A média e a variância dos quatro valores são
 				\begin{align*}
-					\mu &= \frac{0+2+4+6}{4} = \frac{12}{4} = 3 \qquad,\\
-					\sigma^2 &= \frac{(0-3)^2+(2-3)^2+(4-3)^2+(6-3)^2}{4} = \frac{9+1+1+9}{4} = \frac{20}{4} = 5 \qquad.
+					\mu &= \tn{ex.tdbn.eq.mu} \qquad,\\
+					\sigma^2 &= \tn{ex.tdbn.eq.var} \qquad.
 				\end{align*}
 				O primeiro valor padronizado é
 				\begin{equation*}
-					\hat{X}_1 = \frac{0-3}{\sqrt{5}} = \frac{-3}{\sqrt{5}} \approx \frac{-3}{2{,}2361} \approx -1{,}3416 \qquad,
+					\hat{X}_1 = \tn{ex.tdbn.eq.xh1} \qquad,
 				\end{equation*}
 				e os quatro estão na \autoref{tab:tdbnExemplo}. Neste e nos demais exemplos desta subseção, $\varepsilon = 10^{-5}$ não muda as quatro casas decimais mostradas, e as contas o omitem.
 
 				\begin{table}[!htb]
 					\centering
-					\caption[Exemplo da TDBN com dois passos e duas amostras]{Exemplo da \ac{TDBN} para um neurônio, com $T = 2$ passos e $B = 2$ amostras, nas linhas na ordem do código: o passo 1, depois o passo 2. $X$ é a corrente. $\hat{X}$ é o valor padronizado, com a média e a variância dos quatro valores ($\mu = 3$, $\sigma^2 = 5$) ou de cada passo, como na BNTT. $Y$ é a saída da \ac{TDBN}, com $\alpha = 1$, $\gamma = 1$ e $\delta = 0$, para dois limiares; o valor de $Y$ acima do limiar está em negrito}
+					\caption[Exemplo da TDBN com dois passos e duas amostras]{Exemplo da \ac{TDBN} para um neurônio, com $T = \tn{ex.tdbn.t}$ passos e $B = \tn{ex.tdbn.b}$ amostras, nas linhas na ordem do código: o passo 1, depois o passo 2. $X$ é a corrente. $\hat{X}$ é o valor padronizado, com a média e a variância dos quatro valores ($\mu = \tn{ex.tdbn.mu}$, $\sigma^2 = \tn{ex.tdbn.var}$) ou de cada passo, como na BNTT. $Y$ é a saída da \ac{TDBN}, com $\alpha = 1$, $\gamma = 1$ e $\delta = 0$, para dois limiares; o valor de $Y$ acima do limiar está em negrito}
 					\label{tab:tdbnExemplo}
 					{\small
 					\tableZebraStripe
 					\setlength{\tabcolsep}{4pt}
 					\begin{tabular}{@{}Y{0.07\textwidth}Y{0.11\textwidth}Y{0.04\textwidth}Y{0.22\textwidth}Y{0.09\textwidth}Y{0.11\textwidth}Y{0.22\textwidth}@{}}
-						\tableHeaderRow \textbf{Passo} & \hd{\textbf{Amostra}} & \hd{$\boldsymbol{X}$} & \hd{$\boldsymbol{\hat{X}}$ \textbf{(lote e tempo)}} & \hd{$\boldsymbol{\hat{X}}$ \textbf{(por passo)}} & \hd{$\boldsymbol{Y}$, $\boldsymbol{V_{th} = 1}$} & \hd{$\boldsymbol{Y}$, $\boldsymbol{V_{th} = 2}$} \\
-						1 & 1 & 0 & $-3/\sqrt{5} \approx -1{,}3416$ & $-1$ & $-1{,}3416$ & $-6/\sqrt{5} \approx -2{,}6833$ \\
-						1 & 2 & 2 & $-1/\sqrt{5} \approx -0{,}4472$ & $1$ & $-0{,}4472$ & $-2/\sqrt{5} \approx -0{,}8944$ \\
-						2 & 1 & 4 & $1/\sqrt{5} \approx 0{,}4472$ & $-1$ & $0{,}4472$ & $2/\sqrt{5} \approx 0{,}8944$ \\
-						2 & 2 & 6 & $3/\sqrt{5} \approx 1{,}3416$ & $1$ & $\mathbf{1{,}3416}$ & $\mathbf{6/\sqrt{5} \approx 2{,}6833}$ \\
+						\tableHeaderRow \textbf{Passo} & \hd{\textbf{Amostra}} & \hd{$\boldsymbol{X}$} & \hd{$\boldsymbol{\hat{X}}$ \textbf{(lote e tempo)}} & \hd{$\boldsymbol{\hat{X}}$ \textbf{(por passo)}} & \hd{$\boldsymbol{Y}$, $\boldsymbol{V_{th} = \tn{ex.tdbn.vth1}}$} & \hd{$\boldsymbol{Y}$, $\boldsymbol{V_{th} = \tn{ex.tdbn.vth2}}$} \\
+						1 & 1 & $\tn{ex.tdbn.x1}$ & $\tn{ex.tdbn.eq.tab.xh1}$ & $\tn{ex.tdbn.bntt.xh1}$ & $\tn{ex.tdbn.xh1}$ & $\tn{ex.tdbn.eq.y2.1}$ \\
+						1 & 2 & $\tn{ex.tdbn.x2}$ & $\tn{ex.tdbn.eq.tab.xh2}$ & $\tn{ex.tdbn.bntt.xh2}$ & $\tn{ex.tdbn.xh2}$ & $\tn{ex.tdbn.eq.y2.2}$ \\
+						2 & 1 & $\tn{ex.tdbn.x3}$ & $\tn{ex.tdbn.eq.tab.xh3}$ & $\tn{ex.tdbn.bntt.xh3}$ & $\tn{ex.tdbn.xh3}$ & $\tn{ex.tdbn.eq.y2.3}$ \\
+						2 & 2 & $\tn{ex.tdbn.x4}$ & $\tn{ex.tdbn.eq.tab.xh4}$ & $\tn{ex.tdbn.bntt.xh4}$ & $\mathbf{\tn{ex.tdbn.xh4}}$ & $\mathbf{\tn{ex.tdbn.eq.y2.4}}$ \\
 						\bottomrule
 					\end{tabular}
 					}
@@ -2105,8 +2105,8 @@
 
 				\par A BNTT \cite{kim2021bntt}, uma alternativa à \ac{TDBN}, calcula a média e a variância separadamente em cada passo. No exemplo, cada passo tem dois valores:
 				\begin{align*}
-					\text{passo 1:} &\quad \mu = \frac{0+2}{2} = 1 \quad, \quad \sigma^2 = \frac{(0-1)^2+(2-1)^2}{2} = 1 \qquad,\\
-					\text{passo 2:} &\quad \mu = \frac{4+6}{2} = 5 \quad, \quad \sigma^2 = \frac{(4-5)^2+(6-5)^2}{2} = 1 \qquad.
+					\text{passo 1:} &\quad \mu = \tn{ex.tdbn.eq.bntt.s1.mu} \quad, \quad \sigma^2 = \tn{ex.tdbn.eq.bntt.s1.var} \qquad,\\
+					\text{passo 2:} &\quad \mu = \tn{ex.tdbn.eq.bntt.s2.mu} \quad, \quad \sigma^2 = \tn{ex.tdbn.eq.bntt.s2.var} \qquad.
 				\end{align*}
 				Padronizados por passo, os dois passos viram $-1$ e $1$, e o crescimento da corrente do passo 1 para o passo 2 desaparece. Padronizados com a média e a variância de lote e tempo, os valores do passo 2 continuam maiores que os do passo 1.
 
@@ -2126,12 +2126,12 @@
 				\end{align*}
 				A última desigualdade não contém $V_{th}$. No exemplo, com $\alpha = 1$, só o quarto valor tem $\hat{X} > 1$, e a \autoref{tab:tdbnExemplo} mostra o mesmo resultado com $V_{th} = 1$ e com $V_{th} = 2$: só o quarto valor passa do limiar.
 
-				\par A desigualdade também não contém a escala original da corrente. Se as correntes do exemplo fossem 10 vezes maiores, $0$, $20$, $40$ e $60$, o primeiro valor padronizado seria o mesmo:
+				\par A desigualdade também não contém a escala original da corrente. Se as correntes do exemplo fossem $\tn{ex.tdbn.s10.scale}$ vezes maiores, $\tn{ex.tdbn.s10.x1}$, $\tn{ex.tdbn.s10.x2}$, $\tn{ex.tdbn.s10.x3}$ e $\tn{ex.tdbn.s10.x4}$, o primeiro valor padronizado seria o mesmo:
 				\begin{align*}
-					\mu &= \frac{0+20+40+60}{4} = \frac{120}{4} = 30 \qquad,\\
-					\sigma^2 &= \frac{(0-30)^2+(20-30)^2+(40-30)^2+(60-30)^2}{4} \qquad,\\
-					&= \frac{900+100+100+900}{4} = \frac{2000}{4} = 500 \qquad,\\
-					\hat{X}_1 &= \frac{0-30}{\sqrt{500}} \approx \frac{-30}{22{,}3607} \approx -1{,}3416 \qquad.
+					\mu &= \tn{ex.tdbn.eq.s10.mu} \qquad,\\
+					\sigma^2 &= \tn{ex.tdbn.eq.s10.var1} \qquad,\\
+					&= \tn{ex.tdbn.eq.s10.var2} \qquad,\\
+					\hat{X}_1 &= \tn{ex.tdbn.eq.s10.xh1} \qquad.
 				\end{align*}
 				Em geral, multiplicar todas as correntes por um número $c > 0$ multiplica a média e o desvio-padrão por $c$, e o fator se cancela:
 				\begin{equation*}
@@ -2144,11 +2144,11 @@
 					Y &= \gamma \cdot \alpha \cdot V_{th} \cdot \frac{w \cdot u + b - \mu}{s} + \delta \qquad,\\
 					&= \underbrace{\frac{\gamma \cdot \alpha \cdot V_{th} \cdot w}{s}}_{w'} \cdot u + \underbrace{\frac{\gamma \cdot \alpha \cdot V_{th} \cdot (b - \mu)}{s} + \delta}_{b'} \qquad.
 				\end{align*}
-				No exemplo, com as médias fixas $\mu = 3$ e $\sigma^2 = 5$, e com $w = 2$, $b = 0$, $\gamma = 1$, $\delta = 0$, $\alpha = 1$ e $V_{th} = 1$, a entrada $u = 1$ dá o mesmo resultado nos dois caminhos:
+				No exemplo, com as médias fixas $\mu = \tn{ex.tdbn.mu}$ e $\sigma^2 = \tn{ex.tdbn.var}$, e com $w = \tn{ex.tdbn.w}$, $b = \tn{ex.tdbn.b_lin}$, $\gamma = 1$, $\delta = 0$, $\alpha = 1$ e $V_{th} = \tn{ex.tdbn.vth1}$, a entrada $u = \tn{ex.tdbn.u}$ dá o mesmo resultado nos dois caminhos:
 				\begin{align*}
-					\text{Linear e depois \ac{TDBN}:} &\quad Y = \frac{2 \times 1 + 0 - 3}{\sqrt{5}} = \frac{-1}{\sqrt{5}} \approx -0{,}4472 \qquad,\\
-					\text{Linear com } w' \text{ e } b'\text{:} &\quad w' = \frac{2}{\sqrt{5}} \approx 0{,}8944 \quad, \quad b' = \frac{0-3}{\sqrt{5}} \approx -1{,}3416 \qquad,\\
-					&\quad Y = 0{,}8944 \times 1 - 1{,}3416 = -0{,}4472 \qquad.
+					\text{Linear e depois \ac{TDBN}:} &\quad \tn{ex.tdbn.eq.fused.seq} \qquad,\\
+					\text{Linear com } w' \text{ e } b'\text{:} &\quad \tn{ex.tdbn.eq.fused.wp} \quad, \quad \tn{ex.tdbn.eq.fused.bp} \qquad,\\
+					&\quad \tn{ex.tdbn.eq.fused.lin} \qquad.
 				\end{align*}
 
 				\par \textbf{Redes profundas.} \citeonline{zheng2021goingdeeper} analisam o gradiente com a teoria da \textit{Block Dynamical Isometry} e concluem que a \ac{TDBN} atenua o desaparecimento e a explosão do gradiente ao longo das camadas. Com ela, treinaram diretamente RNPs com mais de cinquenta camadas. Uma variante posterior, a MPBN \cite{guo2023mpbn}, normaliza o potencial da membrana depois da soma da entrada e antes da comparação com o limiar; depois do treinamento, essa normalização pode ser incorporada ao limiar.
@@ -2357,7 +2357,7 @@
 
 				\par \textbf{Efeito da inatividade no treinamento.} Quando quase nenhum neurônio do codificador dispara, a camada de código deixa de distinguir as amostras de entrada. Treinado por erro quadrático médio, o decodificador minimiza a perda emitindo a média do conjunto de treino para qualquer entrada. Assim, o vetor da camada de código torna-se constante para todas as amostras. Dentro de cada classe a dispersão é nula ($\alpha = 1$), e cada vetor sobrepõe-se a todas as outras classes ($\beta = 1$), correspondendo ao vértice \textit{Ambiguidade} da \autoref{sec:dPenalizado}. Esse colapso aconteceu nesta tese. No teste com codificadores mais profundos (\autoref{sec:testeProfundidadeAe}), \tn{collapse.deep.n} das \tn{collapse.deep.runs} execuções do \ac{SNN}-AE terminaram com $\alpha = 1$ e $\beta = 1$, todas no \ac{EEG}, com codificação direta e \tn{collapse.layers.min} ou \tn{collapse.layers.max} camadas no codificador. Com duas camadas, nenhuma das \tn{collapse.two.runs} execuções colapsou. Pelo critério $D_{1,0}$, um modelo colapsado ficaria à frente do melhor extrator manual no \ac{EEG} de fala pronunciada, caso que a distância penalizada $D_{\text{penalizado}}$ corrige.
 
-				\par \textbf{Solução adotada.} A regularização da taxa de disparo (\autoref{sec:frReg}) penaliza camadas cuja taxa média sai da faixa $[r_{min}, r_{max}]$. Aplicada às camadas LIF do codificador, ela eleva a corrente de entrada dos neurônios inativos até que eles voltem a disparar e recebam gradiente substituto não nulo. Todos os \ac{SNN}-AE desta tese usam $\lambda = 0{,}5$, $r_{min} = 0{,}10$ e $r_{max} = 0{,}80$. O limite inferior $r_{min} = 0{,}10$ fica acima da taxa inicial em $\tn{fire.voice.below}\%$ dos sorteios na voz e em todos os do \ac{EEG}, para que a penalidade atue desde a primeira época, e o limite superior $r_{max} = 0{,}80$ evita que os neurônios disparem em quase todos os passos. A regularização faz os neurônios inativos voltarem a disparar, mas não impede todo colapso: as \tn{collapse.deep.n} execuções acima a usavam. A métrica $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}) mede se a variação da camada de código separa bem os locutores.
+				\par \textbf{Solução adotada.} A regularização da taxa de disparo (\autoref{sec:frReg}) penaliza camadas cuja taxa média sai da faixa $[r_{min}, r_{max}]$. Aplicada às camadas LIF do codificador, ela eleva a corrente de entrada dos neurônios inativos até que eles voltem a disparar e recebam gradiente substituto não nulo. Todos os \ac{SNN}-AE desta tese usam $\lambda = \tn{ae.reg.lambda}$, $r_{min} = \tn{ae.reg.rmin}$ e $r_{max} = \tn{ae.reg.rmax}$. O limite inferior $r_{min} = \tn{ae.reg.rmin}$ fica acima da taxa inicial em $\tn{fire.voice.below}\%$ dos sorteios na voz e em todos os do \ac{EEG}, para que a penalidade atue desde a primeira época, e o limite superior $r_{max} = \tn{ae.reg.rmax}$ evita que os neurônios disparem em quase todos os passos. A regularização faz os neurônios inativos voltarem a disparar, mas não impede todo colapso: as \tn{collapse.deep.n} execuções acima a usavam. A métrica $D_{\text{penalizado}}$ (\autoref{sec:dPenalizado}) mede se a variação da camada de código separa bem os locutores.
 
 			\subsubsection{Quantidade de camadas do codificador}
 				\label{sec:profundidadeAe}
@@ -2581,12 +2581,12 @@
 
 			\par A busca original não tinha termos para autenticação por \ac{EEG}, fusão multimodal nem redes de pulso, que são o núcleo desta tese, e terminava em 30/03/2024, cerca de 31 meses antes da atualização. A atualização, feita em 12/11/2026, cobriu de 30/03/2019 a essa data com as combinações abaixo, em duas fontes: o Athena (com o índice central do serviço de descoberta, acessado pela rede da UNESP), filtrado por data de publicação entre 2019 e 2026, e um mecanismo de busca acadêmica na \textit{web}, que alcança \textit{preprints} e anais de congresso. Os metadados de cada trabalho selecionado (autores, veículo, ano, DOI) foram conferidos na base Crossref, e os de \textit{preprints}, no arXiv:
 			\begin{itemize}
-				\item \textit{EEG biometric} \textit{AND} (\textit{authentication} \textit{OR} \textit{equal error rate}) --- 146 resultados no Athena;
-				\item (\textit{imagined speech} \textit{OR} \textit{inner speech} \textit{OR} \textit{covert speech}) \textit{AND} \textit{EEG} \textit{AND} (\textit{identification} \textit{OR} \textit{authentication} \textit{OR} \textit{biometric}) --- 17;
-				\item \textit{EEG} \textit{AND} (\textit{voice} \textit{OR} \textit{speaker}) \textit{AND} (\textit{authentication} \textit{OR} \textit{biometric}) \textit{AND} (\textit{fusion} \textit{OR} \textit{multimodal}) --- 6;
-				\item \textit{spiking} \textit{AND} (\textit{EEG} \textit{OR} \textit{speaker} \textit{OR} \textit{voice}) \textit{AND} (\textit{identification} \textit{OR} \textit{authentication} \textit{OR} \textit{verification}) --- 32 no Athena, nenhum sobre identificação de pessoas; o trabalho de \citeonline{lin2025decoding}, discutido adiante, veio da busca na \textit{web};
-				\item \textit{speaker verification} \textit{AND} (\textit{dysphonia} \textit{OR} \textit{dysarthria} \textit{OR} \textit{pathological voice} \textit{OR} \textit{pathological speech}) --- 10;
-				\item \textit{spiking neural network} \textit{AND} (\textit{energy efficiency} \textit{OR} \textit{energy consumption}) \textit{AND} (\textit{ANN} \textit{OR} \textit{artificial neural network}) --- 157.
+				\item \textit{EEG biometric} \textit{AND} (\textit{authentication} \textit{OR} \textit{equal error rate}) --- \tn{lit.search.eeg_biometric} resultados no Athena;
+				\item (\textit{imagined speech} \textit{OR} \textit{inner speech} \textit{OR} \textit{covert speech}) \textit{AND} \textit{EEG} \textit{AND} (\textit{identification} \textit{OR} \textit{authentication} \textit{OR} \textit{biometric}) --- \tn{lit.search.imagined_speech_eeg};
+				\item \textit{EEG} \textit{AND} (\textit{voice} \textit{OR} \textit{speaker}) \textit{AND} (\textit{authentication} \textit{OR} \textit{biometric}) \textit{AND} (\textit{fusion} \textit{OR} \textit{multimodal}) --- \tn{lit.search.eeg_voice_fusion};
+				\item \textit{spiking} \textit{AND} (\textit{EEG} \textit{OR} \textit{speaker} \textit{OR} \textit{voice}) \textit{AND} (\textit{identification} \textit{OR} \textit{authentication} \textit{OR} \textit{verification}) --- \tn{lit.search.spiking_id} no Athena, nenhum sobre identificação de pessoas; o trabalho de \citeonline{lin2025decoding}, discutido adiante, veio da busca na \textit{web};
+				\item \textit{speaker verification} \textit{AND} (\textit{dysphonia} \textit{OR} \textit{dysarthria} \textit{OR} \textit{pathological voice} \textit{OR} \textit{pathological speech}) --- \tn{lit.search.speaker_dysphonia};
+				\item \textit{spiking neural network} \textit{AND} (\textit{energy efficiency} \textit{OR} \textit{energy consumption}) \textit{AND} (\textit{ANN} \textit{OR} \textit{artificial neural network}) --- \tn{lit.search.snn_energy}.
 			\end{itemize}
 			\par Os critérios de inclusão foram os da \autoref{sec:inclusaoCrit}, com o período estendido; dos resultados, foram lidos os títulos dos 40 primeiros de cada combinação, ordenados por relevância, e os resumos dos selecionados. Os trabalhos que ela acrescenta estão na \autoref{sec:atualizacao2026}.
 

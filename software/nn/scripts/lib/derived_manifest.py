@@ -10,6 +10,8 @@ Design:
   the command that rebuilds it from the repository root. Zero inputs or zero outputs raises RuntimeError.
 - Of `thesis_parameters.toml` it stores the values the program read, not the hash of the file: changing one parameter
   makes outdated only the tables that depend on it, and changing a comment none.
+- A program that reads old results from the git history declares them (`record(name, history=["<commit>:<path>"])`), because
+  git, not the program, opens those files. The full commit hash is stored; it cannot change, so `--check` has nothing to compare.
 - `--check` verifies input hashes, output hashes, directory `*_summary.json` counts, AND
   chapter table coverage (`\\csvreader`, `\\Phaseonetable`, `\\input{tables/...}`).
   `PENDING_TABLES` entries emit a warning instead of failing or passing in silence.
@@ -23,6 +25,7 @@ import os
 import pathlib
 import re
 import shlex
+import subprocess
 import sys
 import time
 from typing import Any, Iterable
@@ -177,6 +180,20 @@ def _hash_paths(paths: Iterable[pathlib.Path], base: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def _full_commit(source: str, repo_root: pathlib.Path) -> str:
+    """'<commit>:<path>' with the whole commit hash; an error when that commit does not hold that path."""
+    commit, _, path = source.partition(":")
+    if not path:
+        raise RuntimeError(f"history source {source!r}: write it as <commit>:<path>")
+    found = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "--verify", f"{commit}^{{commit}}"], capture_output=True, text=True)
+    if found.returncode != 0:
+        raise RuntimeError(f"history source {source!r}: commit not in this clone")
+    full = found.stdout.strip()
+    if subprocess.run(["git", "-C", str(repo_root), "cat-file", "-e", f"{full}:{path}"], capture_output=True).returncode != 0:
+        raise RuntimeError(f"history source {source!r}: path not in that commit")
+    return f"{full}:{path}"
+
+
 def _summary_dir_counts(paths: Iterable[pathlib.Path], base: pathlib.Path) -> dict[str, int]:
     dirs: set[pathlib.Path] = set()
     for p in paths:
@@ -193,6 +210,7 @@ def record(
     name: str,
     *,
     command: str | None = None,
+    history: Iterable[str] = (),
     manifest_path: pathlib.Path = DEFAULT_MANIFEST,
     repo_root: pathlib.Path = REPO,
 ) -> dict | None:
@@ -210,11 +228,12 @@ def record(
         parameters = _parameters_read(repo_root, in_set)
         in_paths = sorted(in_set)
         out_paths = sorted(p for p in _WRITES if p.is_file())
+        old_sources = [_full_commit(source, repo_root) for source in history]
 
         if not out_paths and _WRITES_OUTSIDE:
             print(f"[derived-manifest] {name}: written outside the repository, not recorded", file=sys.stderr)
             return None
-        if not in_paths and not parameters:
+        if not in_paths and not parameters and not old_sources:
             raise RuntimeError(f"derived_manifest.record({name!r}): zero inputs recorded — refusing empty entry")
         if not out_paths:
             raise RuntimeError(f"derived_manifest.record({name!r}): zero outputs recorded — refusing empty entry")
@@ -234,6 +253,8 @@ def record(
             "external": dict(sorted(_EXTERNAL.items())),
             "rebuild_cmd": command if command is not None else _repo_relative_cmd(),
         }
+        if old_sources:
+            entry["history"] = old_sources
         data.setdefault("groups", {})[name] = entry
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")

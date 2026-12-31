@@ -243,11 +243,30 @@ def statistics_examples(
     return e
 
 
+def latency_coding_example(v: float = 0.71) -> Example:
+    """08, temporal codes: the mean of the frames of one value in the latency code, with the T of the SNN autoencoder."""
+    t_steps = thesis_parameters.load().get("experiment.autoencoder.snn_time_steps")
+    e = Example("lat")
+    e.put("v", v, 2)
+    t_fire = e.put("tfire", round((1.0 - v) * (t_steps - 1)))
+    e.put("mean", (t_steps - t_fire) / t_steps, 2)
+    return e
+
+
+def poisson_coding_example(p: float = 0.5) -> Example:
+    """08, temporal codes: the largest variance of one Bernoulli frame, p (1 - p), reached at p = 0.5."""
+    e = Example("poisson")
+    e.put("pvar", p * (1.0 - p), 2)
+    return e
+
+
 def examples(beta_r: float = 0.8187) -> list[Example]:
     return [
         tdbn_scale_and_examples(beta_r),
         firing_rate_example(),
         kaiming_example(),
         residual_example(),
+        latency_coding_example(),
+        poisson_coding_example(),
         statistics_examples(),
     ]

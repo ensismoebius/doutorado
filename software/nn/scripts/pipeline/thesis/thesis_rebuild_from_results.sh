@@ -168,6 +168,8 @@ step "facts about the bases, the AE-input reference, the EEG band power"
 # The same recording enrolled and compared by the network of one fold; stops if the EER is not the recorded one.
 "$PY" $A/thesis_authentication_example.py --db "$DB/database.sqlite" --results $RES/perfold \
   --folds $RES/authentication_example/folds.json --out $TABLES/thesis_authentication_example.tex
+# Numbers measured on results that were later replaced: read from the git history.
+"$PY" $A/thesis_historical_facts.py
 # Every number of the worked examples (ch. 1, 2, 3, 4 and appendices).
 "$PY" $A/thesis_worked_examples.py --phase00-profiles $PROF/phase00 --perfold-profiles $PROF/perfold \
   --base-facts $RES/base_facts.csv --db "$DB/database.sqlite" --out $TABLES/thesis_worked_examples.tex

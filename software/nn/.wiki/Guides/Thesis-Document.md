@@ -222,6 +222,7 @@ No number of the text is typed (author's rule, 2026-12-31). Before a sentence is
 |---|---|---|
 | a result, a count, a design value (folds, speakers, search grid, T) | `scripts/pipeline/thesis/thesis_build_text_numbers.py` (`proto.*` = the protocol) | `\tn{proto.k}` |
 | a term of a worked example, its steps included | `scripts/analysis/thesis_worked_examples.py` -> `tables/thesis_worked_examples.tex` | `\tn{ex.kl.rho}` |
+| a number measured on results that were later replaced (they exist only in the git history) | `scripts/analysis/thesis_historical_facts.py` -> `results/thesis/historical_facts.csv` (key, value, commit) | `\tn{hist.eeg_scales.pairs}` |
 | a cell of a table | the script named in the table's source line | `\csvreader` |
 | a count written as a word ("quatro rodadas") | an entry of `CLAIMS` in the first script | the build stops when it is false |
 

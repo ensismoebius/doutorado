@@ -415,9 +415,11 @@ classifier for the speaker (15 speakers, chance 0.067, 5 folds):
 | Block-averaged waveform (old) | 0.129 | 0.264 | 0.172 |
 | Log power spectrum (new) | **0.854** | **0.618** | **0.652** |
 
-**The failure was silent.** Every autoencoder trained, every Phase 01 classifier converged
-on its training folds (loss 0.02), and the only symptom was a test EER of 0.48–0.52 for
-every autoencoder and PCA profile, which reads as "these extractors are poor". The
+**The failure was silent.** Every run ended without an error, with a mean final training loss of
+0.02–0.04 on EEG and 0.41–0.48 on voice (a uniform guess among 15 speakers gives ln 15 = 2.71), and
+the only symptom was the test EER: 0.45–0.52 over the 12 autoencoder and PCA configurations (mean of
+3 repetitions each), which reads as "these extractors are poor". `scripts/analysis/thesis_historical_facts.py`
+recomputes these values from the git history. The
 Phase 00/01 runs of 2026-11-12 (commits `524da1fd`, `c0607e33`) carry that defect in every
 `ae` and `pca` row; their handcrafted rows are unaffected.
 
@@ -462,9 +464,9 @@ samples Welch never reads get bit-identical codes).
 |---|---|---|
 | Phase 00 winner, all three signals | handcrafted `haar/lfcc/c1` | the same |
 | Best PCA / best ANN-AE `d_penalized` (voice) | far behind | 1.7230 / 1.7479, still behind the handcrafted winner |
-| EER through the DSNN, voice (hc / AE / PCA) | AE and PCA 0.48-0.52 (chance) | 0.3243 / 0.3053 / 0.3523 |
-| EER, pronounced EEG | same | 0.2688 / 0.3521 / 0.3757 |
-| EER, imagined EEG | same | 0.2504 / 0.2302 / 0.1934 |
+| EER through the DSNN, voice (hc / AE / PCA) | AE and PCA 0.45-0.49 (near chance) | 0.3243 / 0.3053 / 0.3523 |
+| EER, pronounced EEG | 0.49-0.50 | 0.2688 / 0.3521 / 0.3757 |
+| EER, imagined EEG | 0.50-0.52 | 0.2504 / 0.2302 / 0.1934 |
 
 No extractor comparison is significant (corrected t + Holm). Two readings follow: the
 automated extractors are not worse than the handcrafted one through the classifier, and
