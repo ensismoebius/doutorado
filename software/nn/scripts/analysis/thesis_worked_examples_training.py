@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Worked examples of chapter 2, lines 1997-2534 (TDBN, firing rate, Kaiming, ResNet, t-test/Holm/CI)."""
+from __future__ import annotations
+
+import math
+import pathlib
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+NN = HERE.parents[1]
+
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from thesis_worked_examples import Example, fail, fmt_num as n, fmt_paren as np_  # noqa: E402
+
+
+def tdbn_scale_and_examples(beta_r: float = 0.8187, i_lo: float = 0.02, i_hi: float = 3.0, kappa: float = 5.0, vth: float = 1.0) -> Example:
+    """07:2000-2175: problema da escala LIF, TDBN, BNTT, invariância e fusão linear+TDBN."""
+    e = Example("tdbn")
+    e.put("ilo", i_lo, 2)
+    e.put("ihi", i_hi)
+    # Steady state V* = I_in / (1 - beta)
+    one_m_b = e.put("omb", 1.0 - beta_r, 4)
+    v_star = e.put("vstar", i_lo / one_m_b, 4)
+    e.put_text("eq.vstar", f"\\frac{{{n(i_lo, 2)}}}{{1 - {n(beta_r, 4)}}} = \\frac{{{n(i_lo, 2)}}}{{{n(one_m_b, 4)}}} \\approx {n(v_star, 4)}")
+    if not (v_star < vth):
+        fail(f"tdbn: expected silent neuron V*={v_star} < Vth={vth}")
+    # Surrogate at V* and at V=3
+    gap_lo = e.put("gap.lo", abs(v_star - vth), 4)
+    k_gap_lo = e.put("kgap.lo", kappa * gap_lo, 4)
+    exp_lo = e.put("exp.lo", math.exp(-k_gap_lo), 5)
+    sg_lo = e.put("sg.lo", kappa * exp_lo, 4, exact=kappa * math.exp(-kappa * abs(v_star - vth)))
+    e.put_text("eq.sg.lo1", f"{n(kappa)} \\times e^{{-{n(kappa)} \\times |{n(v_star, 4)} - {n(vth)}|}}")
+    e.put_text("eq.sg.lo1b", f"{n(kappa)} \\times e^{{-{n(kappa)} \\times {n(gap_lo, 4)}}}")
+    e.put_text("eq.sg.lo2", f"{n(kappa)} \\times e^{{-{n(k_gap_lo, 4)}}}")
+    e.put_text("eq.sg.lo3", f"{n(kappa)} \\times {n(exp_lo, 5)} \\approx {n(sg_lo, 4)}")
+    gap_hi = abs(i_hi - vth)
+    exp_hi = e.put("exp.hi", math.exp(-kappa * gap_hi), 7)
+    sg_hi = e.put("sg.hi", kappa * exp_hi, 6, exact=kappa * math.exp(-kappa * gap_hi))
+    e.put_text("eq.sg.hi1", f"{n(kappa)} \\times e^{{-{n(kappa)} \\times |{n(i_hi)} - {n(vth)}|}}")
+    e.put_text("eq.sg.hi2", f"{n(kappa)} \\times e^{{-{n(round(kappa * gap_hi, 10))}}}")
+    e.put_text("eq.sg.hi3", f"{n(kappa)} \\times {n(exp_hi, 7)} \\approx {n(sg_hi, 6)}")
+    e.put_text("eq.sg.hi", f"{n(kappa)} \\times e^{{-{n(kappa)} \\times |{n(i_hi)} - {n(vth)}|}} = {n(kappa)} \\times e^{{-{n(round(kappa * gap_hi, 10))}}} \\approx {n(kappa)} \\times {n(exp_hi, 7)} \\approx {n(sg_hi, 6)}")
+    # TDBN pool example (T=2, B=2, X=[0, 2, 4, 6])
+    xs = (0.0, 2.0, 4.0, 6.0)
+    s_x = e.put("sum", sum(xs))
+    mu = e.put("mu", s_x / len(xs))
+    var_s = e.put("var.sum", sum((x - mu) ** 2 for x in xs))
+    var = e.put("var", var_s / len(xs))
+    sd = e.put("std", math.sqrt(var), 4)
+    e.put("xh1", (xs[0] - mu) / sd, 4, exact=(xs[0] - mu) / math.sqrt(var))
+    e.put("xh2", (xs[1] - mu) / sd, 4, exact=(xs[1] - mu) / math.sqrt(var))
+    e.put("xh3", (xs[2] - mu) / sd, 4, exact=(xs[2] - mu) / math.sqrt(var))
+    e.put("xh4", (xs[3] - mu) / sd, 4, exact=(xs[3] - mu) / math.sqrt(var))
+    # Vth = 2 scaled values
+    e.put("y2.1", 2.0 * (xs[0] - mu) / math.sqrt(var), 4)
+    e.put("y2.2", 2.0 * (xs[1] - mu) / math.sqrt(var), 4)
+    e.put("y2.3", 2.0 * (xs[2] - mu) / math.sqrt(var), 4)
+    e.put("y2.4", 2.0 * (xs[3] - mu) / math.sqrt(var), 4)
+    # Scaled 10x invariance
+    xs10 = tuple(10.0 * x for x in xs)
+    e.put("s10.sum", sum(xs10))
+    mu10 = e.put("s10.mu", sum(xs10) / len(xs10))
+    v10s = e.put("s10.varsum", sum((x - mu10) ** 2 for x in xs10))
+    v10 = e.put("s10.var", v10s / len(xs10))
+    e.put("s10.std", math.sqrt(v10), 4)
+    # Fused Linear + TDBN (w=2, b=0, u=1)
+    w_p = e.put("wp", 2.0 / math.sqrt(var), 4)
+    b_p = e.put("bp", (0.0 - mu) / math.sqrt(var), 4)
+    e.put("fused.y", w_p * 1.0 + b_p, 4, exact=(2.0 * 1.0 - mu) / math.sqrt(var))
+    return e
+
+
+def firing_rate_example(lam: float = 0.1, r_min: float = 0.05, r_max: float = 0.80, n_l: int = 1024, r_l: float = 0.02) -> Example:
+    """07:2204-2214: gradiente da regularização da taxa de disparo."""
+    e = Example("fr2")
+    e.put("lam", lam, 1)
+    e.put("rmin", r_min, 2)
+    e.put("rmax", r_max, 2)
+    e.put("n", n_l)
+    e.put("r", r_l, 2)
+    gap = e.put("gap", r_l - r_min, 2)
+    num = e.put("num", 2.0 * lam * gap, 3)
+    grad_e6 = e.put("grad", num / n_l * 1e6, 2, exact=(2.0 * lam * (r_l - r_min) / n_l) * 1e6)
+    e.put_text("eq.grad1", f"\\frac{{2\\times{n(lam, 1)}\\times({n(r_l, 2)}-{n(r_min, 2)})}}{{{n(n_l)}}} = \\frac{{2\\times{n(lam, 1)}\\times{np_(gap, 2)}}}{{{n(n_l)}}}")
+    e.put_text("eq.grad2", f"\\frac{{{n(num, 3)}}}{{{n(n_l)}}} \\approx {n(grad_e6, 2)}\\times10^{{-6}}")
+    return e
+
+
+def kaiming_example(n_in: int = 64) -> Example:
+    """07:2250-2260: inicialização He/Kaiming com n_in = 64."""
+    e = Example("he")
+    e.put("nin", n_in)
+    frac = e.put("frac", 6.0 / n_in, 5)
+    ell = e.put("ell", math.sqrt(frac), 3)
+    e.put("dens", 1.0 / (2.0 * math.sqrt(6.0 / n_in)), 3)
+    e.put_text("eq.ell", f"\\sqrt{{\\frac{{6}}{{{n(n_in)}}}}} = \\sqrt{{{n(frac, 5)}}} \\approx {n(ell, 3)}")
+    return e
+
+
+def residual_example(x: tuple[float, float] = (0.80, 0.50), h: tuple[float, float] = (0.85, 0.40)) -> Example:
+    """07:2434-2439: exemplo numérico de aprendizado residual."""
+    r = (h[0] - x[0], h[1] - x[1])
+    e = Example("res")
+    e.put("x1", x[0], 2)
+    e.put("x2", x[1], 2)
+    e.put("h1", h[0], 2)
+    e.put("h2", h[1], 2)
+    e.put("r1", r[0], 2)
+    e.put("r2", r[1], 2)
+    e.put_text("eq.r", f"[{n(h[0], 2)}-{n(x[0], 2)},\\ {n(h[1], 2)}-{n(x[1], 2)}] = [{n(r[0], 2)},\\ {n(r[1], 2)}]")
+    e.put_text("eq.h", f"[{n(r[0], 2)}+{n(x[0], 2)},\\ {n(r[1], 2)}+{n(x[1], 2)}] = [{n(r[0] + x[0], 2)},\\ {n(r[1] + x[1], 2)}]")
+    return e
+
+
+def statistics_examples(
+    reg: tuple[float, ...] = (8.0, 5.0, 7.0, 4.0, 6.0),
+    irr: tuple[float, ...] = (14.0, -2.0, 11.0, -3.0, 10.0),
+) -> Example:
+    """07:2470-2534: teste t corrigido (Nadeau-Bengio), Holm-3 e IC de 95%."""
+    from scipy import stats as st
+    n_k = len(reg)
+    factor = 1.0 / n_k + 1.0 / (n_k - 1)
+    e = Example("stat")
+    e.put("n", n_k)
+    e.put("df", n_k - 1)
+    e.put("p_ex", 0.02, 2)
+    e.put("alpha", 0.05, 2)
+    t_crit = e.put("tcrit", float(st.t.ppf(0.975, n_k - 1)), 2)
+    for tag, vals in (("reg", reg), ("irr", irr)):
+        for i, v in enumerate(vals, 1):
+            e.put(f"{tag}.d{i}", v)
+        mean = e.put(f"{tag}.mean", sum(vals) / n_k)
+        ss = e.put(f"{tag}.ss", sum((v - mean) ** 2 for v in vals))
+        var = e.put(f"{tag}.var", ss / (n_k - 1), 1)
+        denom_sq = e.put(f"{tag}.dsq", factor * var, 3)
+        denom = e.put(f"{tag}.se", math.sqrt(denom_sq), 2)
+        t_val = e.put(f"{tag}.t", mean / denom, 2, exact=mean / math.sqrt(factor * (sum((v - mean) ** 2 for v in vals) / (n_k - 1))))
+        p_val = float(2.0 * st.t.sf(abs(t_val), n_k - 1))
+        e.put(f"{tag}.p", p_val, 3 if tag == "reg" else 2)
+        margin = e.put(f"{tag}.m", t_crit * denom, 1)
+        e.put(f"{tag}.lo", mean - margin, 1)
+        e.put(f"{tag}.hi", mean + margin, 1)
+        terms = " + ".join(f"({n(v)}-{n(mean)})^2" for v in vals)
+        e.put_text(f"eq.{tag}.var", f"\\frac{{{terms}}}{{{n(n_k)} - 1}} = \\frac{{{n(ss)}}}{{{n(n_k - 1)}}} = {n(var, 1)}")
+        e.put_text(f"eq.{tag}.t", f"\\frac{{{n(mean)}}}{{\\sqrt{{\\left(\\frac{{1}}{{{n(n_k)}}} + \\frac{{1}}{{{n(n_k - 1)}}}\\right) \\times {n(var, 1)}}}}} = \\frac{{{n(mean)}}}{{\\sqrt{{{n(denom_sq, 3)}}}}} \\approx \\frac{{{n(mean)}}}{{{n(denom, 2)}}} \\approx {n(t_val, 2)}")
+    if reg == (8.0, 5.0, 7.0, 4.0, 6.0) and irr == (14.0, -2.0, 11.0, -3.0, 10.0):
+        if not (float(e.keys["ex.stat.reg.lo"]) > 0 and float(e.keys["ex.stat.irr.lo"]) < 0 < float(e.keys["ex.stat.irr.hi"])):
+            fail("stat: 07:2531 requires regular CI > 0 and irregular CI straddling 0")
+    # Holm-3 example (07:2505-2510)
+    ps = (0.0064, 0.0229, 0.2546)
+    for i, (m, p) in enumerate(zip((3, 2, 1), ps), 1):
+        e.put(f"holm.p{i}", p, 4)
+        e.put(f"holm.h{i}", min(1.0, m * p), 4)
+    return e
+
+
+def examples(beta_r: float = 0.8187) -> list[Example]:
+    return [
+        tdbn_scale_and_examples(beta_r),
+        firing_rate_example(),
+        kaiming_example(),
+        residual_example(),
+        statistics_examples(),
+    ]

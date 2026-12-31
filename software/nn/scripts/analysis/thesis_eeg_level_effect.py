@@ -27,10 +27,13 @@ import statistics
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "pipeline"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "lib"))
 from parameter_decisions import require_current_profiles  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
 
-REPS = (0, 1, 2)
-FOLDS = (0, 1, 2, 3, 4)
+_PARAMS = _tp.load()
+REPS = tuple(range(_PARAMS.get("experiment.seed.repeats")))
+FOLDS = tuple(range(_PARAMS.get("experiment.folds.outer")))
 TOLERANCE = 0.005  # another kind of processor moves the autoencoders a little (14_thesis_autoencoder_choice.py)
 
 # (phase_label, l4_prefix, now_subdir, now_prefix, sources)

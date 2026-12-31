@@ -41,13 +41,18 @@ import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
+sys.path.insert(0, str(NN / "scripts/lib"))
 from parameter_decisions import DecisionError, in_one_line, ranked_folds, require_same_seed_rule, write_choice  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
 
+_PARAMS = _tp.load()
 RANKED = "results/thesis/pfae"
 RESPONSE_TIME = "results/thesis/response_time/response_time.json"
 INITIAL, ALL = 12, 81  # autoencoders of the main runs, and of pfae
 CLASSIC = {"voice": 141, "eegpron": 49, "eegimag": 49}  # the handcrafted and PCA candidates of each signal
-UNITS, FOLDS = 15, 5  # of each list: 5 signals of a base x 3 repetitions
+FOLDS = _PARAMS.get("experiment.folds.outer")
+UNITS = 5 * _PARAMS.get("experiment.seed.repeats")  # of each list: 5 signals of a base x repeats
+_RESPONSE_LIMIT_MS = _PARAMS.get("report.response_time.limit_ms")
 RULE = ("the fold's present extractor, unless a new autoencoder configuration has a strictly lower D_penalized on the fold's "
         "training speakers; no test error read")
 
@@ -97,7 +102,7 @@ def check_response_time(root):
     if not path.is_file():
         raise DecisionError(f"{path} is missing: measure the response time on the device first (15_thesis_response_time.py).")
     measured = json.loads(path.read_text(encoding="utf-8"))
-    if measured["limit_ms"] != 2000 or set(measured["bases"]) != {"coretto2017", "biomex2021"}:
+    if measured["limit_ms"] != _RESPONSE_LIMIT_MS or set(measured["bases"]) != {"coretto2017", "biomex2021"}:
         raise DecisionError(f"{path} does not hold the two bases against the limit of 2 s: run 15_thesis_response_time.py again.")
     slow = measured["too_slow"]
     if slow:

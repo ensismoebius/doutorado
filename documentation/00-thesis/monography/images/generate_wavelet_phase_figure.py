@@ -27,25 +27,22 @@ if str(HERE) not in sys.path:
 import thesis_plot_style as tps
 
 
-def main():
-    tps.apply()
-    C = tps.OKABE
+F_LO = 0.08
+F_HI = 0.40
+N_LO, N_HI = -80, 81
+ENV_SIGMA = 5.0
+FILTER_NAMES = ("haar", "sym8", "db20")
 
-    # Two Gaussian wave-packets entering aligned at n = 0
-    n = np.arange(-80, 81, dtype=float)
-    env_in = np.exp(-0.5 * (n / 5.0) ** 2)
-    s_lo = env_in * np.cos(0.08 * np.pi * n)
-    s_hi = env_in * np.cos(0.40 * np.pi * n)
 
-    w = np.linspace(0.01, 0.40 * np.pi, 400)
-    specs = [
-        ("haar", "Fase linear\nHaar (2 coef.)", C["blue"]),
-        ("sym8", "Fase quase linear\nSymlet (sym8, 16 coef.)", C["green"]),
-        ("db20", "Fase não linear\nDaubechies (db20, 40 coef.)", C["orange"]),
-    ]
-
-    results = {}
-    for name, title, color in specs:
+def compute_phase_results():
+    """Compute time-domain wave-packet shifts and group-delay spans for FILTER_NAMES."""
+    n = np.arange(N_LO, N_HI, dtype=float)
+    env_in = np.exp(-0.5 * (n / ENV_SIGMA) ** 2)
+    s_lo = env_in * np.cos(F_LO * np.pi * n)
+    s_hi = env_in * np.cos(F_HI * np.pi * n)
+    w = np.linspace(0.01, F_HI * np.pi, 400)
+    out = {}
+    for name in FILTER_NAMES:
         h = np.asarray(pywt.Wavelet(name).dec_lo, dtype=float)
         h = h / np.sum(h)
         y_lo = np.convolve(s_lo, h, mode="same")
@@ -55,15 +52,13 @@ def main():
         t_lo = float(np.sum(n * e_lo**2) / np.sum(e_lo**2))
         t_hi = float(np.sum(n * e_hi**2) / np.sum(e_hi**2))
         shift = t_hi - t_lo
-
         _, gd = sig.group_delay((h, [1.0]), w=w)
-        gd_mean = float(np.mean(gd))
-        gd_dev = gd - gd_mean
+        gd_dev = gd - float(np.mean(gd))
         gd_span = float(np.max(gd) - np.min(gd))
-
-        results[name] = {
-            "title": title,
-            "color": color,
+        out[name] = {
+            "len": len(h),
+            "t_lo": t_lo,
+            "t_hi": t_hi,
             "t_aligned": n - t_lo,
             "e_lo": e_lo / np.max(e_lo),
             "e_hi": e_hi / np.max(e_hi),
@@ -71,9 +66,32 @@ def main():
             "gd_dev": gd_dev,
             "gd_span": gd_span,
         }
+    return w, out
+
+
+def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", type=Path, default=HERE)
+    args = ap.parse_args()
+    tps.apply()
+    C = tps.OKABE
+
+    specs = [
+        ("haar", "Fase linear\nHaar (2 coef.)", C["blue"]),
+        ("sym8", "Fase quase linear\nSymlet (sym8, 16 coef.)", C["green"]),
+        ("db20", "Fase não linear\nDaubechies (db20, 40 coef.)", C["orange"]),
+    ]
+    w, computed = compute_phase_results()
+    results = {}
+    for name, title, color in specs:
+        r = dict(computed[name])
+        r["title"] = title
+        r["color"] = color
+        results[name] = r
         print(
-            f"{name:6s}: len={len(h):2d} | t_lo={t_lo:+6.2f}, t_hi={t_hi:+6.2f}, "
-            f"shift={shift:+6.2f} samp | gd_span={gd_span:.3f} samp"
+            f"{name:6s}: len={r['len']:2d} | t_lo={r['t_lo']:+6.2f}, t_hi={r['t_hi']:+6.2f}, "
+            f"shift={r['shift']:+6.2f} samp | gd_span={r['gd_span']:.3f} samp"
         )
 
     assert abs(results["haar"]["shift"]) < 1e-6 and results["haar"]["gd_span"] < 1e-9
@@ -166,7 +184,7 @@ def main():
         color="#333333",
     )
 
-    out_path = HERE / "waveletPhaseResponse.pdf"
+    out_path = args.out_dir / "waveletPhaseResponse.pdf"
     fig.savefig(out_path, metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
     print(f"WROTE {out_path}")

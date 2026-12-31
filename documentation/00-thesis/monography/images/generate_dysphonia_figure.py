@@ -43,7 +43,11 @@ LIB = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "software", "n
                                     "experiments", "thesis", "lib"))
 SUBJECT, STIMULUS = "S01", "Arriba"   # uma palavra, com vogais e consoantes
 LEVELS = (0.0, 0.5, 1.0)
-SEED = 7                              # DEGRADATION_SEED dos perfis
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[4] / "software/nn/scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+SEED = _tp.load().get("experiment.seed.degradation")
 FMAX = 5000.0                         # Hz dos espectrogramas: os primeiros formantes
 # Paleta Okabe-Ito, a mesma de chapters/data/visualStyle.tex (cbBlue, cbVermillion, ...).
 CB_BLUE = (0 / 255, 114 / 255, 178 / 255)

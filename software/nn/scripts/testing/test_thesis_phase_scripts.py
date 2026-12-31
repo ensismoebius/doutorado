@@ -393,12 +393,13 @@ class GeneratedTree(unittest.TestCase):
 
     def test_world_constants_are_the_calibrated_ones(self):
         # The generator's tremor rate and break length must be those the calibration used.
+        # Both read thesis_parameters.toml: what can go wrong is one of them reading another key.
         with open(CALIBRATION_SCRIPT, encoding="utf-8") as f:
             text = f.read()
         for name in ("TREMOR_RATE_HZ", "BREAK_MS"):
-            m = re.search(rf"^{name} = ([0-9.]+)", text, re.M)
+            m = re.search(rf'^{name} = _PARAMS\.get\("([a-z0-9_.]+)"\)', text, re.M)
             self.assertIsNotNone(m, name)
-            self.assertEqual(float(m.group(1)), getattr(GEN, name), name)
+            self.assertEqual(GEN._PARAMS.get(m.group(1)), getattr(GEN, name), name)
 
     def test_world_grid_shape(self):
         rows = list(GEN.world(GEN.load_winners(TRACKED_WINNERS), "voice",

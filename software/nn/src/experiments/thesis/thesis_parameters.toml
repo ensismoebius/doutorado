@@ -1,0 +1,162 @@
+# Parâmetros da tese. Todos os programas leem os valores daqui; nenhum outro arquivo os repete.
+#
+# [experiment.<assunto>]  mudar um valor obriga a rodar de novo os experimentos que o usam.
+#                         Exemplo: snn_time_steps de 16 para 32 invalida todos os treinos da DSNN.
+# [report.<assunto>]      mudar um valor só muda estatísticas, tabelas, figuras e contas rápidas.
+#                         Exemplo: alpha de 0.05 para 0.01 muda quais diferenças são significativas.
+#
+# Se um valor de [experiment] não combina com os resultados guardados, a geração dos números da tese para
+# e diz quais experimentos rodar de novo.
+# Fora daqui: resultados, medidas das bases, constantes de fórmulas e os números inventados para os exemplos do texto.
+
+[experiment.seed]
+main = 42                       # semente principal dos experimentos e da divisão das dobras
+eeg_pairing = 2026              # semente do sorteio de pareamento do EEG imaginado (igual nas duas fases)
+degradation = 7                 # semente da degradação controlada de voz
+repeats = 3                     # número de repetições por configuração
+
+[experiment.folds]
+outer = 5                       # número de dobras externas na validação cruzada por locutor
+
+[experiment.dtwpt]
+wavelet_daub_min = 4            # menor ordem da família Daubechies na varredura (além de Haar)
+wavelet_daub_max = 46           # maior ordem da família Daubechies na varredura (passo 2)
+wavelet_daub_step = 2           # passo entre ordens Daubechies na varredura
+descriptors = ["energy", "zcr", "entropy", "teager", "jitter", "shimmer"]  # descritores manuais por sub-banda
+level_sweep = [3, 4, 5, 6]      # níveis testados na varredura inicial de nível (p00lvl)
+eeg_level_sweep = [1, 2, 3]     # níveis baixos testados na extensão para o EEG (p00lvle)
+level_voice = 4                 # nível DTWPT usado na voz. Decidido por: varredura inicial de nível (p00lvl)
+level_eegpron = 2               # nível DTWPT usado no EEG de fala pronunciada. Decidido por: extensão para o EEG (p00lvle)
+level_eegimag = 3               # nível DTWPT usado no EEG de fala imaginada. Decidido por: extensão para o EEG (p00lvle)
+frame_samples = 1024            # amostras por quadro no teste de quadros da voz (23,2 ms a 44,1 kHz)
+hop_samples = 441               # passo entre quadros no teste de quadros da voz (10 ms a 44,1 kHz)
+
+[experiment.autoencoder]
+input_width = 256               # largura do espectro de entrada dos autoencoders (valores; o C++ recusa outro valor em ThesisConfig.cpp:750)
+sizes_tiny = [16, 8]            # camadas [oculta, latente] da versão tiny
+sizes_small = [32, 16]          # camadas [oculta, latente] da versão small
+sizes_base = [64, 32]           # camadas [oculta, latente] da versão base
+depths = [3, 4, 5, 6]           # quantidades de camadas do codificador testadas além de 2 (p00depth e pfae)
+encodings = ["direct", "latency", "poisson"]  # codificações de entrada dos SNN-AE
+snn_time_steps = 16             # passos de tempo dos SNN-AE com codificação temporal
+vth_direct = 1.0                # limiar Vth do SNN-AE em codificação direta
+vth_temporal = 0.2              # limiar Vth do SNN-AE em codificação temporal (latency e poisson)
+firing_rate_reg_lambda = 0.5    # peso da regularização da taxa de disparo nos SNN-AE
+firing_rate_min = 0.1           # limite inferior da taxa de disparo alvo nos SNN-AE
+firing_rate_max = 0.8           # limite superior da taxa de disparo alvo nos SNN-AE
+epochs = 100                    # épocas de treino dos autoencoders
+learning_rate = 0.001           # taxa de aprendizado do otimizador Adam nos autoencoders
+batch_size = 32                 # amostras por lote no treino dos autoencoders
+optimizer = "adam"              # otimizador usado no treino dos autoencoders
+gradient_clip_norm = 0.0        # corte de norma do gradiente nos autoencoders (0 = desligado)
+ablation_resets = ["subtract"]  # reinícios de membrana avaliados além do reinício para zero na ablação de neurônios (pfneuron e p00neuron)
+ablation_surrogates = ["fast_sigmoid", "sigmoid", "piecewise_linear"]  # gradientes substitutos avaliados além do exponencial (pfneuron e p00neuron)
+
+[experiment.pca]
+components = [8, 16, 32]        # dimensões latentes avaliadas para a PCA
+
+[experiment.dsnn]
+snn_time_steps = 16             # passos de tempo da DSNN de referência
+ablation_time_steps = [8, 32]   # passos de tempo alternativos avaliados na ablação de neurônios (pfneuron)
+membrane_reset = "zero"         # tipo de reinício de membrana ("zero" ou "subtract")
+surrogate = "exponential"       # função de gradiente substituto de referência
+tdbn_alpha = 1.0                # fator alpha do tdBN na ablação de normalização (pftdbn)
+
+[experiment.ann]
+activation = "relu"             # ativação da rede de referência sem pulsos (ANN)
+ablation_activations = ["leaky_relu", "tanh"]  # ativações alternativas avaliadas na ablação de neurônios (pfneuron)
+
+[experiment.training]
+epochs_fixed = 50               # épocas de treino do classificador no protocolo fixo e por dobra
+batch_size = 32                 # amostras por lote no treino do classificador
+optimizer = "adam"              # otimizador usado no treino do classificador
+learning_rate = 0.001           # taxa de aprendizado fixa (protocolo sem seleção interna)
+weight_decay = 0.0              # decaimento de peso L2 fixo (protocolo sem seleção interna)
+gradient_clip_norm = 0.0        # corte de norma do gradiente no classificador (0 = desligado)
+early_stop_patience = 10        # paciência da parada antecipada na validação cruzada aninhada
+
+[experiment.selection]
+inner_k = 4                     # número de dobras internas na seleção por dobra
+hidden_widths = [64, 128, 256]  # larguras ocultas nas combinações testadas na seleção por dobra
+residual_blocks = [0, 1, 2]     # quantidades de blocos residuais nas combinações testadas na seleção por dobra
+learning_rates = [0.001, 0.0003]  # taxas de aprendizado nas combinações testadas na seleção por dobra
+weight_decays = [0.0, 0.0001]   # decaimentos L2 nas combinações testadas na seleção por dobra
+pfskip_hidden_width = 128       # largura oculta fixa no teste da conexão residual (pfskip)
+pfskip_blocks = [0, 1, 2, 4, 8] # profundidades em blocos residuais avaliadas no teste da conexão residual (pfskip)
+pflvl4_dtwpt_level = 4          # nível DTWPT fixo na comparação do EEG em nível 4 (pflvl4)
+
+[experiment.dysphonia]
+whisper_levels = [0.25, 0.5, 0.75, 1.0]  # níveis da mistura com sussurro (fração)
+world_rough_targets = [[0.5, 0.5], [1, 1], [2, 1.5], [4, 1.5], [7, 1.5]]  # alvos [jitter_pct, shimmer_db] da simulação de disfonia com o WORLD
+world_tremor_depths_pct = [2, 4, 10]     # profundidades de tremor de F0 (%) na simulação de disfonia com o WORLD
+world_break_rates_per_s = [0.5, 1, 2]    # taxas de quebra de voz (quebras/s) na simulação de disfonia com o WORLD
+tremor_rate_hz = 5.0            # frequência do tremor de F0 (Hz) na simulação de disfonia com o WORLD
+break_ms = 80.0                 # duração de cada quebra de voz (ms) na simulação de disfonia com o WORLD
+
+[experiment.dysphonia_calibration]
+tolerance = 0.15                # tolerância relativa aceita na calibração da disfonia (+-15% do alvo)
+min_span_s = 0.4                # duração mínima do trecho vozeado para medir tremor (2 ciclos de 5 Hz)
+trim_s = 0.03                   # margem descartada nas pontas do trecho vozeado (s)
+pitch_time_step_s = 0.005       # passo temporal da estimativa de F0 no Praat (s)
+pitch_floor_hz = 50.0           # frequência mínima de F0 no Praat (Hz)
+pitch_ceiling_hz = 600.0        # frequência máxima de F0 no Praat (Hz)
+periodicity_floor_hz = 75.0     # frequência mínima no cálculo de periodicidade e HNR no Praat (Hz)
+periodicity_min_period_s = 0.0001  # período mínimo aceito para jitter e shimmer no Praat (s)
+periodicity_max_period_s = 0.02    # período máximo aceito para jitter e shimmer no Praat (s)
+hnr_time_step_s = 0.01          # passo temporal do HNR no Praat (s)
+hnr_silence_threshold = 0.1     # limiar de silêncio do HNR no Praat
+hnr_periods_per_window = 1.0    # períodos por janela do HNR no Praat
+sweep_jitter_pct = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15]   # pontos varridos para jitter (%)
+sweep_shimmer_db = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5]             # pontos varridos para shimmer (dB)
+sweep_f0_depth_pct = [1, 2, 3, 4, 6, 8, 10, 12, 15]            # pontos varridos para profundidade de tremor (%)
+sweep_period_alt_pct = [2, 4, 6, 9, 12, 15, 18]                # pontos varridos para alternância de período (%)
+sweep_amp_alt_db = [1, 2, 3, 4.5, 6, 8, 10]                    # pontos varridos para alternância de amplitude (dB)
+
+[experiment.gmm_ubm]
+frame_samples = 882             # amostras por quadro na referência externa GMM-UBM (20 ms a 44,1 kHz)
+hop_samples = 441               # passo entre quadros na referência externa GMM-UBM (10 ms a 44,1 kHz)
+nfft = 1024                     # tamanho da FFT na referência externa GMM-UBM
+vad_db = 30.0                   # limiar do detector de atividade vocal na referência GMM-UBM (dB)
+quiet_fraction = 0.10           # fração de quadros silenciosos usados no diagnóstico da referência GMM-UBM
+subsample_frames = 60000        # máximo de quadros de treino sorteados para ajustar o UBM
+em_iters = 20                   # iterações do algoritmo EM no ajuste do UBM
+relevance_r = 16.0              # fator de relevância na adaptação MAP de cada locutor
+var_floor = 0.01                # piso relativo de variância nas gaussianas do UBM
+min_weight_count = 0.001        # ocupação mínima aceita por componente do UBM
+mel_filters = 26                # número de filtros Mel na referência externa GMM-UBM
+f_min_hz = 100.0                # frequência mínima do banco Mel na referência GMM-UBM (Hz)
+f_max_hz = 8000.0               # frequência máxima do banco Mel na referência GMM-UBM (Hz)
+pre_emphasis = 0.97             # coeficiente de pré-ênfase na referência GMM-UBM
+mfcc_coeffs = 19                # coeficientes MFCC (derivadas dobram para 38 valores por quadro)
+mixtures = 256                  # número principal de misturas gaussianas do GMM-UBM
+check_mixtures = [64, 512]      # números alternativos de misturas usados apenas para conferência
+
+[report.statistics]
+alpha = 0.05                    # nível de significância adotado nos testes estatísticos
+
+[report.identity_pilot]
+margin = 0.01                   # margem de EER aceita no teste piloto de identidade
+
+[report.world_floor]
+permutations = 100000           # número de permutações no teste de piso da simulação de disfonia com o WORLD
+seed = 20261117                 # semente fixa das permutações no teste de piso com o WORLD
+
+[report.response_time]
+limit_ms = 2000.0               # limite máximo de tempo de resposta no Raspberry Pi (ms)
+repeats = 20                    # número de repetições por tabela na medição do Raspberry Pi
+
+[report.short_vectors]
+sizes = [2, 3, 4, 6, 8, 12, 16, 32]  # tamanhos de vetor avaliados no estudo de vetores curtos
+speakers = 12                        # número de locutores na simulação de vetores curtos
+recordings = 60                      # gravações por locutor na simulação de vetores curtos
+enrol = 20                           # gravações de cadastro por locutor na simulação
+draws = 50                           # sorteios independentes na simulação de vetores curtos
+seed = 42                            # semente da simulação de vetores curtos
+spread = 2.2                         # espalhamento inicial entre locutores na simulação
+decay = 12                           # constante de decaimento do espalhamento entre características
+useful = 3                           # características informativas no caso com corte abrupto
+
+[report.initial_firing_rate]
+draws = 1000                    # número de sorteios de pesos na conta da taxa inicial de disparo
+seed = 20261231                 # semente fixa da conta da taxa inicial de disparo
+scales = [1, 2, 5, 10, 20]      # fatores de escala dos pesos avaliados na conta

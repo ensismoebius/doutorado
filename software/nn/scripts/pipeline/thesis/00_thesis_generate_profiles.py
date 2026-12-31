@@ -143,31 +143,52 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "..", "lib"))
 from parameter_decisions import DecisionError, cells_of, in_one_line  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
 NN = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 PROFILES = os.path.normpath(os.path.join(HERE, "..", "..", "..", "src", "experiments",
                                          "thesis", "profiles"))
 
-SEED = 42
-REPEATS = 3
-FOLD_K = 5
-EEG_PAIRING_SEED = 2026  # the imagined-EEG draw; the SAME in both phases
-DEGRADATION_SEED = 7
+SEED = _PARAMS.get("experiment.seed.main")
+REPEATS = _PARAMS.get("experiment.seed.repeats")
+FOLD_K = _PARAMS.get("experiment.folds.outer")
+EEG_PAIRING_SEED = _PARAMS.get("experiment.seed.eeg_pairing")  # the imagined-EEG draw; the SAME in both phases
+DEGRADATION_SEED = _PARAMS.get("experiment.seed.degradation")
 
-WAVELETS = ["haar"] + [f"daub{n}" for n in range(4, 48, 2)]
-DESCRIPTORS = ["energy", "zcr", "entropy", "teager", "jitter", "shimmer"]
-SIZES = {"tiny": (16, 8), "small": (32, 16), "base": (64, 32)}
-AE_INPUT = 256  # values every autoencoder reads (kAeInputFeatures, ThesisFeatureExtractionInternal.hpp)
-AE_DEPTHS = (3, 4, 5, 6)  # encoder layers tried besides the 2 of SIZES (phase pfae), up to a first layer of AE_INPUT
-ENCODINGS = ["direct", "latency", "poisson"]
-PCA_K = [8, 16, 32]
-AE_TRAINING = {"epochs": 100, "learning_rate": 0.001, "samples_per_batch": 32,
-               "optimizer_type": "adam", "gradient_clip_norm": 0.0}
+WAVELETS = ["haar"] + [f"daub{n}" for n in range(
+    _PARAMS.get("experiment.dtwpt.wavelet_daub_min"),
+    _PARAMS.get("experiment.dtwpt.wavelet_daub_max") + 1,
+    _PARAMS.get("experiment.dtwpt.wavelet_daub_step"),
+)]
+DESCRIPTORS = list(_PARAMS.get("experiment.dtwpt.descriptors"))
+SIZES = {
+    "tiny": tuple(_PARAMS.get("experiment.autoencoder.sizes_tiny")),
+    "small": tuple(_PARAMS.get("experiment.autoencoder.sizes_small")),
+    "base": tuple(_PARAMS.get("experiment.autoencoder.sizes_base")),
+}
+AE_INPUT = _PARAMS.get("experiment.autoencoder.input_width")  # values every autoencoder reads (kAeInputFeatures, ThesisFeatureExtractionInternal.hpp)
+AE_DEPTHS = tuple(_PARAMS.get("experiment.autoencoder.depths"))  # encoder layers tried besides the 2 of SIZES (phase pfae), up to a first layer of AE_INPUT
+ENCODINGS = list(_PARAMS.get("experiment.autoencoder.encodings"))
+PCA_K = list(_PARAMS.get("experiment.pca.components"))
+AE_TRAINING = {
+    "epochs": _PARAMS.get("experiment.autoencoder.epochs"),
+    "learning_rate": _PARAMS.get("experiment.autoencoder.learning_rate"),
+    "samples_per_batch": _PARAMS.get("experiment.autoencoder.batch_size"),
+    "optimizer_type": _PARAMS.get("experiment.autoencoder.optimizer"),
+    "gradient_clip_norm": _PARAMS.get("experiment.autoencoder.gradient_clip_norm"),
+}
 
 # The LIF neurons of every network of record; the SNN-AE takes its reset and surrogate from here too.
 # NEURON_ARMS changes one of these at a time.
-TWIN_ACTIVATION = "relu"  # of every "ann" classifier of record; TWIN_ARMS changes it
-DSNN_NEURON = {"snn_time_steps": 16, "membrane_reset": "zero", "surrogate": "exponential"}
+TWIN_ACTIVATION = _PARAMS.get("experiment.ann.activation")  # of every "ann" classifier of record; TWIN_ARMS changes it
+DSNN_NEURON = {
+    "snn_time_steps": _PARAMS.get("experiment.dsnn.snn_time_steps"),
+    "membrane_reset": _PARAMS.get("experiment.dsnn.membrane_reset"),
+    "surrogate": _PARAMS.get("experiment.dsnn.surrogate"),
+}
 
 SIGNALS = {  # name -> dataset keys
     "voice": {"modality": "voice"},
@@ -227,12 +248,17 @@ def autoencoder(model, size, encoding=None, layers=2):
     if model == "snn-ae":
         ae["encoding"] = encoding
         if encoding != "direct":
-            ae["time_steps"] = 16
+            ae["time_steps"] = _PARAMS.get("experiment.autoencoder.snn_time_steps")
             ae["membrane_reset"] = DSNN_NEURON["membrane_reset"]
         ae["surrogate"] = DSNN_NEURON["surrogate"]
-        ae["voltage_threshold"] = 1.0 if encoding == "direct" else 0.2
-        ae.update({"firing_rate_reg_lambda": 0.5, "firing_rate_min": 0.1,
-                   "firing_rate_max": 0.8})
+        ae["voltage_threshold"] = (_PARAMS.get("experiment.autoencoder.vth_direct")
+                                   if encoding == "direct"
+                                   else _PARAMS.get("experiment.autoencoder.vth_temporal"))
+        ae.update({
+            "firing_rate_reg_lambda": _PARAMS.get("experiment.autoencoder.firing_rate_reg_lambda"),
+            "firing_rate_min": _PARAMS.get("experiment.autoencoder.firing_rate_min"),
+            "firing_rate_max": _PARAMS.get("experiment.autoencoder.firing_rate_max"),
+        })
     ae["ae_loss_type"] = "mse"
     return {"strategy": "autoencoder", "autoencoder": ae}
 
@@ -273,19 +299,23 @@ def phase00():
 # why level 4 (or not). Level 4 is in the sweep too: the deploy rebuilds the binary, and a CPU
 # change moves the fourth decimal (Reproducing-the-Thesis § 6.8), so the four levels must come
 # from one binary; p00l4_* is also a reproduction check of the committed Phase 00 handcrafted run.
-LEVEL_SWEEP = (3, 4, 5, 6)
+LEVEL_SWEEP = tuple(_PARAMS.get("experiment.dtwpt.level_sweep"))
 # The EEG improved at every step down (L3 < L4 < L5 < L6 on both conditions, 30/30 subsets;
 # array 5350215), so its minimum was not bracketed: levels 1 and 2 for the EEG alone, in a phase
 # of their own (p00lvle). Level 3 is repeated there as the bridge: byte-identical to p00lvl's
 # p00l3_* means the two deploys' binaries are interchangeable.
-EEG_LEVEL_SWEEP = (1, 2, 3)
+EEG_LEVEL_SWEEP = tuple(_PARAMS.get("experiment.dtwpt.eeg_level_sweep"))
 # The level every other phase uses, per signal: the minimum of the sweeps above (2026-12-02;
 # best configuration's D_pen, haar/lfcc/c1 at every level): voice L4 1.48363 (L3 1.48969, L5
 # 1.50627), pronounced EEG L2 1.49205 (L1 1.50303, L3 1.50404), imagined EEG L3 1.46582 (L2
 # 1.47130, L4 1.51282). Above L6 no signal improves (probe job 5351390, levels up to the jitter
 # limit: voice L11, EEG L8). A BIOMEX-DB EEG source is pronounced and takes eegpron's level; a
 # fusion extracts both halves with the voice winner, so with the voice level.
-DTWPT_LEVEL = {"voice": 4, "eegpron": 2, "eegimag": 3}
+DTWPT_LEVEL = {
+    "voice": _PARAMS.get("experiment.dtwpt.level_voice"),
+    "eegpron": _PARAMS.get("experiment.dtwpt.level_eegpron"),
+    "eegimag": _PARAMS.get("experiment.dtwpt.level_eegimag"),
+}
 
 
 def phase00_levels():
@@ -329,8 +359,8 @@ def _level_profiles(phase, levels, signals):
 # failed on it). Decided with the user the same day: the other descriptors per frame, those two
 # per window.
 FRAME_ARMS = (("p00w", "dtwpt"), ("p00f", "dtwpt_frames"), ("p00fd", "dtwpt_frames_delta"))
-FRAME_SAMPLES = 1024
-HOP_SAMPLES = 441
+FRAME_SAMPLES = _PARAMS.get("experiment.dtwpt.frame_samples")
+HOP_SAMPLES = _PARAMS.get("experiment.dtwpt.hop_samples")
 
 
 def phase00_frames():
@@ -354,9 +384,14 @@ def phase00_frames():
 
 
 # The SNN-AE half of the reset ablation (module docstring, Neuron and embedding ablations).
-AE_NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
-                  "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
-                  "linear": {"surrogate": "piecewise_linear"}}
+_ABLATION_RESETS = tuple(_PARAMS.get("experiment.autoencoder.ablation_resets"))
+_ABLATION_SURROGATES = tuple(_PARAMS.get("experiment.autoencoder.ablation_surrogates"))
+_SURROGATE_SHORT = {"fast_sigmoid": "fastsigmoid", "sigmoid": "sigmoid", "piecewise_linear": "linear"}
+AE_NEURON_ARMS = {
+    "base": {},
+    **{r: {"membrane_reset": r} for r in _ABLATION_RESETS},
+    **{_SURROGATE_SHORT[s]: {"surrogate": s} for s in _ABLATION_SURROGATES},
+}
 
 
 def snn_ae_arms(signal):
@@ -430,20 +465,29 @@ def classifier(kind, text, selects=False, residual_shortcut=True):
     return c
 
 
-def training(kind, nested, std, epochs=50, selects=False):
+def training(kind, nested, std, epochs=None, selects=False):
     """The classifier's training block. selects: the per-fold protocol, whose grid owns the
     learning rate and the weight decay and which has no nested_cv of its own."""
+    if epochs is None:
+        epochs = _PARAMS.get("experiment.training.epochs_fixed")
     t = {"k_folds": FOLD_K, "standardize_features": std}
     if not selects:
         t["nested_cv"] = nested
     if kind == "cosine":
         return t
-    t.update({"epochs": epochs, "samples_per_batch": 32, "optimizer_type": "adam",
-              "gradient_clip_norm": 0.0})
+    t.update({
+        "epochs": epochs,
+        "samples_per_batch": _PARAMS.get("experiment.training.batch_size"),
+        "optimizer_type": _PARAMS.get("experiment.training.optimizer"),
+        "gradient_clip_norm": _PARAMS.get("experiment.training.gradient_clip_norm"),
+    })
     if not selects:
-        t.update({"learning_rate": 0.001, "weight_decay": 0.0})
+        t.update({
+            "learning_rate": _PARAMS.get("experiment.training.learning_rate"),
+            "weight_decay": _PARAMS.get("experiment.training.weight_decay"),
+        })
     if nested:
-        t["early_stop_patience"] = 10
+        t["early_stop_patience"] = _PARAMS.get("experiment.training.early_stop_patience")
     if kind == "dsnn":
         t.update({"firing_rate_reg_lambda": 0.0, "batch_normalization": "none", **DSNN_NEURON})
     if kind == "ann":
@@ -480,8 +524,11 @@ def winner_for(winners, fused, source, family=None):
     return winners["voice" if fused == "voice" else EEG_SIGNAL[ds["eeg_condition"]]]
 
 
+DEFAULT_EPOCHS = _PARAMS.get("experiment.training.epochs_fixed")
+
+
 def phase01_profile(name, source, kind, text, nested, std, winner, degradation=None,
-                    epochs=50, base="coretto2017", phase="phase01"):
+                    epochs=DEFAULT_EPOCHS, base="coretto2017", phase="phase01"):
     fe = copy.deepcopy(winner["feature_extraction"])
     if fe["strategy"] == "autoencoder" and (kind == "cosine" or epochs != AE_TRAINING["epochs"]):
         # One training block drives both trainings; running the AE under another budget would
@@ -518,7 +565,7 @@ def phase01(winners, fused):
         if SOURCES[src]["modality"] == "eeg":
             continue  # the degradation touches the voice only
         for scope in ("probes", "test"):
-            for level in (0.25, 0.5, 0.75, 1.0):
+            for level in WHISPER_LEVELS:
                 deg = {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                        "seed": DEGRADATION_SEED}
                 yield phase01_profile(f"p01_dysph_{src}_{scope}_l{int(level * 100)}", src,
@@ -548,7 +595,7 @@ def biomex(winners, fused):
         if SOURCES[src]["modality"] == "eeg":
             continue
         for scope in ("probes", "test"):
-            for level in (0.25, 0.5, 0.75, 1.0):
+            for level in WHISPER_LEVELS:
                 deg = {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                        "seed": DEGRADATION_SEED}
                 yield phase01_profile(f"bx01_dysph_{src}_{scope}_l{int(level * 100)}", src,
@@ -574,17 +621,19 @@ def pilot(winners, fused):
 # control. Rough and tremor levels are MEASURED targets: the request that reaches each comes
 # from calibration.json (05_thesis_dysphonia_calibration.py), never typed here. Break rates are
 # requested as such (their measured rates are in calibration.json "breaks").
+WHISPER_LEVELS = tuple(_PARAMS.get("experiment.dysphonia.whisper_levels"))
 WORLD_TARGETS = (
     [(f"rough-j{str(j).replace('.', '')}", "rough", {"jitter_pct": j, "shimmer_db": s})
-     for j, s in ((0.5, 0.5), (1, 1), (2, 1.5), (4, 1.5), (7, 1.5))]
-    + [(f"tremor-d{d}", "tremor", {"f0_depth_pct": d}) for d in (2, 4, 10)])
+     for j, s in _PARAMS.get("experiment.dysphonia.world_rough_targets")]
+    + [(f"tremor-d{d}", "tremor", {"f0_depth_pct": d})
+       for d in _PARAMS.get("experiment.dysphonia.world_tremor_depths_pct")])
 WORLD_BREAKS = [(f"{short}-r{str(r).replace('.', '')}", kind, r)
                 for kind, short in (("pitch_jump", "jump"), ("aphonic", "aphonic"))
-                for r in (0.5, 1, 2)]
+                for r in _PARAMS.get("experiment.dysphonia.world_break_rates_per_s")]
 # The same constants 05_thesis_dysphonia_calibration.py calibrated with (TREMOR_RATE_HZ,
 # BREAK_MS); test_thesis_phase_scripts.py checks they agree.
-TREMOR_RATE_HZ = 5.0
-BREAK_MS = 80.0
+TREMOR_RATE_HZ = _PARAMS.get("experiment.dysphonia.tremor_rate_hz")
+BREAK_MS = _PARAMS.get("experiment.dysphonia.break_ms")
 WORLD_GRIDS = {"world": ("coretto2017", "p01w", ("voice", "earlypron", "earlyimag",
                                                   "latepron", "lateimag")),
                "bxworld": ("biomex2021", "bx01w", ("voice", "earlypron", "latepron"))}
@@ -641,19 +690,29 @@ def world(winners, fused, requests):
 # ── Per-fold protocol (.wiki/Experiments/Thesis-Per-Fold-Protocol.md) ─────────────────────
 # The hyperparameter grid of section 3 (author's choice 2026-11-18: compact, T fixed). The fixed
 # configuration (linear:128, residual:2, lr 1e-3, no decay) is one of its 36 points.
-SELECTION_GRID = {"inner_k": 4, "hidden_widths": [64, 128, 256], "residual_blocks": [0, 1, 2],
-                  "learning_rates": [0.001, 0.0003], "weight_decays": [0.0, 0.0001]}
+SELECTION_GRID = {
+    "inner_k": _PARAMS.get("experiment.selection.inner_k"),
+    "hidden_widths": list(_PARAMS.get("experiment.selection.hidden_widths")),
+    "residual_blocks": list(_PARAMS.get("experiment.selection.residual_blocks")),
+    "learning_rates": list(_PARAMS.get("experiment.selection.learning_rates")),
+    "weight_decays": list(_PARAMS.get("experiment.selection.weight_decays")),
+}
 PER_FOLD_DIRS = ("perfold", "pfbiomex", "pfworld", "pfbxworld", "pftdbn", "pfneuron", "pfae", "pflvl4", "pfext")
 # pfneuron: what each DSNN arm changes in DSNN_NEURON.
-NEURON_ARMS = {"base": {}, "subtract": {"membrane_reset": "subtract"},
-               "fastsigmoid": {"surrogate": "fast_sigmoid"}, "sigmoid": {"surrogate": "sigmoid"},
-               "linear": {"surrogate": "piecewise_linear"},
-               "t8": {"snn_time_steps": 8}, "t32": {"snn_time_steps": 32}}
-TWIN_ARMS = {"ann": {}, "annleaky": {"activation": "leaky_relu"}, "anntanh": {"activation": "tanh"}}
+_ABLATION_T = tuple(_PARAMS.get("experiment.dsnn.ablation_time_steps"))
+NEURON_ARMS = {
+    **AE_NEURON_ARMS,
+    **{f"t{t}": {"snn_time_steps": t} for t in _ABLATION_T},
+}
+_ANN_SHORT = {"leaky_relu": "annleaky", "tanh": "anntanh"}
+TWIN_ARMS = {
+    "ann": {},
+    **{_ANN_SHORT[a]: {"activation": a} for a in _PARAMS.get("experiment.ann.ablation_activations")},
+}
 # alpha = 1: Zheng et al. (AAAI 2021) use 1 for layers in series; their 1/sqrt(2) is for a tdBN
 # whose output is summed with a shortcut BEFORE the activation, and the DSNN adds its skip after
 # the LIF (spikes + spikes), so no tdBN output is summed with another pre-activation.
-TDBN_ALPHA = 1.0
+TDBN_ALPHA = _PARAMS.get("experiment.dsnn.tdbn_alpha")
 PER_FOLD_WORLD_PREFIX = {"p01w": "pf01w", "bx01w": "pfbx01w"}
 
 
@@ -757,7 +816,7 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
 
 def whisper_levels():
     for scope in ("probes", "test"):
-        for level in (0.25, 0.5, 0.75, 1.0):
+        for level in WHISPER_LEVELS:
             yield (f"{scope}_l{int(level * 100)}",
                    {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                     "seed": DEGRADATION_SEED})
@@ -843,6 +902,9 @@ def _per_fold(requests, per_fold_profile):
     # pfskip: residual shortcut ablation without tdBN (180 profiles = 540 units).
     # It offers the handcrafted extractors, and the others that won a fold in phase pfae (per_fold_profile, "shortcut").
     # Single arm at B=0 (no shortcut: skip and plain are identical); two arms at B in {1,2,4,8}.
+    _pfskip_widths = [_PARAMS.get("experiment.selection.pfskip_hidden_width")]
+    _pfskip_blocks = tuple(_PARAMS.get("experiment.selection.pfskip_blocks"))
+    _pflvl4_level = _PARAMS.get("experiment.selection.pflvl4_dtwpt_level")
     for prefix, base, signals in (("pfskip", "coretto2017", tuple(SIGNALS)),
                                   ("pfbxskip", "biomex2021", tuple(s for s in BIOMEX_SOURCES if s in SIGNALS))):
         for sig in signals:
@@ -851,13 +913,13 @@ def _per_fold(requests, per_fold_profile):
                     yield per_fold_profile(
                         f"{prefix}_{kind}_{sig}_{text}_b0", sig, kind, text,
                         family="hc", base=base, phase="pfskip",
-                        residual_shortcut=True, hidden_widths=[128], residual_blocks=[0])
-                    for blocks in (1, 2, 4, 8):
+                        residual_shortcut=True, hidden_widths=_pfskip_widths, residual_blocks=[_pfskip_blocks[0]])
+                    for blocks in _pfskip_blocks[1:]:
                         for arm, shortcut in (("skip", True), ("plain", False)):
                             yield per_fold_profile(
                                 f"{prefix}_{kind}_{sig}_{text}_b{blocks}_{arm}", sig, kind, text,
                                 family="hc", base=base, phase="pfskip",
-                                residual_shortcut=shortcut, hidden_widths=[128], residual_blocks=[blocks])
+                                residual_shortcut=shortcut, hidden_widths=_pfskip_widths, residual_blocks=[blocks])
     # pflvl4: 18 per-fold EEG profiles at DTWPT level 4 (for thesis_eeg_level_effect.py).
     for prefix, base, sources in (("pfl4", "coretto2017", ("eegpron", "eegimag")),
                                   ("pfbxl4", "biomex2021", ("eegpron",))):
@@ -865,7 +927,7 @@ def _per_fold(requests, per_fold_profile):
             for text in ("dep", "indep"):
                 for kind in ("dsnn", "ann", "cosine"):
                     yield per_fold_profile(f"{prefix}_{kind}_{src}_{text}", src, kind, text,
-                                           base=base, phase="pflvl4", dtwpt_level=4)
+                                           base=base, phase="pflvl4", dtwpt_level=_pflvl4_level)
     for phase, (base, prefix, sources) in WORLD_GRIDS.items():
         for src in sources:
             for scope in ("probes", "test"):

@@ -46,7 +46,10 @@ import math
 import os
 import sys
 
-ALPHA = 0.05
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib")))
+import thesis_parameters as _tp  # noqa: E402
+
+ALPHA = _tp.load().get("report.statistics.alpha")
 CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag")
 BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 TEXTS = ("dep", "indep")

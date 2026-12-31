@@ -38,15 +38,20 @@ import statistics
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "lib"))
 from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
 
-MARGIN = 0.01
-REPEATS = 3
-FOLDS = 5
+_PARAMS = _tp.load()
+MARGIN = _PARAMS.get("report.identity_pilot.margin")
+REPEATS = _PARAMS.get("experiment.seed.repeats")
+FOLDS = _PARAMS.get("experiment.folds.outer")
 KINDS = ("cosine", "dsnn")
 SCOPES = ("probes", "test")
 # Two-sided 95 % Student t quantiles (df = n - 1), the only n this pilot has.
-T95 = {14: 2.1447866879}
+from scipy import stats as _stats
+_ALPHA = _PARAMS.get("report.statistics.alpha")
+T95 = {14: float(_stats.t.ppf(1.0 - _ALPHA / 2.0, 14))}
 TEST_OVER_TRAIN = 1.0 / (FOLDS - 1)   # one fold tests, the other four train
 
 

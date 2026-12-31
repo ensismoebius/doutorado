@@ -40,13 +40,17 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E402
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
 
-ALPHA = 0.05
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+ALPHA = _PARAMS.get("report.statistics.alpha")
 VOICE_LABEL = {"clean": "limpa", "probes": "sussurro (sondas)", "test": "sussurro (cadastro e sondas)"}  # no comma: LaTeX drops such a row in silence
 NETWORK_LABEL = {"dsnn": "DSNN", "ann": "Rede gêmea", "cosine": "Cosseno"}
 SOURCE_LABEL = {"all_clean": "todas", "voice": "voz", "earlypron": "fusão precoce", "latepron": "fusão tardia"}
-REPS = (0, 1, 2)
-FOLDS = (0, 1, 2, 3, 4)
-K_FOLDS = 5
+K_FOLDS = _PARAMS.get("experiment.folds.outer")
+REPS = tuple(range(_PARAMS.get("experiment.seed.repeats")))
+FOLDS = tuple(range(K_FOLDS))
 CLFS = ("dsnn", "ann", "cosine")
 TEXTS = ("dep", "indep")
 BASE_LABEL = {"coretto": "Pressel Coretto", "biomex": "BIOMEX-DB"}
@@ -54,7 +58,7 @@ CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "lat
 BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 WHISPER_SOURCES = ("voice", "earlypron", "latepron")
 WHISPER_SCOPES = ("probes", "test")
-WHISPER_LEVELS = (25, 50, 75, 100)
+WHISPER_LEVELS = tuple(int(x * 100) for x in _PARAMS.get("experiment.dysphonia.whisper_levels"))
 
 
 def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> dict:

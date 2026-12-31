@@ -39,6 +39,12 @@ if str(HERE) not in sys.path:
 import thesis_plot_style as tps
 
 
+FS = 200.0
+N = 2048
+FREQS = (12.5, 37.5, 62.5, 87.5)
+WAVELET = "dmey"
+
+
 def quarter_peak_and_share(c: np.ndarray) -> tuple[int, float]:
     qc = len(c) // 4
     energies = [float(np.sum(c[j * qc : (j + 1) * qc] ** 2)) for j in range(4)]
@@ -52,17 +58,20 @@ def zcr(v: np.ndarray) -> int:
 
 
 def main():
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", type=Path, default=HERE)
+    args = ap.parse_args()
     tps.apply()
     C = tps.OKABE
 
-    fs = 200.0
-    N = 2048
+    fs = FS
     half = N // 2   # 1024
     q = N // 4      # 512 samples per pulse (also Level-2 sub-band length)
     t = np.arange(N) / fs
     win = np.hanning(q)
 
-    freqs = [12.5, 37.5, 62.5, 87.5]
+    freqs = list(FREQS)
     pulse_colors = [C["blue"], C["green"], C["purple"], C["orange"]]
 
     x = np.zeros(N)
@@ -70,7 +79,7 @@ def main():
         sl = slice(i * q, (i + 1) * q)
         x[sl] = win * np.cos(2.0 * np.pi * f * t[sl])
 
-    wp = pywt.WaveletPacket(data=x, wavelet="dmey", mode="periodization", maxlevel=2)
+    wp = pywt.WaveletPacket(data=x, wavelet=WAVELET, mode="periodization", maxlevel=2)
     a1 = wp["a"].data
     d1 = wp["d"].data
     assert len(a1) == half and len(d1) == half
@@ -284,7 +293,7 @@ def main():
         ha="center", va="center", fontsize=7.6, color="#333333", linespacing=1.35,
     )
 
-    out_path = HERE / "waveletMirroring.pdf"
+    out_path = args.out_dir / "waveletMirroring.pdf"
     fig.savefig(out_path, metadata={"CreationDate": None, "ModDate": None})
     plt.close(fig)
     print(f"WROTE {out_path}")

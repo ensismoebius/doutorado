@@ -104,7 +104,10 @@ CV_LABELS = {"flat": "$k$-fold plano", "nested": "$k$-fold aninhado"}
 STD_LABELS = {"raw": "bruto", "std": "padronizado"}
 SCOPE_LABELS = {"probes": "só sondas", "test": "cadastro e sondas"}
 FAMILY_LABELS = {"hc": "Manual", "ae": "Autoencoder", "pca": "PCA"}
-LEVELS = (25, 50, 75, 100)
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+LEVELS = tuple(int(x * 100) for x in _tp.load().get("experiment.dysphonia.whisper_levels"))
 
 
 def fail(msg: str) -> None:

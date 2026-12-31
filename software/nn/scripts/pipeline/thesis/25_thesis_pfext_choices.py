@@ -26,8 +26,12 @@ _spec = importlib.util.spec_from_file_location("pool_choice", HERE / "20_thesis_
 POOL = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(POOL)
 
-REPS = (0, 1, 2)
-FOLDS = (0, 1, 2, 3, 4)
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+REPS = tuple(range(_PARAMS.get("experiment.seed.repeats")))
+FOLDS = tuple(range(_PARAMS.get("experiment.folds.outer")))
 
 SOURCES: Dict[Tuple[str, str], Tuple[str, str]] = {
     ("coretto2017", "hc"): ("perfold", "pf01_cmp-hc_voice_dep"),

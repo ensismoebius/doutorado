@@ -48,7 +48,11 @@ P00, P01, NEURONS = (load(n) for n in ("thesis_build_phase00_paraconsistent_tabl
                                        "13_thesis_neuron_ablation_tables"))
 SIGNALS = {"voice": "Voz", "eegpron": "EEG (fala pronunciada)", "eegimag": "EEG (fala imaginada)"}
 BASES = {"co": ("Pressel Coretto", "pfae", tuple(SIGNALS)), "bx": ("BIOMEX-DB", "pfbxae", ("voice", "eegpron"))}
-FOLDS = 15  # 5 folds x 3 repetitions
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+FOLDS = _PARAMS.get("experiment.folds.outer") * _PARAMS.get("experiment.seed.repeats")  # outer folds x repetitions
 WHOLE_BASE = ("phase00", "p00depth")  # the autoencoders with 2 encoder layers, and with 3 to 6
 TOLERANCE = 0.005  # as 14_: the poisson code gives slightly other numbers on another kind of processor
 
@@ -156,7 +160,7 @@ def within_folds():
     return found
 
 
-DEPTHS = range(2, 7)
+DEPTHS = (2, *tuple(_PARAMS.get("experiment.autoencoder.depths")))
 SIZE = "tiny"  # 8 values in the code layer
 ENCODERS = {"ann": "ann", "snn": "snn_latency"}
 

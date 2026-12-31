@@ -312,7 +312,8 @@ def test_an_answer_goes_into_the_command_as_one_word(tmp_path):
     assert "não tem" in guide.wrong_answer(ask, str(folder)) and "não existe" in guide.wrong_answer(ask, str(folder / "x")) and guide.wrong_answer(ask, "")
     (folder / "S01/S01_EEG.mat").touch()
     assert guide.wrong_answer(ask, str(folder)) == ""
-    box = next(b for n, b in guide.steps("stored", KNOWN)[3].commands)
+    step = next(s for s in guide.steps("stored", KNOWN) if any("coretto_folder" in str(b) for _, b in s.commands))
+    box = next(b for _, b in step.commands if "coretto_folder" in str(b))
     words = guide.engine.shlex.split(guide.box_of(box, {"coretto_folder": str(folder)}))
     assert words == [str(folder), f"{settings.DATABASES}/database.sqlite"]
 

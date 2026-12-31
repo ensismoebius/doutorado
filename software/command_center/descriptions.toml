@@ -223,6 +223,11 @@ what = "Calcula cada número dos exemplos resolvidos da tese, com todas as conta
 when = "Depois de mudar um exemplo no programa, ou se os perfis da Fase 00 mudarem."
 gives = "Um arquivo com os números, que os capítulos leem. Se uma conta feita com os valores arredondados der outro resultado, o programa para e avisa."
 
+["tables:initial_firing_rate"]
+what = "Sorteia muitas vezes os pesos iniciais da primeira camada do SNN-AE e mede quantos neurônios disparam quando ela recebe gravações reais, antes de qualquer treino."
+when = "Depois de mudar no arquivo de parâmetros a quantidade de sorteios ou as escalas da entrada, ou se os perfis da Fase 00 mudarem."
+gives = "Um arquivo com a taxa média de disparo de cada sinal em cada escala da entrada. O capítulo 2 usa esses valores."
+
 ["tables:authentication_example"]
 what = "Acompanha uma dobra real da tese, das escolhas do extrator e da rede até uma autenticação, e guarda os valores que as figuras mostram."
 when = "Depois que os experimentos com escolha em cada dobra forem refeitos."
@@ -835,8 +840,8 @@ confirm = "É uma busca demorada, que ocupa este computador."
 
 ["other_pipeline:parameter_decisions"]
 label = "Conferir os parâmetros escolhidos pelos testes"
-what = "Confere se cada experimento rodou com os parâmetros que os testes escolheram, como o tamanho da janela e a configuração da rede."
-when = "Depois que um teste de parâmetro terminar. Se ele escolheu um valor novo, este comando diz o que precisa rodar de novo."
+what = "Confere se cada experimento rodou com os parâmetros que os testes escolheram, como o tamanho da janela e a configuração da rede. Confere também se os resultados guardados combinam com o arquivo de parâmetros da tese (thesis_parameters.toml)."
+when = "Depois que um teste de parâmetro terminar, ou depois de mudar um valor no arquivo de parâmetros. Se um valor mudou, este comando diz quais experimentos precisam rodar de novo."
 gives = "Uma lista na saída com a situação de cada experimento. Nada é alterado."
 
 ["other_pipeline_thesis:00_thesis_generate_profiles"]

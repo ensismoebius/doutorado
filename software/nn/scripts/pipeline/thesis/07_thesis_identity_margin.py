@@ -54,7 +54,11 @@ import json
 import math
 import statistics
 
-T95_DF14 = 2.1447866879   # two-sided 95 % Student t, df 14 (15 speakers)
+from scipy import stats as _stats
+import os as _os0, sys as _sys0
+_sys0.path.insert(0, _os0.path.join(_os0.path.dirname(_os0.path.dirname(_os0.path.dirname(_os0.path.abspath(__file__)))), "lib"))
+import thesis_parameters as _tp0  # noqa: E402
+T95_DF14 = float(_stats.t.ppf(1.0 - _tp0.load().get("report.statistics.alpha") / 2.0, 14))
 
 
 def read(path):
@@ -127,7 +131,12 @@ def interval(means):
     return m, m - half, m + half
 
 
-DESCRIPTORS = ("energy", "zcr", "entropy", "teager", "jitter", "shimmer")
+import os as _os
+import sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))), "lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+DESCRIPTORS = tuple(_tp.load().get("experiment.dtwpt.descriptors"))
 
 
 def exploratory(meta, clean, control, whisper):

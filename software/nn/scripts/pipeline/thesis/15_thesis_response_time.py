@@ -57,8 +57,12 @@ PROGRESS = CROSS / "progress.json"  # what is being measured now
 OUT = NN / "results/thesis/response_time"
 PROFILES = NN / "src/experiments/thesis/profiles"
 TABLES = NN.parents[1] / "documentation/00-thesis/monography/tables"
-LIMIT_MS = 2000.0
-REPEATS = 20
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+LIMIT_MS = _PARAMS.get("report.response_time.limit_ms")
+REPEATS = _PARAMS.get("report.response_time.repeats")
 IMAGE = "nn-raspberry-pi3-build"
 PROCESSOR = "cortex-a53"
 # The compiler and the libraries of the device's own system (Raspberry Pi OS, Debian 13).

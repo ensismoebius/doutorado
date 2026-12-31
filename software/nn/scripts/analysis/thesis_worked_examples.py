@@ -12,18 +12,84 @@ if the exact calculation would print another number, the script stops.
 Usage (from software/nn):
     python3 scripts/analysis/thesis_worked_examples.py \\
         --phase00-profiles src/experiments/thesis/profiles/phase00 \\
+        --perfold-profiles src/experiments/thesis/profiles/perfold \\
+        --base-facts results/thesis/base_facts.csv \\
+        --db /path/to/database.sqlite \\
         --out ../../documentation/00-thesis/monography/tables/thesis_worked_examples.tex
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import importlib.util
 import json
 import math
 import pathlib
+import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 
-PIPELINE = pathlib.Path(__file__).resolve().parents[1] / "pipeline/thesis"
+NN = pathlib.Path(__file__).resolve().parents[2]
+REPO = NN.parents[1]
+PIPELINE = NN / "scripts/pipeline/thesis"
+IMAGES = REPO / "documentation/00-thesis/monography/images"
+
+
+def fail(msg: str) -> None:
+    sys.exit(f"[worked-examples] {msg}")
+
+
+def cpp_const(rel_path: str, name: str) -> float:
+    path = NN / rel_path
+    if not path.exists():
+        fail(f"missing C++ source: {path}")
+    text = path.read_text(encoding="utf-8")
+    m = re.search(rf"constexpr\s+double\s+{re.escape(name)}\s*=\s*([0-9.eE+-]+)\s*;", text)
+    if not m:
+        fail(f"{rel_path}: constant {name} not found")
+    return float(m.group(1))
+
+
+def base_facts(base_facts_path: pathlib.Path) -> dict[str, str]:
+    if not base_facts_path.exists():
+        fail(f"missing base facts: {base_facts_path}")
+    with base_facts_path.open(encoding="utf-8") as f:
+        return {r["key"]: r["value"] for r in csv.DictReader(f)}
+
+
+def fmt_num(value: float | int, decimals: int | None = None) -> str:
+    """Format a number for LaTeX prose/equations with Brazilian decimal comma."""
+    if decimals is None:
+        if isinstance(value, int) or float(value).is_integer():
+            return str(int(round(value)))
+        s = f"{Decimal(str(float(value))).normalize():f}"
+    else:
+        q = Decimal(10) ** (-decimals)
+        s = f"{Decimal(repr(float(value))).quantize(q, rounding=ROUND_HALF_UP):f}"
+        if s == "-0" or s == f"-0.{'0' * decimals}":
+            s = s[1:]
+    return s.replace(".", "{,}")
+
+
+def fmt_paren(value: float | int, decimals: int | None = None) -> str:
+    """Format a number, wrapping negative values in parentheses."""
+    s = fmt_num(value, decimals)
+    return f"({s})" if float(value) < 0 else s
+
+
+def voice_level(perfold_profiles: pathlib.Path) -> int:
+    prof_path = perfold_profiles / "pf01_dsnn_voice_dep.json"
+    if not prof_path.exists():
+        fail(f"missing profile: {prof_path}")
+    prof = json.loads(prof_path.read_text(encoding="utf-8"))
+    levels = {
+        int(c["feature_extraction"]["handcrafted"]["dtwpt_level"])
+        for c in prof["selection"]["extractor_candidates"]
+        if c["feature_extraction"]["strategy"] == "handcrafted"
+    }
+    if len(levels) != 1:
+        fail(f"expected single voice dtwpt_level in {prof_path}, got {sorted(levels)}")
+    return levels.pop()
 
 
 def load(name: str):
@@ -33,18 +99,31 @@ def load(name: str):
     return module
 
 
+def rounded(value: float, digits: int) -> str:
+    """Rounded as people do by hand: a half goes away from zero (0.19135 -> 0.1914). Python would look at the binary value and give 0.1913."""
+    shown = Decimal(repr(round(value, 12))).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+    return f"{abs(shown) if shown == 0 else shown:.{digits}f}"
+
+
 class Example:
     """The terms of one example. `put` prints a value and gives back the printed one, for the next step."""
 
     def __init__(self, name: str) -> None:
-        self.name, self.keys = name, {}
+        self.name, self.keys, self.raw_keys = name, {}, set()
 
     def put(self, term: str, value: float, digits: int | None = None, exact: float | None = None) -> float:
-        text = f"{value:g}" if digits is None else f"{value:.{digits}f}"
-        if exact is not None and f"{exact:.{digits}f}" != text:
-            sys.exit(f"[worked-examples] {self.name}.{term}: the printed steps give {text}, the exact calculation {exact:.{digits}f}")
+        text = f"{value:g}" if digits is None else rounded(value, digits)
+        if exact is not None and rounded(exact, digits) != text:
+            sys.exit(f"[worked-examples] {self.name}.{term}: the printed steps give {text}, the exact calculation {rounded(exact, digits)}")
         self.keys[f"ex.{self.name}.{term}"] = text
         return float(text)
+
+    def put_text(self, term: str, text: str) -> str:
+        """Store pre-formatted LaTeX text (e.g. a table row or thin-space integer) verbatim without `.` -> `{,}` conversion."""
+        key = f"ex.{self.name}.{term}"
+        self.keys[key] = text
+        self.raw_keys.add(key)
+        return text
 
 
 def constant_extractor() -> Example:
@@ -183,16 +262,33 @@ def classic_reference() -> Example:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Write the numbers of the worked examples of the thesis.")
     ap.add_argument("--phase00-profiles", type=pathlib.Path, required=True)
+    ap.add_argument("--perfold-profiles", type=pathlib.Path, required=True)
+    ap.add_argument("--base-facts", type=pathlib.Path, required=True)
+    ap.add_argument("--db", type=pathlib.Path, required=True)
     ap.add_argument("--out", type=pathlib.Path, required=True)
     args = ap.parse_args()
-    examples = [constant_extractor(), short_vectors(), l2_penalty(), weight_decay(), sparsity(), firing_rate(args.phase00_profiles),
-                score_normalization(), classic_reference()]
+    here = str(pathlib.Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import thesis_worked_examples_ch2 as ch2
+    import thesis_worked_examples_paraconsistent as para
+    import thesis_worked_examples_snn as snn
+    import thesis_worked_examples_training as training
+    snn_exs = snn.examples()
+    lif_beta = float(snn_exs[1].keys["ex.lif.beta"])
+    examples = ([constant_extractor(), short_vectors(), l2_penalty(), weight_decay(), sparsity(), firing_rate(args.phase00_profiles),
+                 score_normalization(), classic_reference()]
+                + ch2.examples(args.db, args.base_facts, args.perfold_profiles)
+                + para.examples()
+                + snn_exs
+                + training.examples(beta_r=lif_beta))
     lines = ["% GENERATED by software/nn/scripts/analysis/thesis_worked_examples.py. Do not edit: re-run it.",
              "% Every number of the worked examples; read with \\tn{ex.<example>.<term>}."]
     count = 0
     for example in examples:
         for key, text in example.keys.items():
-            lines.append(f"\\expandafter\\def\\csname tn@{key}\\endcsname{{{text.replace('.', '{,}')}}}%")
+            pt_text = text if key in example.raw_keys else text.replace(".", "{,}")
+            lines.append(f"\\expandafter\\def\\csname tn@{key}\\endcsname{{{pt_text}}}%")
             lines.append(f"\\expandafter\\def\\csname tnen@{key}\\endcsname{{{text}}}%")
             count += 1
     args.out.write_text("\n".join(lines) + "\n", encoding="utf-8")

@@ -39,6 +39,19 @@ time = "Semanas. São cerca de 5 400 horas de processador, por isso é preciso t
 # ── Prepare the computer ─────────────────────────────────────────────────────────────────────
 
 [[step]]
+key = "parameters"
+chapter = "Preparar o computador"
+title = "Parâmetros da tese (primeiro passo para testar outro valor)"
+paths = ["stored", "scratch"]
+optional = ["stored", "scratch"]
+what = "Todos os parâmetros escolhidos para a tese ficam em um único arquivo: software/nn/src/experiments/thesis/thesis_parameters.toml. Para testar outro valor, edite esse arquivo primeiro e rode a conferência."
+why = "Se um valor de [experiment] mudar sem rodar de novo os experimentos que o usam, a conferência para e mostra exatamente qual chave mudou e quais fases precisam rodar outra vez."
+gives = "A confirmação de que os resultados guardados combinam com os parâmetros do arquivo, ou a lista das fases que ficaram desatualizadas."
+time = "Menos de 2 minutos."
+commands = [["other_pipeline:parameter_decisions", "--check"]]
+care = "Valores em [report] mudam apenas estatísticas, tabelas, figuras e contas rápidas neste computador. Valores em [experiment] exigem gerar os perfis e rodar de novo as fases afetadas."
+
+[[step]]
 key = "programs"
 chapter = "Preparar o computador"
 title = "Programas e pacotes"

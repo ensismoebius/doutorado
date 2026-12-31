@@ -150,7 +150,12 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from parameter_decisions import DecisionError, require_applied, require_current_profiles  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "lib"))
+from parameter_decisions import DecisionError, require_applied, require_current_parameters, require_current_profiles  # noqa: E402
+from derived_manifest import require_fresh as require_fresh_derived  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
 
 HERE = pathlib.Path(__file__).resolve().parent
 THESIS_TABLES = HERE.parents[4] / "documentation/00-thesis/monography/tables"
@@ -235,18 +240,7 @@ class Numbers:
 RANK = load("01_thesis_phase00_rank")
 NEURON_TABLES = load("13_thesis_neuron_ablation_tables")
 PROFILES = load("00_thesis_generate_profiles")
-# The Coretto rates the DTWPT works at (ThesisDatasetView; BIOMEX-DB is written at the same):
-# a level-L sub-band is f_Nyq / 2^L wide.
-NYQUIST_HZ = {"voice": 22050.0, "eegpron": 512.0, "eegimag": 512.0}
-
-
-# The perceptual grouping of the sub-bands (ch. 2, sec:agrupamentoEscala and sec:escalaEeg,
-# tab:gruposEscala and tab:intervalosEegVoz), recomputed exactly as group_by_scale() in
-# ThesisHandcraftedFeatures.cpp: each sub-band's centre (p + 1/2) f_Nyq / 2^L is mapped by the
-# scale, normalised by the scale at Nyquist, times the bin count, truncated, clamped (the clamp
-# never acts: the last centre is below Nyquist); empty bins are dropped. The thesis numbers
-# sub-bands and intervals from 1 (eq:binEscala adds the 1).
-SCALE_BINS = {"bark": 24, "mel": 20}
+from signal_facts import NYQUIST_HZ, SCALE_BINS  # noqa: E402
 
 
 def hz_to_scale(scale: str, f: float) -> float:
@@ -1535,9 +1529,12 @@ def identity_margin(n: Numbers, path: pathlib.Path) -> None:
 
 
 WORLD_BASES = {"coretto2017": "co", "biomex2021": "bx"}
-WORLD_LEVELS = ["rough-j05", "rough-j1", "rough-j2", "rough-j4", "rough-j7",
-                "tremor-d2", "tremor-d4", "tremor-d10", "jump-r05", "jump-r1", "jump-r2",
-                "aphonic-r05", "aphonic-r1", "aphonic-r2"]
+WORLD_LEVELS = (
+    [f"rough-j{str(j).replace('.', '')}" for j, _ in _PARAMS.get("experiment.dysphonia.world_rough_targets")]
+    + [f"tremor-d{d}" for d in _PARAMS.get("experiment.dysphonia.world_tremor_depths_pct")]
+    + [f"{short}-r{str(r).replace('.', '')}" for short in ("jump", "aphonic")
+       for r in _PARAMS.get("experiment.dysphonia.world_break_rates_per_s")]
+)
 
 
 def world_analysis(n: Numbers, out_dir: pathlib.Path) -> None:
@@ -1803,7 +1800,7 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
 # The learning-rate-scale ablation: the scales it ran (tools/thesis_snn_lr_scale_ablation.cpp) and
 # the key each gets. 0.1 is the thesis's value and the reference of the tests.
 LRS_SCALES = {"s0": 0.0, "s001": 0.01, "s01": 0.1, "s1": 1.0, "s10": 10.0}
-LRS_FOLDS = 5
+LRS_FOLDS = _PARAMS.get("experiment.folds.outer")
 
 
 def snn_lr_ablation(n: Numbers, path: pathlib.Path, draft: bool = False) -> None:
@@ -2352,6 +2349,39 @@ def classic_reference(n: Numbers, results_root: pathlib.Path) -> None:
     n.num("ubm.chance", program.CHANCE, 1)
     features, _, _ = program.extract_mfcc_vad_quiet(np.random.default_rng(0).normal(size=program.FS))
     n.count("ubm.coefficients", features.shape[1] // 2)  # the other half is how each one changes over time
+
+
+def encoder_activity(n: Numbers, results_root: pathlib.Path) -> None:
+    """fire.*: how much the first encoder layer of the SNN-AE fires before training (ch2 sec:snnAeFrReg), from
+    thesis_initial_firing_rate.py; collapse.*: the SNN-AE runs that ended with alpha = beta = 1."""
+    with (results_root / "initial_firing_rate.csv").open(encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    for r in rows:
+        n.num(f"fire.{r['signal']}.x{r['scale']}", 100 * float(r["mean"]), 1)
+        if r["scale"] == "1":
+            n.num(f"fire.{r['signal']}.below", 100 * float(r["share_below_rmin"]), 1)
+    sys.path.insert(0, str(HERE.parents[1] / "analysis"))
+    import thesis_initial_firing_rate as program
+    n.count("fire.draws", program.DRAWS)
+    n.count("fire.batch", program.BATCH)
+    collapsed = []
+    for phase, key in (("phase00", "two"), ("p00depth", "deep")):
+        runs = sorted((results_root / phase).glob("e05_*_ae_snn_*_summary.json"))
+        if not runs:
+            fail(f"{results_root / phase}: no SNN-AE run to count the collapses in")
+        done = [json.loads(p.read_text(encoding="utf-8")) for p in runs]
+        gone = [d for d in done if d["best_alpha"] == d["best_beta"] == 1.0]
+        n.count(f"collapse.{key}.runs", len(done))
+        n.count(f"collapse.{key}.n", len(gone))
+        collapsed += gone
+    encoders = [d["config"]["feature_extraction"]["autoencoder"] for d in collapsed]
+    layers = [len(a["encoder_layer_spec"]) for a in encoders]
+    n.count("collapse.layers.min", min(layers))
+    n.count("collapse.layers.max", max(layers))
+    n.count("collapse.voice", sum(d["modality"] != "eeg" for d in collapsed))
+    n.count("collapse.not.direct", sum(a["encoding"] != "direct" for a in encoders))
+    n.count("collapse.unregularized", sum(not a["firing_rate_reg_lambda"] > 0 for a in encoders))
+    n.num("collapse.d10", max(d["best_d_truth"] for d in collapsed))
 
 
 def tdbn_ablation(n: Numbers, report: pathlib.Path) -> None:
@@ -3165,6 +3195,14 @@ CLAIMS = [
      and v("ubm.bx.indep.x.dsnn.change") == min(v(f"ubm.{b}.{m}.x.dsnn.change") for b in ("co", "bx") for m in ("dep", "indep"))
      and v("ubm.quiet.bx.dep.pholm") < 0.05 and v("ubm.quiet.bx.indep.pholm") < 0.05 and v("ubm.quiet.max") < v("ubm.chance")
      and v("ubm.quiet.co.dep.pholm") >= 0.05 and v("ubm.quiet.co.indep.pholm") >= 0.05),
+    ("ch2 the encoder of the SNN-AE hardly fires before training: below r_min in every draw of the EEG signals and in nearly all "
+     "of the voice; the runs that collapsed were all EEG, direct encoding, 5 or 6 layers and regularized, none with two layers; "
+     "D(1,0) puts a collapsed model ahead of the best handcrafted extractor of the pronounced EEG, and the penalized distance behind",
+     lambda v, t: max(v(f"fire.{s}.x1") for s in SIGNALS) < 3 and v("fire.voice.below") > 99
+     and v("fire.eegpron.below") == v("fire.eegimag.below") == 100
+     and v("collapse.two.n") == v("collapse.voice") == v("collapse.not.direct") == v("collapse.unregularized") == 0
+     and (v("collapse.layers.min"), v("collapse.layers.max")) == (5, 6)
+     and v("collapse.d10") < v("p00.eegpron.best.hc.d") and v("p00.eegpron.best.hc.dpen") < 2),
     ("ch4 score normalization: no effect in the 6 comparisons with clean voice nor in the 12 with whisper; the EER fell in the 6, "
      "fell in some and rose in the others of the 12, and rose on average in the inner rounds",
      lambda v, t: (v("snorm.clean.n"), v("snorm.whisper.n")) == (6, 12) and v("snorm.clean.significant") == v("snorm.whisper.significant") == 0
@@ -3700,10 +3738,12 @@ def main() -> int:
     try:
         require_applied()  # no number from a run made with a parameter that its test did not choose
         root = pathlib.Path(args.level_results).resolve()  # nor from one made with another profile than today's
+        require_current_parameters(results_root=root)  # nor from a TOML edit without regenerating/rerunning
+        require_fresh_derived()  # nor from outdated derived CSV/JSON/tex files
         for name, _, source in RESULTS_LAYOUT:
             if source != "probe":  # the probe keeps its own profiles
                 require_current_profiles(sorted((root / name).glob("*_summary.json")))
-    except DecisionError as e:
+    except (DecisionError, RuntimeError) as e:
         if args.draft:
             print(f"[text-numbers] DRAFT WARNING: {e}", file=sys.stderr)
         else:
@@ -3744,6 +3784,7 @@ def main() -> int:
     residual_connection(n, pathlib.Path(args.level_results))
     score_normalization(n, pathlib.Path(args.level_results))
     classic_reference(n, pathlib.Path(args.level_results))
+    encoder_activity(n, pathlib.Path(args.level_results))
     autoencoder_quality(n)
     memory_price(n, pathlib.Path(args.level_results))
     neuron_ablation_design(n, pathlib.Path(args.level_profiles), args.surrogates)

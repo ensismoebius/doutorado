@@ -67,10 +67,14 @@ import sys
 import numpy as np
 
 HERE = pathlib.Path(__file__).resolve().parent
-ROUGH = ["rough-j05", "rough-j1", "rough-j2", "rough-j4", "rough-j7"]
-PERMUTATIONS = 100000
-SEED = 20261117
-ALPHA = 0.05
+sys.path.insert(0, str(HERE.parents[1] / "lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+ROUGH = [f"rough-j{str(j).replace('.', '')}" for j, _ in _PARAMS.get("experiment.dysphonia.world_rough_targets")]
+PERMUTATIONS = _PARAMS.get("report.world_floor.permutations")
+SEED = _PARAMS.get("report.world_floor.seed")
+ALPHA = _PARAMS.get("report.statistics.alpha")
 CONFIRMATORY = "biomex2021"
 
 

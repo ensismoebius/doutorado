@@ -36,9 +36,14 @@ CB_BLUE = (0 / 255, 114 / 255, 178 / 255)
 CB_VERMILLION = (213 / 255, 94 / 255, 0 / 255)
 CB_GREY = (120 / 255, 120 / 255, 120 / 255)
 
-NYQUIST_HZ = {"voz": 22050.0, "EEG": 512.0}   # metade de 44100 e de 1024 amostras por segundo
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[4] / "software/nn/scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+from signal_facts import NYQUIST_HZ as _NYQ  # noqa: E402
+
+NYQUIST_HZ = {"voz": _NYQ["voice"], "EEG": _NYQ["eegpron"]}   # metade de 44100 e de 1024 amostras por segundo
 COLOR = {"voz": CB_VERMILLION, "EEG": CB_BLUE}
-LEVEL = 4                                      # 2^4 = 16 sub-bandas
+LEVEL = _tp.load().get("experiment.selection.pflvl4_dtwpt_level")   # 2^4 = 16 sub-bandas
 
 
 def bark(f):

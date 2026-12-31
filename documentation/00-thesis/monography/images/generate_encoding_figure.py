@@ -36,7 +36,11 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 import numpy as np  # noqa: E402
 
-T = 16                      # time_steps dos perfis (00_thesis_generate_profiles.py)
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[4] / "software/nn/scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+T = _tp.load().get("experiment.autoencoder.snn_time_steps")
 VALUES = np.linspace(0.0, 1.0, 8)[::-1]   # de cima para baixo: do maior ao menor
 SEED = 3
 

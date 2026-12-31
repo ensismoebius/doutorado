@@ -23,7 +23,11 @@ import re
 from fractions import Fraction
 
 NYQUIST = Fraction(22050)
-LEVEL = 4
+import pathlib as _pl, sys as _sys
+_sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[4] / "software/nn/scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+LEVEL = _tp.load().get("experiment.dtwpt.level_voice")
 MEL_EDGES = [20, 160, 394, 670, 1000, 1420, 1900, 2450, 3120, 4000, 5100, 6600, 9000, 14000]
 BARK_EDGES = [20, 100, 200, 300, 400, 510, 630, 770, 920, 1080, 1270, 1480, 1720, 2000, 2320,
               2700, 3150, 3700, 4400, 5300, 6400, 7700, 9500, 12000, 15500]

@@ -73,6 +73,11 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "lib")))
+import thesis_parameters as _tp  # noqa: E402
+
+_ALPHA = _tp.load().get("report.statistics.alpha")
+
 try:
     import numpy as np
     from scipy import stats
@@ -361,7 +366,7 @@ def main() -> int:
     for c, (test, p, d, note) in tested.items():
         dmean = mean_of(c) - mean_of(ref)
         ph = p_holm.get(c)
-        star = "  *" if (ph is not None and ph < 0.05) else ""
+        star = "  *" if (ph is not None and ph < _ALPHA) else ""
         print(f"{c[:44]:<44} {dmean:>9.4f} {fmt(d, '9.3f'):>9} {fmt(p, '10.4g'):>10} "
               f"{fmt(ph, '10.4g'):>10}  {test}{star}{'  [' + note + ']' if note else ''}")
         rows.append({
@@ -370,11 +375,11 @@ def main() -> int:
             "mean_ref": mean_of(ref), "mean_cond": mean_of(c), "delta_mean": dmean,
             "cohens_d": "" if d is None else d, "p_value": "" if p is None else p,
             "p_holm": "" if ph is None else ph, "holm_family_size": len(p_holm),
-            "test": test, "significant_0.05": "" if ph is None else int(ph < 0.05),
+            "test": test, "significant_0.05": "" if ph is None else int(ph < _ALPHA),
             "note": note,
         })
 
-    print(f"\n  * p_holm < 0.05 (Holm over the {len(p_holm)} tested comparisons).  "
+    print(f"\n  * p_holm < {_ALPHA} (Holm over the {len(p_holm)} tested comparisons).  "
           f"Δmean = condition − reference.  cohens_d > 0 ⇒ condition's {args.metric} is "
           f"larger than the reference's.")
     if args.reference == "best":

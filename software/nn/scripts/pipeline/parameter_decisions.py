@@ -32,6 +32,7 @@ import json
 import pathlib
 import re
 import sys
+import tempfile
 from collections.abc import Callable
 
 NN = pathlib.Path(__file__).resolve().parents[2]
@@ -523,17 +524,244 @@ def require_applied(only=None, root=NN):
                             "\nRun those experiments again with the chosen values, then this script.")
 
 
+# Config JSON path -> TOML key in src/experiments/thesis/thesis_parameters.toml (used for readable diagnostics).
+TOML_KEY_FOR_CONFIG = {
+    "training.snn_time_steps": "experiment.dsnn.snn_time_steps",
+    "training.membrane_reset": "experiment.dsnn.membrane_reset",
+    "training.surrogate": "experiment.dsnn.surrogate",
+    "training.activation": "experiment.ann.activation",
+    "training.epochs": "experiment.training.epochs_fixed",
+    "training.samples_per_batch": "experiment.training.batch_size",
+    "training.optimizer_type": "experiment.training.optimizer",
+    "training.learning_rate": "experiment.training.learning_rate",
+    "training.weight_decay": "experiment.training.weight_decay",
+    "training.gradient_clip_norm": "experiment.training.gradient_clip_norm",
+    "training.early_stop_patience": "experiment.training.early_stop_patience",
+    "dataset.eeg_pairing_seed": "experiment.seed.eeg_pairing",
+    "dataset.cv_folds": "experiment.folds.outer",
+    "degradation.seed": "experiment.seed.degradation",
+    "feature_extraction.autoencoder.snn_time_steps": "experiment.autoencoder.snn_time_steps",
+    "feature_extraction.autoencoder.vth": "experiment.autoencoder.vth_direct / vth_temporal",
+    "feature_extraction.autoencoder.firing_rate_reg_lambda": "experiment.autoencoder.firing_rate_reg_lambda",
+    "feature_extraction.autoencoder.firing_rate_min": "experiment.autoencoder.firing_rate_min",
+    "feature_extraction.autoencoder.firing_rate_max": "experiment.autoencoder.firing_rate_max",
+    "feature_extraction.autoencoder.epochs": "experiment.autoencoder.epochs",
+    "feature_extraction.autoencoder.learning_rate": "experiment.autoencoder.learning_rate",
+    "feature_extraction.autoencoder.samples_per_batch": "experiment.autoencoder.batch_size",
+    "feature_extraction.autoencoder.optimizer_type": "experiment.autoencoder.optimizer",
+    "feature_extraction.autoencoder.gradient_clip_norm": "experiment.autoencoder.gradient_clip_norm",
+    "feature_extraction.handcrafted.dtwpt_level": "experiment.dtwpt.level_*",
+    "feature_extraction.handcrafted.frame_samples": "experiment.dtwpt.frame_samples",
+    "feature_extraction.handcrafted.hop_samples": "experiment.dtwpt.hop_samples",
+}
+
+
+def _manifest_args(profiles_dir: pathlib.Path) -> tuple[str, str, str]:
+    manifest = profiles_dir / "profiles.manifest"
+    if not manifest.is_file():
+        raise DecisionError(f"{manifest}: missing profiles.manifest; run 00_thesis_generate_profiles.py first.")
+    winners = fused = calibration = None
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# winners:"):
+            parts = line.split()
+            winners, fused = parts[2], parts[-1]
+        elif line.startswith("# calibration:"):
+            calibration = line.split()[2]
+    if not winners or not fused or not calibration:
+        raise DecisionError(f"{manifest}: could not read winners/fused/calibration headers.")
+    return winners, fused, calibration
+
+
+# Explicit allowlist of folders under results/thesis/ that intentionally have no generated profiles.
+SKIP_RESULT_DIRS = frozenset({
+    "ablation_snn_lr_scale",
+    "authentication_example",
+    "dysphonia_calibration",
+    "identity_margin",
+    "p00probe",
+    "pca_sizes",
+    "pfskip_report",
+    "pftdbn_report",
+    "pool_choice",
+    "response_time",
+    "snorm_report",
+    "ubm_reference",
+    "world_analysis",
+    "world_margin",
+})
+
+
+def _diff_toml_keys(toml_a: pathlib.Path, toml_b: pathlib.Path) -> list[str]:
+    import tomllib
+    def _flat(d, prefix=""):
+        out = {}
+        for k, v in d.items():
+            full = f"{prefix}.{k}" if prefix else k
+            if isinstance(v, dict):
+                out.update(_flat(v, full))
+            else:
+                out[full] = v
+        return out
+    a = _flat(tomllib.loads(toml_a.read_text(encoding="utf-8")))
+    b = _flat(tomllib.loads(toml_b.read_text(encoding="utf-8")))
+    lines = []
+    for k in sorted(set(a) | set(b)):
+        if a.get(k) != b.get(k):
+            lines.append(f"{k}: current={a.get(k)!r}, edited={b.get(k)!r}")
+    return lines
+
+
+def _generate_expected_profiles(toml_path: pathlib.Path, out_dir: pathlib.Path, root: pathlib.Path) -> None:
+    import importlib.util
+    lib_dir = str(root / "scripts" / "lib")
+    pipe_dir = str(root / "scripts" / "pipeline")
+    if lib_dir not in sys.path:
+        sys.path.insert(0, lib_dir)
+    if pipe_dir not in sys.path:
+        sys.path.insert(0, pipe_dir)
+    import thesis_parameters as tp  # noqa: E402
+
+    winners, fused, calibration = _manifest_args(root / PROFILES)
+    gen_py = root / "scripts" / "pipeline" / "thesis" / "00_thesis_generate_profiles.py"
+    orig_load = tp.load
+    orig_argv = list(sys.argv)
+    tp.load = lambda path=None: orig_load(toml_path)
+    try:
+        spec = importlib.util.spec_from_file_location("_gen_check_params", gen_py)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.PROFILES = str(out_dir)
+        sys.argv = [
+            str(gen_py),
+            "--winners", str(root / winners),
+            "--fused", fused,
+            "--calibration", str(root / calibration),
+            "--decisions-dir", str(root / CHOICES),
+        ]
+        # Suppress generator stdout banner during gate checks.
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            mod.main()
+    except SystemExit as e:
+        default_toml = root / "src/experiments/thesis/thesis_parameters.toml"
+        diffs = _diff_toml_keys(default_toml, toml_path) if toml_path.resolve() != default_toml.resolve() else []
+        detail = "; ".join(diffs) if diffs else "parameter file disagrees with stored decision files"
+        raise DecisionError(
+            f"cannot generate expected profiles from {toml_path} because a stored decision was made with the old value "
+            f"({detail}). Original error: {e}. "
+            "Rerun the deciding phase first (for example p00lvl/p00lvle -> pfae -> dependent phases), or restore the value."
+        ) from e
+    finally:
+        tp.load = orig_load
+        sys.argv = orig_argv
+
+
+def check_parameters(toml_path: pathlib.Path | str | None = None, root: pathlib.Path = NN,
+                     results_root: pathlib.Path | str | None = None) -> list[str]:
+    """Compare [experiment.*] values (via profiles generated from TOML) against stored thesis summaries.
+
+    Generating expected profiles from `toml_path` preserves intentional per-arm variations
+    (for example T = 8, 16, 32 in pfneuron). Returns formatted mismatch lines; [] when clean.
+    """
+    toml = pathlib.Path(toml_path) if toml_path is not None else root / "src/experiments/thesis/thesis_parameters.toml"
+    res = pathlib.Path(results_root) if results_root is not None else root / "results/thesis"
+    if not toml.is_file():
+        raise DecisionError(f"{toml}: parameter file not found.")
+    if not res.is_dir():
+        raise DecisionError(f"{res}: results directory not found (cannot verify thesis_parameters.toml without results).")
+
+    def _diff_pairs(profile, run, where=""):
+        if isinstance(profile, dict) and isinstance(run, dict):
+            for key in sorted({*profile, *run}):
+                name = f"{where}.{key}" if where else key
+                if key not in run or key not in profile:
+                    yield (name, run.get(key, "<missing>"), profile.get(key, "<missing>"))
+                else:
+                    yield from _diff_pairs(profile[key], run[key], name)
+        elif profile != run:
+            yield (where, run, profile)
+
+    grouped: dict[tuple[str, str, str], set[str]] = {}
+    counts: dict[tuple[str, str, str], int] = {}
+    with tempfile.TemporaryDirectory() as td:
+        expected_dir = pathlib.Path(td) / "profiles"
+        _generate_expected_profiles(toml, expected_dir, root)
+        for phase_dir in sorted(p for p in res.iterdir() if p.is_dir()):
+            exp_phase = expected_dir / phase_dir.name
+            if not exp_phase.is_dir():
+                if phase_dir.name in SKIP_RESULT_DIRS:
+                    continue
+                raise DecisionError(
+                    f"{phase_dir}: unknown folder in results/thesis/ with no generated profiles "
+                    "and not listed in SKIP_RESULT_DIRS. Add it explicitly or remove it."
+                )
+            for summary in sorted(phase_dir.glob("*_summary.json")):
+                m = re.fullmatch(r"e05_e05_(.+?)(?:_rep\d+)?_summary\.json", summary.name)
+                if not m:
+                    continue
+                exp_profile = exp_phase / f"{m[1]}.json"
+                if not exp_profile.is_file():
+                    key = ("<profile>", m[1], "missing from TOML-generated profiles")
+                    grouped.setdefault(key, set()).add(phase_dir.name)
+                    counts[key] = counts.get(key, 0) + 1
+                    continue
+                profile = _json(exp_profile)
+                run = _json(summary)["config"]
+                here, there = (
+                    {b: {k: v for k, v in block.items() if (b, k) not in OF_THE_RUN} if isinstance(block, dict) else block
+                     for b, block in _comparable(d).items()}
+                    for d in (profile, run)
+                )
+                if "seed_rule" not in there["experiment"]:
+                    trains = profile["classifier"]["enabled"] or profile["feature_extraction"]["strategy"] != "handcrafted"
+                    if not trains:
+                        here["experiment"].pop("seed_rule", None)
+                for path, old_v, new_v in _diff_pairs(here, there):
+                    toml_key = TOML_KEY_FOR_CONFIG.get(path)
+                    label = f"{toml_key} ({path})" if toml_key else path
+                    gkey = (label, repr(old_v)[:60], repr(new_v)[:60])
+                    grouped.setdefault(gkey, set()).add(phase_dir.name)
+                    counts[gkey] = counts.get(gkey, 0) + 1
+
+    lines = []
+    for (label, old_v, new_v), phases in sorted(grouped.items()):
+        lines.append(
+            f"{label}: result has {old_v}, TOML has {new_v} "
+            f"({counts[(label, old_v, new_v)]} summaries) — rerun phases: {', '.join(sorted(phases))}"
+        )
+    return lines
+
+
+def require_current_parameters(toml_path: pathlib.Path | str | None = None, root: pathlib.Path = NN,
+                               results_root: pathlib.Path | str | None = None) -> None:
+    """Raise DecisionError if any stored thesis summary disagrees with thesis_parameters.toml."""
+    mismatches = check_parameters(toml_path=toml_path, root=root, results_root=results_root)
+    if mismatches:
+        raise DecisionError(
+            "thesis_parameters.toml disagrees with stored results:\n  "
+            + "\n  ".join(mismatches)
+            + "\nRegenerate profiles and rerun the affected phases, or restore the parameter value."
+        )
+
+
 def main():
     ap = argparse.ArgumentParser(description="Whether every experiment ran with the parameters the tests chose.")
     ap.add_argument("--check", action="store_true", help="exit 1 when an experiment has to run again or a choice is missing")
+    ap.add_argument("--params", default=None, help="optional path to thesis_parameters.toml to check against stored results")
     args = ap.parse_args()
     try:
         found = states()
+        param_mismatches = check_parameters(toml_path=args.params) if args.params or args.check else []
     except DecisionError as e:
         sys.exit(f"[parameter-decisions] ERROR: {e}")
     for s in found:
         print(f"{s.state:6} {in_words(s)}")
-    return int(args.check and any(s.state in BLOCKING for s in found))
+    for line in param_mismatches:
+        print(f"rerun  {line}")
+    if not param_mismatches and (args.params or args.check):
+        print("ok     thesis_parameters.toml matches all stored thesis summaries")
+    return int(args.check and (any(s.state in BLOCKING for s in found) or bool(param_mismatches)))
 
 
 if __name__ == "__main__":

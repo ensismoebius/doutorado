@@ -52,9 +52,14 @@ PROFILES = NN / "src/experiments/thesis/profiles"
 RESULTS = NN / "results/thesis/pca_sizes"
 TABLES = NN.parents[1] / "documentation/00-thesis/monography/tables"
 BINARY = NN / "out/build/max-performance/src/experiments/thesis/thesis"
-SIZES = (2, 3, 4, 6, 8, 12, 16, 32)
-OFFERED = (8, 16, 32)  # PCA_K of 00_thesis_generate_profiles.py
-REPETITIONS = 3
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+_SV_SIZE = _PARAMS.get("report.short_vectors.sizes")
+SIZES = tuple(_SV_SIZE)
+OFFERED = tuple(_PARAMS.get("experiment.pca.components"))  # PCA_K of 00_thesis_generate_profiles.py
+REPETITIONS = _PARAMS.get("experiment.seed.repeats")
 PENALTY = 2 - math.sqrt(2)  # kContradictionPenalty, ThesisParaconsistent.hpp
 CLOSE = 0.01  # criterion 2
 # signal: (base, name in the tables, ranking profile of pfae, profile whose data and training the EER uses)
@@ -114,17 +119,23 @@ def eer(distance_same, distance_other):
     return float(rejected[i] + accepted[i]) / 2
 
 
-SPEAKERS, RECORDINGS, ENROL, DRAWS = 12, 60, 20, 50
-USEFUL = 3  # case none: only the first features tell the speakers apart
+SPEAKERS = _PARAMS.get("report.short_vectors.speakers")
+RECORDINGS = _PARAMS.get("report.short_vectors.recordings")
+ENROL = _PARAMS.get("report.short_vectors.enrol")
+DRAWS = _PARAMS.get("report.short_vectors.draws")
+USEFUL = _PARAMS.get("report.short_vectors.useful")
+_SV_SEED = _PARAMS.get("report.short_vectors.seed")
+_SV_SPREAD = _PARAMS.get("report.short_vectors.spread")
+_SV_DECAY = _PARAMS.get("report.short_vectors.decay")
 
 
 def simulate():
     """[(case, k, mean score, mean EER)]. Feature j of a recording = the speaker's value, spread s_j over the speakers, plus noise of
-    spread 1. weaker: s_j = 2.2 exp(-j/12), each feature a little less useful; none: s_j = 2.2 for the first 3 and 0 after. A
-    speaker is enrolled with the mean of 20 recordings, and the other 40 are compared by Euclidean distance."""
-    rng = np.random.default_rng(42)
+    spread 1. weaker: s_j = SPREAD exp(-j/DECAY), each feature a little less useful; none: s_j = SPREAD for the first USEFUL and 0
+    after. A speaker is enrolled with the mean of ENROL recordings, and the others are compared by Euclidean distance."""
+    rng = np.random.default_rng(_SV_SEED)
     j = np.arange(max(SIZES))
-    spreads = {"weaker": 2.2 * np.exp(-j / 12), "none": np.where(j < USEFUL, 2.2, 0.0)}
+    spreads = {"weaker": _SV_SPREAD * np.exp(-j / _SV_DECAY), "none": np.where(j < USEFUL, _SV_SPREAD, 0.0)}
     who = np.repeat(np.arange(SPEAKERS), RECORDINGS)
     rows = []
     for case, spread in spreads.items():

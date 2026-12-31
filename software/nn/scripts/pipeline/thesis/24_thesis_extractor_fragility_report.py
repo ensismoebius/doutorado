@@ -55,10 +55,14 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from parameter_decisions import DecisionError, require_same_seed_rule  # noqa: E402
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
 
-ALPHA = 0.05
-REPS = (0, 1, 2)
-FOLDS = (0, 1, 2, 3, 4)
-K_FOLDS = 5
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+ALPHA = _PARAMS.get("report.statistics.alpha")
+K_FOLDS = _PARAMS.get("experiment.folds.outer")
+REPS = tuple(range(_PARAMS.get("experiment.seed.repeats")))
+FOLDS = tuple(range(K_FOLDS))
 PAIRS = [(r, f) for r in REPS for f in FOLDS]
 FAMILIES = ("hc", "ae", "pca")
 CONTRASTS = (("ae", "hc"), ("pca", "hc"))

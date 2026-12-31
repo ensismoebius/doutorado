@@ -369,8 +369,13 @@ TABLES_GROUP = Group("Tabelas e testes da tese", {
         ("python", "coretto"), (f"{TAB}/thesis_authentication_example.tex",), "cerca de 1 min"),
     "worked_examples": Target("Calcular os exemplos resolvidos da tese", (nn(
         PY, "scripts/analysis/thesis_worked_examples.py", "--phase00-profiles", f"{PROF}/phase00",
-        "--out", f"{TABLES}/thesis_worked_examples.tex"),),
-        ("python",), (f"{TAB}/thesis_worked_examples.tex",), "poucos segundos"),
+        "--perfold-profiles", f"{PROF}/perfold", "--base-facts", f"{RES}/base_facts.csv",
+        "--db", str(CORETTO), "--out", f"{TABLES}/thesis_worked_examples.tex"),),
+        ("python", "coretto"), (f"{TAB}/thesis_worked_examples.tex",), "poucos segundos"),
+    "initial_firing_rate": Target("Medir os disparos iniciais do SNN-AE", (nn(
+        PY, "scripts/analysis/thesis_initial_firing_rate.py", "--phase00-profiles", f"{PROF}/phase00",
+        "--out", f"{RES}/initial_firing_rate.csv"),),
+        ("python",), ("results/thesis/initial_firing_rate.csv",), "cerca de 1 min"),
 })
 
 

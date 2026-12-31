@@ -56,18 +56,33 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
 from parameter_decisions import require_current_profiles  # noqa: E402  (its folder is put on the path by the module above)
 
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
 FS = 44100
-FRAME_N = 882   # 20 ms at 44.1 kHz
-FRAME_H = 441   # 10 ms hop
-NFFT = 1024
-VAD_DB = 30.0
-QUIET_FRACTION = 0.10
-SUBSAMPLE_FRAMES = 60_000
-EM_ITERS = 20
-RELEVANCE_R = 16.0
-VAR_FLOOR = 1e-2
-MIN_WEIGHT_COUNT = 1e-3
-K_FOLDS = 5
+FRAME_N = _PARAMS.get("experiment.gmm_ubm.frame_samples")
+FRAME_H = _PARAMS.get("experiment.gmm_ubm.hop_samples")
+NFFT = _PARAMS.get("experiment.gmm_ubm.nfft")
+VAD_DB = _PARAMS.get("experiment.gmm_ubm.vad_db")
+QUIET_FRACTION = _PARAMS.get("experiment.gmm_ubm.quiet_fraction")
+SUBSAMPLE_FRAMES = _PARAMS.get("experiment.gmm_ubm.subsample_frames")
+EM_ITERS = _PARAMS.get("experiment.gmm_ubm.em_iters")
+RELEVANCE_R = _PARAMS.get("experiment.gmm_ubm.relevance_r")
+VAR_FLOOR = _PARAMS.get("experiment.gmm_ubm.var_floor")
+MIN_WEIGHT_COUNT = _PARAMS.get("experiment.gmm_ubm.min_weight_count")
+MEL_FILTERS = _PARAMS.get("experiment.gmm_ubm.mel_filters")
+MEL_FMIN_HZ = _PARAMS.get("experiment.gmm_ubm.f_min_hz")
+MEL_FMAX_HZ = _PARAMS.get("experiment.gmm_ubm.f_max_hz")
+PRE_EMPHASIS = _PARAMS.get("experiment.gmm_ubm.pre_emphasis")
+MFCC_COEFFS = _PARAMS.get("experiment.gmm_ubm.mfcc_coeffs")
+UBM_MIXTURES = _PARAMS.get("experiment.gmm_ubm.mixtures")
+UBM_CHECK_MIXTURES = tuple(_PARAMS.get("experiment.gmm_ubm.check_mixtures"))
+# The columns of the stored file carry these numbers in their names (ubm256_cms, ubm64_cms, ubm512_cms).
+if (UBM_MIXTURES, *UBM_CHECK_MIXTURES) != (256, 64, 512):
+    raise ValueError("experiment.gmm_ubm: other numbers of mixtures need other column names in the stored file, "
+                     "in --compare and in thesis_build_text_numbers.py; change them together")
+K_FOLDS = _PARAMS.get("experiment.folds.outer")
 COSINE_VERIFY_TOL = 1e-6
 # The extractor of the proof: any handcrafted one serves; this is the initial one of the fixed configuration.
 PROOF_SOURCE = {"coretto": ("phase01/p01_cosine_voice_dep_flat_std.json", "perfold/pf01_cosine_voice_{}.json"),
@@ -92,7 +107,7 @@ def mel(f_hz: np.ndarray | float) -> np.ndarray | float:
     return 2595.0 * np.log10(1.0 + np.asarray(f_hz) / 700.0)
 
 
-def mel_filterbank(n_mels: int = 26, lo_hz: float = 100.0, hi_hz: float = 8000.0) -> np.ndarray:
+def mel_filterbank(n_mels: int = MEL_FILTERS, lo_hz: float = MEL_FMIN_HZ, hi_hz: float = MEL_FMAX_HZ) -> np.ndarray:
     edges = 700.0 * (10.0 ** (np.linspace(mel(lo_hz), mel(hi_hz), n_mels + 2) / 2595.0) - 1.0)
     freqs = np.arange(NFFT // 2 + 1) * FS / NFFT
     return np.array([
@@ -110,8 +125,8 @@ def extract_mfcc_vad_quiet(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nd
     x = np.asarray(x, dtype=np.float64)
     if len(x) < FRAME_N:
         empty_b = np.empty((0,), dtype=bool)
-        return np.empty((0, 38), dtype=np.float32), empty_b, empty_b
-    x_pre = np.append(x[0], x[1:] - 0.97 * x[:-1])
+        return np.empty((0, 2 * MFCC_COEFFS), dtype=np.float32), empty_b, empty_b
+    x_pre = np.append(x[0], x[1:] - PRE_EMPHASIS * x[:-1])
     k = 1 + (len(x_pre) - FRAME_N) // FRAME_H
     frames = np.lib.stride_tricks.sliding_window_view(x_pre, FRAME_N)[::FRAME_H][:k]
     power = np.abs(rfft(frames * _WIN, NFFT)) ** 2
@@ -121,7 +136,7 @@ def extract_mfcc_vad_quiet(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.nd
     quiet_idx = np.argsort(energy_db, kind="stable")[:n_quiet]
     quiet = np.zeros(k, dtype=bool)
     quiet[quiet_idx] = True
-    cep = dct(np.log(power @ _BANK.T + 1e-10), norm="ortho", axis=1)[:, 1:20]
+    cep = dct(np.log(power @ _BANK.T + 1e-10), norm="ortho", axis=1)[:, 1:1 + MFCC_COEFFS]
     padded = np.pad(cep, ((2, 2), (0, 0)), mode="edge")
     deltas = (2.0 * (padded[4:] - padded[:-4]) + (padded[3:-1] - padded[1:-3])) / 10.0
     feats = np.hstack([cep, deltas]).astype(np.float32)
@@ -587,12 +602,12 @@ def run_single_base(
         if set(pr_sp) != set(en):  # the scorer of the thesis refuses it too: that speaker has no genuine trial
             raise ValueError(f"{base}/{text}/rep{rep}/fold{fold}: a test speaker has an enrolment and no other recording")
         sd = seed_mix([int(entry["seed"]), rep, fold])
-        e256, gain = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, 256, sd, cms=True)
-        e64, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, 64, sd, cms=True)
-        e512, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, 512, sd, cms=True)
-        e_nocms, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, 256, sd, cms=False)
-        e_q_cms, _ = map_adapt_and_score(quiet_list, tr, en, pr, pr_sp, 256, sd, cms=True)
-        e_q_nocms, _ = map_adapt_and_score(quiet_list, tr, en, pr, pr_sp, 256, sd, cms=False)
+        e256, gain = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, UBM_MIXTURES, sd, cms=True)
+        e64, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, UBM_CHECK_MIXTURES[0], sd, cms=True)
+        e512, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, UBM_CHECK_MIXTURES[1], sd, cms=True)
+        e_nocms, _ = map_adapt_and_score(speech_list, tr, en, pr, pr_sp, UBM_MIXTURES, sd, cms=False)
+        e_q_cms, _ = map_adapt_and_score(quiet_list, tr, en, pr, pr_sp, UBM_MIXTURES, sd, cms=True)
+        e_q_nocms, _ = map_adapt_and_score(quiet_list, tr, en, pr, pr_sp, UBM_MIXTURES, sd, cms=False)
         out_rows.append({
             "base": base, "text": text, "repeat": rep, "fold": fold, "seed_rule": "mixed-v2",
             "ubm256_cms": f"{e256:.6f}", "ubm64_cms": f"{e64:.6f}",
@@ -632,7 +647,7 @@ def self_test() -> int:
     t = np.arange(FS // 2) / FS
     sig[FS // 4 : 3 * FS // 4] = (0.5 * np.sin(2.0 * np.pi * 440.0 * t)).astype(np.float32)
     feats, vad, quiet = extract_mfcc_vad_quiet(sig)
-    assert feats.shape[1] == 38 and vad.any() and quiet.any()
+    assert feats.shape[1] == 2 * MFCC_COEFFS and vad.any() and quiet.any()
     # 5. Mandatory cosine verification refuses mismatch
     vecs = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 0.0], [0.0, 1.0]])
     try:

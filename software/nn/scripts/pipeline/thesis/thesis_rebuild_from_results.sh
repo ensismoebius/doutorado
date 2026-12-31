@@ -163,8 +163,11 @@ step "facts about the bases, the AE-input reference, the EEG band power"
 # The same recording enrolled and compared by the network of one fold; stops if the EER is not the recorded one.
 "$PY" $A/thesis_authentication_example.py --db "$DB/database.sqlite" --results $RES/perfold \
   --folds $RES/authentication_example/folds.json --out $TABLES/thesis_authentication_example.tex
-# Every number of the worked examples (ch. 1, 3, 4 and appendices).
-"$PY" $A/thesis_worked_examples.py --phase00-profiles $PROF/phase00 --out $TABLES/thesis_worked_examples.tex
+# Every number of the worked examples (ch. 1, 2, 3, 4 and appendices).
+"$PY" $A/thesis_worked_examples.py --phase00-profiles $PROF/phase00 --perfold-profiles $PROF/perfold \
+  --base-facts $RES/base_facts.csv --db "$DB/database.sqlite" --out $TABLES/thesis_worked_examples.tex
+# Initial firing rate of the SNN-AE first layer across 2000 He/Kaiming draws (ch. 2).
+"$PY" $A/thesis_initial_firing_rate.py --phase00-profiles $PROF/phase00 --out $RES/initial_firing_rate.csv
 # The EEG at DTWPT level 4 (phase pflvl4) against the chosen level: same seeds, folds and network.
 "$PY" $A/thesis_eeg_level_effect.py --level4-results $RES/pflvl4 --results $RES --out $RES/eeg_level_effect.csv
 

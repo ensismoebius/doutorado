@@ -76,15 +76,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 NN = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(NN, "scripts", "lib"))
 import thesis_dysphonia_lib as dl  # noqa: E402  the thesis's own C++, compiled for ctypes
+import thesis_parameters as _tp  # noqa: E402
 
+_PARAMS = _tp.load()
 FS = 44100.0             # Coretto is recorded and stored at 44.1 kHz: native = stored
 VOWELS = ("A", "E", "I", "O", "U")
-TOLERANCE = 0.15         # proposal section 4, item 1: within +-15 % of the target
-MIN_SPAN_S = 0.4         # two cycles of a 5 Hz tremor
-TRIM_S = 0.03
-TREMOR_RATE_HZ = 5.0
-BREAK_MS = 80.0          # proposal 3.4.1
-SEED = 7                 # DEGRADATION_SEED of the profiles; mixed with the voice index
+TOLERANCE = _PARAMS.get("experiment.dysphonia_calibration.tolerance")
+MIN_SPAN_S = _PARAMS.get("experiment.dysphonia_calibration.min_span_s")
+TRIM_S = _PARAMS.get("experiment.dysphonia_calibration.trim_s")
+TREMOR_RATE_HZ = _PARAMS.get("experiment.dysphonia.tremor_rate_hz")
+BREAK_MS = _PARAMS.get("experiment.dysphonia.break_ms")
+SEED = _PARAMS.get("experiment.seed.degradation")
+_PITCH_TIME_STEP = _PARAMS.get("experiment.dysphonia_calibration.pitch_time_step_s")
+_PITCH_FLOOR = _PARAMS.get("experiment.dysphonia_calibration.pitch_floor_hz")
+_PITCH_CEILING = _PARAMS.get("experiment.dysphonia_calibration.pitch_ceiling_hz")
+_PERIOD_FLOOR = _PARAMS.get("experiment.dysphonia_calibration.periodicity_floor_hz")
+_PERIOD_MIN = _PARAMS.get("experiment.dysphonia_calibration.periodicity_min_period_s")
+_PERIOD_MAX = _PARAMS.get("experiment.dysphonia_calibration.periodicity_max_period_s")
+_HNR_STEP = _PARAMS.get("experiment.dysphonia_calibration.hnr_time_step_s")
+_HNR_SIL = _PARAMS.get("experiment.dysphonia_calibration.hnr_silence_threshold")
+_HNR_PPW = _PARAMS.get("experiment.dysphonia_calibration.hnr_periods_per_window")
 
 PROFILE_CODE = dl.PROFILE_CODE
 BREAK_CODE = dl.BREAK_CODE
@@ -97,11 +108,11 @@ OTHER_AXIS = {"jitter_pct": ("shimmer_db", 0.01), "shimmer_db": ("jitter_pct", 0
               "period_alt_pct": ("amp_alt_db", 0.0), "amp_alt_db": ("period_alt_pct", 0.01),
               "f0_depth_pct": None}
 SWEEPS = {
-    "jitter_pct": ("rough", [0.25, 0.5, 1, 2, 3, 4, 6, 8, 10, 12, 15]),
-    "shimmer_db": ("rough", [0.25, 0.5, 1, 1.5, 2, 3, 4, 5]),
-    "f0_depth_pct": ("tremor", [1, 2, 3, 4, 6, 8, 10, 12, 15]),
-    "period_alt_pct": ("diplophonia", [2, 4, 6, 9, 12, 15, 18]),
-    "amp_alt_db": ("diplophonia", [1, 2, 3, 4.5, 6, 8, 10]),
+    "jitter_pct": ("rough", list(_PARAMS.get("experiment.dysphonia_calibration.sweep_jitter_pct"))),
+    "shimmer_db": ("rough", list(_PARAMS.get("experiment.dysphonia_calibration.sweep_shimmer_db"))),
+    "f0_depth_pct": ("tremor", list(_PARAMS.get("experiment.dysphonia_calibration.sweep_f0_depth_pct"))),
+    "period_alt_pct": ("diplophonia", list(_PARAMS.get("experiment.dysphonia_calibration.sweep_period_alt_pct"))),
+    "amp_alt_db": ("diplophonia", list(_PARAMS.get("experiment.dysphonia_calibration.sweep_amp_alt_db"))),
 }
 # Measured key each swept request is read back by.
 READ_BACK = {"jitter_pct": "jitter_pct", "shimmer_db": "shimmer_db",
@@ -112,11 +123,13 @@ READ_BACK = {"jitter_pct": "jitter_pct", "shimmer_db": "shimmer_db",
 # settings cannot read past ~1.95 dB (decision 7). No diplophonia level: not validated, out of
 # the thesis (decision 8); its sweep stays, as the evidence for that.
 LEVELS = (
-    [("rough", {"jitter_pct": j, "shimmer_db": s}) for j, s in
-     ((0.5, 0.5), (1, 1), (2, 1.5), (4, 1.5), (7, 1.5))]
-    + [("tremor", {"f0_depth_pct": d}) for d in (2, 4, 10)]
+    [("rough", {"jitter_pct": j, "shimmer_db": s})
+     for j, s in _PARAMS.get("experiment.dysphonia.world_rough_targets")]
+    + [("tremor", {"f0_depth_pct": d})
+       for d in _PARAMS.get("experiment.dysphonia.world_tremor_depths_pct")]
 )
-BREAK_LEVELS = [(kind, rate) for kind in ("pitch_jump", "aphonic") for rate in (0.5, 1, 2)]
+BREAK_LEVELS = [(kind, rate) for kind in ("pitch_jump", "aphonic")
+                for rate in _PARAMS.get("experiment.dysphonia.world_break_rates_per_s")]
 
 build_library = dl.build_library
 load_library = dl.load_library
@@ -132,7 +145,7 @@ def degrade(x, profile, params, seed, break_kind="pitch_jump"):
 # ── Praat measures ──────────────────────────────────────────────────────────────────────
 def pitch_track(y):
     snd = parselmouth.Sound(y.astype(np.float64), sampling_frequency=FS)
-    pitch = snd.to_pitch_cc(time_step=0.005, pitch_floor=50.0, pitch_ceiling=600.0)
+    pitch = snd.to_pitch_cc(time_step=_PITCH_TIME_STEP, pitch_floor=_PITCH_FLOOR, pitch_ceiling=_PITCH_CEILING)
     return pitch.xs(), pitch.selected_array["frequency"]
 
 
@@ -156,12 +169,12 @@ def voiced_span(x):
 def periodicity(y, span, period_factor, amplitude_factor):
     t1, t2 = span
     snd = parselmouth.Sound(y.astype(np.float64), sampling_frequency=FS)
-    pp = parselmouth.praat.call(snd, "To PointProcess (periodic, cc)", 75.0, 600.0)
-    jit = parselmouth.praat.call(pp, "Get jitter (local)", t1, t2, 0.0001, 0.02, period_factor)
-    shim = parselmouth.praat.call([snd, pp], "Get shimmer (local_dB)", t1, t2, 0.0001, 0.02,
+    pp = parselmouth.praat.call(snd, "To PointProcess (periodic, cc)", _PERIOD_FLOOR, _PITCH_CEILING)
+    jit = parselmouth.praat.call(pp, "Get jitter (local)", t1, t2, _PERIOD_MIN, _PERIOD_MAX, period_factor)
+    shim = parselmouth.praat.call([snd, pp], "Get shimmer (local_dB)", t1, t2, _PERIOD_MIN, _PERIOD_MAX,
                                   period_factor, amplitude_factor)
-    harm = snd.to_harmonicity_cc(time_step=0.01, minimum_pitch=75.0,
-                                 silence_threshold=0.1, periods_per_window=1.0)
+    harm = snd.to_harmonicity_cc(time_step=_HNR_STEP, minimum_pitch=_PERIOD_FLOOR,
+                                 silence_threshold=_HNR_SIL, periods_per_window=_HNR_PPW)
     hx, hv = harm.xs(), harm.values[0]
     keep = (hx >= t1) & (hx <= t2) & (hv > -199.0)   # -200 dB marks an unvoiced frame
     hnr = float(hv[keep].mean()) if keep.any() else float("nan")

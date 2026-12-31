@@ -78,16 +78,23 @@ import numpy as np
 from scipy import stats
 
 HERE = pathlib.Path(__file__).resolve().parent
-LEVELS = ["rough-j05", "rough-j1", "rough-j2", "rough-j4", "rough-j7",
-          "tremor-d2", "tremor-d4", "tremor-d10",
-          "jump-r05", "jump-r1", "jump-r2", "aphonic-r05", "aphonic-r1", "aphonic-r2"]
+sys.path.insert(0, str(HERE.parents[1] / "lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+LEVELS = (
+    [f"rough-j{str(j).replace('.', '')}" for j, _ in _PARAMS.get("experiment.dysphonia.world_rough_targets")]
+    + [f"tremor-d{d}" for d in _PARAMS.get("experiment.dysphonia.world_tremor_depths_pct")]
+    + [f"{short}-r{str(r).replace('.', '')}" for short in ("jump", "aphonic")
+       for r in _PARAMS.get("experiment.dysphonia.world_break_rates_per_s")]
+)
 BASES = {"coretto2017": ("world", "p01w", ("voice", "earlypron", "earlyimag", "latepron",
                                             "lateimag")),
          "biomex2021": ("bxworld", "bx01w", ("voice", "earlypron", "latepron"))}
 PER_FOLD_BASES = {"coretto2017": ("pfworld", "pf01w", BASES["coretto2017"][2]),
                   "biomex2021": ("pfbxworld", "pfbx01w", BASES["biomex2021"][2])}
 SCOPES = ("probes", "test")
-ALPHA = 0.05
+ALPHA = _PARAMS.get("report.statistics.alpha")
 
 
 def fail(msg: str) -> None:
@@ -163,7 +170,7 @@ def t_test(values: list[float]) -> dict:
     if se == 0:
         fail("zero variance across speakers: the t statistic does not exist")
     t = m / se
-    q = float(stats.t.ppf(0.975, n - 1))
+    q = float(stats.t.ppf(1.0 - ALPHA / 2.0, n - 1))
     return {"mean": m, "ci95": [m - q * se, m + q * se], "t": t, "df": n - 1,
             "p": float(2 * stats.t.sf(abs(t), n - 1)), "speakers": n,
             "speakers_below_zero": int(np.sum(x < 0))}

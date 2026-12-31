@@ -41,9 +41,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from parameter_decisions import DecisionError  # noqa: E402
 from thesis_cross_profile_significance import corrected_t, holm  # noqa: E402
 
-ALPHA = 0.05
-K_FOLDS = 5
-PAIRS = [(rep, fold) for rep in range(3) for fold in range(K_FOLDS)]
+sys.path.insert(0, str(NN / "scripts/lib"))
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
+ALPHA = _PARAMS.get("report.statistics.alpha")
+K_FOLDS = _PARAMS.get("experiment.folds.outer")
+PAIRS = [(rep, fold) for rep in range(_PARAMS.get("experiment.seed.repeats")) for fold in range(K_FOLDS)]
 SOURCES = {"coretto2017": ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "latepron", "lateimag"),
            "biomex": ("voice", "eegpron", "earlypron", "latepron")}
 PREFIX = {"coretto2017": "pfn", "biomex": "pfbxn"}
