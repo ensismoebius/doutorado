@@ -1,0 +1,134 @@
+{
+  "groups": {
+    "authentication_example": {
+      "input_count": 301,
+      "inputs": [
+        "results/thesis/perfold/*_summary.json",
+        "results/thesis/authentication_example/folds.json"
+      ],
+      "inputs_sha256": "ee0d94752517c944edb2f875f6c9f09f318c58be41539d05c6c79c2d36399a73",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/thesis_authentication_example.tex"
+      ],
+      "outputs_sha256": "7153c23dad77e12c6b67a26c3b16303bd05a792ace630d2e80c9f2fd41db9506",
+      "rebuild_cmd": "python3 scripts/analysis/thesis_authentication_example.py ..."
+    },
+    "biomex_tables": {
+      "input_count": 570,
+      "inputs": [
+        "results/thesis/biomex/*_summary.json",
+        "results/thesis/phase01/*_summary.json"
+      ],
+      "inputs_sha256": "3221df55d19be00792602d3b13810b41d3845082f4dd200017c253c5512a75de",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/biomex_auth.csv",
+        "documentation/00-thesis/monography/tables/biomex_dysphonia.csv"
+      ],
+      "outputs_sha256": "c1ddb35b23ba439ee91801f506e362ffdf4b8479e1bf7be1e1170d4e450020cb",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/thesis_build_biomex_tables.py --protocol fixed ..."
+    },
+    "initial_firing_rate": {
+      "input_count": 27,
+      "inputs": [
+        "src/experiments/thesis/profiles/phase00/p00_ae_snn_*.json"
+      ],
+      "inputs_sha256": "044b87e9102a8f649f4fca24f3e79081a17a2c4d9d3a60d35bb65427a59d3a3e",
+      "outputs": [
+        "software/nn/results/thesis/initial_firing_rate.csv"
+      ],
+      "outputs_sha256": "828d8020cea20e5f012ce5a9827ab83862486e7673c1f85fa02f20fcb92119de",
+      "rebuild_cmd": "python3 scripts/analysis/thesis_initial_firing_rate.py --phase00-profiles src/experiments/thesis/profiles/phase00 --out results/thesis/initial_firing_rate.csv"
+    },
+    "perfold_tables": {
+      "input_count": 726,
+      "inputs": [
+        "results/thesis/perfold/*_summary.json",
+        "results/thesis/phase01/*_summary.json"
+      ],
+      "inputs_sha256": "7f94408ec05fb61ab5fdd688da4a1b478b3bd55a61ccb96547a1b7543379e5d1",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/perfold_auth.csv",
+        "documentation/00-thesis/monography/tables/perfold_controls.csv",
+        "documentation/00-thesis/monography/tables/perfold_dysphonia.csv"
+      ],
+      "outputs_sha256": "a198790504275c5160e984d04860a627471750ccfe5f0586814f1e647ef82a7f",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/thesis_build_phase01_auth_tables.py --protocol per-fold ..."
+    },
+    "pfbiomex_tables": {
+      "input_count": 444,
+      "inputs": [
+        "results/thesis/pfbiomex/*_summary.json",
+        "results/thesis/perfold/*_summary.json"
+      ],
+      "inputs_sha256": "eb5f4947dc19eb526a2cabbf22497152befe228982f63c03d5940aff2b1fd2d3",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/pfbiomex_auth.csv",
+        "documentation/00-thesis/monography/tables/pfbiomex_dysphonia.csv"
+      ],
+      "outputs_sha256": "23c11e948afa335e35b1782d709e5115535b04107cec58885915c12f90c8d2d4",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/thesis_build_biomex_tables.py --protocol per-fold ..."
+    },
+    "phase00_tables": {
+      "input_count": 1527,
+      "inputs": [
+        "results/thesis/phase00/*_summary.json",
+        "results/thesis/p00depth/*_summary.json",
+        "results/thesis/p00neuron/*_summary.json"
+      ],
+      "inputs_sha256": "e7098d31f24d94b8f46a2b67c089957e9e9a5a115251b664bca34976d9def916",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/phase00_hc_voice.csv",
+        "documentation/00-thesis/monography/tables/phase00_ae_voice.csv",
+        "documentation/00-thesis/monography/tables/phase00_pca_voice.csv"
+      ],
+      "outputs_sha256": "7043299fc763619d63bf080d805f990053f325d16a60c7043d85f6bfe5e50540",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/thesis_build_phase00_paraconsistent_tables.py ..."
+    },
+    "phase01_tables": {
+      "input_count": 426,
+      "inputs": [
+        "results/thesis/phase01/*_summary.json"
+      ],
+      "inputs_sha256": "f67a8e793c7c3d1b01e869800c20e4db883b5f6cbee0b68ac54d265fa783d7e3",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/phase01_auth.csv",
+        "documentation/00-thesis/monography/tables/phase01_controls.csv",
+        "documentation/00-thesis/monography/tables/phase01_dysphonia.csv"
+      ],
+      "outputs_sha256": "a518203d351f53fbd6ffd24a27bce9db615cd333dda527afb0d960ef4a5de1d3",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/thesis_build_phase01_auth_tables.py --protocol fixed ..."
+    },
+    "tdbn_report": {
+      "input_count": 510,
+      "inputs": [
+        "results/thesis/pftdbn/*_summary.json",
+        "results/thesis/perfold/*_summary.json",
+        "results/thesis/pfbiomex/*_summary.json"
+      ],
+      "inputs_sha256": "f85c2c512ad3ccfb2810068a22432d0d75b3af375828e693f2e2717f0ff14129",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/tdbn_ablation.csv"
+      ],
+      "outputs_sha256": "148e081b4d4c9ee9928d19ec29ef5b8fa258c0564f5b7330473bd13c38c781c1",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/12_thesis_tdbn_ablation_report.py ..."
+    },
+    "world_analysis": {
+      "input_count": 1440,
+      "inputs": [
+        "results/thesis/world/*_summary.json",
+        "results/thesis/bxworld/*_summary.json",
+        "results/thesis/pfworld/*_summary.json",
+        "results/thesis/pfbxworld/*_summary.json"
+      ],
+      "inputs_sha256": "ca55b318ccc2dc7bd6c85db1d2a1ad36383f7c1261041aa44097e8998c53ef16",
+      "outputs": [
+        "software/nn/results/thesis/world_analysis/world_eer.csv",
+        "software/nn/results/thesis/world_analysis/world_eer_perfold.csv",
+        "software/nn/results/thesis/world_analysis/world_floor.json"
+      ],
+      "outputs_sha256": "5dc9b6b1c06bfbbbd9eb1abfc5be3eb4714fd0fa3f82e07676481e82d2079413",
+      "rebuild_cmd": "python3 scripts/pipeline/thesis/08_thesis_world_analysis.py (fixed & per-fold) && 09_thesis_world_floor.py"
+    }
+  },
+  "version": 1
+}
