@@ -28,7 +28,7 @@ PRE-REGISTERED (2026-12-27, BEFORE ANY RUN OF pfskip):
 Outputs (--out-dir): report.json (verdicts, all tests, selection counts, described values).
 Outputs (--tables-dir): skip_test.csv (thesis table).
 
-# command-center: label="Relatório das conexões residuais (pfskip)" after="pfskip" makes="software/nn/results/thesis/pfskip/report.json" cost="segundos"
+# command-center: label="Relatório das conexões residuais (pfskip)" after="pfskip" makes="software/nn/results/thesis/pfskip_report/report.json" cost="segundos"
 """
 from __future__ import annotations
 

@@ -1624,9 +1624,31 @@ RESULTS_LAYOUT = [
 ]
 
 
-def _layout_revision(run: pathlib.Path, source) -> str:
+# perfold and pfbiomex hold two declared revisions on purpose: the trained units came from
+# nn_v6, and the units scored with the chosen network come from nn_v7.
+SPLIT_LAYOUT_REVISIONS = {
+    "perfold": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
+    "pfbiomex": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
+}
+
+
+def _unit_kind_for_done(phase: str, pdir: pathlib.Path, done_path: pathlib.Path) -> str:
+    """Classify a .done marker as 'score' or 'train' from its profile JSON via thesis_pool_units."""
+    import thesis_pool_units  # noqa: PLC0415
+
+    unit = done_path.name.removesuffix(".done")
+    stem = re.sub(r"\.rep\d+$", "", unit)
+    profile_path = pdir / f"{stem}.json"
+    if not profile_path.is_file():
+        fail(f"{done_path}: profile {profile_path} is missing; cannot verify unit revision")
+    prof = json.loads(profile_path.read_text(encoding="utf-8"))
+    return thesis_pool_units.classify_profile(phase, prof)
+
+
+def _layout_revision(run: pathlib.Path, source, pdir: pathlib.Path | None = None) -> tuple[str, str | None]:
     if source == "done":
-        labels = {p.read_text(encoding="utf-8").split()[0] for p in (run / ".done").glob("*.done")}
+        markers = sorted((run / ".done").glob("*.done"))
+        labels = {p.read_text(encoding="utf-8").split()[0] for p in markers}
     elif source == "probe":
         labels = set()
         for p in (run / "probe_status").glob("*.status"):
@@ -1634,17 +1656,35 @@ def _layout_revision(run: pathlib.Path, source) -> str:
             if not m:
                 fail(f"{p} has no 'revision=commit=... dirty=...' field")
             labels.add(m.group(1) + ("+dirty" if m.group(2) == "yes" else ""))
+        markers = []
     else:
-        return source[1]
-    if len(labels) != 1:
-        fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
-    return labels.pop()
+        return source[1], None
+    if len(labels) == 1:
+        return labels.pop(), None
+    if source == "done" and run.name in SPLIT_LAYOUT_REVISIONS and pdir is not None and len(labels) > 1:
+        trained_rev, scored_rev = SPLIT_LAYOUT_REVISIONS[run.name]
+        allowed = {trained_rev, scored_rev}
+        if not labels <= allowed:
+            fail(f"{run}: expected only the declared revisions {sorted(allowed)}, found {sorted(labels)}")
+        seen_kinds = set()
+        for marker in markers:
+            label = marker.read_text(encoding="utf-8").split()[0]
+            kind = _unit_kind_for_done(run.name, pdir, marker)
+            expected = scored_rev if kind == "score" else trained_rev
+            if label != expected:
+                fail(f"{run}: unit {marker.name.removesuffix('.done')} ({kind}) has revision {label}, expected {expected}")
+            seen_kinds.add(kind)
+        if seen_kinds != {"train", "score"}:
+            fail(f"{run}: expected both trained and scored units for split revisions, found {sorted(seen_kinds)}")
+        return scored_rev, trained_rev
+    fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
 
 
 def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
-    """layout.<dir>.{profiles,runs,models,commit,tree} and layout.total.{dirs,runs,models,dirty}: what each run
-    directory of results/thesis/ holds, for the appendix on the file organisation. A run is one
-    (profile, repetition), i.e. one *_summary.json; a model is one saved fold model (*.bin)."""
+    """layout.<dir>.{profiles,runs,models,commit,tree} (plus trained.{commit,tree} for split phases) and
+    layout.total.{dirs,runs,models,dirty}: what each run directory of results/thesis/ holds, for the
+    appendix on the file organisation. A run is one (profile, repetition), i.e. one *_summary.json; a
+    model is one saved fold model (*.bin)."""
     nn_root = results_root.parent.parent           # results/thesis -> software/nn
     src_profiles = nn_root / "src/experiments/thesis"
     total_runs = total_models = dirty = 0
@@ -1661,12 +1701,19 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
         n.count(f"layout.{name}.profiles", n_prof)
         n.count(f"layout.{name}.runs", n_runs)
         n.count(f"layout.{name}.models", n_models)
-        rev = _layout_revision(run, source)
+        rev, trained_rev = _layout_revision(run, source, pdir=pdir)
         commit, _, tree = rev.partition("/")
         n.text(f"layout.{name}.commit", commit)
         if tree:                # the .done markers carry the tree hash; probe and pilot do not
             n.text(f"layout.{name}.tree", tree)
-        dirty += commit.endswith("+dirty")
+        has_dirty = commit.endswith("+dirty")
+        if trained_rev is not None:
+            t_commit, _, t_tree = trained_rev.partition("/")
+            n.text(f"layout.{name}.trained.commit", t_commit)
+            if t_tree:
+                n.text(f"layout.{name}.trained.tree", t_tree)
+            has_dirty = has_dirty or t_commit.endswith("+dirty")
+        dirty += has_dirty
         if source == "probe":   # the probe ends where the descriptors stop being defined
             rcs = [re.search(r"\brc=(\d+)", p.read_text(encoding="utf-8"))
                    for p in (run / "probe_status").glob("*.status")]

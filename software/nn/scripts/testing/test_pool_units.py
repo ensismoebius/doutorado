@@ -39,7 +39,8 @@ PROFILES = NN / "src/experiments/thesis/profiles"
 
 def write_run(root, trained_by, rep, index):
     """A summary with what slice reads: the offered extractors, their ranking, and an inner search of two points."""
-    config = json.loads(trained_by.read_text(encoding="utf-8"))
+    # The program writes back the configuration it read, with its numbers in 32 bits: 0.1 becomes 0.10000000149011612.
+    config = pu.as_the_program_keeps_it(json.loads(trained_by.read_text(encoding="utf-8")))
     ranking = [{"label": f"x{i}", "d_penalized": float(i != index)} for i in range(len(config["selection"]["extractor_candidates"]))]
     grid = [{"hidden_width": w, "param_count": 10 * w, "mean_inner_eer": 0.2} for w in (64, 128)]
     folds = [{"fold": f, "selection": {"extractors": ranking, "extractor_index": index, "grid": grid, "grid_index": 0, "hidden_grid_index": 1}}
@@ -118,6 +119,30 @@ def test_a_network_of_the_residual_test_brings_the_ranking_of_every_extractor(tm
     other = write_choices(tmp_path, "coretto2017", "voice", trained, 5, ranked_by=ranked, ranked_index=lists[1].index(lists[0][6]))
     with pytest.raises(SystemExit, match="not trained on the vectors of the fold's extractor"):
         cut(tmp_path, "perfold/pf01_dysph_voice_test_l50.json", "0", other)
+
+
+def test_a_summary_with_the_numbers_of_the_program_is_the_same_offer_and_another_number_is_not(tmp_path):
+    """2026-12-31: every one of the 744 units was refused, for the 0.1 of the profile against the 0.10000000149011612 of the summary."""
+    trained = PFN / "pfn_base_voice_dep.json"
+    rates = [c["feature_extraction"]["autoencoder"]["firing_rate_min"] for c in json.loads(trained.read_text())["selection"]["extractor_candidates"]
+             if "firing_rate_min" in c["feature_extraction"].get("autoencoder", {})]
+    assert rates and all(pu.as_the_program_keeps_it(r) != r for r in rates)  # the case is really in the profiles
+    path = write_choices(tmp_path, "coretto2017", "voice", trained, 3)
+    assert len(cut(tmp_path, "perfold/pf01_dysph_voice_test_l50.json", "0", path)[0]) == 5
+    summary = tmp_path / "results/pfn_base_voice_dep_rep0_summary.json"
+
+    def other_rate(run):
+        next(c["feature_extraction"]["autoencoder"] for c in run["config"]["selection"]["extractor_candidates"]
+             if "firing_rate_min" in c["feature_extraction"].get("autoencoder", {}))["firing_rate_min"] = 0.1001
+    edit(summary, other_rate)
+    mod = pu._load_pool_mod()
+
+    def recorded_again(data):
+        data["inputs"][str(summary.relative_to(tmp_path))] = mod._sha256_file(summary)
+        data["inputs_sha256"] = mod._combined_sha(data["inputs"])
+    edit(path, recorded_again)
+    with pytest.raises(SystemExit, match="does not offer the extractors"):
+        cut(tmp_path, "perfold/pf01_dysph_voice_test_l50.json", "0", path)
 
 
 def edit(path, change):

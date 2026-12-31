@@ -25,6 +25,7 @@ import argparse
 import importlib.util
 import json
 import pathlib
+import struct
 import sys
 
 NN = pathlib.Path(__file__).resolve().parents[3]
@@ -103,6 +104,19 @@ def selection_for_the_program(ranked: dict, trained: dict, layer: str) -> dict:
             "fold_ms": 0.0}  # the program writes its own
 
 
+def as_the_program_keeps_it(value):
+    """value with every real number rounded to the 32 bits the program holds it in.
+
+    A summary records the configuration the program read, so the 0.1 of a profile is 0.10000000149011612 there. Both sides
+    of a comparison go through here, and the comparison itself stays exact: no tolerance.
+    """
+    if isinstance(value, dict):
+        return {k: as_the_program_keeps_it(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [as_the_program_keeps_it(v) for v in value]
+    return struct.unpack("f", struct.pack("f", value))[0] if isinstance(value, float) else value
+
+
 def slice_choices(profile_path: pathlib.Path, rep: str, choices_path: pathlib.Path, out_path: pathlib.Path,
                   nn_root: pathlib.Path = NN) -> list[str]:
     """Write to out_path the choices of ONE score unit, in the form the program reads, and return its model files.
@@ -127,7 +141,7 @@ def slice_choices(profile_path: pathlib.Path, rep: str, choices_path: pathlib.Pa
     base, source = source_of(prof["dataset"])
     text = {"dependent": "dep", "independent": "indep"}[prof["classifier"]["text_mode"]]
     network = prof["classifier"]["type"]
-    mine = [c["feature_extraction"] for c in prof["selection"]["extractor_candidates"]]
+    mine = as_the_program_keeps_it([c["feature_extraction"] for c in prof["selection"]["extractor_candidates"]])
     runs: dict[str, dict] = {}
 
     def fold_of(summary: str, fold: int) -> tuple[list, dict]:
@@ -137,7 +151,7 @@ def slice_choices(profile_path: pathlib.Path, rep: str, choices_path: pathlib.Pa
                 raise SystemExit(f"[pool-units] REFUSED: {summary} is not the one the choice was made from")
             runs[summary] = json.loads((nn_root / summary).read_text(encoding="utf-8"))
         run = runs[summary]
-        return ([c["feature_extraction"] for c in run["config"]["selection"]["extractor_candidates"]],
+        return (as_the_program_keeps_it([c["feature_extraction"] for c in run["config"]["selection"]["extractor_candidates"]]),
                 next(m for m in run["results"][0]["fold_models"] if m["fold"] == fold)["selection"])
 
     choices, models = {}, {}
