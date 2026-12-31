@@ -10,7 +10,7 @@ pytest.importorskip("PySide6")
 # The tests must not depend on the desktop they run on.
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6.QtCore import QPoint, Qt  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
 import gui  # noqa: E402

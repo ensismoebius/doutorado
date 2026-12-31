@@ -89,6 +89,7 @@ def test_a_dot_is_only_where_lines_of_one_bundle_meet():
 
 
 def test_each_line_has_a_colour_of_its_own():
+    pytest.importorskip("PySide6")  # not in the CI
     import flow_view
     import gui
     gui.QApplication.instance() or gui.application()

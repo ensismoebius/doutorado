@@ -1,4 +1,5 @@
-"""What the tests of the grid share: grid_remote.py on a cluster that is not there."""
+"""What the tests share: grid_remote.py on a cluster that is not there, and a copy of the parameter file."""
+import shutil
 import sys
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import grid_remote
+import parameter_file
 import settings
 import valid
 
@@ -28,6 +30,17 @@ def cluster(tmp_path, monkeypatch):
         monkeypatch.setattr(grid_remote, "run", slurm)
         return slurm
     return install
+
+
+@pytest.fixture
+def copy(tmp_path, monkeypatch):
+    """A copy of the parameter file, in the place of the real one; the version of the repository is what the file has now."""
+    path = tmp_path / "thesis_parameters.toml"
+    shutil.copy(parameter_file.FILE, path)
+    now = parameter_file.read()
+    monkeypatch.setattr(parameter_file, "FILE", path)
+    monkeypatch.setattr(parameter_file, "committed", lambda: dict(now))
+    return path
 
 
 @pytest.fixture(autouse=True)
