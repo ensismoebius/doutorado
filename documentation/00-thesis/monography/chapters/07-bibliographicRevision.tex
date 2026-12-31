@@ -1364,11 +1364,11 @@
 				\label{fig:pulsossparsitystaticsupress}
 			\end{figure}
 			
-			\par A \autoref{fig:sparsity} mostra como um valor de entrada vira pulsos na \textbf{codificação por taxa}. Três neurônios de entrada recebem os valores $0{,}05$, $0{,}25$ e $0{,}50$. Em cada um de $T = 20$ passos de tempo, cada neurônio emite um pulso com probabilidade igual ao seu valor $v$. Em 20 passos, espera-se, portanto, $20\,v$ pulsos de cada neurônio:
+			\par A \autoref{fig:sparsity} mostra como um valor de entrada vira pulsos na \textbf{codificação por taxa}. Três neurônios de entrada recebem os valores $\tn{ex.spars.v1}$, $\tn{ex.spars.v2}$ e $\tn{ex.spars.v3}$. Em cada um de $T = 20$ passos de tempo, cada neurônio emite um pulso com probabilidade igual ao seu valor $v$. Em 20 passos, espera-se, portanto, $20\,v$ pulsos de cada neurônio:
 			\begin{align*}
-				20 \times 0{,}05 &= 1 \qquad,\\
-				20 \times 0{,}25 &= 5 \qquad,\\
-				20 \times 0{,}50 &= 10 \qquad.
+				20 \times \tn{ex.spars.v1} &= 1 \qquad,\\
+				20 \times \tn{ex.spars.v2} &= 5 \qquad,\\
+				20 \times \tn{ex.spars.v3} &= 10 \qquad.
 			\end{align*}
 			Dividindo a contagem de pulsos pelos 20 passos, recupera-se o valor: o valor de entrada é a taxa de pulsos do neurônio. Na figura, cada neurônio emitiu exatamente o número esperado de pulsos; em outra execução, a contagem varia em torno desse número. Os três neurônios somam
 			\begin{align*}
@@ -1479,7 +1479,7 @@
 			\end{equation}
 			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, a \autoref{eq:expmembrane} dá, em $t=1$,
 			\begin{equation*}
-				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad.
+				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad.
 			\end{equation*}
 			O \autoref{lst:membranepotentialdecay} calcula o potencial passo a passo, em intervalos de duração $dt$: a cada passo, multiplica o potencial pelo mesmo fator $e^{-dt/\tau}$, e cada ponto calculado cai sobre a curva exata.
 			
@@ -1534,7 +1534,7 @@
 				  &= e^{\frac{1}{\tau} \int dt} && \text{($\tfrac{1}{\tau}$ é constante e sai da integral)} \\
 				  &= e^{\frac{t}{\tau}} && \text{($\textstyle\int dt = t$)} \qquad.
 			\end{align*}
-			A constante da integral $\int dt$ é omitida: ela só multiplicaria $f$ por um número fixo, e qualquer múltiplo de $f$ serve. Com $\tau = 5$, em $t = 1$, o fator vale $f = e^{1/5} \approx 1{,}2214$.
+			A constante da integral $\int dt$ é omitida: ela só multiplicaria $f$ por um número fixo, e qualquer múltiplo de $f$ serve. Com $\tau = 5$, em $t = 1$, o fator vale $f = e^{1/5} \approx \tn{ex.lif.factor}$.
 
 			\par Multiplicando os dois lados da segunda linha da \autoref{eq:actionpotincrease0} pelo fator $f = e^{t/\tau}$:
 			\begin{equation*}
@@ -1587,7 +1587,7 @@
 
 			\par \textbf{Exemplo numérico.} Usando os mesmos valores do \autoref{lst:membranepotentialincrease} ($R=5$, $C=1$, logo $\tau=R.C=5$) com $I_{in}=1$ e $V_{mem}(0)=0$, o potencial em $t=1$ pela solução exata é
 			\begin{equation*}
-				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-0{,}818731) = 5 \times 0{,}181269 \approx 0{,}9063 \qquad.
+				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-\tn{ex.lif.dec6}) = 5 \times \tn{ex.lif.om6} \approx \tn{ex.lif.inc1} \qquad.
 			\end{equation*}
 			\par A \autoref{eq:actionpotincrease3} parte de $V_{mem}(0) = 0$. Partindo de um potencial qualquer $V_{mem}(0)$, a mesma integração dá $c_2 = V_{mem}(0) - R \cdot I_{in}$ e
 			\begin{equation*}
@@ -1637,7 +1637,7 @@
 			\end{equation*}
 			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. Com $\tau = 5$ e $\Delta t = 1$,
 			\begin{equation*}
-				\beta = e^{-1/5} = e^{-0{,}2} \approx 0{,}8187 \qquad,
+				\beta = e^{-1/5} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad,
 			\end{equation*}
 			o fator que o \autoref{lst:membranepotentialdecay} aplica na \autoref{fig:membranepotentialdecay}.
 
@@ -1650,19 +1650,19 @@
 
 			\par \textbf{Disparo.} Depois da soma, o programa compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo.
 
-			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx 0{,}8187$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = 0{,}45$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
+			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx \tn{ex.lif.beta}$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = \tn{ex.lif.iin}$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
 			\begin{align*}
-				V_{\text{mem}}(1) &= 0{,}8187 \times 0 + 0{,}45 = 0{,}45 \qquad,\\
-				V_{\text{mem}}(2) &= 0{,}8187 \times 0{,}45 + 0{,}45 \approx 0{,}3684 + 0{,}45 = 0{,}8184 \qquad,\\
-				V_{\text{mem}}(3) &= 0{,}8187 \times 0{,}8184 + 0{,}45 \approx 0{,}6700 + 0{,}45 = 1{,}1200 \qquad.
+				V_{\text{mem}}(1) &= \tn{ex.lif.beta} \times 0 + \tn{ex.lif.iin} = \tn{ex.lif.v1} \qquad,\\
+				V_{\text{mem}}(2) &= \tn{ex.lif.beta} \times \tn{ex.lif.v1} + \tn{ex.lif.iin} \approx \tn{ex.lif.l2} + \tn{ex.lif.iin} = \tn{ex.lif.v2} \qquad,\\
+				V_{\text{mem}}(3) &= \tn{ex.lif.beta} \times \tn{ex.lif.v2} + \tn{ex.lif.iin} \approx \tn{ex.lif.l3} + \tn{ex.lif.iin} = \tn{ex.lif.v3} \qquad.
 			\end{align*}
-			Nos passos 1 e 2, o potencial fica abaixo do limiar ($0{,}45 < 1$ e $0{,}8184 < 1$), e o neurônio emite 0. No passo 3, o potencial passa do limiar ($1{,}1200 > 1$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada 3 passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
+			Nos passos 1 e 2, o potencial fica abaixo do limiar ($\tn{ex.lif.v1} < 1$ e $\tn{ex.lif.v2} < 1$), e o neurônio emite 0. No passo 3, o potencial passa do limiar ($\tn{ex.lif.v3} > 1$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada 3 passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
 
 			\par A \autoref{fig:lifPasso} mostra o passo 3 operação por operação, e a \autoref{fig:lifStepExample}, os nove primeiros passos.
 
 			\begin{figure}[H]
 				\centering
-				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF, com os números do passo 3 do exemplo ($\beta \approx 0{,}8187$, $I_{\text{in}} = 0{,}45$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $1{,}1200 > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
+				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF, com os números do passo 3 do exemplo ($\beta \approx \tn{ex.lif.beta}$, $I_{\text{in}} = \tn{ex.lif.iin}$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $\tn{ex.lif.v3} > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
 				\input{images/lifPassoFlow.tex}
 				\label{fig:lifPasso}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -1670,7 +1670,7 @@
 
 			\begin{figure}[H]
 				\centering
-				\caption[Nove passos do neurônio LIF]{Os nove primeiros passos do exemplo ($\tau = 5$, $V_{th} = 1$, $I_{\text{in}} = 0{,}45$). (a) A corrente de entrada, igual em todos os passos. (b) O potencial depois da soma da entrada, antes da comparação com o limiar (linha tracejada). (c) A saída: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Nos passos 3, 6 e 9, o potencial passa do limiar, o neurônio emite um pulso, e o passo seguinte recomeça de zero.}
+				\caption[Nove passos do neurônio LIF]{Os nove primeiros passos do exemplo ($\tau = 5$, $V_{th} = 1$, $I_{\text{in}} = \tn{ex.lif.iin}$). (a) A corrente de entrada, igual em todos os passos. (b) O potencial depois da soma da entrada, antes da comparação com o limiar (linha tracejada). (c) A saída: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Nos passos 3, 6 e 9, o potencial passa do limiar, o neurônio emite um pulso, e o passo seguinte recomeça de zero.}
 				\includegraphics[width=.8\linewidth]{images/lifStepExample}
 				\label{fig:lifStepExample}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_implemented\_figures.py}).}
@@ -1714,7 +1714,7 @@
 			\begin{equation*}
 				V(t) = \beta \cdot V(t-1) + w \cdot x(t) \qquad.
 			\end{equation*}
-			O disparo volta no fim da subseção. Os valores são: $T = 3$ passos, $\beta = 0{,}5$, $w = 2$, $V(0) = 0$, as entradas $x(1) = 1$, $x(2) = 0$ e $x(3) = 1$, e o alvo $y = 4$ para o potencial do último passo.
+			O disparo volta no fim da subseção. Os valores são: $T = 3$ passos, $\beta = \tn{ex.bptt.beta}$, $w = 2$, $V(0) = 0$, as entradas $x(1) = 1$, $x(2) = 0$ e $x(3) = 1$, e o alvo $y = 4$ para o potencial do último passo.
 
 			\par \textbf{1. Propagação direta.} A rede calcula os potenciais do primeiro passo ao último e guarda cada um deles:
 			\begin{align*}
@@ -1725,8 +1725,8 @@
 			A perda usada no exemplo é metade do quadrado da diferença entre o potencial final e o alvo:
 			\begin{align*}
 				\mathcal{L} &= \frac{1}{2}\big(V(3) - y\big)^2\\
-				&= \frac{1}{2}\,(2{,}5 - 4)^2\\
-				&= \frac{1}{2} \times 2{,}25 = 1{,}125 \qquad.
+				&= \tn{ex.bptt.eq.loss1}\\
+				&= \tn{ex.bptt.eq.loss2} \qquad.
 			\end{align*}
 			Escrito passo a passo, o neurônio vira uma cadeia de três cópias, uma por passo, ligadas pelo fator $\beta$: é a rede \textbf{desenrolada no tempo}, mostrada na parte de cima da \autoref{fig:bpttBackward}.
 
@@ -1758,30 +1758,30 @@
 				\frac{\partial\mathcal{L}}{\partial w} &= \tn{ex.bptt.eq.gw1}\\
 				&= \tn{ex.bptt.eq.gw2} \qquad.
 			\end{align*}
-			A parte de baixo da \autoref{fig:bpttBackward} mostra esse caminho de volta. Nesse exemplo pequeno, o mesmo valor sai de uma conta direta. Substituindo os passos um no outro, $V(3) = w\,(\beta^2 \cdot 1 + \beta \cdot 0 + 1) = 1{,}25\,w$, e
+			A parte de baixo da \autoref{fig:bpttBackward} mostra esse caminho de volta. Nesse exemplo pequeno, o mesmo valor sai de uma conta direta. Substituindo os passos um no outro, $V(3) = w\,(\beta^2 \cdot 1 + \beta \cdot 0 + 1) = \tn{ex.bptt.coef}\,w$, e
 			\begin{align*}
-				\frac{\partial\mathcal{L}}{\partial w} &= 1{,}25 \times \big(1{,}25\,w - y\big)\\
+				\frac{\partial\mathcal{L}}{\partial w} &= \tn{ex.bptt.coef} \times \big(\tn{ex.bptt.coef}\,w - y\big)\\
 				&= \tn{ex.bptt.eq.gw.direct} \qquad.
 			\end{align*}
 			Em uma rede com muitos passos e muitos neurônios, essa substituição se torna impraticável, e a \ac{BPTT} chega ao mesmo resultado passo a passo.
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[Propagação direta e retropropagação no neurônio desenrolado no tempo]{O neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = 0{,}5$, $w = 2$). Em cima, a propagação direta: cada caixa é um passo, a seta de cima traz a corrente de entrada $w\,x(t)$, e a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$; o potencial do último passo, $V(3) = 2{,}5$, é comparado com o alvo $y = 4$ na perda. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = -1{,}875$.}
+				\caption[Propagação direta e retropropagação no neurônio desenrolado no tempo]{O neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = \tn{ex.bptt.beta}$, $w = 2$). Em cima, a propagação direta: cada caixa é um passo, a seta de cima traz a corrente de entrada $w\,x(t)$, e a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$; o potencial do último passo, $V(3) = \tn{ex.bptt.v3}$, é comparado com o alvo $y = 4$ na perda. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = \tn{ex.bptt.gw}$.}
 				\bpttbacktrue
 				\input{images/bpttLif.tex}
 				\label{fig:bpttBackward}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_bptt\_figure.py}).}
 			\end{figure}
 
-			\par \textbf{4. Atualização do peso.} A descida de gradiente subtrai do peso o gradiente multiplicado por uma constante pequena, a \textbf{taxa de aprendizagem} $\eta$. Com $\eta = 0{,}1$:
+			\par \textbf{4. Atualização do peso.} A descida de gradiente subtrai do peso o gradiente multiplicado por uma constante pequena, a \textbf{taxa de aprendizagem} $\eta$. Com $\eta = \tn{ex.bptt.eta}$:
 			\begin{align*}
 				w &\leftarrow w - \eta \cdot \frac{\partial\mathcal{L}}{\partial w}\\
-				&= 2 - 0{,}1 \times (-1{,}875) = 2 + 0{,}1875 = 2{,}1875 \qquad.
+				&= 2 - \tn{ex.bptt.eta} \times (\tn{ex.bptt.gw}) = 2 + \tn{ex.bptt.dw} = \tn{ex.bptt.w.new} \qquad.
 			\end{align*}
-			Com o novo peso, $V(3) = 1{,}25 \times 2{,}1875 = 2{,}734375$, mais perto do alvo, e a perda cai de $1{,}125$ para
+			Com o novo peso, $V(3) = \tn{ex.bptt.coef} \times \tn{ex.bptt.w.new} = \tn{ex.bptt.v3.new}$, mais perto do alvo, e a perda cai de $\tn{ex.bptt.loss}$ para
 			\begin{equation*}
-				\mathcal{L} = \frac{1}{2}\,(2{,}734375 - 4)^2 \approx \frac{1}{2} \times 1{,}6018 \approx 0{,}8009 \qquad.
+				\mathcal{L} = \frac{1}{2}\,(\tn{ex.bptt.v3.new} - 4)^2 \approx \frac{1}{2} \times \tn{ex.bptt.dnew.sq} \approx \tn{ex.bptt.loss.new} \qquad.
 			\end{equation*}
 			O treinamento repete os passos 1 a 4 até a perda parar de cair.
 
@@ -1789,15 +1789,15 @@
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = 3$, $\beta = 0{,}5$, $w = 2$, $x = (1, 0, 1)$, alvo $y = 4$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}1$ (barras cheias), mais perto do alvo.}
+				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = 3$, $\beta = \tn{ex.bptt.beta}$, $w = 2$, $x = (1, 0, 1)$, alvo $y = 4$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = \tn{ex.bptt.eta}$ (barras cheias), mais perto do alvo.}
 				\includegraphics[width=.95\linewidth,height=.68\textheight,keepaspectratio]{images/bpttSequence}
 				\label{fig:bpttSequencia}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak bptt\_\allowbreak sequence\_\allowbreak figure.py}).}
 			\end{figure}
 
-			\par \textbf{Passos antigos ensinam menos.} Na conta direta, a entrada do passo 1 chega a $V(3)$ multiplicada por $\beta^2 = 0{,}25$, a do passo 2 por $\beta = 0{,}5$, e a do passo 3 por 1. Na retropropagação, o mesmo fator aparece em $g(t)$: cada passo para trás multiplica $g$ por $\beta$. Com $T = 16$ passos e $\beta = 0{,}5$, a contribuição do primeiro passo é multiplicada por
+			\par \textbf{Passos antigos ensinam menos.} Na conta direta, a entrada do passo 1 chega a $V(3)$ multiplicada por $\beta^2 = \tn{ex.bptt.b2}$, a do passo 2 por $\beta = \tn{ex.bptt.beta}$, e a do passo 3 por 1. Na retropropagação, o mesmo fator aparece em $g(t)$: cada passo para trás multiplica $g$ por $\beta$. Com $T = 16$ passos e $\beta = \tn{ex.bptt.beta}$, a contribuição do primeiro passo é multiplicada por
 			\begin{equation*}
-				\beta^{15} = 0{,}5^{15} \approx 0{,}00003 \qquad.
+				\beta^{15} = \tn{ex.bptt.beta}^{15} \approx \tn{ex.bptt.b15} \qquad.
 			\end{equation*}
 			Esse efeito, o \textbf{desaparecimento do gradiente}, não produz erro nem aviso: o treinamento roda e a perda cai, mas os primeiros passos quase não mudam os pesos. Há também um custo de memória: a retropropagação usa os potenciais de todos os passos, que a propagação direta precisa guardar, e a memória cresce com $T$.
 
@@ -1808,7 +1808,7 @@
 			\end{equation}
 			em que $\partial\mathcal{L}/\partial S(t)$ é a derivada da perda em relação ao pulso do passo $t$, vinda da camada seguinte. Quando $S(t) = 1$, o fator $1 - S(t)$ zera o segundo termo. O gradiente dos pesos é a soma da \autoref{eq:bpttPeso}.
 
-			\par \textbf{Exemplo com pulsos.} Neste exemplo, o neurônio tem limiar $V_{th} = 1$ e, ao disparar, reinicia o potencial em zero. Os valores são: $T = 4$ passos, $\beta = 0{,}5$, $w = 1$, $V(0) = 0$ e as entradas $x(1) = x(2) = 0{,}8$ e $x(3) = x(4) = 0{,}6$. O gradiente substituto é o exponencial da \autoref{sec:gradienteSubstituto}, com $\kappa = 5$. O alvo é a sequência de pulsos $\hat{s} = (0, 1, 0, 1)$, e o neurônio deve disparar nos passos 2 e 4. A perda soma, em cada passo, metade do quadrado da diferença entre o pulso e o alvo. A sua derivada em relação ao pulso é a própria diferença:
+			\par \textbf{Exemplo com pulsos.} Neste exemplo, o neurônio tem limiar $V_{th} = 1$ e, ao disparar, reinicia o potencial em zero. Os valores são: $T = 4$ passos, $\beta = \tn{ex.bs.beta}$, $w = 1$, $V(0) = 0$ e as entradas $x(1) = x(2) = \tn{ex.bs.x1}$ e $x(3) = x(4) = \tn{ex.bs.x3}$. O gradiente substituto é o exponencial da \autoref{sec:gradienteSubstituto}, com $\kappa = 5$. O alvo é a sequência de pulsos $\hat{s} = (0, 1, 0, 1)$, e o neurônio deve disparar nos passos 2 e 4. A perda soma, em cada passo, metade do quadrado da diferença entre o pulso e o alvo. A sua derivada em relação ao pulso é a própria diferença:
 			\begin{equation*}
 				\mathcal{L} = \frac{1}{2}\sum_{t=1}^{T}\big(S(t) - \hat{s}(t)\big)^2 \qquad, \qquad \frac{\partial\mathcal{L}}{\partial S(t)} = S(t) - \hat{s}(t) \qquad.
 			\end{equation*}
@@ -1819,13 +1819,13 @@
 				V(3) &= \tn{ex.bs.eq.v3} \qquad,\\
 				V(4) &= \tn{ex.bs.eq.v4} \qquad.
 			\end{align*}
-			Só $V(2)$ passa do limiar ($1{,}2 > 1$), e o neurônio dispara no passo 2. O disparo reinicia o potencial em zero, e por isso a soma do passo 3 parte de zero ($0{,}5 \times 0$). No passo 4, $0{,}9 < 1$, e o pulso que o alvo pede não acontece. A perda é $\mathcal{L} = \frac{1}{2}(0 - 1)^2 = 0{,}5$, e $\partial\mathcal{L}/\partial S(t)$ vale $-1$ no passo 4 e zero nos demais.
+			Só $V(2)$ passa do limiar ($\tn{ex.bs.v2} > 1$), e o neurônio dispara no passo 2. O disparo reinicia o potencial em zero, e por isso a soma do passo 3 parte de zero ($\tn{ex.bs.beta} \times 0$). No passo 4, $\tn{ex.bs.v4} < 1$, e o pulso que o alvo pede não acontece. A perda é $\mathcal{L} = \tn{ex.bs.eq.loss}$, e $\partial\mathcal{L}/\partial S(t)$ vale $-1$ no passo 4 e zero nos demais.
 
 			\par O gradiente substituto de cada passo é calculado com o potencial desse passo:
 			\begin{align*}
-				V = 0{,}8 \text{ ou } 1{,}2: &\quad 5 \times e^{-5 \times 0{,}2} = 5 \times e^{-1} \approx 1{,}8394 \qquad,\\
-				V = 0{,}6: &\quad \tn{ex.bs.eq.sg3} \qquad,\\
-				V = 0{,}9: &\quad 5 \times e^{-5 \times 0{,}1} = 5 \times e^{-0{,}5} \approx 3{,}03265 \qquad.
+				V = \tn{ex.bs.v1} \text{ ou } \tn{ex.bs.v2}: &\quad \tn{ex.bs.eq.sg1} \qquad,\\
+				V = \tn{ex.bs.v3}: &\quad \tn{ex.bs.eq.sg3} \qquad,\\
+				V = \tn{ex.bs.v4}: &\quad \tn{ex.bs.eq.sg4} \qquad.
 			\end{align*}
 			A retropropagação aplica a \autoref{eq:bpttPulsos} do último passo ao primeiro:
 			\begin{align*}
@@ -1834,16 +1834,16 @@
 				g(2) &= \tn{ex.bs.eq.g2} \qquad,\\
 				g(1) &= \tn{ex.bs.eq.g1} \qquad.
 			\end{align*}
-			No passo 2, o neurônio disparou, e o fator $1 - S(2) = 0$ corta o caminho de volta. O corte reproduz a dependência da propagação direta. O reinício do passo 2 zerou o potencial, e por isso $V(3)$ e $V(4)$ não dependem de $V(1)$ nem de $V(2)$. Sem o corte, a retropropagação daria $g(2) \approx -0{,}7582$ e $g(1) \approx -0{,}3791$, e atribuiria aos passos 1 e 2 uma influência sobre o passo 4 que eles não têm. O gradiente do peso soma as contribuições dos passos 3 e 4:
+			No passo 2, o neurônio disparou, e o fator $1 - S(2) = 0$ corta o caminho de volta. O corte reproduz a dependência da propagação direta. O reinício do passo 2 zerou o potencial, e por isso $V(3)$ e $V(4)$ não dependem de $V(1)$ nem de $V(2)$. Sem o corte, a retropropagação daria $g(2) \approx \tn{ex.bs.nocut.g2}$ e $g(1) \approx \tn{ex.bs.nocut.g1}$, e atribuiria aos passos 1 e 2 uma influência sobre o passo 4 que eles não têm. O gradiente do peso soma as contribuições dos passos 3 e 4:
 			\begin{align*}
 				\frac{\partial\mathcal{L}}{\partial w} &= \tn{ex.bs.eq.gw1}\\
 				&\approx \tn{ex.bs.eq.gw2} \qquad.
 			\end{align*}
-			Com a taxa de aprendizagem $\eta = 0{,}05$, o peso passa a
+			Com a taxa de aprendizagem $\eta = \tn{ex.bs.eta}$, o peso passa a
 			\begin{equation*}
 				w \leftarrow \tn{ex.bs.eq.wnew} \qquad.
 			\end{equation*}
-			Com o novo peso, os potenciais são $V(1) \approx 0{,}9092$, $V(2) \approx 1{,}3638$, $V(3) \approx 0{,}6819$ e $V(4) \approx 1{,}0229$: o neurônio dispara nos passos 2 e 4, como o alvo pede, e a perda cai de $0{,}5$ para zero. Com $\eta = 0{,}1$, o passo seria grande demais: $V(1)$ passaria de 1, e o neurônio dispararia também no passo 1. A \autoref{fig:bpttPulsosSequencia} mostra esse exemplo quadro a quadro.
+			Com o novo peso, os potenciais são $V(1) \approx \tn{ex.bs.vn1}$, $V(2) \approx \tn{ex.bs.vn2}$, $V(3) \approx \tn{ex.bs.vn3}$ e $V(4) \approx \tn{ex.bs.vn4}$: o neurônio dispara nos passos 2 e 4, como o alvo pede, e a perda cai de $\tn{ex.bs.loss}$ para zero. Com $\eta = \tn{ex.bs.eta.large}$, o passo seria grande demais: $V(1)$ passaria de 1, e o neurônio dispararia também no passo 1. A \autoref{fig:bpttPulsosSequencia} mostra esse exemplo quadro a quadro.
 
 			\begin{figure}[!htb]
 				\centering
@@ -1986,7 +1986,7 @@
 			\par \textbf{Exemplo numérico.} Com $\kappa=5$ e $V_{th}=1{,}0$: exatamente no limiar ($V_{mem}=1{,}0$) o gradiente vale seu máximo, e a $0{,}2$ do limiar ($V_{mem}=1{,}2$) ele já cai a pouco mais de um terço:
 			\begin{align*}
 				V_{mem} = 1{,}0: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.vth} \qquad,\\
-				V_{mem} = 1{,}2: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = 5 \times e^{-5 \times |1{,}2 - 1{,}0|} = 5 \times e^{-1} \approx 5 \times 0{,}36788 \approx 1{,}8394 \qquad,
+				V_{mem} = 1{,}2: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.off} \qquad,
 			\end{align*}
 			ilustrando o decaimento rápido da influência do gradiente à medida que o potencial se afasta do limiar de disparo.
 
@@ -2000,13 +2000,13 @@
 				\par \textbf{O problema: a escala da corrente.} O neurônio \ac{LIF} só emite um pulso quando o seu potencial passa do limiar $V_{th}$ (\autoref{sec:lifImplementado}). A corrente que carrega o potencial é a saída da camada anterior, e o tamanho dessa corrente depende dos pesos dessa camada. Nada no treinamento obriga esse tamanho a combinar com o limiar. A \autoref{fig:tdbnEscala} mostra o neurônio da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $\beta \approx 0{,}8187$, $V_{th} = 1$) com três correntes constantes:
 				\begin{itemize}
 					\item com $I_{in} = 0{,}02$, o potencial nunca chega ao limiar, e o neurônio não emite pulso algum;
-					\item com $I_{in} = 0{,}45$, o neurônio emite um pulso a cada 3 passos, como no exemplo daquela subseção;
+					\item com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada 3 passos, como no exemplo daquela subseção;
 					\item com $I_{in} = 3$, o potencial passa do limiar logo depois de cada soma, e o neurônio emite um pulso em todos os passos.
 				\end{itemize}
 
 				\begin{figure}[!htb]
 					\centering
-					\caption[O neurônio LIF com uma corrente pequena, média e grande]{O neurônio \ac{LIF} da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $V_{th} = 1$) com três correntes de entrada constantes. Cada haste é o potencial depois da soma da entrada; um triângulo vermelho marca um passo com pulso, depois do qual o potencial volta a zero. (a) Com $I_{in} = 0{,}02$, o potencial se aproxima de $I_{in}/(1-\beta) \approx 0{,}1103$ (linha pontilhada) e não chega ao limiar (linha tracejada). (b) Com $I_{in} = 0{,}45$, o neurônio emite um pulso a cada 3 passos. (c) Com $I_{in} = 3$, o neurônio emite um pulso em todos os passos.}
+					\caption[O neurônio LIF com uma corrente pequena, média e grande]{O neurônio \ac{LIF} da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $V_{th} = 1$) com três correntes de entrada constantes. Cada haste é o potencial depois da soma da entrada; um triângulo vermelho marca um passo com pulso, depois do qual o potencial volta a zero. (a) Com $I_{in} = \tn{ex.tdbn.ilo}$, o potencial se aproxima de $I_{in}/(1-\beta) \approx \tn{ex.tdbn.vstar}$ (linha pontilhada) e não chega ao limiar (linha tracejada). (b) Com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada 3 passos. (c) Com $I_{in} = 3$, o neurônio emite um pulso em todos os passos.}
 					\includegraphics[width=.8\linewidth]{images/tdbnScaleProblem}
 					\label{fig:tdbnEscala}
 					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_tdbn\_figures.py}).}
@@ -2018,24 +2018,24 @@
 					V^* - \beta \cdot V^* &= I_{in} \qquad,\\
 					V^* &= \frac{I_{in}}{1-\beta} \qquad.
 				\end{align*}
-				Com $I_{in} = 0{,}02$:
+				Com $I_{in} = \tn{ex.tdbn.ilo}$:
 				\begin{equation*}
 					V^* = \tn{ex.tdbn.eq.vstar} \qquad.
 				\end{equation*}
-				O potencial se aproxima de $V^*$ sem chegar a esse valor. Como $V^* \approx 0{,}1103 < 1$, o neurônio fica em silêncio em todos os passos.
+				O potencial se aproxima de $V^*$ sem chegar a esse valor. Como $V^* \approx \tn{ex.tdbn.vstar} < 1$, o neurônio fica em silêncio em todos os passos.
 
 				\par Com a corrente grande, o potencial passa do limiar no primeiro passo ($3 > 1$), volta a zero e recebe outra vez a corrente 3 no passo seguinte. O neurônio dispara em todos os passos, e a sua saída seria a mesma com $I_{in} = 30$: ele deixa de distinguir uma entrada da outra. \citeonline{zheng2021goingdeeper} descrevem esses dois extremos: o neurônio que não dispara pulso algum e o neurônio que dispara o tempo todo, insensível às mudanças da entrada.
 
-				\par Os dois extremos também travam o treinamento. Na retropropagação, o gradiente que chega à saída do neurônio entra no potencial multiplicado pela derivada do gradiente substituto (\autoref{eq:bpttPulsos}). Com $\kappa = 5$ e $V_{th} = 1$, essa derivada vale 5 no limiar (\autoref{sec:gradienteSubstituto}). No neurônio em silêncio, o potencial fica abaixo de $V^* \approx 0{,}1103$, e a derivada fica abaixo do seu valor em $V^*$:
+				\par Os dois extremos também travam o treinamento. Na retropropagação, o gradiente que chega à saída do neurônio entra no potencial multiplicado pela derivada do gradiente substituto (\autoref{eq:bpttPulsos}). Com $\kappa = 5$ e $V_{th} = 1$, essa derivada vale 5 no limiar (\autoref{sec:gradienteSubstituto}). No neurônio em silêncio, o potencial fica abaixo de $V^* \approx \tn{ex.tdbn.vstar}$, e a derivada fica abaixo do seu valor em $V^*$:
 				\begin{align*}
-					5 \times e^{-5 \times |0{,}1103 - 1|} &= 5 \times e^{-5 \times 0{,}8897} \qquad,\\
-					&= 5 \times e^{-4{,}4485} \qquad,\\
-					&\approx 5 \times 0{,}01170 \approx 0{,}0585 \qquad.
+					\tn{ex.tdbn.eq.sg.lo1} &= \tn{ex.tdbn.eq.sg.lo1b} \qquad,\\
+					&= \tn{ex.tdbn.eq.sg.lo2} \qquad,\\
+					&\approx \tn{ex.tdbn.eq.sg.lo3} \qquad.
 				\end{align*}
 				No neurônio que dispara em todos os passos, o potencial vale 3 depois de cada soma, e a derivada vale
 				\begin{align*}
-					5 \times e^{-5 \times |3 - 1|} &= 5 \times e^{-10} \qquad,\\
-					&\approx 5 \times 0{,}0000454 \approx 0{,}000227 \qquad.
+					\tn{ex.tdbn.eq.sg.hi1} &= \tn{ex.tdbn.eq.sg.hi2} \qquad,\\
+					&\approx \tn{ex.tdbn.eq.sg.hi3} \qquad.
 				\end{align*}
 				Nos dois casos, o gradiente que atravessa o neurônio é uma pequena fração do que atravessaria perto do limiar, e os pesos ligados a ele quase não mudam.
 
@@ -2185,11 +2185,11 @@
 
 				\par Durante a retropropagação, o otimizador soma esse valor constante a cada elemento do gradiente que chega à saída da camada pulsante $l$, imediatamente antes do neurônio LIF. Quando $r_l$ permanece dentro de $[r_{min}, r_{max}]$, a derivada adicional vale zero e a regularização fica inativa.
 
-				\par \textbf{Exemplo numérico.} Considere $\lambda = 0{,}1$, faixa $[r_{min}, r_{max}] = [0{,}05,\ 0{,}80]$ e uma camada com $N_l = 1024$ elementos operando com taxa $r_l = 0{,}02$, abaixo do limite inferior. A função $\operatorname{clamp}$ e o termo adicional do gradiente (\autoref{eq:frreggrad}) valem:
+				\par \textbf{Exemplo numérico.} Considere $\lambda = \tn{ex.fr2.lam}$, faixa $[r_{min}, r_{max}] = [\tn{ex.fr2.rmin},\ \tn{ex.fr2.rmax}]$ e uma camada com $N_l = 1024$ elementos operando com taxa $r_l = \tn{ex.fr2.r}$, abaixo do limite inferior. A função $\operatorname{clamp}$ e o termo adicional do gradiente (\autoref{eq:frreggrad}) valem:
 				\begin{align*}
-					\operatorname{clamp}(0{,}02;\,0{,}05;\,0{,}80) &= 0{,}05 \qquad,\\
+					\operatorname{clamp}(\tn{ex.fr2.r};\,\tn{ex.fr2.rmin};\,\tn{ex.fr2.rmax}) &= \tn{ex.fr2.rmin} \qquad,\\
 					\frac{\partial \mathcal{L}_{fr}}{\partial S_{l,i}} &= \tn{ex.fr2.eq.grad1}\\
-					&= \frac{-0{,}006}{1024} \approx -5{,}86\times10^{-6} \qquad.
+					&= \tn{ex.fr2.eq.grad2} \qquad.
 				\end{align*}
 				Esse valor negativo leva o otimizador a aumentar a corrente de entrada da camada, elevando a taxa de disparo até que $r_l$ volte à faixa-alvo.
 
@@ -2238,11 +2238,11 @@
 				\begin{equation*}
 					\ell = \sqrt{\frac{6}{n_{in}}} = \tn{ex.he.eq.ell} \qquad.
 				\end{equation*}
-				Portanto cada peso é sorteado uniformemente no intervalo $[-0{,}306,\ +0{,}306]$, como ilustra a \autoref{fig:kaimingdist}, e todos os vieses iniciam em $0$.
+				Portanto cada peso é sorteado uniformemente no intervalo $[-\tn{ex.he.ell},\ +\tn{ex.he.ell}]$, como ilustra a \autoref{fig:kaimingdist}, e todos os vieses iniciam em $0$.
 
 				\begin{figure}[ht]
 					\centering
-					\caption[Distribuição dos pesos na inicialização de He/Kaiming]{Distribuição uniforme dos pesos na inicialização de He/Kaiming: cada peso é igualmente provável dentro de $[-\ell,+\ell]$, com $\ell=\sqrt{6/n_{in}}$, e densidade constante igual a $1/(2\ell)$. No exemplo do texto, $n_{in} = 64$, $\ell \approx 0{,}306$ e $1/(2\ell) \approx 1{,}633$.}
+					\caption[Distribuição dos pesos na inicialização de He/Kaiming]{Distribuição uniforme dos pesos na inicialização de He/Kaiming: cada peso é igualmente provável dentro de $[-\ell,+\ell]$, com $\ell=\sqrt{6/n_{in}}$, e densidade constante igual a $1/(2\ell)$. No exemplo do texto, $n_{in} = 64$, $\ell \approx \tn{ex.he.ell}$ e $1/(2\ell) \approx \tn{ex.he.dens}$.}
 					\resizebox{0.6\linewidth}{!}{\input{images/kaimingDistribution.tex}}
 					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_kaiming\_figure.py}).}
 					\label{fig:kaimingdist}
@@ -2437,7 +2437,7 @@
 					\label{eq:residuoH}
 					h = r + x
 				\end{equation}
-				\par \textbf{Exemplo numérico.} Sejam $x=[0{,}80,\ 0{,}50]$ a entrada e $h=[0{,}85,\ 0{,}40]$ o estado intermediário desejado. Pela \autoref{eq:residuo} e pela \autoref{eq:residuoH},
+				\par \textbf{Exemplo numérico.} Sejam $x=[\tn{ex.res.x1},\ \tn{ex.res.x2}]$ a entrada e $h=[\tn{ex.res.h1},\ \tn{ex.res.h2}]$ o estado intermediário desejado. Pela \autoref{eq:residuo} e pela \autoref{eq:residuoH},
 				\begin{align*}
 					r &= h-x = \tn{ex.res.eq.r} \qquad,\\
 					h &= r+x = \tn{ex.res.eq.h} \qquad,
@@ -2462,9 +2462,9 @@
 
 			\par A \ac{EER}, a taxa de erro da autenticação, muda de uma dobra para outra. Cada dobra é uma divisão dos locutores entre treino e teste, e os locutores de teste mudam. Por isso, duas configurações podem ter médias diferentes mesmo que nenhuma seja melhor. Para saber se a diferença é maior do que o acaso produziria, faz-se um \textbf{teste estatístico}.
 
-			\par O teste começa com uma suposição: as duas configurações erram o mesmo, e a diferença observada vem só do acaso. Essa suposição se chama \textbf{hipótese nula}. O resultado do teste é um número entre 0 e 1, o \textbf{valor de $p$}. A letra vem de probabilidade: $p$ é a probabilidade de surgir uma diferença igual à observada ou maior, se a hipótese nula for verdadeira. Com $p = 0{,}02$, isso aconteceria em 2 de cada 100 casos.
+			\par O teste começa com uma suposição: as duas configurações erram o mesmo, e a diferença observada vem só do acaso. Essa suposição se chama \textbf{hipótese nula}. O resultado do teste é um número entre 0 e 1, o \textbf{valor de $p$}. A letra vem de probabilidade: $p$ é a probabilidade de surgir uma diferença igual à observada ou maior, se a hipótese nula for verdadeira. Com $p = \tn{ex.stat.p_ex}$, isso aconteceria em 2 de cada 100 casos.
 
-			\par Quanto menor o valor de $p$, mais difícil é explicar a diferença só pelo acaso. O limite adotado aqui é o usual, $0{,}05$: uma diferença com valor de $p$ menor que ele é chamada de \textbf{significativa}.
+			\par Quanto menor o valor de $p$, mais difícil é explicar a diferença só pelo acaso. O limite adotado aqui é o usual, $\tn{ex.stat.alpha}$: uma diferença com valor de $p$ menor que ele é chamada de \textbf{significativa}.
 
 			\par \textbf{Como o valor de $p$ é calculado.} O ponto de partida é a diferença de \ac{EER} entre as duas configurações em cada dobra. A \autoref{tab:valorP} traz dois casos com 5 dobras. A diferença média é de 6 pontos percentuais nos dois, mas no caso irregular a vantagem some em duas dobras.
 
@@ -2500,34 +2500,34 @@
 				t &= \tn{ex.stat.eq.irr.t} \qquad.
 			\end{align*}
 
-			\par O valor de $p$ sai do valor de $t$. A distribuição $t$ de Student é uma curva que dá a probabilidade de o acaso produzir um $t$ desse tamanho ou maior, em qualquer dos dois sentidos. A forma da curva depende do número de diferenças, por meio dos \textbf{graus de liberdade}, que valem $n - 1 = 4$. Para $t = 5{,}66$, ela é de $0{,}005$, ou 5 vezes em 1000, e a diferença é significativa. Para $t = 1{,}13$, ela é de $0{,}32$, ou 32 vezes em 100, e os mesmos 6 pontos podem ser só acaso.
+			\par O valor de $p$ sai do valor de $t$. A distribuição $t$ de Student é uma curva que dá a probabilidade de o acaso produzir um $t$ desse tamanho ou maior, em qualquer dos dois sentidos. A forma da curva depende do número de diferenças, por meio dos \textbf{graus de liberdade}, que valem $n - 1 = 4$. Para $t = \tn{ex.stat.reg.t}$, ela é de $\tn{ex.stat.reg.p}$, ou 5 vezes em 1000, e a diferença é significativa. Para $t = \tn{ex.stat.irr.t}$, ela é de $\tn{ex.stat.irr.p}$, ou 32 vezes em 100, e os mesmos 6 pontos podem ser só acaso.
 
-			\par Quando se fazem várias comparações, aumenta a chance de alguma parecer significativa por acaso. A \textbf{correção de Holm} \cite{holm1979simple} compensa isso. Ela ordena os valores de $p$ do menor para o maior e multiplica cada um pelo número de comparações que restam. O conjunto de comparações corrigidas juntas é uma \textbf{família}. Em uma família de três comparações, de valores $0{,}0064$, $0{,}0229$ e $0{,}2546$:
+			\par Quando se fazem várias comparações, aumenta a chance de alguma parecer significativa por acaso. A \textbf{correção de Holm} \cite{holm1979simple} compensa isso. Ela ordena os valores de $p$ do menor para o maior e multiplica cada um pelo número de comparações que restam. O conjunto de comparações corrigidas juntas é uma \textbf{família}. Em uma família de três comparações, de valores $\tn{ex.stat.holm.p1}$, $\tn{ex.stat.holm.p2}$ e $\tn{ex.stat.holm.p3}$:
 			\begin{align*}
-				3 \times 0{,}0064 &= 0{,}0192 \qquad,\\
-				2 \times 0{,}0229 &= 0{,}0458 \qquad,\\
-				1 \times 0{,}2546 &= 0{,}2546 \qquad.
+				3 \times \tn{ex.stat.holm.p1} &= \tn{ex.stat.holm.h1} \qquad,\\
+				2 \times \tn{ex.stat.holm.p2} &= \tn{ex.stat.holm.h2} \qquad,\\
+				1 \times \tn{ex.stat.holm.p3} &= \tn{ex.stat.holm.h3} \qquad.
 			\end{align*}
-			As duas primeiras continuam abaixo de $0{,}05$. O valor corrigido é escrito $p_{\text{Holm}}$. Ele nunca fica menor que o da comparação anterior na ordem, nem maior que 1.
+			As duas primeiras continuam abaixo de $\tn{ex.stat.alpha}$. O valor corrigido é escrito $p_{\text{Holm}}$. Ele nunca fica menor que o da comparação anterior na ordem, nem maior que 1.
 
-			\par Um valor acima de $0{,}05$ não prova que as configurações são iguais. Ele indica que os dados não bastam para afirmar que são diferentes.
+			\par Um valor acima de $\tn{ex.stat.alpha}$ não prova que as configurações são iguais. Ele indica que os dados não bastam para afirmar que são diferentes.
 
 			\par \textbf{Intervalo de confiança.} A diferença média foi medida em poucas dobras, e outras dobras dariam outro valor. Falta saber até onde a diferença verdadeira pode estar. O \textbf{intervalo de confiança de 95\,\%} responde com uma faixa em torno da média. Se o experimento fosse repetido muitas vezes, 95\,\% das faixas calculadas assim conteriam a diferença verdadeira.
 
-			\par A faixa vai da média menos uma margem até a média mais essa margem. A margem é o denominador da \autoref{eq:testeT}, que mede a oscilação, multiplicado por um valor da distribuição $t$. Com 4 graus de liberdade, esse valor é $2{,}78$: o acaso só produz um $t$ mais distante de zero em 5\,\% das vezes. No caso regular, a margem e a faixa são
+			\par A faixa vai da média menos uma margem até a média mais essa margem. A margem é o denominador da \autoref{eq:testeT}, que mede a oscilação, multiplicado por um valor da distribuição $t$. Com 4 graus de liberdade, esse valor é $\tn{ex.stat.tcrit}$: o acaso só produz um $t$ mais distante de zero em \tn{ex.stat.alpha.pct}\,\% das vezes. No caso regular, a margem e a faixa são
 			\begin{align*}
-				2{,}78 \times 1{,}06 &\approx 2{,}9 \qquad,\\
-				6 - 2{,}9 &= 3{,}1 \qquad,\\
-				6 + 2{,}9 &= 8{,}9 \qquad.
+				\tn{ex.stat.tcrit} \times \tn{ex.stat.reg.se} &\approx \tn{ex.stat.reg.m} \qquad,\\
+				6 - \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.lo} \qquad,\\
+				6 + \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.hi} \qquad.
 			\end{align*}
 			No caso irregular, elas são
 			\begin{align*}
-				2{,}78 \times 5{,}30 &\approx 14{,}7 \qquad,\\
-				6 - 14{,}7 &= -8{,}7 \qquad,\\
-				6 + 14{,}7 &= 20{,}7 \qquad.
+				\tn{ex.stat.tcrit} \times \tn{ex.stat.irr.se} &\approx \tn{ex.stat.irr.m} \qquad,\\
+				6 - \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.lo} \qquad,\\
+				6 + \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.hi} \qquad.
 			\end{align*}
 
-			\par A faixa regular, de $3{,}1$ a $8{,}9$ pontos, não contém o zero, e a diferença é significativa. A irregular, de $-8{,}7$ a $20{,}7$, contém o zero: os dados aceitam até que a vantagem seja da outra configuração.
+			\par A faixa regular, de $\tn{ex.stat.reg.lo}$ a $\tn{ex.stat.reg.hi}$ pontos, não contém o zero, e a diferença é significativa. A irregular, de $\tn{ex.stat.irr.lo}$ a $\tn{ex.stat.irr.hi}$, contém o zero: os dados aceitam até que a vantagem seja da outra configuração.
 
 			\par Quando cada valor é a média de um locutor, em vez da medida de uma dobra, a razão $n_{\text{teste}}/n_{\text{treino}}$ sai da conta.
 
