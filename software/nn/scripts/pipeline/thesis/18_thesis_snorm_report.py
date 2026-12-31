@@ -58,7 +58,7 @@ CORETTO_SOURCES = ("voice", "eegpron", "eegimag", "earlypron", "earlyimag", "lat
 BIOMEX_SOURCES = ("voice", "eegpron", "earlypron", "latepron")
 WHISPER_SOURCES = ("voice", "earlypron", "latepron")
 WHISPER_SCOPES = ("probes", "test")
-WHISPER_LEVELS = tuple(int(x * 100) for x in _PARAMS.get("experiment.dysphonia.whisper_levels"))
+WHISPER_LEVELS = tuple(round(x * 100) for x in _PARAMS.get("experiment.dysphonia.whisper_levels"))
 
 
 def require_snorm_cell(fold_entry: dict, where: str, hidden: bool = False) -> dict:

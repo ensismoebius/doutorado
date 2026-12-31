@@ -568,7 +568,7 @@ def phase01(winners, fused):
             for level in WHISPER_LEVELS:
                 deg = {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                        "seed": DEGRADATION_SEED}
-                yield phase01_profile(f"p01_dysph_{src}_{scope}_l{int(level * 100)}", src,
+                yield phase01_profile(f"p01_dysph_{src}_{scope}_l{round(level * 100)}", src,
                                       "dsnn", "dep", False, True, win(src), degradation=deg)
     for fam in FAMILIES:
         for sig in SIGNALS:
@@ -598,7 +598,7 @@ def biomex(winners, fused):
             for level in WHISPER_LEVELS:
                 deg = {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                        "seed": DEGRADATION_SEED}
-                yield phase01_profile(f"bx01_dysph_{src}_{scope}_l{int(level * 100)}", src,
+                yield phase01_profile(f"bx01_dysph_{src}_{scope}_l{round(level * 100)}", src,
                                       "dsnn", "dep", False, True, win(src), degradation=deg,
                                       **kw)
 
@@ -817,7 +817,7 @@ def per_fold_profile(name, source, kind, text, degradation=None, family=None,
 def whisper_levels():
     for scope in ("probes", "test"):
         for level in WHISPER_LEVELS:
-            yield (f"{scope}_l{int(level * 100)}",
+            yield (f"{scope}_l{round(level * 100)}",
                    {"enabled": True, "profile": "whisper_mix", "level": level, "scope": scope,
                     "seed": DEGRADATION_SEED})
 
