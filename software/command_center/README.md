@@ -27,9 +27,35 @@ It uses the machine's one Python environment (`~/.venv`). The button
 | under the list | the panel of the chosen command; its height changes by the divider, and Esc or ✕ closes it. It has what the command does, when to use it and what it leaves, every option, constant and environment variable of its scripts ready to be filled in, the exact command that will run, and **Rodar**. What you change stays (✎ before the name in the list), also for "Rodar marcados", until "Valores originais". "Última que funcionou" brings back the values of the last run that ended well. "Só para experimentar" is beside **Rodar** when the command says which files it writes. A legend of the signs ✓ ✗ ✎ ● is under the list |
 | Execução | the output, as it comes; the first step that fails stops the command |
 | Arquivos | what was generated last, the files of each command, the other figures, the papers; pictures, PDFs and text open beside the list. A PDF rebuilt while open stays on the same page |
+| Parâmetros | every value the programs of the thesis read, to look at and to change (below) |
 | the grid's name | the map of the experiments, the steps of the chosen one with the button of the next step, and its tasks (below) |
 | Raspberry Pi | the response time measured on the device: what to do next, how far the measurement is, and the slowest authentication of each case (below) |
 | Configurações… | which grid and what it is like, its login, the folders and processors there, the login of the Raspberry Pi, the data bases, the installed programs |
+
+## The parameters of the thesis
+
+`software/nn/src/experiments/thesis/thesis_parameters.toml` is the one file with the values that the programs of the thesis read. The tab
+"Parâmetros" has the subjects on the left and, for the chosen one, a card for each parameter: its name, what it is, and the field to change
+it. A click on a card explains the parameter under the list of commands: what it is, what it does, what for, how to use it, the values it
+accepts, what moves with it, what to do after a change and which programs read it.
+
+- **What was changed stays marked until it is saved**: ✎ blue is what you wrote; ⇄ orange is what moved by itself, with the reason in the card
+  and in the notice above, whose names lead to the cards; ✗ red is what stops the saving. "Desfazer" in a card also undoes what moved with it.
+  "Só o que mudou" puts all of them on one page.
+- **Values that depend on one another never disagree.** What you wrote wins and the others follow (the FFT size follows the frame, the
+  learning rate follows the optimizer). When no correction is safe, the field turns red instead.
+- **"Ver o que precisa rodar de novo"** compares the values on the screen with the stored results, before saving. It takes about a minute.
+- Saving changes only the values, never the comments, and is refused while a command runs or when the file changed meanwhile.
+
+```bash
+run.sh parameters                                              # every value, by subject
+run.sh parameters experiment.dsnn.surrogate                    # explain one
+run.sh parameters experiment.dsnn.surrogate sigmoid --effect   # what would have to run again; nothing is saved
+```
+
+`parameter_file.py` has the rules (`links`), `parameter_texts.toml` the explanations: a new parameter needs a text there, and a test fails
+without it. After a change, the numbers of the thesis are not generated until the tables that read that parameter are made again
+(`scripts/lib/derived_manifest.py`).
 
 ## The guide
 

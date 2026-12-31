@@ -5,8 +5,8 @@
 - On the left: every command, by group, with a box to filter them. The list is read from the
   repository (discovery.py), again on F5 and whenever the window gets the focus, so a new script
   appears by itself, marked with ●. Choosing one opens, under the list, what it does, its values and "Rodar".
-- On the right, five tabs: the guide, from a downloaded repository to the final results; the output of the run; the files (pictures, PDFs, tables) beside a
-  preview; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
+- On the right, six tabs: the guide, from a downloaded repository to the final results; the output of the run; the files (pictures, PDFs, tables) beside a
+  preview; the parameters of the thesis, to change them; the grid, to send jobs and follow them; and the response time measured on the Raspberry Pi.
 
 The window only shows and asks. engine.py runs the commands, in a process of its own, and grid.py
 talks to the cluster; both do the same from a terminal.
@@ -748,11 +748,11 @@ class CommandPanel(SidePanel):
 
 
 class Description(SidePanel):
-    """What a step or an experiment of the grid is: only after a click, until it is closed."""
+    """What a step or an experiment of the grid, or a parameter of the thesis, is: only after a click, until it is closed."""
 
     def __init__(self):
         """Start hidden."""
-        super().__init__("Fechar (Esc). Clicar em uma etapa ou em um experimento abre de novo")
+        super().__init__("Fechar (Esc). Clicar de novo no que é explicado aqui abre outra vez")
 
     def show_text(self, title, text):
         """Show an explanation, no taller than it needs; no title closes it."""
@@ -851,6 +851,12 @@ class Window(QMainWindow):
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         self.tabs.addTab(self.log, "Execução")  # the guide's tab is put before it, below: it needs the grid's
         self.tabs.addTab(self.build_files(), "Arquivos")
+        from parameters_panel import ParametersPanel
+        self.parameters = ParametersPanel(lambda: {f"{g}:{t}": target.label for g, group in self.groups.items() for t, target in group.targets.items()},
+                                          self.runner.running)
+        self.parameters.explained.connect(self.description.show_text)
+        self.parameters.saved_values.connect(lambda: self.status.setText("Parâmetros da tese salvos."))
+        self.tabs.addTab(self.parameters, "Parâmetros")
         self.grid = GridPanel()
         self.grid.wanted.connect(lambda names: [self.run_one(name) for name in names])
         self.grid.explained.connect(self.description.show_text)
@@ -891,13 +897,14 @@ class Window(QMainWindow):
         self.preview.show_file(path)
 
     def tab_changed(self, _index):
-        """Only the grid tab has explanations; while it is not shown its width must not widen the window."""
+        """Only the grid and the parameters have explanations; while the grid is not shown its width must not widen the window."""
         policy = QSizePolicy.Policy.Preferred if self.tabs.currentWidget() is self.grid else QSizePolicy.Policy.Ignored
         self.grid.setSizePolicy(policy, QSizePolicy.Policy.Preferred)
         if self.tabs.currentWidget() is self.grid:
             self.grid.shown()
-        else:
-            self.description.hide()
+        self.description.hide()  # it was about the other tab
+        if self.tabs.currentWidget() is self.parameters:
+            self.parameters.shown()
         self.pi.shown() if self.tabs.currentWidget() is self.pi else self.pi.hidden()
         if self.tabs.currentWidget() is self.guide:
             self.guide.refresh()
@@ -1402,6 +1409,9 @@ class Window(QMainWindow):
                 event.ignore()
                 return
             self.runner.stop()
+        elif not self.parameters.may_close():
+            event.ignore()
+            return
         self.preview.picture.stop()
         event.accept()
 

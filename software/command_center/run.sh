@@ -82,6 +82,7 @@ case "${1:-}" in
   jobs)      shift; exec "$py" "$here/grid.py" "$@" ;;
   raspberry) shift; exec "$py" "$here/raspberry.py" "$@" ;;
   config)    shift; exec "$py" "$here/settings.py" "$@" ;;
+  parameters) shift; exec "$py" "$here/parameter_file.py" "$@" ;;
   shortcut)
     menu="${XDG_DATA_HOME:-$HOME/.local/share}/applications/central-da-tese.desktop"
     mkdir -p "$(dirname "$menu")"
