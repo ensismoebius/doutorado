@@ -616,7 +616,7 @@ class GridPanel(QWidget):
 
     def draw_tasks(self, campaign):
         """List the chosen experiment's tasks, keeping the selection and the place."""
-        tasks = workflow.tasks_of(campaign, self.snap)
+        tasks = self.shown_tasks(campaign)
         names = [t.name for t in campaign.tasks] + sorted(set(tasks) - {t.name for t in campaign.tasks})
         now = self.snap.answer["now"]
         self.bar.draw([tasks[n]["state"] if n in tasks else None for n in names], forecast.end_of_all(tasks, now),
@@ -631,6 +631,7 @@ class GridPanel(QWidget):
             reason = task.get("reason", "") if pending else ""
             # When the grid says when, that it is behind others adds nothing, and the column has room for one of them.
             note = "; ".join(filter(None, ["" if begins and reason in ("Priority", "Resources") else REASONS.get(reason, reason),
+                                           "rodou em outra pasta do grid; o resultado está neste computador" if task.get("here") else "",
                                            f"começa em {begins} (previsão)" if begins else ""]))
             row = QTreeWidgetItem(self.tree, [name, grid.STATES.get(state, state.lower()) if state else "não enviada",
                                               task.get("elapsed", ""), "", task.get("job", ""), note])
@@ -660,10 +661,26 @@ class GridPanel(QWidget):
         """Show only one kind of task ("" for all)."""
         self.kind = kind
         self.tree.clearSelection()
+        tasks = self.shown_tasks(self.campaigns[self.key])
         for i in range(self.tree.topLevelItemCount()):
             row = self.tree.topLevelItem(i)
-            state = self.sent().get(row.data(0, ROLE), {}).get("state")
+            state = tasks.get(row.data(0, ROLE), {}).get("state")
             row.setHidden(bool(kind) and flow_view.kind_of(state) != kind)
+
+    def shown_tasks(self, campaign):
+        """The grid tasks, plus completed local results absent from the grid."""
+        tasks = dict(self.sent())
+        if self.results_here(campaign):
+            tasks.update({task.name: {"state": "COMPLETED", "here": True}
+                          for task in campaign.tasks if task.name not in tasks})
+        return tasks
+
+    def results_here(self, campaign):
+        """Whether local results are complete and no new run is required."""
+        if not workflow.complete_here(campaign, self.snap):
+            return False
+        return not any(step.key == "run" and step.fact in workflow.AGAIN
+                       for step in workflow.steps(campaign, self.snap))
 
     def announce(self, key, campaign, tasks):
         """Tell the desktop when a campaign ends, or when a task of it newly fails."""
@@ -703,18 +720,23 @@ class GridPanel(QWidget):
         enabled = dict.fromkeys(self.buttons, False)
         if self.snap and not self.worker.busy:
             campaign, tasks, names = self.campaigns[self.key], self.sent(), self.selected()
+            complete_here = self.results_here(campaign)
             facts = self.answer["campaigns"].get(self.key, {"paused": False})
             path = {s.key: s for s in workflow.steps(campaign, self.snap)}
             prepared = all(path[k].state == "done" for k in ("install", "prepare") if k in path)
             waiting = workflow.count(tasks, "WAITING")
             enabled = {
-                "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": prepared and not workflow.moved(campaign, self.snap) and bool(set(names) - set(tasks)),
+                "output": len(names) == 1 and "job" in tasks.get(names[0], {}), "some": not complete_here and prepared and not workflow.moved(campaign, self.snap) and bool(set(names) - set(tasks)),
                 # sending needs a whole program in the grid; a half-installed one would fail the task again
                 "forget": bool(names) and all(tasks.get(n, {}).get("state") in grid.FAILED for n in names),
                 "retry": bool(self.failed()) and not workflow.moved(campaign, self.snap) and self.answer["installs"][campaign.folder]["state"] == "ready", "pause": bool(waiting),
                 "first": bool(waiting) and not facts["paused"] and bool(workflow.ahead(campaign, self.snap)), "cancel": bool(self.alive()),
-                "reset": bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
+                "reset": not complete_here and bool(tasks) and all(t["state"] in (*grid.FAILED, "COMPLETED", "WAITING") for t in tasks.values())}
             self.buttons["pause"].setText("Continuar o envio" if facts["paused"] else "Pausar o envio")
+            self.buttons["reset"].setToolTip(
+                "Não é preciso começar de novo: os resultados já estão neste computador. Só será preciso rodar de novo se o código ou algum parâmetro mudar."
+                if complete_here else
+                "Limpa a lista de tarefas enviadas, para você enviar o experimento inteiro outra vez. Nenhum resultado é apagado.")
         for key, button in self.buttons.items():
             button.setEnabled(bool(enabled[key]))
 

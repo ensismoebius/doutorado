@@ -29,6 +29,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -271,8 +272,10 @@ def retry(campaign, names, extra=()):
 
 
 def _changes(ssh, target, env, remote, local):
-    """What a copy would do: (files it would overwrite, files that exist only here, files it would add)."""
-    result = subprocess.run(["rsync", "-rlt", "-n", "-i", "--delete", "-e", " ".join(ssh[2:] if ssh[0] == "sshpass" else ssh),
+    """What a copy would do: (files it would overwrite, files that exist only here, files it would add).
+
+    With -c the contents are compared: without it, a file of the same size and another date passes for equal."""
+    result = subprocess.run(["rsync", "-rltc", "-n", "-i", "--delete", "-e", " ".join(ssh[2:] if ssh[0] == "sshpass" else ssh),
                              f"{target}:{remote}/", f"{local}/"], env=env, capture_output=True, text=True, check=False)
     if result.returncode:
         raise GridError(f"rsync não conseguiu ler {remote}: {result.stderr.strip()[-400:]}")
@@ -286,6 +289,15 @@ def _changes(ssh, target, env, remote, local):
         elif kind.startswith(">f+"):
             new.append(name)
     return overwritten, only_here, new
+
+
+def _same_but_the_home(ssh, target, env, remote, local, names):
+    """Whether these text files say the same there and here, once the home folder of the account there is written "~", as in the files in git."""
+    result = subprocess.run([*ssh, target, f"cd {shlex.quote(remote)} && for f in {' '.join(map(shlex.quote, names))}; do cat -- \"$f\" || exit 1; printf '\\0'; done"], env=env, capture_output=True, check=False)
+    if result.returncode:
+        raise GridError(f"não foi possível ler os registros de {remote}: {result.stderr.decode(errors='replace').strip()[-400:]}")
+    there, here = (re.sub(rb"/home/[^/\s]+", b"~", text) for text in (result.stdout, b"".join((local / n).read_bytes() + b"\0" for n in names)))
+    return there == here
 
 
 def fetch(campaign, show=print):
@@ -311,6 +323,10 @@ def fetch(campaign, show=print):
     if tracked:
         overwritten, only_here, new = _changes(ssh, target, env, remote, folder)
         clash = sorted(tracked & {*overwritten, *only_here})
+        if overwritten and not new and all(n.startswith("logs/") for n in overwritten) and _same_but_the_home(ssh, target, env, remote, folder, overwritten):
+            _remember(campaign, ended)  # a copy would bring the home folder of the account back into files that are public
+            show(f"tudo já estava em {folder.relative_to(REPO)}; só os registros (logs) diferem, e apenas no caminho da conta do grid")
+            return
         if clash and not overwritten and not new:  # all of it is here already; the rest was made from it
             _remember(campaign, ended)
             show(f"tudo já estava em {folder.relative_to(REPO)}")

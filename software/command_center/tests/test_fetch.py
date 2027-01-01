@@ -21,7 +21,10 @@ def place(tmp_path, monkeypatch):
     near.mkdir(parents=True)
     (far / "a.csv").write_text("1\n2\n")
     ssh = tmp_path / "ssh"
-    ssh.write_text(f'#!/bin/bash\nwhile [[ "$1" != rsync ]]; do shift; done  # -l user host\ncd "{tmp_path}/far" && eval "$*"\n')
+    ssh.write_text(f'''#!/bin/bash
+while [[ "$1" != rsync && "$1" != "cd "* ]]; do shift; done  # -l user host
+cd "{tmp_path}/far" && eval "$*"
+''')
     ssh.chmod(0o755)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path / "repo", check=True)
     monkeypatch.setattr(grid, "connection", lambda: ([str(ssh)], "someone@cluster", None))
@@ -75,6 +78,68 @@ def test_the_results_come_from_the_copy_the_tasks_ran_in(place, tmp_path):
     said = []
     grid.fetch(campaign, said.append)
     assert (near / "a.csv").exists() and not (near / "b.csv").exists() and "~/copy" in said[0]
+
+
+def test_public_log_difference_is_recorded_without_copying(place):
+    campaign, far, near = place
+    (far / "logs").mkdir()
+    (far / "logs/run.log").write_text("started in /home/griduser/nn\n")
+    shutil.copy2(far / "a.csv", near)
+    (near / "logs").mkdir()
+    (near / "logs/run.log").write_text("started in ~/nn\n")
+    commit(near)
+    said = []
+    grid.fetch(campaign, said.append)
+    assert (near / "logs/run.log").read_text() == "started in ~/nn\n"
+    assert grid.fetched()["x"]["jobs"] == ["7"] and "só os registros (logs) diferem" in said[-1]
+
+
+def test_the_part_of_an_experiment_that_ran_in_this_folder_is_recorded(place):
+    """perfold: 204 tasks ran from one folder and 96 from another, so the folder here has results that the grid folder does not."""
+    campaign, far, near = place
+    (far / "logs").mkdir()
+    (far / "logs/run b.log").write_text("started in /home/griduser/nn\n")
+    shutil.copy2(far / "a.csv", near)
+    (near / "logs").mkdir()
+    (near / "logs/run b.log").write_text("started in ~/nn\n")
+    (near / "other_folder.csv").write_text("3\n")
+    commit(near)
+    grid.fetch(campaign, lambda _: None)
+    assert grid.fetched()["x"]["jobs"] == ["7"] and (near / "logs/run b.log").read_text() == "started in ~/nn\n"
+
+
+def test_text_that_moved_from_one_log_to_the_next_is_not_taken_for_equal(place):
+    campaign, far, near = place
+    shutil.copy2(far / "a.csv", near)
+    for side, first, second in ((far, "one two", " three\n"), (near, "one", " two three\n")):
+        (side / "logs").mkdir()
+        (side / "logs/1.log").write_text(first)
+        (side / "logs/2.log").write_text(second)
+    commit(near)
+    with pytest.raises(grid.MixedResults):
+        grid.fetch(campaign, lambda _: None)
+
+
+def test_a_result_of_the_same_size_and_another_content_is_not_taken_for_equal(place):
+    campaign, far, near = place
+    (near / "a.csv").write_text("1\n9\n")
+    commit(near)
+    with pytest.raises(grid.MixedResults):
+        grid.fetch(campaign, lambda _: None)
+    assert not grid.FETCHED.exists()
+
+
+def test_log_difference_for_another_reason_is_not_accepted(place):
+    campaign, far, near = place
+    (far / "logs").mkdir()
+    (far / "logs/run.log").write_text("run 2\n")
+    shutil.copy2(far / "a.csv", near)
+    (near / "logs").mkdir()
+    (near / "logs/run.log").write_text("run 1\n")
+    commit(near)
+    with pytest.raises(grid.MixedResults):
+        grid.fetch(campaign, lambda _: None)
+    assert not grid.FETCHED.exists() and (near / "logs/run.log").read_text() == "run 1\n"
 
 
 def test_what_a_person_stopped_is_cancelled_and_old_failures_stop_asking():

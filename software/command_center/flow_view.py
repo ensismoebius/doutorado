@@ -246,7 +246,7 @@ class FlowMap(QWidget):
 
     chosen = Signal(str)  # a campaign's key, or "@folder" for an install
     TALL, LOW = 66, 42  # of a box, with room and without
-    TEXT, WIDE = 132, 300  # the width of the box of the text, and the most of the others
+    TEXT, WIDE = 200, 300  # the width of the box of the text, and the most of the others
     NARROW, NARROW_LOW = 150, 185  # the least of the others: a low box has its title in one line
     GAP = 6  # between two rows with no line between them
 
@@ -271,7 +271,7 @@ class FlowMap(QWidget):
         for key, box in self.boxes.items():
             if key == workflow.TEXT_BOX:
                 missing = workflow.missing_in_text(track, snap)
-                words = f"falta{'m' if len(missing) > 1 else ''} {len(missing)}" if missing else "em dia"
+                words = workflow.text_waits(missing)
                 box.put("waiting" if missing else "done", "Texto da tese", words, None, CLICK)
             elif key.startswith("@"):
                 first = next(c for c in snap.known.values() if c.folder == key[1:])

@@ -24,6 +24,7 @@ import collections
 import hashlib
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,6 +38,9 @@ import guide_state
 import parameter_decisions
 from campaigns import TRACKS
 from catalogue import NN, REPO
+
+sys.path.insert(1, str(NN / "scripts/pipeline/thesis"))
+import unit_results  # noqa: E402
 
 WORDS = {"done": "pronta", "before": "feita antes", "running": "em andamento", "waiting": "esperando", "ready": "sua vez",
          "failed": "precisa de atenção", "locked": "ainda não", "absent": "ainda não existe"}
@@ -92,9 +96,38 @@ class Snapshot:
     chosen: tuple = ()
     unread: str = ""
     outdated: dict = field(default_factory=dict)
+    here: dict = field(default_factory=dict)
 
 
 _CHECKED = {}  # {phase: (what its files looked like, why its results are not of today's profiles, or "")}
+_HERE = {}  # {key: (what its markers, summaries and profiles looked like, 0 | 1 | 2)}
+
+
+def revisions_here(campaign):
+    """How many valid code revisions (1 or 2) complete results on this computer hold, or 0 when anything is missing or invalid."""
+    if not campaign.results or campaign.tied:
+        return 0
+    folder = NN / campaign.results
+    if folder.parent != NN / "results/thesis" or not folder.is_dir():
+        return 0
+    markers = [NN / p for t in campaign.tasks for p in t.proofs if p.endswith(".done")]
+    if not markers:
+        return 0
+    profiles = NN / parameter_decisions.PROFILES / folder.name
+    if not profiles.is_dir():
+        return 0
+    existing = [p for p in (*markers, *sorted(folder.glob("*_summary.json")), *sorted(profiles.glob("*.json"))) if p.is_file()]
+    look = (tuple(p.name for p in markers), tuple((p.name, p.stat().st_mtime_ns) for p in existing))
+    if _HERE.get(campaign.key, (None,))[0] != look:
+        found = 0
+        try:
+            if not unit_results.missing(markers, profiles):
+                newer, older = unit_results.revisions(folder, profiles)
+                found = 2 if older else 1
+        except (OSError, ValueError, unit_results.UnitError):
+            found = 0
+        _HERE[campaign.key] = look, found
+    return _HERE[campaign.key][1]
 
 
 def not_of_today(campaign):
@@ -171,8 +204,9 @@ def snapshot(known, answer):
     except parameter_decisions.DecisionError as e:
         unread = str(e)
     outdated = {k: why for k, c in known.items() if c.results and (why := not_of_today(c))}
+    here = {k: n for k, c in known.items() if (n := revisions_here(c))}
     return Snapshot(answer, known, guide_state.trusted(committed_results(known)), fetched, history, {k: at for k, at in outside.items() if at}, chosen, unread,
-                    outdated)
+                    outdated, here)
 
 
 # ── The facts of one experiment ───────────────────────────────────────────────────────────────
@@ -200,9 +234,18 @@ def ended_well(campaign, snap):
     return whole and not (campaign.tied and snap.answer["campaigns"][campaign.key]["stale"])
 
 
+def complete_here(campaign, snap):
+    """Whether every result of this experiment is on this machine, although the grid folder of its last tasks does not have them all.
+
+    Without tasks the results in git decide (committed), which who chose to run it again takes away; and a task that failed or still
+    runs is a new run, which the older results here must not hide."""
+    tasks = tasks_of(campaign, snap)
+    return bool(tasks) and campaign.key in snap.here and count(tasks, "COMPLETED") == len(tasks) and all_home(campaign, snap)
+
+
 def finished(campaign, snap):
-    """Whether what the experiment produces is there: it ended on the grid, or its results are in git."""
-    return ended_well(campaign, snap) or (campaign.key in snap.committed and not tasks_of(campaign, snap))
+    """Whether what the experiment produces is there: it ended on the grid, is complete here, or its results are in git."""
+    return ended_well(campaign, snap) or complete_here(campaign, snap) or (campaign.key in snap.committed and not tasks_of(campaign, snap))
 
 
 def order(snap):
@@ -660,6 +703,23 @@ def _steps(campaign, snap):
                                       # what another experiment reads needs no tables of its own
                                       or k == "tables" and not campaign.after and any(campaign.key in c.needs for c in snap.known.values()))]
     found = [MAKERS[key](campaign, snap) for key in keys]
+    if complete_here(campaign, snap):
+        total = len(campaign.tasks)
+        two = snap.here[campaign.key] == 2
+        extra = (" Uma parte das tarefas rodou com uma versão do programa, e o resto, com outra. Isso foi de propósito, e a central conferiu qual "
+                 "versão fez cada tarefa.") if two else ""
+        text = (f"Todos os resultados deste experimento já estão neste computador, na pasta software/nn/{campaign.results}.{extra} "
+                "Só é preciso rodar de novo se o código ou algum parâmetro mudar.")
+        done_here = {
+            "trial": ("done", "pronto", text, "", ""),
+            "send": ("done", f"{total} de {total} aqui", text, "", ""),
+            "run": ("done", f"{total} de {total} {'pronta' if total == 1 else 'prontas'}", text, "", ""),
+            "fetch": ("done", "neste computador", text, "", ""),
+        }
+        return [Step(s.key, s.title, "locked", s.fact, f"Você só precisa desta etapa se quiser enviar o experimento de novo. {s.help}", s.action, s.button)
+                if s.key in ("install", "prepare") and s.state in ("ready", "failed", "waiting")
+                else Step(s.key, s.title, *done_here[s.key], share=1.0) if s.key in done_here
+                else s for s in found]
     if campaign.key in snap.committed and not tasks_of(campaign, snap):
         text = (f"Você não precisa fazer nada. Os resultados deste experimento já estão no repositório, na pasta software/nn/{campaign.results}. "
                 "Só envie de novo se o programa ou a configuração mudar.")
@@ -707,6 +767,9 @@ def overall(campaign, snap):
     if wrong:
         bad = count(tasks, *grid.BROKEN)
         return "failed", f"{bad} de {total} falharam" if bad else wrong.fact, good / total  # the box has one short line for it
+    if complete_here(campaign, snap):
+        left = [s for s in path if s.state in ("ready", "failed") and s.key == "tables"]
+        return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{total} de {total} {'pronta' if total == 1 else 'prontas'}", 1.0)
     if ended_well(campaign, snap):
         left = [s for s in path if s.state in ("ready", "failed") and s.key in ("fetch", "tables")]
         return ("ready", f"falta: {left[0].title.lower()}", 1.0) if left else ("done", f"{good} de {total} {'pronta' if total == 1 else 'prontas'}", 1.0)
@@ -722,7 +785,7 @@ def advice(campaign, snap):
     if snap.unread and campaign.decided_by:
         return f"Não foi possível conferir se este experimento usou os valores que os testes escolheram. O erro foi: {snap.unread}"
     open_ = [snap.known[k].label for k in campaign.decided_by if k in snap.known and tasks_of(snap.known[k], snap)
-             and not ended_well(snap.known[k], snap)]
+             and not (ended_well(snap.known[k], snap) or complete_here(snap.known[k], snap))]
     if not open_ or next((s.fact for s in steps(campaign, snap) if s.key == "run"), "") in ("espera outro teste", "fica para depois"):  # the step says it already
         return ""
     return f"Não rode este experimento ainda. O resultado de \"{open_[0]}\" vai mostrar se este experimento precisa rodar de novo."
@@ -732,6 +795,22 @@ AGAIN_IN_TEXT = {"rodar de novo": "o experimento precisa rodar de novo com o val
                  "falta um teste": "falta fazer um teste em parte das dobras",
                  "fica para depois": "o estudo preliminar continua depois dos experimentos principais da tese",
                  "espera outro teste": "o experimento vai rodar de novo quando terminarem os testes das redes e das conexões residuais"}
+
+
+STUDY_LEFT = "os resultados estão prontos, e os números finais do texto só saem quando o estudo preliminar terminar"
+
+
+def _only_the_study_is_left(snap):
+    """Whether the text waits for the preliminary study alone: every experiment of the thesis is ready, in both of its maps."""
+    first = {s.decision for s in snap.chosen if s.state in parameter_decisions.BLOCKING}
+    return first == {"window"} and all(finished(c, snap) and k not in snap.outdated for k, c in snap.known.items() if c.track in ("dobra", "fixa"))
+
+
+def text_waits(missing):
+    """The short line of the box of the text, from missing_in_text()."""
+    if missing and all(why == STUDY_LEFT for _, why in missing):
+        return "espera o estudo preliminar"
+    return f"falta{'m' if len(missing) > 1 else ''} {len(missing)}" if missing else "em dia"
 
 
 def missing_in_text(track, snap):
@@ -744,11 +823,12 @@ def missing_in_text(track, snap):
         if path["run"].fact in AGAIN:
             missing.append((campaign.label, AGAIN_IN_TEXT[path["run"].fact]))
             continue
-        ended = ended_well(campaign, snap)
+        ended = ended_well(campaign, snap) or complete_here(campaign, snap)
         tables = path["tables"].state if "tables" in path else "done" if ended else "locked"
         if tables in ("done", "before") or path["run"].state == "before":
             continue
         missing.append((campaign.label, ("ainda não existe um programa que faça as tabelas" if tables == "absent" else
+                                         STUDY_LEFT if tables == "waiting" and _only_the_study_is_left(snap) else
                                          "os resultados estão prontos, e as tabelas serão refeitas quando os outros experimentos terminarem" if tables == "waiting" else "falta refazer as tabelas")
                         if ended else overall(campaign, snap)[1]))
     # The studies run on this machine are in no map, and depend on the choices too.

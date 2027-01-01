@@ -306,6 +306,9 @@ run.sh jobs submit window
 - **One experiment, one installed copy.** When the settings point to another folder of the cluster than the one an experiment was
   sent from, its results are fetched from the folder where it ran, and nothing more of it can be sent or sent again until "Começar
   de novo": the cluster keeps one folder per experiment, so its waiting tasks would change version (`moved` in `workflow.py`).
+  The exception: when every result is already on this computer (`complete_here`), the experiment is ready, even if its tasks ran from
+  two folders. Each marker must have its result, and two revisions of the program are accepted only as declared in
+  `scripts/pipeline/thesis/unit_results.py`.
 - **Results in git are not always done.** The map compares each summary of `results/thesis/<phase>` with its profile of today, as the
   programs that write the tables do, and says "rodar de novo: perfil antigo" when they differ (`not_of_today` in `workflow.py`).
 - **Cancelled is not failed.** A running task that a person cancels leaves with an error code; it is shown as cancelled (`as_seen` in `grid.py`).

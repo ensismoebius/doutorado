@@ -383,6 +383,31 @@ def line(panel, name):
     return next(row for i in range(panel.tree.topLevelItemCount()) if (row := panel.tree.topLevelItem(i)).text(0) == name)
 
 
+def test_results_already_here_are_ready_and_cannot_be_sent_again(tab, tmp_path, monkeypatch):
+    panel, slurm, press = tab
+    install(tmp_path)
+    send("a")
+    grid_remote.loop()
+    end(slurm)
+    press(panel.update_button)
+    panel.choose("main")
+    monkeypatch.setattr(workflow, "complete_here", lambda campaign, _snap: campaign.key == "main")
+    panel.snap.here["main"] = 1
+    panel.refresh()
+
+    assert panel.bar.counts["prontas"] == 3 and panel.bar.counts["não enviadas"] == 0
+    local = line(panel, "b")
+    assert local.text(1) == "pronta"
+    assert local.text(5) == "rodou em outra pasta do grid; o resultado está neste computador"
+    assert not panel.buttons["some"].isEnabled() and not panel.buttons["reset"].isEnabled()
+    assert "resultados já estão neste computador" in panel.buttons["reset"].toolTip()
+
+    panel.choose("prep")
+    assert panel.bar.counts["não enviadas"] == 1
+    monkeypatch.setattr(workflow, "steps", lambda *_: (workflow.Step("run", "Rodar", "failed", "rodar de novo", ""),))
+    assert not panel.results_here(panel.campaigns["main"])
+
+
 def test_a_running_task_shows_how_far_it_is(tab, tmp_path):
     """The count comes from the job's output on the grid and reaches the bar."""
     panel, slurm, press = tab

@@ -1,5 +1,6 @@
 """The steps of an experiment, for the situations a person can meet."""
 import sys
+from types import SimpleNamespace
 from dataclasses import replace
 from pathlib import Path
 
@@ -424,3 +425,123 @@ def test_an_old_answer_is_marked_until_the_new_run_ends(monkeypatch):
     assert workflow.about(LATER, replace(snap, outdated={"later": "x"}))[1][0].startswith("Resposta da execução anterior")
     assert workflow.about(LATER, facts(EVERY, {"later": {"z": "RUNNING"}}, committed=("later",)))[1][0].startswith("Resposta da execução anterior")
     assert workflow.about(LATER, facts(EVERY, {"later": {"z": "COMPLETED"}}))[1][0] == "Resposta"
+
+
+def _setup_here_tree(tmp_path, phase, units, monkeypatch):
+    """Build a minimal results/thesis/<phase> + profiles tree under tmp_path and patch workflow.NN / _HERE."""
+    import json
+    results = tmp_path / "results/thesis" / phase
+    done = results / ".done"
+    profiles = tmp_path / workflow.parameter_decisions.PROFILES / phase
+    done.mkdir(parents=True)
+    profiles.mkdir(parents=True)
+    monkeypatch.setattr(workflow, "NN", tmp_path)
+    monkeypatch.setattr(workflow, "_HERE", {})
+    tasks = []
+    for unit, rev, dataset, write_summary in units:
+        prof_name = unit.split(".rep")[0]
+        prof = {"experiment": {"run_tag": prof_name, "repeats": 1}, "dataset": dataset}
+        (profiles / f"{prof_name}.json").write_text(json.dumps(prof), encoding="utf-8")
+        marker_rel = f"results/thesis/{phase}/.done/{unit}.done"
+        (tmp_path / marker_rel).write_text(f"{rev} threads=1\n", encoding="utf-8")
+        if write_summary:
+            (results / f"e05_{prof_name}_rep0_summary.json").write_text("{}", encoding="utf-8")
+        tasks.append(campaigns.Task(unit, (), {}, (marker_rel,)))
+    return campaigns.Campaign(phase, phase.title(), "thesis", "s.sbatch", "thesis-run", f"results/thesis/{phase}",
+                              tuple(tasks), after=("tables:x",))
+
+
+def test_complete_here_one_revision(tmp_path, monkeypatch):
+    camp = _setup_here_tree(tmp_path, "pflocal", [
+        ("u1.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+        ("u2.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+    ], monkeypatch)
+    assert workflow.revisions_here(camp) == 1
+    snap = replace(facts((camp,), {"pflocal": {"u1.rep0": "COMPLETED"}}, fetched={"pflocal": {"at": 50, "jobs": ["pflocal-u1.rep0"]}},
+                         history={"tables:x": {"ok": True, "at": 60}}), here={"pflocal": 1})
+    path = {s.key: s for s in workflow.steps(camp, snap)}
+    assert path["send"].state == "done" and path["run"].state == "done" and path["fetch"].state == "done"
+    assert path["tables"].state == "done"
+    assert all(s.action not in ("reset", "send_all") for s in path.values())
+    assert workflow.overall(camp, snap) == ("done", "2 de 2 prontas", 1.0)
+
+
+def test_complete_here_two_declared_revisions(tmp_path, monkeypatch):
+    older, newer = workflow.unit_results.SPLIT_REVISIONS["pfskip"]
+    camp = _setup_here_tree(tmp_path, "pfskip", [
+        ("p_other.rep0", older, {"source": "coretto2017", "modality": "voice"}, True),
+        ("p_bx.rep0", newer, {"source": "biomex2021", "modality": "voice"}, True),
+    ], monkeypatch)
+    assert workflow.revisions_here(camp) == 2
+    snap = replace(facts((camp,), {"pfskip": {"p_bx.rep0": "COMPLETED"}}, fetched={"pfskip": {"at": 50, "jobs": ["pfskip-p_bx.rep0"]}},
+                         history={"tables:x": {"ok": True, "at": 60}}), here={"pfskip": 2})
+    path = {s.key: s for s in workflow.steps(camp, snap)}
+    assert "outra. Isso foi de propósito" in path["run"].help
+    assert workflow.overall(camp, snap) == ("done", "2 de 2 prontas", 1.0)
+
+
+def test_marker_without_summary_is_not_complete_here(tmp_path, monkeypatch):
+    camp = _setup_here_tree(tmp_path, "pflocal", [
+        ("u1.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, False),
+    ], monkeypatch)
+    assert workflow.revisions_here(camp) == 0
+
+
+def test_complete_here_blocked_by_running_task_or_unfetched_task(tmp_path, monkeypatch):
+    camp = _setup_here_tree(tmp_path, "pflocal", [
+        ("u1.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+    ], monkeypatch)
+    running = replace(facts((camp,), {"pflocal": {"u1.rep0": "RUNNING"}}), here={"pflocal": 1})
+    assert not workflow.complete_here(camp, running)
+    assert workflow.overall(camp, running)[0] == "running"
+
+    unfetched = replace(facts((camp,), {"pflocal": {"u1.rep0": "COMPLETED"}}), here={"pflocal": 1})
+    assert not workflow.complete_here(camp, unfetched)
+    assert workflow.overall(camp, unfetched)[1] == "falta: trazer"
+
+
+def test_complete_here_still_respects_outdated_profiles_and_old_tables(tmp_path, monkeypatch):
+    camp = _setup_here_tree(tmp_path, "pflocal", [
+        ("u1.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+    ], monkeypatch)
+    outdated = replace(facts((camp,), {"pflocal": {"u1.rep0": "COMPLETED"}}, fetched={"pflocal": {"at": 50, "jobs": ["pflocal-u1.rep0"]}},
+                             history={"tables:x": {"ok": True, "at": 60}}),
+                       here={"pflocal": 1}, outdated={"pflocal": "u1.json old"})
+    assert workflow.overall(camp, outdated) == ("failed", "rodar de novo", None)
+
+    old_tables = replace(facts((camp,), {"pflocal": {"u1.rep0": "COMPLETED"}}, fetched={"pflocal": {"at": 50, "jobs": ["pflocal-u1.rep0"]}},
+                               history={"tables:x": {"ok": True, "at": 40}}),
+                         here={"pflocal": 1})
+    path = {s.key: s for s in workflow.steps(camp, old_tables)}
+    assert path["run"].state == "done" and path["tables"].state == "ready"
+    assert workflow.overall(camp, old_tables) == ("ready", "falta: tabelas", 1.0)
+
+
+def test_results_here_do_not_hide_a_run_that_was_asked_for_or_that_failed(tmp_path, monkeypatch):
+    camp = _setup_here_tree(tmp_path, "pflocal", [
+        ("u1.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+        ("u2.rep0", "abc/123", {"source": "coretto2017", "modality": "voice"}, True),
+    ], monkeypatch)
+    # "Rodar de novo" in the guide takes the experiment out of `committed`, and nothing was sent yet: it can be sent.
+    asked = replace(facts((camp,)), here={"pflocal": 1})
+    assert not workflow.complete_here(camp, asked)
+    assert {s.key: s for s in workflow.steps(camp, asked)}["send"].action == "send_all"
+    # One task of the new run failed: the results of the run before do not make it ready.
+    failed = replace(facts((camp,), {"pflocal": {"u1.rep0": "COMPLETED", "u2.rep0": "FAILED"}},
+                           fetched={"pflocal": {"at": 50, "jobs": ["pflocal-u1.rep0"]}}), here={"pflocal": 1})
+    assert not workflow.complete_here(camp, failed)
+    assert workflow.overall(camp, failed)[0] == "failed"
+
+
+def test_the_box_of_the_text_names_the_study_only_when_nothing_else_is_left():
+    """The numbers of the text read the experiments of both maps of the thesis."""
+    a = replace(make("a", "1", after=("thesis:numbers",)), track="dobra")
+    b = replace(make("b", "1", after=("thesis:numbers",)), track="fixa")
+    study = SimpleNamespace(decision="window", dependent="local study", state=next(iter(workflow.parameter_decisions.BLOCKING)))
+    home = {"a": {"at": 1, "jobs": ["a-1"]}, "b": {"at": 1, "jobs": ["b-1"]}}
+    both = replace(facts((a, b), {"a": {"1": "COMPLETED"}, "b": {"1": "COMPLETED"}}, fetched=home), chosen=(study,))
+    assert workflow.text_waits(workflow.missing_in_text("dobra", both)) == "espera o estudo preliminar"
+    running = replace(facts((a, b), {"a": {"1": "COMPLETED"}, "b": {"1": "RUNNING"}}, fetched=home), chosen=(study,))
+    assert workflow.text_waits(workflow.missing_in_text("dobra", running)) == "falta 1"
+    assert workflow.text_waits(workflow.missing_in_text("dobra", replace(both, outdated={"b": "old"}))) == "falta 1"
+    assert workflow.text_waits([]) == "em dia"
