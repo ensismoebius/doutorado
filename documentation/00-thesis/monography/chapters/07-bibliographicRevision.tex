@@ -23,7 +23,7 @@
 				\label{eq:nyquist}
 				f_{Nyq} = \frac{f_s}{2} \qquad.
 			\end{equation}
-			Um sinal digital representa, assim, as frequências de $0$ a $f_{Nyq}$. Os dois sinais da base usada nesta tese \cite{10.1117/12.2255697} mostram quanto essa faixa pode variar. A voz é gravada com $f_s = 44100$ amostras por segundo, e o \ac{EEG}, com $f_s = 1024$:
+			Um sinal digital representa, assim, as frequências de $0$ a $f_{Nyq}$. Os dois sinais da base usada nesta tese \cite{10.1117/12.2255697} mostram quanto essa faixa pode variar. A voz é gravada com $f_s = \tn{ex.nyq.voice.fs}$ amostras por segundo, e o \ac{EEG}, com $f_s = \tn{ex.nyq.eeg.fs}$:
 			\begin{align*}
 				\text{voz:} &\quad f_{Nyq} = \frac{\tn{ex.nyq.voice.fs}}{2} = \tn{ex.nyq.voice.nyq}~\text{Hz} \qquad,\\
 				\text{EEG:} &\quad f_{Nyq} = \frac{\tn{ex.nyq.eeg.fs}}{2} = \tn{ex.nyq.eeg.nyq}~\text{Hz} \qquad.
@@ -59,7 +59,7 @@
 			
 			\begin{figure}[ht]
 				\centering
-				\caption[Resposta em frequência com platôs maximamente planos]{Exemplo de resposta em frequência com platôs maximamente planos (filtro passa-baixas de 62 coeficientes, \textit{db31}). (a) Visão geral do ganho em função da frequência, de $0$ até a frequência de Nyquist ($\pi$ radianos por amostra, \autoref{eq:nyquist}): o filtro preserva as frequências baixas (platô de passagem, ganho igual a 1) e atenua as altas (platô de rejeição, ganho próximo de 0). (b) Ampliação do platô de passagem: o ganho permanece plano em 1, sem oscilações, até iniciar a queda perto de $0{,}4\pi$. (c) Ampliação do platô de rejeição em decibéis: a atenuação aumenta continuamente, sem oscilar}
+				\caption[Resposta em frequência com platôs maximamente planos]{Exemplo de resposta em frequência com platôs maximamente planos (filtro passa-baixas de \tn{ex.flatfig.db.len} coeficientes, \textit{\tn{ex.flatfig.db.name}}). (a) Visão geral do ganho em função da frequência, de $0$ até a frequência de Nyquist ($\pi$ radianos por amostra, \autoref{eq:nyquist}): o filtro preserva as frequências baixas (platô de passagem, ganho igual a 1) e atenua as altas (platô de rejeição, ganho próximo de 0). (b) Ampliação do platô de passagem: o ganho permanece plano em 1, sem oscilações, até iniciar a queda perto de $\tn{ex.flatfig.pass_edge}\pi$. (c) Ampliação do platô de rejeição em decibéis: a atenuação aumenta continuamente, sem oscilar}
 				\includegraphics[width=0.95\linewidth]{images/daubechies}
 				\label{fig:daubechies}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
@@ -67,7 +67,7 @@
 			
 			\begin{figure}[ht]
 				\centering
-				\caption[Resposta em frequência com ondulações nos platôs]{Exemplo de resposta em frequência que não é maximamente plana (filtro \textit{wavelet} de \tn{ex.dmey.len} coeficientes, \textit{dmey}), nos mesmos eixos da \autoref{fig:daubechies}. (a) Visão geral do ganho de $0$ até a frequência de Nyquist. (b) Ampliação do platô de passagem: o ganho oscila acima e abaixo de 1 (chegando a cerca de 3 milésimos acima de 1). (c) Ampliação do platô de rejeição em decibéis: a atenuação sobe e desce em lóbulos em vez de crescer de modo contínuo}
+				\caption[Resposta em frequência com ondulações nos platôs]{Exemplo de resposta em frequência que não é maximamente plana (filtro \textit{wavelet} de \tn{ex.dmey.len} coeficientes, \textit{dmey}), nos mesmos eixos da \autoref{fig:daubechies}. (a) Visão geral do ganho de $0$ até a frequência de Nyquist. (b) Ampliação do platô de passagem: o ganho oscila acima e abaixo de 1 (chegando a cerca de \tn{ex.dmey.overshoot} milésimos acima de 1). (c) Ampliação do platô de rejeição em decibéis: a atenuação sobe e desce em lóbulos em vez de crescer de modo contínuo}
 				\includegraphics[width=0.95\linewidth]{images/noMaximallyFlat}
 				\label{fig:nomaximallyflat}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_wavelet\_flatness\_figure.py}, coeficientes do PyWavelets).}
@@ -85,7 +85,7 @@
 
 			\begin{figure}[htb]
 				\centering
-				\caption[Resposta em fase linear, quase linear e não linear]{Comparação entre resposta em fase linear (\textit{Haar}), quase linear (\textit{Symlet}, \textit{sym8}) e não linear (\textit{Daubechies}, \textit{db20}). Em cima, dois pulsos gaussianos ($\tn{ex.phase.flo}\pi$ e $\tn{ex.phase.fhi}\pi$) que entram alinhados no filtro: a separação temporal $\Delta$ entre os picos de saída cresce de $\tn{ex.phase.haar.d}$ amostra (\textit{Haar}) para $\tn{ex.phase.sym8.d}$ (\textit{sym8}) e $\tn{ex.phase.db20.d}$ amostras (\textit{db20}). Embaixo, o desvio do atraso de grupo $\tau_g(\omega) - \bar{\tau}_g$ na faixa de passagem ($0$ a $0{,}4\pi$), na mesma escala vertical nas três colunas}
+				\caption[Resposta em fase linear, quase linear e não linear]{Comparação entre resposta em fase linear (\textit{Haar}), quase linear (\textit{Symlet}, \textit{sym8}) e não linear (\textit{Daubechies}, \textit{db20}). Em cima, dois pulsos gaussianos ($\tn{ex.phase.flo}\pi$ e $\tn{ex.phase.fhi}\pi$) que entram alinhados no filtro: a separação temporal $\Delta$ entre os picos de saída cresce de $\tn{ex.phase.haar.d}$ amostra (\textit{Haar}) para $\tn{ex.phase.sym8.d}$ (\textit{sym8}) e $\tn{ex.phase.db20.d}$ amostras (\textit{db20}). Embaixo, o desvio do atraso de grupo $\tau_g(\omega) - \bar{\tau}_g$ na faixa de passagem ($0$ a $\tn{ex.flatfig.pass_edge}\pi$), na mesma escala vertical nas três colunas}
 				\includegraphics[width=\linewidth]{images/waveletPhaseResponse}
 				\label{fig:respostaFase}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_\allowbreak wavelet\_\allowbreak phase\_\allowbreak figure.py}, coeficientes do PyWavelets).}
@@ -190,7 +190,7 @@
 
 			\par Os exemplos mostrados na \autoref{tab:packetWaveletExampleLF} e \autoref{tab:packetWaveletExampleHF} permitem perceber como se dão as transformações na porção de \textbf{baixa} e de \textbf{alta} frequências, respectivamente, após a transformação \textit{wavelet-packet} de nível 1, 2, 3 e 4.
 			
-			\par O \textit{downsampling} aplicado às saídas do filtro passa-alta ($g$) faz o espectro dessas porções ficar ``espelhado'' \cite{Jensen_2001}, ou seja, as frequências mais altas e mais baixas desse trecho trocam de posição. A \autoref{fig:espelhamentoWavelet} mostra esse efeito no mesmo formato das Tabelas~\ref{tab:packetWaveletExampleLF} e~\ref{tab:packetWaveletExampleHF}, com as sub-bandas colocadas lado a lado em um único vetor de \tn{ex.mirror.n} coeficientes. O sinal de entrada é um trem de quatro pulsos senoidais de frequência crescente ($\tn{ex.mirror.f1}$, $\tn{ex.mirror.f2}$, $\tn{ex.mirror.f3}$ e $\tn{ex.mirror.f4}$\,Hz, com $f_s = \tn{ex.mirror.fs}$\,Hz e $f_{Nyq} = \tn{ex.mirror.nyq}$\,Hz). Já no nível~1, a saída passa-baixa ($h$) mantém o pulso~1 lento seguido do pulso~2 rápido, mas a saída passa-alta ($g$) espelha os outros dois: o pulso~4 ($87{,}5$\,Hz) passa a oscilar mais devagar que o pulso~3 ($62{,}5$\,Hz). Por isso, quando o nível~2 repete a mesma ordem de filtros ($h, g, h, g$), a onda final sai distorcida, com o pulso~4 antes do pulso~3 ($1, 2, 4, 3$). A inversão dos filtros no ramo passa-alta ($h, g, g, h$) desfaz essa troca e restaura a sequência crescente $1, 2, 3, 4$ na onda final. Isso altera a implementação do algoritmo de Mallat para a Transformada \textit{Wavelet-Packet}, pois exige controlar a ordem dos filtros em cada ramo.
+			\par O \textit{downsampling} aplicado às saídas do filtro passa-alta ($g$) faz o espectro dessas porções ficar ``espelhado'' \cite{Jensen_2001}, ou seja, as frequências mais altas e mais baixas desse trecho trocam de posição. A \autoref{fig:espelhamentoWavelet} mostra esse efeito no mesmo formato das Tabelas~\ref{tab:packetWaveletExampleLF} e~\ref{tab:packetWaveletExampleHF}, com as sub-bandas colocadas lado a lado em um único vetor de \tn{ex.mirror.n} coeficientes. O sinal de entrada é um trem de quatro pulsos senoidais de frequência crescente ($\tn{ex.mirror.f1}$, $\tn{ex.mirror.f2}$, $\tn{ex.mirror.f3}$ e $\tn{ex.mirror.f4}$\,Hz, com $f_s = \tn{ex.mirror.fs}$\,Hz e $f_{Nyq} = \tn{ex.mirror.nyq}$\,Hz). Já no nível~1, a saída passa-baixa ($h$) mantém o pulso~1 lento seguido do pulso~2 rápido, mas a saída passa-alta ($g$) espelha os outros dois: o pulso~4 ($\tn{ex.mirror.f4}$\,Hz) passa a oscilar mais devagar que o pulso~3 ($\tn{ex.mirror.f3}$\,Hz). Por isso, quando o nível~2 repete a mesma ordem de filtros ($h, g, h, g$), a onda final sai distorcida, com o pulso~4 antes do pulso~3 ($1, 2, 4, 3$). A inversão dos filtros no ramo passa-alta ($h, g, g, h$) desfaz essa troca e restaura a sequência crescente $1, 2, 3, 4$ na onda final. Isso altera a implementação do algoritmo de Mallat para a Transformada \textit{Wavelet-Packet}, pois exige controlar a ordem dos filtros em cada ramo.
 
 			\begin{figure}[htb]
 				\centering
@@ -236,7 +236,7 @@
 			
 			\par A segunda ($F_2$), associada à cavidade oral anterior, codifica a posição horizontal da língua — vogais com recuo lingual e arredondamento labial apresentam $F_2$ baixo (/u/: $\approx$625~Hz; /o/: $\approx$780~Hz), vogais centrais apresentam $F_2$ intermediário (/a/: $\approx$1080~Hz) e vogais anteriores apresentam $F_2$ alto (/e/: $\approx$1800~Hz; /i/: $\approx$2250~Hz); articulações dentais e pré-palatais também elevam $F_2$, o arredondamento labial abaixa todas as formantes e a palatização eleva $F_2$ e $F_3$ e reduz $F_1$. 
 			
-			\par A terceira formante ($F_3$) está relacionada às cavidades em torno do ápice da língua, assume valores muito baixos (1500--1800~Hz) em articulações retroflexas — como o /r/ no inglês dos Estados Unidos — contra $\approx$2500~Hz nas vogais adjacentes.
+			\par A terceira formante ($F_3$) está relacionada às cavidades em torno do ápice da língua, assume valores muito baixos (1500--1800~Hz) em articulações retroflexas — como o /r/ no inglês dos Estados Unidos — contra $\approx$2500~Hz nas vogais adjacentes. \pendenteMarca{[PENDENTE: confirmar a fonte dos valores de $F_1$, $F_2$ e $F_3$ desta subseção]}
 
 			\par Formantes acima de $F_3$ — notadamente $F_4$ ($\approx$3400--3570~Hz), estão relacionadas à geometria da laringe e faringe. $F_5$ ($\approx$4000--4655~Hz) — apresenta menor variação entre vogais e pouca distinção fonêmica, mas refletem propriedades anatômicas individuais do trato vocal \cite{fant1960acoustic}. 
 			
@@ -246,17 +246,17 @@
 
 			\subsubsection{Pré-ênfase do sinal de voz}
 			\label{sec:preEnfase}
-				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. A primeira é o decibel (\autoref{eq:decibel}): $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude. A segunda é a \emph{oitava}, o intervalo em que a frequência dobra (125, 250, 500, 1000~Hz, \ldots).
+				\par Antes de calcular energias e coeficientes espectrais do áudio, aplica-se a \textbf{pré-ênfase}, um filtro que realça as altas frequências. A motivação é física, e a \autoref{fig:preEnfase} a mostra em três passos. Duas unidades aparecem nela. A primeira é o decibel (\autoref{eq:decibel}): $-6$~dB correspondem a cerca de metade da amplitude (um quarto da potência), e $-12$~dB, a cerca de um quarto da amplitude. A segunda é a \emph{oitava}, o intervalo em que a frequência dobra (\tn{ex.pre_ex.flo}, 250, 500, 1000~Hz, \ldots).
 
-				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De \tn{ex.pre_ex.flo}~Hz, perto da frequência fundamental de uma voz grave, a 4~kHz são cinco oitavas, e a perda chega a cerca de \tn{ex.pre_ex.loss.abs}~dB, um milésimo da potência:
+				\par A fonte glotal, isto é, o fluxo de ar que passa pelas pregas vocais, tem um espectro que cai cerca de $-12$~dB por oitava \cite{klatt1990analysis}. A radiação do som pelos lábios devolve cerca de $+6$~dB por oitava \cite{smith2010pasp}, e a voz que chega ao microfone fica, assim, com uma queda de cerca de $-6$~dB por oitava \cite{dautrich1983filterbank}: a cada vez que a frequência dobra, a amplitude cai para cerca de metade (\autoref{fig:preEnfase}a). De \tn{ex.pre_ex.flo}~Hz, perto da frequência fundamental de uma voz grave, a \tn{ex.pre_ex.fhi.khz}~kHz são cinco oitavas, e a perda chega a cerca de \tn{ex.pre_ex.loss.abs}~dB, um milésimo da potência:
 				\begin{align*}
 					\log_2\frac{\tn{ex.pre_ex.fhi}}{\tn{ex.pre_ex.flo}} &= \log_2 \tn{ex.pre_ex.ratio} = \tn{ex.pre_ex.octs} \text{ oitavas} \qquad,\\
-					\tn{ex.pre_ex.octs} \text{ oitavas} \times (-6~\text{dB por oitava}) &= \tn{ex.pre_ex.loss}~\text{dB} \qquad,\\
-					10^{\tn{ex.pre_ex.loss}/10} &= 10^{-3} = \frac{1}{\tn{ex.pre_ex.powden}} \text{ da potência} \qquad.
+					\tn{ex.pre_ex.octs} \text{ oitavas} \times (\tn{ex.pre_ex.slope}~\text{dB por oitava}) &= \tn{ex.pre_ex.loss}~\text{dB} \qquad,\\
+					10^{\tn{ex.pre_ex.loss}/10} &= 10^{\tn{ex.pre_ex.powexp}} = \frac{1}{\tn{ex.pre_ex.powden}} \text{ da potência} \qquad.
 				\end{align*}
 				 As formantes superiores, que estão entre as frequências que mais distinguem os locutores (\autoref{sec:formantes}), chegam, por isso, atenuadas, e as características calculadas sobre o sinal ficam dominadas pelos graves. Nada falha se a correção faltar: a extração roda e produz números válidos, mas as sub-bandas agudas pesam pouco, e o efeito só apareceria como um erro de autenticação maior. A pré-ênfase compensa essa inclinação, equilibrando a energia entre bandas baixas e altas antes da extração de características \cite{dautrich1983filterbank}.
 
-				\par Sejam $x[n]$ a amostra de áudio no instante $n$, $y[n]$ a amostra após a pré-ênfase e $\alpha$ o coeficiente de pré-ênfase (tipicamente $0{,}95 \leqslant \alpha \leqslant 0{,}97$; este trabalho usa $\alpha=\tn{ex.preemph.alpha}$). O filtro é de primeira ordem:
+				\par Sejam $x[n]$ a amostra de áudio no instante $n$, $y[n]$ a amostra após a pré-ênfase e $\alpha$ o coeficiente de pré-ênfase (em geral, $0{,}95 \leqslant \alpha \leqslant 0{,}98$ \cite{bimbot2004tutorial}; este trabalho usa $\alpha=\tn{ex.preemph.alpha}$). O filtro é de primeira ordem:
 				\begin{equation}
 					\label{eq:preemphasis}
 					y[n] = x[n] - \alpha\, x[n-1] \qquad.
@@ -269,7 +269,7 @@
 				\end{align*}
 				Trechos de variação lenta (baixa frequência) produzem saída pequena; transições rápidas (alta frequência) são realçadas.
 
-				\par A \autoref{fig:preEnfase}b mostra o ganho desse filtro em cada frequência, para $\alpha = \tn{ex.preemph.alpha}$ e a taxa de \tn{ex.nyq.voice.fs}~Hz da voz: ele atenua os graves muito mais do que os agudos ($\tn{ex.pre_ex.g125}$~dB a \tn{ex.pre_ex.flo}~Hz, $\tn{ex.pre_ex.g1k}$~dB a 1~kHz, $\tn{ex.pre_ex.g4k}$~dB a 4~kHz) e, de cerca de 1~kHz para cima, cresce cerca de 6~dB por oitava, a inclinação oposta à da voz. Somado à queda de $-6$~dB por oitava, o resultado é um espectro aproximadamente plano nessa faixa, onde estão as formantes. A \autoref{fig:preEnfase}c mostra o efeito numa vogal da base: de 2 a 8~kHz, o espectro, que antes da pré-ênfase ficava de \tn{ex.pre_ex.bef.lo} a \tn{ex.pre_ex.bef.hi}~dB abaixo do máximo, passa a ficar de \tn{ex.pre_ex.aft.lo} a \tn{ex.pre_ex.aft.hi}~dB abaixo.
+				\par A \autoref{fig:preEnfase}b mostra o ganho desse filtro em cada frequência, para $\alpha = \tn{ex.preemph.alpha}$ e a taxa de \tn{ex.nyq.voice.fs}~Hz da voz: ele atenua os graves muito mais do que os agudos ($\tn{ex.pre_ex.g125}$~dB a \tn{ex.pre_ex.flo}~Hz, $\tn{ex.pre_ex.g1k}$~dB a 1~kHz, $\tn{ex.pre_ex.g4k}$~dB a \tn{ex.pre_ex.fhi.khz}~kHz) e, de cerca de 1~kHz para cima, cresce cerca de 6~dB por oitava, a inclinação oposta à da voz. Somado à queda de $-6$~dB por oitava, o resultado é um espectro aproximadamente plano nessa faixa, onde estão as formantes. A \autoref{fig:preEnfase}c mostra o efeito numa vogal da base: de \tn{ex.pre_ex.band.lo.khz} a \tn{ex.pre_ex.band.hi.khz}~kHz, o espectro, que antes da pré-ênfase ficava de \tn{ex.pre_ex.bef.lo} a \tn{ex.pre_ex.bef.hi}~dB abaixo do máximo, passa a ficar de \tn{ex.pre_ex.aft.lo} a \tn{ex.pre_ex.aft.hi}~dB abaixo.
 
 				\begin{figure}[H]
 					\centering
@@ -320,7 +320,7 @@
 			\label{sec:descritores}
 				\par Uma única energia por banda diz \emph{quanto} sinal há na banda, mas não \emph{como} ele se distribui: duas bandas com a mesma energia podem ter um único pico forte ou muitos picos fracos, oscilar devagar ou trocar de sinal a cada amostra. O extrator manual desta tese descreve cada grupo de sub-bandas por seis números, os \textbf{descritores}, calculados sobre os $M$ coeficientes $c_0, \ldots, c_{M-1}$ do grupo, com a mesma notação da \autoref{eq:energia}. Um grupo é uma única sub-banda da \ac{DTWPT} ou um conjunto de sub-bandas vizinhas, conforme a escala de frequência (\autoref{sec:agrupamentoEscala}).
 
-				\par \textbf{O exemplo usado em todos os descritores.} Seja um grupo com $M = 8$ coeficientes:
+				\par \textbf{O exemplo usado em todos os descritores.} Seja um grupo com $M = \tn{ex.d_zcr.m}$ coeficientes:
 				\begin{center}
 					\tableZebraStripe
 					\begin{tabular}{@{}c*{8}{c}@{}}
@@ -422,7 +422,7 @@
 					\text{\textit{jitter}} = \frac{\frac{1}{K-2}\sum_{k=2}^{K-1} |T_k - T_{k-1}|}{\bar{T}} \qquad\qquad
 					\text{\textit{shimmer}} = \frac{\frac{1}{K-1}\sum_{k=2}^{K} |A_k - A_{k-1}|}{\bar{A}} \qquad.
 				\end{equation}
-				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $0{,}4$ diz que um intervalo difere do anterior, em média, em 40\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos. Nesta tese, a mesma exigência vale para o \textit{shimmer}, e os dois descritores não existem para um grupo com menos de três picos.
+				\textbf{Interpretação:} o numerador é a variação média de um intervalo (ou de uma altura) para o seguinte, e o denominador o transforma em fração do valor típico. Picos igualmente espaçados dão \textit{jitter} $0$, e picos de mesma altura dão \textit{shimmer} $0$; um \textit{jitter} de $\tn{ex.d_js.jitter}$ diz que um intervalo difere do anterior, em média, em \tn{ex.d_js.jitter.pct}\% do intervalo médio. O \textit{jitter} precisa de ao menos dois intervalos para comparar, isto é, de três picos. Nesta tese, a mesma exigência vale para o \textit{shimmer}, e os dois descritores não existem para um grupo com menos de três picos.
 				\par \textit{Exemplo:} os picos estão nas posições $n_1 = \tn{ex.d_js.n1}$, $n_2 = \tn{ex.d_js.n2}$ e $n_3 = \tn{ex.d_js.n3}$ ($K = \tn{ex.d_js.k}$), com alturas $A_1 = \tn{ex.d_js.a1}$, $A_2 = \tn{ex.d_js.a2}$ e $A_3 = \tn{ex.d_js.a3}$. Pela \autoref{eq:jitterShimmer},
 				\begin{align*}
 					T_1 &= n_2 - n_1 = \tn{ex.d_js.n2} - \tn{ex.d_js.n1} = \tn{ex.d_js.t1}, \qquad T_2 = n_3 - n_2 = \tn{ex.d_js.n3} - \tn{ex.d_js.n2} = \tn{ex.d_js.t2} \qquad,\\
@@ -435,13 +435,13 @@
 
 				\par \textbf{O grupo inteiro.} O grupo do exemplo contribui com o vetor
 				\begin{equation*}
-					[E;\ Z;\ H;\ \bar{\Psi};\ \text{\textit{jitter}};\ \text{\textit{shimmer}}] = [1{,}15;\ 0{,}571;\ 2{,}353;\ 0{,}18;\ 0{,}4;\ 0{,}441] \qquad.
+					[E;\ Z;\ H;\ \bar{\Psi};\ \text{\textit{jitter}};\ \text{\textit{shimmer}}] = [\tn{ex.d_energy.sum};\ \tn{ex.d_zcr.z};\ \tn{ex.d_ent.h};\ \tn{ex.d_teager.mean};\ \tn{ex.d_js.jitter};\ \tn{ex.d_js.shimmer}] \qquad.
 				\end{equation*}
 
 				\par Os descritores dos vários grupos de uma amostra se juntam no vetor de características da amostra, descrito na \autoref{sec:vetorAmostra}, depois das escalas que definem os grupos.
 
 		\subsubsection{Energias em bandas lineares}
-			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda: no nível~$L$, são as $2^L$ sub-bandas de largura $\Delta f$ (\autoref{eq:larguraSubbanda}), e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Na voz, no nível~4, são as 16 sub-bandas de 1378{,}125~Hz do exemplo da \autoref{sec:waveletPacket}.
+			\par No particionamento linear, as frequências são divididas em $K$ bandas de largura constante e igualmente espaçadas. Para cada banda $k$, a energia $E_k$ dos coeficientes da transformada wavelet correspondentes é acumulada (\autoref{eq:energia}), resultando no vetor $[E_1, E_2, \ldots, E_K]$, como ilustrado na \autoref{fig:linearbandenergiefig}. \textbf{Nesta tese}, cada sub-banda da \ac{DTWPT} é uma banda: no nível~$L$, são as $2^L$ sub-bandas de largura $\Delta f$ (\autoref{eq:larguraSubbanda}), e cada uma contribui com os seis descritores da \autoref{sec:descritores}, e não só com a energia. Na voz, no nível~\tn{lvl.voice.chosen}, são as \tn{ex.dtwpt4.bands} sub-bandas de \tn{ex.dtwpt4.voice.df}~Hz do exemplo da \autoref{sec:waveletPacket}.
 
 			\begin{figure}[ht]
 				\centering
@@ -462,11 +462,11 @@
 			\end{equation}
 			uma aproximação \cite[p.~467, eq.~3]{makhoul1976lpcw} da escala que \citeonline{stevens1937scale} definiram com ouvintes, na qual 1000~Hz valem 1000 mels. A expressão reproduz esse ponto:
 			\begin{equation*}
-				m(1000) = 2595 \log_{10}\left(1 + \frac{1000}{700}\right) = 2595 \log_{10} 2{,}4286 \approx 2595 \times 0{,}3854 \approx 1000 \text{ mels} \qquad.
+				m(1000) = 2595 \log_{10}\left(1 + \frac{1000}{700}\right) = 2595 \log_{10} \tn{ex.mel_f.ratio} \approx 2595 \times \tn{ex.mel_f.log} \approx \tn{ex.mel_f.m1k} \text{ mels} \qquad.
 			\end{equation*}
-			A escala comprime as frequências altas: os 1000~Hz entre 0 e 1000~Hz valem cerca de 1000 mels, e os 1000~Hz entre 10000 e 11000~Hz valem
+			A escala comprime as frequências altas: os 1000~Hz entre 0 e 1000~Hz valem cerca de \tn{ex.mel_f.m1k} mels, e os 1000~Hz entre 10000 e 11000~Hz valem
 			\begin{equation*}
-				m(11000) - m(10000) \approx 3173{,}9 - 3073{,}2 \approx 100{,}7 \text{ mels} \qquad.
+				m(11000) - m(10000) \approx \tn{ex.mel_f.m11k} - \tn{ex.mel_f.m10k} \approx \tn{ex.mel_f.diff} \text{ mels} \qquad.
 			\end{equation*}
 			Esta tese usa a \autoref{eq:mel}, e não a tabela, para levar as sub-bandas da \ac{DTWPT} à escala (\autoref{sec:agrupamentoEscala}).
 
@@ -516,7 +516,7 @@
 				\item $L$ o nível da \ac{DTWPT}, e $k = 1, \ldots, 2^L$ o número da sub-banda, em ordem crescente de frequência (\autoref{sec:waveletPacket});
 				\item $\Delta f$ a largura de cada sub-banda (\autoref{eq:larguraSubbanda}) e $f_{Nyq}$ a frequência de Nyquist do sinal (\autoref{eq:nyquist});
 				\item $\mathcal{S}(f)$ o valor da escala na frequência $f$;
-				\item $B$ o número de intervalos em que a escala é dividida: \tn{ex.bark_ex.bins} na Bark, como as 24 bandas críticas, e \tn{ex.eeg_sp.mel.bins} na Mel, valor adotado nesta tese.
+				\item $B$ o número de intervalos em que a escala é dividida: \tn{ex.bark_ex.bins} na Bark, como as \tn{ex.bark_ex.bins} bandas críticas, e \tn{ex.eeg_sp.mel.bins} na Mel, valor adotado nesta tese.
 			\end{itemize}
 			\par A função $\mathcal{S}(f)$ é definida como:
 			\begin{equation}
@@ -543,10 +543,10 @@
 			\begin{align*}
 				f_1 &= \left(1 - \tfrac{1}{2}\right) \times \tn{ex.dtwpt4.voice.df} \approx \tn{ex.bark_ex.f1}~\text{Hz} \qquad,\\
 				\text{intervalo}(1) &= \left\lfloor \frac{z(\tn{ex.bark_ex.f1})}{z(\tn{ex.bark_ex.nyq})} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \left\lfloor \frac{\tn{ex.bark_ex.z1}}{\tn{ex.bark_ex.znyq}} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \lfloor \tn{ex.bark_ex.r1} \rfloor + 1 = \tn{ex.bark_ex.bin1} \qquad,\\
-				f_{16} &= \left(16 - \tfrac{1}{2}\right) \times \tn{ex.dtwpt4.voice.df} \approx \tn{ex.bark_ex.f16}~\text{Hz} \qquad,\\
-				\text{intervalo}(16) &= \left\lfloor \frac{z(\tn{ex.bark_ex.f16})}{z(\tn{ex.bark_ex.nyq})} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \left\lfloor \frac{\tn{ex.bark_ex.z16}}{\tn{ex.bark_ex.znyq}} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \lfloor \tn{ex.bark_ex.r16} \rfloor + 1 = \tn{ex.bark_ex.bin16} \qquad.
+				f_{\tn{ex.dtwpt4.bands}} &= \left(\tn{ex.dtwpt4.bands} - \tfrac{1}{2}\right) \times \tn{ex.dtwpt4.voice.df} \approx \tn{ex.bark_ex.f16}~\text{Hz} \qquad,\\
+				\text{intervalo}(\tn{ex.dtwpt4.bands}) &= \left\lfloor \frac{z(\tn{ex.bark_ex.f16})}{z(\tn{ex.bark_ex.nyq})} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \left\lfloor \frac{\tn{ex.bark_ex.z16}}{\tn{ex.bark_ex.znyq}} \cdot \tn{ex.bark_ex.bins} \right\rfloor + 1 = \lfloor \tn{ex.bark_ex.r16} \rfloor + 1 = \tn{ex.bark_ex.bin16} \qquad.
 			\end{align*}
-			A \autoref{tab:gruposEscala} traz o intervalo de todas as 16 sub-bandas, nas duas escalas, e a \autoref{fig:gruposEscala} mostra o mesmo agrupamento sobre a própria escala.
+			A \autoref{tab:gruposEscala} traz o intervalo de todas as \tn{ex.dtwpt4.bands} sub-bandas, nas duas escalas, e a \autoref{fig:gruposEscala} mostra o mesmo agrupamento sobre a própria escala.
 
 			\begin{figure}[htb]
 				\centering
@@ -583,9 +583,9 @@
 				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{table}
 
-			\par A \autoref{tab:gruposEscala} mostra que as 16 sub-bandas da voz ocupam só $\tn{scale.voice.bark.groups}$ dos 24 intervalos Bark, por dois motivos. Embaixo, uma sub-banda é mais larga que muitas bandas críticas: a sub-banda~1, de 0 a $\tn{lvl.voice.chosen.width}$\,Hz, vai de 0 a $\tn{scale.voice.sub1.zbark}$ na escala Bark, cobre, inteiros ou em parte, $\tn{scale.voice.sub1.touched}$ dos 24 intervalos e entra inteira num único intervalo, o $\tn{scale.voice.bark.first}$. Em cima, as bandas críticas são largas, e as $\tn{scale.voice.bark.topn}$ sub-bandas acima de $\tn{scale.voice.bark.top.hz}$\,Hz caem todas no último intervalo, o $\tn{scale.voice.bark.last}$. Os outros $\tn{scale.voice.bark.dropped}$ intervalos Bark não recebem sub-banda nenhuma e são descartados. Pela mesma regra, na escala Mel só $\tn{scale.voice.mel.groups}$ dos \tn{ex.eeg_sp.mel.bins} intervalos recebem sub-banda.
+			\par A \autoref{tab:gruposEscala} mostra que as \tn{ex.dtwpt4.bands} sub-bandas da voz ocupam só $\tn{scale.voice.bark.groups}$ dos \tn{ex.bark_ex.bins} intervalos Bark, por dois motivos. Embaixo, uma sub-banda é mais larga que muitas bandas críticas: a sub-banda~1, de 0 a $\tn{lvl.voice.chosen.width}$\,Hz, vai de 0 a $\tn{scale.voice.sub1.zbark}$ na escala Bark, cobre, inteiros ou em parte, $\tn{scale.voice.sub1.touched}$ dos \tn{ex.bark_ex.bins} intervalos e entra inteira num único intervalo, o $\tn{scale.voice.bark.first}$. Em cima, as bandas críticas são largas, e as $\tn{scale.voice.bark.topn}$ sub-bandas acima de $\tn{scale.voice.bark.top.hz}$\,Hz caem todas no último intervalo, o $\tn{scale.voice.bark.last}$. Os outros $\tn{scale.voice.bark.dropped}$ intervalos Bark não recebem sub-banda nenhuma e são descartados. Pela mesma regra, na escala Mel só $\tn{scale.voice.mel.groups}$ dos \tn{ex.eeg_sp.mel.bins} intervalos recebem sub-banda.
 
-			\par Isso tem uma consequência. A escala Bark existe para dar resolução fina às frequências graves, onde as bandas críticas são estreitas; no nível~$\tn{lvl.voice.chosen}$, é ali que ela não age, porque a sub-banda mais grave já contém $\tn{scale.voice.sub1.full}$ bandas críticas inteiras. Os grupos Bark desta tese são, portanto, mais grossos que as 24 bandas críticas: $\tn{scale.voice.bark.groups}$ grupos em vez de 24, e as frequências abaixo de $\tn{lvl.voice.chosen.width}$\,Hz resumidas num só.
+			\par Isso tem uma consequência. A escala Bark existe para dar resolução fina às frequências graves, onde as bandas críticas são estreitas; no nível~$\tn{lvl.voice.chosen}$, é ali que ela não age, porque a sub-banda mais grave já contém $\tn{scale.voice.sub1.full}$ bandas críticas inteiras. Os grupos Bark desta tese são, portanto, mais grossos que as \tn{ex.bark_ex.bins} bandas críticas: $\tn{scale.voice.bark.groups}$ grupos em vez de \tn{ex.bark_ex.bins}, e as frequências abaixo de $\tn{lvl.voice.chosen.width}$\,Hz resumidas num só.
 
 		\subsubsection{Coeficientes LFCC}
 
@@ -605,7 +605,7 @@
 			\begin{equation}
 				C_n = \sum_{k=1}^{K} \log(E_k)\,\cos\!\left(\pi n\,\frac{2k-1}{2K}\right), \qquad n = 0, \ldots, N-1 \qquad,
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Continuando com $K=4$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=\tn{ex.lfcc_dct.e1}$, $\log(E_2)=\tn{ex.lfcc_dct.e2}$, $\log(E_3)=\tn{ex.lfcc_dct.e3}$ e $\log(E_4)=\tn{ex.lfcc_dct.e4}$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$; para $n=1$ o peso de cada banda é $\cos\!\big(\pi(2k-1)/8\big)$:
+			\par \textbf{Exemplo numérico.} Continuando com $K=\tn{ex.lfcc_f.k}$, suponha-se as energias logarítmicas já calculadas $\log(E_1)=\tn{ex.lfcc_dct.e1}$, $\log(E_2)=\tn{ex.lfcc_dct.e2}$, $\log(E_3)=\tn{ex.lfcc_dct.e3}$ e $\log(E_4)=\tn{ex.lfcc_dct.e4}$, e deseja-se $N=2$ coeficientes ($C_0$ e $C_1$). Para $n=0$ todos os cossenos valem $1$; para $n=1$ o peso de cada banda é $\cos\!\big(\pi(2k-1)/8\big)$:
 			\begin{align*}
 				C_0 &= \tn{ex.lfcc_dct.e1} \times 1 + \tn{ex.lfcc_dct.e2} \times 1 + \tn{ex.lfcc_dct.e3} \times 1 + \tn{ex.lfcc_dct.e4} \times 1 = \tn{ex.lfcc_dct.c0} \qquad,\\
 				\cos\tfrac{\pi}{8} &= \tn{ex.lfcc_dct.cos1}, \quad \cos\tfrac{3\pi}{8} = \tn{ex.lfcc_dct.cos2}, \quad \cos\tfrac{5\pi}{8} = \tn{ex.lfcc_dct.cos3}, \quad \cos\tfrac{7\pi}{8} = \tn{ex.lfcc_dct.cos4} \qquad,\\
@@ -618,7 +618,7 @@
 			\begin{equation*}
 				\ln(0 + 10^{\tn{ex.lfcc_eps.exp}}) = \tn{ex.lfcc_eps.exp} \times \ln 10 \approx \tn{ex.lfcc_eps.exp} \times \tn{ex.lfcc_eps.ln10} \approx \tn{ex.lfcc_eps.out} \qquad,
 			\end{equation*}
-			um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a constante altera os coeficientes cepstrais em no máximo 5 partes em 100 mil.
+			um piso moderado, e uma energia típica quase não muda: nas gravações desta tese, a mudança que a constante causa em um coeficiente cepstral é de no máximo $\tn{logfloor.rel.pct}\%$ do maior coeficiente do mesmo vetor.
 
 			\begin{figure}[ht]
 				\centering
@@ -640,16 +640,16 @@
 				\small
 				\begin{tabular}{@{}p{0.26\linewidth}p{0.33\linewidth}p{0.33\linewidth}@{}}
 					\tableHeaderRow & \hd{\textbf{Forma clássica}} & \hd{\textbf{Nesta tese}} \\
-					Trecho analisado & quadro de 25\,ms (\tn{ex.mfcc_cmp.win.samples} valores), a cada 10\,ms & a janela inteira de \tn{ex.mfcc_cmp.dur}\,s \\
+					Trecho analisado & quadro de \tn{ex.mfcc_cmp.win.ms}\,ms (\tn{ex.mfcc_cmp.win.samples} valores), a cada \tn{ex.mfcc_cmp.hop.ms}\,ms & a janela inteira de \tn{ex.mfcc_cmp.dur}\,s \\
 					Vetores por amostra & \tn{ex.mfcc_cmp.frames}, um por quadro & 1 \\
 					$\Delta$ e $\Delta\Delta$ & diferenças entre quadros vizinhos & não definidas: há um só vetor \\
-					Valores por amostra & $\tn{ex.mfcc_cmp.frames} \times \tn{ex.mfcc_cmp.perframe} = \tn{ex.mfcc_cmp.classic.total.fmt}$ (13 coeficientes, 13 $\Delta$ e 13 $\Delta\Delta$ por quadro) & $\tn{ex.mfcc_cmp.thesis.groups} + \tn{ex.mfcc_cmp.thesis.groups} \times 5 = \tn{ex.mfcc_cmp.thesis.total}$ (11 coeficientes e os outros cinco descritores de cada grupo) \\
+					Valores por amostra & $\tn{ex.mfcc_cmp.frames} \times \tn{ex.mfcc_cmp.perframe} = \tn{ex.mfcc_cmp.classic.total.fmt}$ (\tn{ex.mfcc_cmp.coefs} coeficientes, \tn{ex.mfcc_cmp.coefs} $\Delta$ e \tn{ex.mfcc_cmp.coefs} $\Delta\Delta$ por quadro) & $\tn{ex.mfcc_cmp.thesis.groups} + \tn{ex.mfcc_cmp.thesis.groups} \times \tn{ex.mfcc_cmp.thesis.others} = \tn{ex.mfcc_cmp.thesis.total}$ (\tn{ex.mfcc_cmp.thesis.groups} coeficientes e os outros cinco descritores de cada grupo) \\
 					\bottomrule
 				\end{tabular}
 				\legend{Fonte: Elaborado pelo autor, 2026. Forma clássica com os valores de \citeonline{hasan2011ubm}.}
 			\end{table}
 
-			\par Por que um só vetor, e não quadros? Há duas formas de usar quadros, e cada uma foi afastada por um motivo diferente. A primeira entrega ao classificador a sequência inteira: os \tn{ex.mfcc_cmp.classic.total.fmt} valores da forma clássica para cada amostra, quando há cerca de 130 locuções de cada locutor. Com tão poucas amostras, cada valor a mais que não informa quem fala é ruído a mais para o classificador. A segunda resume os quadros em estatísticas de tamanho fixo (a média e o desvio padrão de cada descritor, e o desvio padrão de $\Delta$ e de $\Delta\Delta$) e devolve um vetor do porte do desta tese. Essa segunda forma foi comparada com a janela inteira pelo mesmo critério que escolhe o extrator, e a melhor configuração continuou sendo a da janela inteira (\autoref{sec:quadrosDtwpt}). Fica uma ressalva de nome: o que esta tese chama de MFCC é o cepstro da janela inteira, e não o MFCC por quadros da literatura de reconhecimento de fala. Por isso, os resultados desta tese para o MFCC não são comparáveis aos publicados para o MFCC com derivadas.
+			\par Por que um só vetor, e não quadros? Há duas formas de usar quadros, e cada uma foi afastada por um motivo diferente. A primeira entrega ao classificador a sequência inteira: os \tn{ex.mfcc_cmp.classic.total.fmt} valores da forma clássica para cada amostra, quando há cerca de \tn{base.coretto.trials.perspk.tens} locuções de cada locutor. Com tão poucas amostras, cada valor a mais que não informa quem fala é ruído a mais para o classificador. A segunda resume os quadros em estatísticas de tamanho fixo (a média e o desvio padrão de cada descritor, e o desvio padrão de $\Delta$ e de $\Delta\Delta$) e devolve um vetor do porte do desta tese. Essa segunda forma foi comparada com a janela inteira pelo mesmo critério que escolhe o extrator, e a melhor configuração continuou sendo a da janela inteira (\autoref{sec:quadrosDtwpt}). Fica uma ressalva de nome: o que esta tese chama de MFCC é o cepstro da janela inteira, e não o MFCC por quadros da literatura de reconhecimento de fala. Por isso, os resultados desta tese para o MFCC não são comparáveis aos publicados para o MFCC com derivadas.
 
 			\begin{figure}[H]
 				\centering
@@ -662,7 +662,7 @@
 		\subsubsection{Coeficientes BFCC}
 			\par Os coeficientes BFCC (\textit{Bark-frequency cepstral coefficients}) combinam o banco de filtros em escala Bark da análise PLP (\textit{perceptual linear prediction}) de \citeonline{hermansky1990perceptual} com o cálculo do cepstro do MFCC: o espectro passa pelos filtros Bark, o logaritmo das energias das bandas passa pela Transformada Discreta Cosseno (DCT), que decorrelaciona os componentes, e o resultado são os coeficientes cepstrais \cite{rajnoha2011asr}. A DCT devolve tantos coeficientes quantos são os valores que recebe: com as 24 bandas críticas da escala Bark \cite{doi:10.1121-1.1908630}, são 24 energias e, portanto, 24 coeficientes, como ilustrado na \autoref{fig:bfccfeaturevect}. Na prática, o número de bandas depende da faixa de frequências do sinal: com amostragem a 16\,kHz, \citeonline{rajnoha2011asr} usam 19 bandas Bark. Nesse trabalho, que reconhece dígitos falados em ambientes com ruído, o BFCC errou, na média das condições, mais que o MFCC e o PLP. A versão de \citeonline{rajnoha2011asr} mantém ainda dois passos do PLP que imitam a audição (a correção pela curva de igual sonoridade e a compressão de intensidade em sonoridade); a desta tese não os usa: só o logaritmo e a DCT.
 
-			\par \textbf{Nesta tese} as energias não são as das 24 bandas críticas, e sim as dos grupos Bark de sub-bandas da \ac{DTWPT} (\autoref{sec:agrupamentoEscala}). Na voz, no nível~$\tn{lvl.voice.chosen}$, são $\tn{scale.voice.bark.groups}$ grupos (\autoref{tab:gruposEscala}), e a DCT devolve $\tn{scale.voice.bark.groups}$ coeficientes.
+			\par \textbf{Nesta tese} as energias não são as das \tn{ex.bark_ex.bins} bandas críticas, e sim as dos grupos Bark de sub-bandas da \ac{DTWPT} (\autoref{sec:agrupamentoEscala}). Na voz, no nível~$\tn{lvl.voice.chosen}$, são $\tn{scale.voice.bark.groups}$ grupos (\autoref{tab:gruposEscala}), e a DCT devolve $\tn{scale.voice.bark.groups}$ coeficientes.
 
 			\begin{figure}[H]
 				\centering
@@ -685,7 +685,7 @@
 			\end{align*}
 			e cada sub-banda cairia num intervalo diferente: cada grupo teria uma só sub-banda, como na escala linear. A Bark e a Mel, porém, comprimem as frequências altas (\autoref{sec:escalaMel} e \autoref{sec:escalaBark}), e os centros das sub-bandas de cima se aproximam uns dos outros. Quando dois centros vizinhos ficam a menos de um intervalo de distância, as duas sub-bandas podem cair no mesmo intervalo e formar um grupo.
 
-			\par A comparação a seguir usa o nível~4 nos dois sinais. É o nível usado na voz e, no \ac{EEG}, o nível de mais sub-bandas, 16, entre os que têm menos sub-bandas do que intervalos. Nos níveis~1 a~3, com 2, 4 e 8 sub-bandas, os centros ficam ainda mais afastados uns dos outros.
+			\par A comparação a seguir usa o nível~\tn{lvl.voice.chosen} nos dois sinais. É o nível usado na voz e, no \ac{EEG}, o nível de mais sub-bandas, \tn{lvltab.4.bands}, entre os que têm menos sub-bandas do que intervalos. Nos níveis~1 a~\tn{scale.eeg.equal.below}, com \tn{lvltab.1.bands}, \tn{lvltab.2.bands} e \tn{lvltab.3.bands} sub-bandas, os centros ficam ainda mais afastados uns dos outros.
 
 			\par A compressão depende da faixa do sinal. A \autoref{fig:escalasEegVoz} desenha as duas escalas na faixa de cada sinal, de $0$ a $f_{Nyq}$, com a frequência dividida por $f_{Nyq}$ e o valor da escala dividido por $\mathcal{S}(f_{Nyq})$, como na \autoref{eq:binEscala}; os pontos marcam os centros das \tn{ex.dtwpt4.bands} sub-bandas. Na voz, de 0 a \tn{ex.dtwpt4.voice.nyq}~Hz, as curvas se afastam da reta, e os centros das sub-bandas de cima ficam juntos perto do topo. No \ac{EEG}, de 0 a \tn{ex.dtwpt4.eeg.nyq}~Hz, as curvas ficam perto da reta, e os centros continuam espalhados por toda a altura do gráfico.
 
@@ -699,7 +699,7 @@
 
 			\par A \autoref{tab:intervalosEegVoz} aplica a \autoref{eq:binEscala} às \tn{ex.dtwpt4.bands} sub-bandas dos dois sinais. Cada número na tabela é o \textbf{intervalo} em que a sub-banda cai. Duas ou mais sub-bandas que caem no mesmo intervalo formam um \textbf{grupo único}: seus coeficientes são reunidos. O número de grupos é o número de intervalos distintos ocupados (última coluna).
 
-			\par Na voz, \textbf{a escala Bark}, os intervalos sobem depressa no início (sub-banda 1 → intervalo 7, sub-banda 2 → intervalo 13) e depois se repetem (sub-bandas 7 e 8 → intervalo 22; sub-bandas 11, 12, 13, 14, 15, 16 → intervalo 24). As sub-bandas que compartilham o mesmo intervalo se agrupam: há somente \tn{ex.tab_bins.voice.bark.groups} intervalos distintos, logo \tn{ex.tab_bins.voice.bark.groups} grupos. Na escala Mel há \tn{ex.tab_bins.voice.mel.groups} grupos. No \ac{EEG}, \textbf{nenhum intervalo se repete}: os intervalos sobem de um ou dois a cada sub-banda do começo ao fim (sub-banda 1 → intervalo 1; sub-banda 2 → intervalo 3; ...; sub-banda 16 → intervalo 24). Como nenhuma sub-banda compartilha intervalo com outra, cada uma forma um grupo sozinha: há \tn{ex.dtwpt4.bands} grupos, que são as \tn{ex.dtwpt4.bands} sub-bandas, na mesma ordem que a escala linear.
+			\par Na voz, \textbf{a escala Bark}, os intervalos sobem depressa no início (sub-banda 1 → intervalo \tn{scale.map.voice.1}, sub-banda 2 → intervalo \tn{scale.map.voice.2}) e depois se repetem (sub-bandas \tn{scale.map.voice.shared1.bands} → intervalo \tn{scale.map.voice.shared1.bin}; sub-bandas \tn{scale.map.voice.last.bands} → intervalo \tn{scale.map.voice.16}). As sub-bandas que compartilham o mesmo intervalo se agrupam: há somente \tn{ex.tab_bins.voice.bark.groups} intervalos distintos, logo \tn{ex.tab_bins.voice.bark.groups} grupos. Na escala Mel há \tn{ex.tab_bins.voice.mel.groups} grupos. No \ac{EEG}, \textbf{nenhum intervalo se repete}: os intervalos sobem de um ou dois a cada sub-banda do começo ao fim (sub-banda 1 → intervalo \tn{scale.map.eeg.1}; sub-banda 2 → intervalo \tn{scale.map.eeg.2}; ...; sub-banda \tn{lvltab.4.bands} → intervalo \tn{scale.map.eeg.16}). Como nenhuma sub-banda compartilha intervalo com outra, cada uma forma um grupo sozinha: há \tn{ex.dtwpt4.bands} grupos, que são as \tn{ex.dtwpt4.bands} sub-bandas, na mesma ordem que a escala linear.
 
 			\begin{table}[htb]
 				\centering
@@ -719,7 +719,7 @@
 				\legend{Fonte: Elaborado pelo autor, 2026.}
 			\end{table}
 
-			\par Como o vetor de características de uma amostra é formado pelos descritores dos grupos, postos lado a lado na ordem dos grupos (\autoref{sec:vetorAmostra}), as três escalas dão ao \ac{EEG} o mesmo vetor. O cálculo da \autoref{eq:binEscala} nos níveis~1 a~4 dá o mesmo resultado em todos eles: nenhuma sub-banda do \ac{EEG} se junta a outra, nem na Bark nem na Mel. Os níveis que o \ac{EEG} usa nesta tese, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, estão nessa faixa. Nos níveis~5 e~6, com \tn{ex.bf.lvl5.b} e \tn{ex.bf.lvl6.b} sub-bandas para \tn{ex.eeg_sp.bark.bins} ou \tn{ex.eeg_sp.mel.bins} intervalos, haveria mais sub-bandas que intervalos, e algumas teriam de ser reunidas.
+			\par Como o vetor de características de uma amostra é formado pelos descritores dos grupos, postos lado a lado na ordem dos grupos (\autoref{sec:vetorAmostra}), as três escalas dão ao \ac{EEG} o mesmo vetor. O cálculo da \autoref{eq:binEscala} nos níveis~1 a~\tn{scale.eeg.equal.max} dá o mesmo resultado em todos eles: nenhuma sub-banda do \ac{EEG} se junta a outra, nem na Bark nem na Mel. Os níveis que o \ac{EEG} usa nesta tese, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, estão nessa faixa. Nos níveis~\tn{scale.eeg.equal.next} e~\tn{lvl.sweep.main.4}, com \tn{ex.bf.lvl5.b} e \tn{ex.bf.lvl6.b} sub-bandas para \tn{ex.eeg_sp.bark.bins} ou \tn{ex.eeg_sp.mel.bins} intervalos, haveria mais sub-bandas que intervalos, e algumas teriam de ser reunidas.
 
 			\par Por essas duas razões, a falta de base fisiológica e os grupos iguais aos da escala linear, o \ac{EEG} usa nesta tese só a escala linear (\autoref{sec:protocoloDuasFases}).
 
@@ -727,7 +727,7 @@
 		\label{sec:vetorAmostra}
 			\par Os descritores de cada grupo são postos lado a lado, grupo após grupo, e formam o \textbf{vetor de características} da amostra. Os seis descritores são a energia, a taxa de cruzamentos por zero, a entropia, a energia de Teager, o \textit{jitter} e o \textit{shimmer}, definidos na \autoref{sec:descritores}. O tamanho do vetor é, portanto, o número de grupos vezes seis. Com $K = 3$ grupos, por exemplo, o vetor tem
 			\begin{equation*}
-				3 \times 6 = \tn{ex.bf.k3.vec} \text{ valores} \qquad,
+				3 \times \tn{p00.n.descriptors} = \tn{ex.bf.k3.vec} \text{ valores} \qquad,
 			\end{equation*}
 			os seis descritores do primeiro grupo, seguidos dos seis do segundo e dos seis do terceiro. Na Categoria~2 o tamanho é o mesmo: as $K$ energias dos $K$ grupos dão lugar a $K$ coeficientes cepstrais, cada um calculado a partir de todas elas. O número de grupos depende da escala (\autoref{sec:agrupamentoEscala}) e do nível de decomposição do sinal; os valores que esta tese usa estão na \autoref{sec:entradaDtwpt}.
 
@@ -950,7 +950,7 @@
 
 				\begin{figure}[htb]
 					\centering
-					\caption[O plano paraconsistente para três pesos de penalização]{O plano paraconsistente colorido por $D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2|$ para três valores de $\lambda$. As linhas brancas unem pontos de mesmo valor ($0{,}5$, $1$, $1{,}5$ e $2$). Os números nos vértices são o valor de $D_{\text{penalizado}}$ neles; o círculo branco é o exemplo 2 do texto, com $(\alpha, \beta) = (\tn{ex.dpen.e2.a}; \tn{ex.dpen.e2.b})$, e o ponto preto, o extrator constante, em \textit{Ambiguidade}. Em (b), o peso adotado, os três vértices que não são \textit{Verdade} valem $2$}
+					\caption[O plano paraconsistente para três pesos de penalização]{O plano paraconsistente colorido por $D_{\text{penalizado}} = D_{1,0} + \lambda\,|G_2|$ para três valores de $\lambda$. As linhas brancas unem pontos de mesmo valor ($\tn{ex.pfig.contour.1}$, $\tn{ex.pfig.contour.2}$, $\tn{ex.pfig.contour.3}$ e $\tn{ex.pfig.contour.4}$). Os números nos vértices são o valor de $D_{\text{penalizado}}$ neles; o círculo branco é o exemplo 2 do texto, com $(\alpha, \beta) = (\tn{ex.dpen.e2.a}; \tn{ex.dpen.e2.b})$, e o ponto preto, o extrator constante, em \textit{Ambiguidade}. Em (b), o peso adotado, os três vértices que não são \textit{Verdade} valem $2$}
 					\includegraphics[width=\linewidth]{images/dPenalizadoLambda}
 					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_dpenalizado\_figures.py}).}
 					\label{fig:dPenalizadoLambda}
@@ -1001,9 +1001,9 @@
 			\par Para captação de sinais de EEG usam-se eletrodos que podem ser do tipo úmido ou seco. Os úmidos são colocados usando gel condutivo e são menos propensos a gerar artefatos provocados por movimentos no sinal captado. Artefatos são sinais registrados pelos eletrodos que não vêm da atividade cerebral, como a atividade dos músculos ao piscar os olhos. Os eletrodos secos não precisam do gel, mas são mais sensíveis a tais ruídos.
 			
 			\begin{itemize}
-				\item \textbf{Delta (1–4Hz)}: A onda mais lenta e geralmente a de maior amplitude. A banda Delta é observada em bebês e durante o sono profundo em adultos.
+				\item \textbf{Delta (1–4Hz)}: A onda mais lenta e geralmente a de maior amplitude. A banda Delta é observada em bebês e durante o sono profundo em adultos \cite{JALALYBIDGOLY2020101788}.
 				
-				\item \textbf{Theta (4–8Hz)}: Observada em crianças, adultos sonolentos e durante a recordação de memórias. A amplitude da onda Theta é tipicamente inferior a 100$\mu V$.
+				\item \textbf{Theta (4–8Hz)}: Observada em crianças, adultos sonolentos e durante a recordação de memórias. A amplitude da onda Theta é tipicamente inferior a 100$\mu V$ \cite{JALALYBIDGOLY2020101788}.
 				
 				\item \textbf{Alpha (8–12Hz)}: Geralmente a banda de frequência dominante, aparecendo durante a consciência relaxada ou quando os olhos estão fechados. Essas ondas têm amplitudes normalmente inferiores a 50 $\mu V$ \cite{JALALYBIDGOLY2020101788,sanei2021eeg}.
 				
@@ -1032,15 +1032,15 @@
 			\end{itemize}
 			Os eletrodos ficam a 10\% ou a 20\% dessas distâncias uns dos outros, e daí vem o nome do sistema. Na linha que vai do násio ao ínio, por exemplo, o primeiro eletrodo fica a 10\% do násio, os três seguintes a intervalos de 20\%, e o último a 10\% do ínio:
 			\begin{equation*}
-				10\% + 20\% + 20\% + 20\% + 20\% + 10\% = 100\% \qquad.
+				10\% + 20\% + 20\% + 20\% + 20\% + 10\% = \tn{ex.s1020.sum.pct}\% \qquad.
 			\end{equation*}
-			Na cabeça de \tn{ex.s1020.h1}~cm, o eletrodo do alto da cabeça, a 50\% do caminho, fica a
+			Na cabeça de \tn{ex.s1020.h1}~cm, o eletrodo do alto da cabeça, a \tn{ex.s1020.mid.pct}\% do caminho, fica a
 			\begin{equation*}
-				0{,}5 \times \tn{ex.s1020.h1} = \tn{ex.s1020.mid1}~\text{cm}
+				\tn{ex.s1020.mid.frac} \times \tn{ex.s1020.h1} = \tn{ex.s1020.mid1}~\text{cm}
 			\end{equation*}
 			do násio; na de \tn{ex.s1020.h2}~cm, a
 			\begin{equation*}
-				0{,}5 \times \tn{ex.s1020.h2} = \tn{ex.s1020.mid2}~\text{cm} \qquad.
+				\tn{ex.s1020.mid.frac} \times \tn{ex.s1020.h2} = \tn{ex.s1020.mid2}~\text{cm} \qquad.
 			\end{equation*}
 			Em centímetros as posições diferem, mas nas duas cabeças o eletrodo fica no alto.
 
@@ -1331,7 +1331,7 @@
 			
 			\begin{figure}[ht]
 				\centering
-				\caption[Pulsos de um sinal ruidoso.]{Uma \textbf{simulação} de neurônio LIF recebendo uma corrente ruidosa, segundo a equação da membrana passiva apresentada adiante (\autoref{eq:memLinear}), com constante de tempo $RC = 10$\,ms. (a) A corrente de entrada, nula até 50\,ms e depois com média 15\% acima da que leva o potencial ao limiar, mais um ruído. (b) O potencial de membrana: quando atinge o limiar, o neurônio emite um pulso (traço vertical) e o potencial volta a zero. O modelo LIF não reproduz a forma do potencial de ação; o pulso é só um evento. (c) O trem de pulsos, os instantes $t_1, t_2, \ldots, t_n$. Note que o primeiro pulso só aparece depois que a membrana acumula carga suficiente.}
+				\caption[Pulsos de um sinal ruidoso.]{Uma \textbf{simulação} de neurônio LIF recebendo uma corrente ruidosa, segundo a equação da membrana passiva apresentada adiante (\autoref{eq:memLinear}), com constante de tempo $RC = \tn{ex.liffig.tau_ms}$\,ms. (a) A corrente de entrada, nula até \tn{ex.liffig.onset_ms}\,ms e depois com média \tn{ex.liffig.drive_pct}\% acima da que leva o potencial ao limiar, mais um ruído. (b) O potencial de membrana: quando atinge o limiar, o neurônio emite um pulso (traço vertical) e o potencial volta a zero. O modelo LIF não reproduz a forma do potencial de ação; o pulso é só um evento. (c) O trem de pulsos, os instantes $t_1, t_2, \ldots, t_n$. Note que o primeiro pulso só aparece depois que a membrana acumula carga suficiente.}
 				\includegraphics[width=0.85\linewidth]{images/neuronSpikes}
 				\label{fig:neuronspike}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_spikes\_figure.py}).}
@@ -1364,23 +1364,23 @@
 				\label{fig:pulsossparsitystaticsupress}
 			\end{figure}
 			
-			\par A \autoref{fig:sparsity} mostra como um valor de entrada vira pulsos na \textbf{codificação por taxa}. Três neurônios de entrada recebem os valores $\tn{ex.spars.v1}$, $\tn{ex.spars.v2}$ e $\tn{ex.spars.v3}$. Em cada um de $T = 20$ passos de tempo, cada neurônio emite um pulso com probabilidade igual ao seu valor $v$. Em 20 passos, espera-se, portanto, $20\,v$ pulsos de cada neurônio:
+			\par A \autoref{fig:sparsity} mostra como um valor de entrada vira pulsos na \textbf{codificação por taxa}. Três neurônios de entrada recebem os valores $\tn{ex.spars.v1}$, $\tn{ex.spars.v2}$ e $\tn{ex.spars.v3}$. Em cada um de $T = \tn{ex.spars.t}$ passos de tempo, cada neurônio emite um pulso com probabilidade igual ao seu valor $v$. Em \tn{ex.spars.t} passos, espera-se, portanto, $\tn{ex.spars.t}\,v$ pulsos de cada neurônio:
 			\begin{align*}
-				20 \times \tn{ex.spars.v1} &= 1 \qquad,\\
-				20 \times \tn{ex.spars.v2} &= 5 \qquad,\\
-				20 \times \tn{ex.spars.v3} &= 10 \qquad.
+				\tn{ex.spars.t} \times \tn{ex.spars.v1} &= \tn{ex.spars.c1} \qquad,\\
+				\tn{ex.spars.t} \times \tn{ex.spars.v2} &= \tn{ex.spars.c2} \qquad,\\
+				\tn{ex.spars.t} \times \tn{ex.spars.v3} &= \tn{ex.spars.c3} \qquad.
 			\end{align*}
-			Dividindo a contagem de pulsos pelos 20 passos, recupera-se o valor: o valor de entrada é a taxa de pulsos do neurônio. Na figura, cada neurônio emitiu exatamente o número esperado de pulsos; em outra execução, a contagem varia em torno desse número. Os três neurônios somam
+			Dividindo a contagem de pulsos pelos \tn{ex.spars.t} passos, recupera-se o valor: o valor de entrada é a taxa de pulsos do neurônio. Na figura, cada neurônio emitiu exatamente o número esperado de pulsos; em outra execução, a contagem varia em torno desse número. Os três neurônios somam
 			\begin{align*}
-				1 + 5 + 10 &= 16~\text{pulsos} \qquad,\\
-				3 \times 20 &= 60~\text{passos} \qquad,\\
-				60 - 16 &= 44~\text{zeros} \qquad,
+				\tn{ex.spars.c1} + \tn{ex.spars.c2} + \tn{ex.spars.c3} &= \tn{ex.spars.sum}~\text{pulsos} \qquad,\\
+				3 \times \tn{ex.spars.t} &= \tn{ex.spars.steps}~\text{passos} \qquad,\\
+				\tn{ex.spars.steps} - \tn{ex.spars.sum} &= \tn{ex.spars.zeros}~\text{zeros} \qquad,
 			\end{align*}
 			e a maior parte da sequência é feita de zeros.
 
 			\begin{figure}[ht]
 				\centering
-				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = 20$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
+				\caption[Codificação por taxa]{Codificação por taxa em três neurônios de entrada, ao longo de $T = \tn{ex.spars.t}$ passos de tempo. À esquerda, o valor $v$ que cada neurônio recebe. No meio, os pulsos do neurônio: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Em cada passo, o neurônio emite um pulso com probabilidade $v$. À direita, a contagem de pulsos dividida pelo número de passos, que devolve o valor de entrada.}
 				\includegraphics[width=\linewidth]{images/sparsity}
 				\label{fig:sparsity}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_sparsity\_figure.py}).}
@@ -1454,9 +1454,9 @@
 					\Aboxed{\tau.\dfrac{dV_{mem}(t)}{dt} &= R.I_{in}(t) - V_{mem}(t)}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Para $R=5\,\Omega$ e $C=1\,F$ (os mesmos valores usados nas implementações a seguir), a constante de tempo é
+			\par \textbf{Exemplo numérico.} Para $R=\tn{ex.lif.r}\,\Omega$ e $C=\tn{ex.lif.c}\,F$ (os mesmos valores usados nas implementações a seguir), a constante de tempo é
 			\begin{equation*}
-				\tau = R.C = 5 \times 1 = 5 \qquad.
+				\tau = R.C = \tn{ex.lif.r} \times \tn{ex.lif.c} = \tn{ex.lif.tau} \qquad.
 			\end{equation*}
 			
 			\par Quando não há corrente de entrada no neurônio $I_{in} = 0$ ocorre um decaimento em sua voltagem que pode ser modelado, além disso, $R$ e $C$ não mudam e podem ser resumidos em $\tau = R.C$ que é uma constante. Portanto, atribuindo um potencial inicial $V_{mem}(0)$, se obtêm uma curva exponencial, como visto na \autoref{eq:expmembrane}.
@@ -1477,9 +1477,9 @@
 					\Aboxed{V_{mem}(t) &= V_{mem}(0).e^{-\frac{t}{\tau}}}
 				\end{aligned}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $\tau=5$ (do exemplo acima) e $V_{mem}(0)=1$, a \autoref{eq:expmembrane} dá, em $t=1$,
+			\par \textbf{Exemplo numérico.} Com $\tau=\tn{ex.lif.tau}$ (do exemplo acima) e $V_{mem}(0)=1$, a \autoref{eq:expmembrane} dá, em $t=\tn{ex.lif.dt}$,
 			\begin{equation*}
-				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-1/5} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad.
+				V_{mem}(1) = V_{mem}(0)\, e^{-t/\tau} = 1 \times e^{-\tn{ex.lif.dt}/\tn{ex.lif.tau}} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad.
 			\end{equation*}
 			O \autoref{lst:membranepotentialdecay} calcula o potencial passo a passo, em intervalos de duração $dt$: a cada passo, multiplica o potencial pelo mesmo fator $e^{-dt/\tau}$, e cada ponto calculado cai sobre a curva exata.
 			
@@ -1489,7 +1489,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Decaimento do potencial da membrana]{Decaimento do potencial da membrana com $I_{in} = 0$, a partir de $V_{mem}(0) = 1$ e $\tau = 5$. A linha tracejada é a solução exata, e os pontos são os passos de duração $dt = 1$ do \autoref{lst:membranepotentialdecay}, que caem sobre ela.}
+				\caption[Decaimento do potencial da membrana]{Decaimento do potencial da membrana com $I_{in} = 0$, a partir de $V_{mem}(0) = 1$ e $\tau = \tn{ex.lif.tau}$. A linha tracejada é a solução exata, e os pontos são os passos de duração $dt = \tn{ex.lif.dt}$ do \autoref{lst:membranepotentialdecay}, que caem sobre ela.}
 				\includegraphics[width=.8\linewidth]{images/membranePotentialDecay}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialdecay}
@@ -1534,7 +1534,7 @@
 				  &= e^{\frac{1}{\tau} \int dt} && \text{($\tfrac{1}{\tau}$ é constante e sai da integral)} \\
 				  &= e^{\frac{t}{\tau}} && \text{($\textstyle\int dt = t$)} \qquad.
 			\end{align*}
-			A constante da integral $\int dt$ é omitida: ela só multiplicaria $f$ por um número fixo, e qualquer múltiplo de $f$ serve. Com $\tau = 5$, em $t = 1$, o fator vale $f = e^{1/5} \approx \tn{ex.lif.factor}$.
+			A constante da integral $\int dt$ é omitida: ela só multiplicaria $f$ por um número fixo, e qualquer múltiplo de $f$ serve. Com $\tau = \tn{ex.lif.tau}$, em $t = \tn{ex.lif.dt}$, o fator vale $f = e^{\tn{ex.lif.dt}/\tn{ex.lif.tau}} \approx \tn{ex.lif.factor}$.
 
 			\par Multiplicando os dois lados da segunda linha da \autoref{eq:actionpotincrease0} pelo fator $f = e^{t/\tau}$:
 			\begin{equation*}
@@ -1585,9 +1585,9 @@
 			\end{equation}
 			Sem a constante $c_1$, $c_2$ seria zero e a solução seria $V_{mem}(t) = R \cdot I_{in}$, constante, que não parte de $V_{mem}(0) = 0$.
 
-			\par \textbf{Exemplo numérico.} Usando os mesmos valores do \autoref{lst:membranepotentialincrease} ($R=5$, $C=1$, logo $\tau=R.C=5$) com $I_{in}=1$ e $V_{mem}(0)=0$, o potencial em $t=1$ pela solução exata é
+			\par \textbf{Exemplo numérico.} Usando os mesmos valores do \autoref{lst:membranepotentialincrease} ($R=\tn{ex.lif.r}$, $C=\tn{ex.lif.c}$, logo $\tau=R.C=\tn{ex.lif.tau}$) com $I_{in}=1$ e $V_{mem}(0)=0$, o potencial em $t=\tn{ex.lif.dt}$ pela solução exata é
 			\begin{equation*}
-				V_{mem}(1) = 1 \times 5 \times \left(1-e^{-1/5}\right) = 5 \times (1-\tn{ex.lif.dec6}) = 5 \times \tn{ex.lif.om6} \approx \tn{ex.lif.inc1} \qquad.
+				V_{mem}(1) = 1 \times \tn{ex.lif.r} \times \left(1-e^{-\tn{ex.lif.dt}/\tn{ex.lif.tau}}\right) = \tn{ex.lif.r} \times (1-\tn{ex.lif.dec6}) = \tn{ex.lif.r} \times \tn{ex.lif.om6} \approx \tn{ex.lif.inc1} \qquad.
 			\end{equation*}
 			\par A \autoref{eq:actionpotincrease3} parte de $V_{mem}(0) = 0$. Partindo de um potencial qualquer $V_{mem}(0)$, a mesma integração dá $c_2 = V_{mem}(0) - R \cdot I_{in}$ e
 			\begin{equation*}
@@ -1601,7 +1601,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Aumento do potencial da membrana]{Aumento do potencial da membrana com $I_{in} = 1$, a partir de $V_{mem}(0) = 0$ e $\tau = 5$. A linha tracejada é a solução exata, que se aproxima de $R\,I_{in} = 5$, e os pontos são os passos de duração $dt = 1$ do \autoref{lst:membranepotentialincrease}, que caem sobre ela.}
+				\caption[Aumento do potencial da membrana]{Aumento do potencial da membrana com $I_{in} = 1$, a partir de $V_{mem}(0) = 0$ e $\tau = \tn{ex.lif.tau}$. A linha tracejada é a solução exata, que se aproxima de $R\,I_{in} = \tn{ex.lif.r}$, e os pontos são os passos de duração $dt = \tn{ex.lif.dt}$ do \autoref{lst:membranepotentialincrease}, que caem sobre ela.}
 				\includegraphics[width=.8\linewidth]{images/membranePotentialIncrease}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialincrease}
@@ -1613,7 +1613,7 @@
 			
 			\begin{figure}[H]
 				\centering
-				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo pelo \autoref{lst:membranepotentialfull}. Foram fornecidos 0,5\,mA de corrente nos instantes 51 a 70. O potencial ultrapassa o limiar $V_{thresh} = 2$ nos instantes 59 e 68 e volta a zero.}
+				\caption[Gráfico do LIF]{Gráfico do LIF simulado completo pelo \autoref{lst:membranepotentialfull}. Foram fornecidos \tn{ex.lif.full.i}\,mA de corrente nos instantes \tn{ex.lif.full.on} a \tn{ex.lif.full.off}. O potencial ultrapassa o limiar $V_{thresh} = \tn{ex.lif.full.vth}$ nos instantes \tn{ex.lif.full.s1} e \tn{ex.lif.full.s2} e volta a zero.}
 				\includegraphics[width=.85\linewidth]{images/membranePotentialFull}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_membrane\_figures.py}).}
 				\label{fig:membranepotentialfull}
@@ -1635,9 +1635,9 @@
 			\begin{equation*}
 				\beta = e^{-\Delta t/\tau} \qquad, \qquad \tau = R \cdot C \qquad.
 			\end{equation*}
-			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. Com $\tau = 5$ e $\Delta t = 1$,
+			O fator $\beta$ fica entre 0 e 1: quanto mais perto de 1, mais devagar o potencial vaza. Com $\tau = \tn{ex.lif.tau}$ e $\Delta t = \tn{ex.lif.dt}$,
 			\begin{equation*}
-				\beta = e^{-1/5} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad,
+				\beta = e^{-\tn{ex.lif.dt}/\tn{ex.lif.tau}} = e^{-\tn{ex.lif.dttau}} \approx \tn{ex.lif.beta} \qquad,
 			\end{equation*}
 			o fator que o \autoref{lst:membranepotentialdecay} aplica na \autoref{fig:membranepotentialdecay}.
 
@@ -1650,19 +1650,19 @@
 
 			\par \textbf{Disparo.} Depois da soma, o programa compara o potencial com o limiar $V_{th}$. Se $V_{\text{mem}}(t+\Delta t) > V_{th}$, o neurônio emite um pulso (valor 1) e o potencial volta a zero; se não, o neurônio emite 0 e o potencial segue para o próximo passo.
 
-			\par \textbf{Exemplo.} Sejam $\tau = 5$, $\Delta t = 1$ (logo $\beta \approx \tn{ex.lif.beta}$), $V_{th} = 1$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = \tn{ex.lif.iin}$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
+			\par \textbf{Exemplo.} Sejam $\tau = \tn{ex.lif.tau}$, $\Delta t = \tn{ex.lif.dt}$ (logo $\beta \approx \tn{ex.lif.beta}$), $V_{th} = \tn{ex.lif.vth}$, $V_{\text{mem}}(0) = 0$ e uma corrente constante $I_{in} = \tn{ex.lif.iin}$ em todos os passos. Pela \autoref{eq:lifExactRecurrence}:
 			\begin{align*}
 				V_{\text{mem}}(1) &= \tn{ex.lif.beta} \times 0 + \tn{ex.lif.iin} = \tn{ex.lif.v1} \qquad,\\
 				V_{\text{mem}}(2) &= \tn{ex.lif.beta} \times \tn{ex.lif.v1} + \tn{ex.lif.iin} \approx \tn{ex.lif.l2} + \tn{ex.lif.iin} = \tn{ex.lif.v2} \qquad,\\
 				V_{\text{mem}}(3) &= \tn{ex.lif.beta} \times \tn{ex.lif.v2} + \tn{ex.lif.iin} \approx \tn{ex.lif.l3} + \tn{ex.lif.iin} = \tn{ex.lif.v3} \qquad.
 			\end{align*}
-			Nos passos 1 e 2, o potencial fica abaixo do limiar ($\tn{ex.lif.v1} < 1$ e $\tn{ex.lif.v2} < 1$), e o neurônio emite 0. No passo 3, o potencial passa do limiar ($\tn{ex.lif.v3} > 1$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada 3 passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
+			Nos passos 1 e 2, o potencial fica abaixo do limiar ($\tn{ex.lif.v1} < \tn{ex.lif.vth}$ e $\tn{ex.lif.v2} < \tn{ex.lif.vth}$), e o neurônio emite 0. No passo \tn{ex.lif.spike.1}, o potencial passa do limiar ($\tn{ex.lif.v3} > \tn{ex.lif.vth}$): o neurônio emite 1, e o potencial volta a zero. A partir daí, os mesmos três passos se repetem, e o neurônio emite um pulso a cada \tn{ex.tdbn.mid.period} passos: a sua saída é a sequência $0, 0, 1, 0, 0, 1, \ldots$
 
-			\par A \autoref{fig:lifPasso} mostra o passo 3 operação por operação, e a \autoref{fig:lifStepExample}, os nove primeiros passos.
+			\par A \autoref{fig:lifPasso} mostra o passo \tn{ex.lif.spike.1} operação por operação, e a \autoref{fig:lifStepExample}, os nove primeiros passos.
 
 			\begin{figure}[H]
 				\centering
-				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF, com os números do passo 3 do exemplo ($\beta \approx \tn{ex.lif.beta}$, $I_{\text{in}} = \tn{ex.lif.iin}$, $V_{th} = 1$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $\tn{ex.lif.v3} > 1$, o neurônio emite um pulso, e o potencial volta a zero.}
+				\caption[Um passo do neurônio LIF]{Um passo do neurônio LIF, com os números do passo \tn{ex.lif.spike.1} do exemplo ($\beta \approx \tn{ex.lif.beta}$, $I_{\text{in}} = \tn{ex.lif.iin}$, $V_{th} = \tn{ex.lif.vth}$). O potencial vaza, recebe a corrente de entrada e é comparado com o limiar. Como $\tn{ex.lif.v3} > \tn{ex.lif.vth}$, o neurônio emite um pulso, e o potencial volta a zero.}
 				\input{images/lifPassoFlow.tex}
 				\label{fig:lifPasso}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -1670,7 +1670,7 @@
 
 			\begin{figure}[H]
 				\centering
-				\caption[Nove passos do neurônio LIF]{Os nove primeiros passos do exemplo ($\tau = 5$, $V_{th} = 1$, $I_{\text{in}} = \tn{ex.lif.iin}$). (a) A corrente de entrada, igual em todos os passos. (b) O potencial depois da soma da entrada, antes da comparação com o limiar (linha tracejada). (c) A saída: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Nos passos 3, 6 e 9, o potencial passa do limiar, o neurônio emite um pulso, e o passo seguinte recomeça de zero.}
+				\caption[Nove passos do neurônio LIF]{Os nove primeiros passos do exemplo ($\tau = \tn{ex.lif.tau}$, $V_{th} = \tn{ex.lif.vth}$, $I_{\text{in}} = \tn{ex.lif.iin}$). (a) A corrente de entrada, igual em todos os passos. (b) O potencial depois da soma da entrada, antes da comparação com o limiar (linha tracejada). (c) A saída: um traço azul é um pulso (valor 1); um ponto cinza é a ausência de pulso (valor 0). Nos passos \tn{ex.lif.spike.1}, \tn{ex.lif.spike.2} e \tn{ex.lif.spike.3}, o potencial passa do limiar, o neurônio emite um pulso, e o passo seguinte recomeça de zero.}
 				\includegraphics[width=.8\linewidth]{images/lifStepExample}
 				\label{fig:lifStepExample}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_lif\_implemented\_figures.py}).}
@@ -1696,7 +1696,7 @@
 
 			\par \textbf{Por que esta tese usa o gradiente substituto.} O problema que o gradiente substituto resolve está na função de disparo. Ela vale 0 abaixo do limiar e 1 acima dele, e a sua derivada é zero em todos os pontos, exceto no próprio limiar, onde não é definida. Na retropropagação, o gradiente que chega a cada peso passa por essa derivada. Com derivada zero, o gradiente é zero, e o peso não muda: é o problema do \textbf{neurônio morto} \cite{10242251}. O gradiente substituto troca essa derivada, apenas na retropropagação, por uma função suave em torno do limiar, apresentada na \autoref{sec:gradienteSubstituto}. Com ele, a rede de pulsos passa a ser treinada pela retropropagação através do tempo, descrita na subseção seguinte. Esta tese o escolhe por quatro motivos:
 			\begin{itemize}
-				\item \textbf{Comparação com a rede sem pulsos.} O classificador principal, a \ac{DSNN}, é comparado com uma rede gêmea sem pulsos: o mesmo grafo, com ReLU no lugar de cada neurônio \ac{LIF}, as mesmas combinações de hiperparâmetros e as mesmas dobras (\autoref{sec:fase01}). Com o gradiente substituto, as duas redes são treinadas pelo mesmo algoritmo, e a única diferença entre elas é o neurônio. Uma diferença de resultado entre as duas vem, então, dos pulsos.
+				\item \textbf{Comparação com a rede sem pulsos.} O classificador principal, a \ac{DSNN}, é comparado com uma rede gêmea sem pulsos: o mesmo grafo, com um neurônio convencional no lugar de cada neurônio \ac{LIF}, as mesmas combinações de hiperparâmetros e as mesmas dobras (\autoref{sec:fase01}). Com o gradiente substituto, as duas redes são treinadas pelo mesmo algoritmo, e a única diferença entre elas é o neurônio. Uma diferença de resultado entre as duas vem, então, dos pulsos.
 				\item \textbf{O codificador do \textit{autoencoder} precisa aprender.} O \textit{autoencoder} de pulsos aprende a comprimir a entrada a partir do erro de reconstrução, que é medido na saída. Para que esse erro ajuste as camadas do codificador, o gradiente precisa atravessar todas as camadas. Os métodos de reservatório treinam apenas a camada de saída, e a \ac{STDP} ajusta cada conexão pela ordem dos pulsos dos dois neurônios que ela liga, sem usar o erro da saída.
 				\item \textbf{Os parâmetros do neurônio também são aprendidos.} Nas redes de pulsos desta tese, $R$, $C$ e o limiar $V_{th}$ (\autoref{sec:lifImplementado}) são ajustados junto com os pesos, e o gradiente desses parâmetros também passa pela função de disparo.
 				\item \textbf{Desempenho relatado na literatura.} Segundo \citeonline{10242251}, a \ac{STDP} não alcança a retropropagação em bases de dados difíceis, e o gradiente substituto é usado na maior parte dos trabalhos de ponta que treinam uma \ac{RNP} diretamente. Os mesmos autores discutem uma alternativa fora da lista acima: treinar uma rede sem pulsos e depois convertê-la em uma \ac{RNP}. A conversão costuma exigir muitos passos de tempo, é uma aproximação e dificilmente alcança o desempenho da rede original.
@@ -1714,7 +1714,7 @@
 			\begin{equation*}
 				V(t) = \beta \cdot V(t-1) + w \cdot x(t) \qquad.
 			\end{equation*}
-			O disparo volta no fim da subseção. Os valores são: $T = 3$ passos, $\beta = \tn{ex.bptt.beta}$, $w = 2$, $V(0) = 0$, as entradas $x(1) = 1$, $x(2) = 0$ e $x(3) = 1$, e o alvo $y = 4$ para o potencial do último passo.
+			O disparo volta no fim da subseção. Os valores são: $T = \tn{ex.bptt.t}$ passos, $\beta = \tn{ex.bptt.beta}$, $w = \tn{ex.bptt.w}$, $V(0) = 0$, as entradas $x(1) = 1$, $x(2) = 0$ e $x(3) = 1$, e o alvo $y = \tn{ex.bptt.y}$ para o potencial do último passo.
 
 			\par \textbf{1. Propagação direta.} A rede calcula os potenciais do primeiro passo ao último e guarda cada um deles:
 			\begin{align*}
@@ -1767,7 +1767,7 @@
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[Propagação direta e retropropagação no neurônio desenrolado no tempo]{O neurônio do exemplo, desenrolado em $T = 3$ passos de tempo ($\beta = \tn{ex.bptt.beta}$, $w = 2$). Em cima, a propagação direta: cada caixa é um passo, a seta de cima traz a corrente de entrada $w\,x(t)$, e a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$; o potencial do último passo, $V(3) = \tn{ex.bptt.v3}$, é comparado com o alvo $y = 4$ na perda. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = \tn{ex.bptt.gw}$.}
+				\caption[Propagação direta e retropropagação no neurônio desenrolado no tempo]{O neurônio do exemplo, desenrolado em $T = \tn{ex.bptt.t}$ passos de tempo ($\beta = \tn{ex.bptt.beta}$, $w = \tn{ex.bptt.w}$). Em cima, a propagação direta: cada caixa é um passo, a seta de cima traz a corrente de entrada $w\,x(t)$, e a seta da esquerda traz o potencial do passo anterior, multiplicado por $\beta$; o potencial do último passo, $V(3) = \tn{ex.bptt.v3}$, é comparado com o alvo $y = \tn{ex.bptt.y}$ na perda. Embaixo, em vermelho tracejado, o caminho de volta: $g(3) = V(3) - y$ sai da perda, e cada passo para trás multiplica $g$ por $\beta$. Cada passo contribui com $g(t)\,x(t)$ para o gradiente do peso; a soma é $\partial\mathcal{L}/\partial w = \tn{ex.bptt.gw}$.}
 				\bpttbacktrue
 				\input{images/bpttLif.tex}
 				\label{fig:bpttBackward}
@@ -1777,11 +1777,11 @@
 			\par \textbf{4. Atualização do peso.} A descida de gradiente subtrai do peso o gradiente multiplicado por uma constante pequena, a \textbf{taxa de aprendizagem} $\eta$. Com $\eta = \tn{ex.bptt.eta}$:
 			\begin{align*}
 				w &\leftarrow w - \eta \cdot \frac{\partial\mathcal{L}}{\partial w}\\
-				&= 2 - \tn{ex.bptt.eta} \times (\tn{ex.bptt.gw}) = 2 + \tn{ex.bptt.dw} = \tn{ex.bptt.w.new} \qquad.
+				&= \tn{ex.bptt.w} - \tn{ex.bptt.eta} \times (\tn{ex.bptt.gw}) = \tn{ex.bptt.w} + \tn{ex.bptt.dw} = \tn{ex.bptt.w.new} \qquad.
 			\end{align*}
 			Com o novo peso, $V(3) = \tn{ex.bptt.coef} \times \tn{ex.bptt.w.new} = \tn{ex.bptt.v3.new}$, mais perto do alvo, e a perda cai de $\tn{ex.bptt.loss}$ para
 			\begin{equation*}
-				\mathcal{L} = \frac{1}{2}\,(\tn{ex.bptt.v3.new} - 4)^2 \approx \frac{1}{2} \times \tn{ex.bptt.dnew.sq} \approx \tn{ex.bptt.loss.new} \qquad.
+				\mathcal{L} = \frac{1}{2}\,(\tn{ex.bptt.v3.new} - \tn{ex.bptt.y})^2 \approx \frac{1}{2} \times \tn{ex.bptt.dnew.sq} \approx \tn{ex.bptt.loss.new} \qquad.
 			\end{equation*}
 			O treinamento repete os passos 1 a 4 até a perda parar de cair.
 
@@ -1789,7 +1789,7 @@
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = 3$, $\beta = \tn{ex.bptt.beta}$, $w = 2$, $x = (1, 0, 1)$, alvo $y = 4$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = \tn{ex.bptt.eta}$ (barras cheias), mais perto do alvo.}
+				\caption[Os passos da BPTT em sequência]{Os passos 1 a 4 do exemplo ($T = \tn{ex.bptt.t}$, $\beta = \tn{ex.bptt.beta}$, $w = \tn{ex.bptt.w}$, $x = (1, 0, 1)$, alvo $y = \tn{ex.bptt.y}$), um quadro por operação, na ordem em que a \ac{BPTT} as executa. (a)--(c) Propagação direta: cada quadro calcula o potencial $V(t)$ de um passo. A parte verde da barra é o potencial do passo anterior multiplicado por $\beta$, e a parte azul é a corrente de entrada $w\,x(t)$. As barras claras são potenciais já calculados e guardados, e o ponto de interrogação marca os passos ainda não calculados. (d)--(f) Retropropagação: $g(t)$ é a variação da perda por unidade de variação de $V(t)$. O quadro (d) obtém $g(3)$ da perda, e cada quadro seguinte multiplica o valor do passo posterior por $\beta$. (g) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (h) O potencial com o peso antigo (barras tracejadas) e com o peso atualizado pela taxa de aprendizagem $\eta = \tn{ex.bptt.eta}$ (barras cheias), mais perto do alvo.}
 				\includegraphics[width=.95\linewidth,height=.68\textheight,keepaspectratio]{images/bpttSequence}
 				\label{fig:bpttSequencia}
 				\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak bptt\_\allowbreak sequence\_\allowbreak figure.py}).}
@@ -1847,7 +1847,7 @@
 
 			\begin{figure}[!htb]
 				\centering
-				\caption[A BPTT com pulsos em sequência]{O exemplo com pulsos ($T = 4$, $\beta = 0{,}5$, $w = 1$, $V_{th} = 1$, $x = (0{,}8;\ 0{,}8;\ 0{,}6;\ 0{,}6)$, alvo $\hat{s} = (0, 1, 0, 1)$), quadro a quadro. (a) Propagação direta: o potencial $V(t)$ antes do reinício. A barra escura passa do limiar $V_{th}$ (linha tracejada), o neurônio dispara, e o potencial volta a zero. (b) Os pulsos $S(t)$, o alvo $\hat{s}(t)$ e a derivada da perda em relação ao pulso, $-1$ no passo 4, onde o pulso faltou. (c) O gradiente substituto exponencial ($\kappa = 5$), a derivada suave que a retropropagação usa no lugar da derivada da função de disparo, nos quatro potenciais. (d)--(g) Retropropagação, do passo 4 ao 1. Nesses quadros, $g(t)$ é a variação da perda por unidade de variação de $V(t)$. No passo 2, o pulso zera o fator $1 - S(2)$ e corta o caminho de volta (X vermelho). As barras tracejadas cinza mostram quanto $g(2)$ e $g(1)$ valeriam sem o corte. (h) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (i) O potencial com o peso atualizado pela taxa de aprendizagem $\eta = 0{,}05$: o neurônio passa a disparar também no passo 4.}
+				\caption[A BPTT com pulsos em sequência]{O exemplo com pulsos ($T = 4$, $\beta = \tn{ex.bs.beta}$, $w = \tn{ex.bs.w}$, $V_{th} = 1$, $x = (\tn{ex.bs.x1};\ \tn{ex.bs.x1};\ \tn{ex.bs.x3};\ \tn{ex.bs.x3})$, alvo $\hat{s} = (0, 1, 0, 1)$), quadro a quadro. (a) Propagação direta: o potencial $V(t)$ antes do reinício. A barra escura passa do limiar $V_{th}$ (linha tracejada), o neurônio dispara, e o potencial volta a zero. (b) Os pulsos $S(t)$, o alvo $\hat{s}(t)$ e a derivada da perda em relação ao pulso, $-1$ no passo 4, onde o pulso faltou. (c) O gradiente substituto exponencial ($\kappa = 5$), a derivada suave que a retropropagação usa no lugar da derivada da função de disparo, nos quatro potenciais. (d)--(g) Retropropagação, do passo 4 ao 1. Nesses quadros, $g(t)$ é a variação da perda por unidade de variação de $V(t)$. No passo 2, o pulso zera o fator $1 - S(2)$ e corta o caminho de volta (X vermelho). As barras tracejadas cinza mostram quanto $g(2)$ e $g(1)$ valeriam sem o corte. (h) A contribuição $g(t)\,x(t)$ de cada passo; a soma é o gradiente do peso. (i) O potencial com o peso atualizado pela taxa de aprendizagem $\eta = \tn{ex.bs.eta}$: o neurônio passa a disparar também no passo 4.}
 				\includegraphics[width=\linewidth,height=.68\textheight,keepaspectratio]{images/bpttSpikeSequence}
 				\label{fig:bpttPulsosSequencia}
 				\legend{\raggedright Fonte: Elaborado pelo autor, 2026 (\texttt{images/\allowbreak generate\_\allowbreak bptt\_\allowbreak spike\_\allowbreak sequence\_\allowbreak figure.py}).}
@@ -1869,7 +1869,7 @@
 		\subsubsection{Treinamento de \texorpdfstring{$R$, $C$ e $V_{th}$}{R, C e Vth}}
 			\label{sec:bpttBiofisicos}
 
-			\par Na \autoref{sec:bptt}, só o peso $w$ mudou; o fator de vazamento $\beta$ ficou fixo em $0{,}5$. Nas redes de pulsos desta tese, o neurônio tem mais três números que mudam durante o treinamento: a resistência $R$, a capacitância $C$ e o limiar de disparo $V_{th}$. Eles são treinados pela mesma retropropagação que treina os pesos, e esta subseção mostra, com o mesmo exemplo, como o gradiente chega a cada um.
+			\par Na \autoref{sec:bptt}, só o peso $w$ mudou; o fator de vazamento $\beta$ ficou fixo em $\tn{ex.bptt.beta}$. Nas redes de pulsos desta tese, o neurônio tem mais três números que mudam durante o treinamento: a resistência $R$, a capacitância $C$ e o limiar de disparo $V_{th}$. Eles são treinados pela mesma retropropagação que treina os pesos, e esta subseção mostra, com o mesmo exemplo, como o gradiente chega a cada um.
 
 			\par \textbf{O caminho até $R$ e $C$.} $R$ e $C$ só entram no neurônio pelo fator de vazamento (\autoref{sec:lifImplementado}),
 			\begin{equation*}
@@ -1889,13 +1889,13 @@
 			\end{equation}
 			No exemplo, com os potenciais da propagação direta e os $g(t)$ da retropropagação,
 			\begin{align*}
-				\frac{\partial\mathcal{L}}{\partial \beta} &= (-0{,}375) \times 0 + (-0{,}75) \times 2 + (-1{,}5) \times 1\\
-				&= 0 - 1{,}5 - 1{,}5 = -3 \qquad.
+				\frac{\partial\mathcal{L}}{\partial \beta} &= (\tn{ex.bptt.g1}) \times 0 + (\tn{ex.bptt.g2}) \times \tn{ex.bptt.v1} + (\tn{ex.bptt.g3}) \times \tn{ex.bptt.v2}\\
+				&= \tn{ex.bio.t1} - \tn{ex.bio.t2} - \tn{ex.bio.t3} = \tn{ex.bio.dl.db} \qquad.
 			\end{align*}
-			A conta direta confirma o valor. Com $w = 2$, $V(3) = w\,(\beta^2 + 1) = 2\beta^2 + 2$, e
+			A conta direta confirma o valor. Com $w = \tn{ex.bptt.w}$, $V(3) = w\,(\beta^2 + 1) = 2\beta^2 + 2$, e
 			\begin{align*}
 				\frac{\partial\mathcal{L}}{\partial \beta} &= \big(V(3) - y\big) \cdot 4\beta\\
-				&= (2{,}5 - 4) \times (4 \times 0{,}5) = (-1{,}5) \times 2 = -3 \qquad.
+				&= (\tn{ex.bptt.v3} - \tn{ex.bptt.y}) \times (4 \times \tn{ex.bptt.beta}) = (\tn{ex.bptt.g3}) \times 2 = \tn{ex.bio.dl.db} \qquad.
 			\end{align*}
 
 			\par \textbf{2. De $\beta$ para $R$ e $C$.} As derivadas de $\beta$ são
@@ -1903,7 +1903,7 @@
 				\frac{\partial \beta}{\partial R} = \frac{\beta \cdot \Delta t}{R^2 \cdot C} \qquad, \qquad
 				\frac{\partial \beta}{\partial C} = \frac{\beta \cdot \Delta t}{R \cdot C^2} \qquad.
 			\end{equation*}
-			Com $\Delta t = 1$ e $C = 1$, o $\beta = 0{,}5$ do exemplo corresponde a $R = 1/\ln 2 \approx 1{,}4427$, pois $e^{-\ln 2} = 0{,}5$. Então
+			Com $\Delta t = \tn{ex.lif.dt}$ e $C = \tn{ex.lif.c}$, o $\beta = \tn{ex.bptt.beta}$ do exemplo corresponde a $R = 1/\ln 2 \approx \tn{ex.bio.r}$, pois $e^{-\ln 2} = \tn{ex.bptt.beta}$. Então
 			\begin{align*}
 				\frac{\partial \beta}{\partial R} &= \tn{ex.bio.eq.db.dr} \qquad,\\
 				\frac{\partial\mathcal{L}}{\partial R} &= \tn{ex.bio.eq.dl.dr} \qquad,\\
@@ -1911,7 +1911,7 @@
 				\frac{\partial\mathcal{L}}{\partial C} &= \tn{ex.bio.eq.dl.dc} \qquad.
 			\end{align*}
 
-			\par \textbf{3. A atualização.} A regra de atualização de $R$ é a mesma dos pesos. Com $\eta = 0{,}1$, como no exemplo anterior,
+			\par \textbf{3. A atualização.} A regra de atualização de $R$ é a mesma dos pesos. Com $\eta = \tn{ex.bptt.eta}$, como no exemplo anterior,
 			\begin{align*}
 				R &\leftarrow R - \eta \cdot \frac{\partial\mathcal{L}}{\partial R}\\
 				&= \tn{ex.bio.eq.r.upd1}\\
@@ -1923,7 +1923,7 @@
 				V(3) &= \tn{ex.bio.eq.v3.new} \qquad,\\
 				\mathcal{L} &= \tn{ex.bio.eq.loss.new} \qquad,
 			\end{align*}
-			A perda cai abaixo do valor inicial de $1{,}125$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa dez vezes menor que a dos pesos e ficam fora do decaimento de peso, conforme detalhado ao final desta subseção. O exemplo acima usou $\eta = 0{,}1$ apenas para mostrar o sentido da mudança.
+			A perda cai abaixo do valor inicial de $\tn{ex.bptt.loss}$. Nas redes desta tese, $R$, $C$ e $V_{th}$ usam uma taxa \tn{ex.bio.scale.word} vezes menor que a dos pesos e ficam fora do decaimento de peso, conforme detalhado ao final desta subseção. O exemplo acima usou $\eta = \tn{ex.bptt.eta}$ apenas para mostrar o sentido da mudança.
 
 			\par \textbf{O limiar $V_{th}$.} O exemplo não tem limiar. Com pulsos (\autoref{eq:bpttPulsos}), $V_{th}$ age em dois pontos de cada passo:
 			\begin{itemize}
@@ -1935,30 +1935,30 @@
 				\label{eq:bpttLimiar}
 				\frac{\partial\mathcal{L}}{\partial V_{th}} = \sum_{t=1}^{T} \frac{\partial\tilde{S}}{\partial V}\big(V(t)\big) \cdot \Big[-\frac{\partial\mathcal{L}}{\partial S(t)} + \beta \cdot g(t+1) \cdot \big(V(t) - V_{\text{reset}}\big)\Big] \qquad.
 			\end{equation}
-			\textbf{Exemplo.} Em um passo com $\partial\tilde{S}/\partial V = 2$, $\partial\mathcal{L}/\partial S(t) = 0{,}5$, $V(t) = 1{,}2$, $\beta = 0{,}5$ e $g(t+1) = -0{,}4$, a contribuição desse passo é
+			\textbf{Exemplo.} Em um passo com $\partial\tilde{S}/\partial V = \tn{ex.bio.vth.ds}$, $\partial\mathcal{L}/\partial S(t) = \tn{ex.bio.vth.dls}$, $V(t) = \tn{ex.bio.vth.v}$, $\beta = \tn{ex.bptt.beta}$ e $g(t+1) = \tn{ex.bio.vth.gnext}$, a contribuição desse passo é
 			\begin{align*}
-				&2 \times \big[-0{,}5 + 0{,}5 \times (-0{,}4) \times (1{,}2 - 0)\big]\\
-				&= -1 + (-0{,}48) = -1{,}48 \qquad.
+				&\tn{ex.bio.vth.ds} \times \big[-\tn{ex.bio.vth.dls} + \tn{ex.bptt.beta} \times (\tn{ex.bio.vth.gnext}) \times (\tn{ex.bio.vth.v} - 0)\big]\\
+				&= \tn{ex.bio.vth.t1} + (\tn{ex.bio.vth.t2}) = \tn{ex.bio.vth.sum} \qquad.
 			\end{align*}
 			O valor positivo de $\partial\mathcal{L}/\partial S(t)$ diz que esse pulso aumentou a perda. A contribuição negativa faz a descida de gradiente subir $V_{th}$, e o neurônio passa a disparar menos.
 
 			\par \textbf{Três cuidados.}
 			\begin{enumerate}
 				\item \textbf{Um valor por camada.} Cada camada de pulsos tem um único $R$, um único $C$ e um único $V_{th}$, compartilhados por todos os seus neurônios. O gradiente de cada um soma as contribuições de todos os neurônios, passos e amostras do lote. Numa camada de 128 neurônios, cada neurônio tem os seus pesos, e os 128 têm o mesmo limiar.
-				\item \textbf{$R$ e $C$ são redundantes.} O neurônio depende só do produto $\tau = R \cdot C$: os pares $(R, C) = (1{,}4427;\ 1)$ e $(1;\ 1{,}4427)$ dão o mesmo $\beta = 0{,}5$ e o mesmo neurônio. As duas derivadas atuam no mesmo sentido sobre $\tau$:
+				\item \textbf{$R$ e $C$ são redundantes.} O neurônio depende só do produto $\tau = R \cdot C$: os pares $(R, C) = (\tn{ex.bio.r};\ \tn{ex.lif.c})$ e $(\tn{ex.lif.c};\ \tn{ex.bio.r})$ dão o mesmo $\beta = \tn{ex.bptt.beta}$ e o mesmo neurônio. As duas derivadas atuam no mesmo sentido sobre $\tau$:
 				\begin{equation*}
 					R \cdot \frac{\partial \beta}{\partial R} = C \cdot \frac{\partial \beta}{\partial C} = \frac{\beta \cdot \Delta t}{\tau} \qquad.
 				\end{equation*}
 				Treinar os dois repete um grau de liberdade. Os dois parâmetros permanecem separados por compatibilidade com os arquivos de configuração e de pesos, mas o treinamento ajusta apenas o produto $\tau$.
-				\item \textbf{Limite inferior.} Na propagação direta, $R$ e $C$ têm limite inferior de $10^{-6}$. Se uma atualização levar um deles abaixo desse valor, o neurônio fixa o parâmetro em $10^{-6}$ e zera o seu gradiente. Nesse limite, $\beta$ torna-se praticamente nulo e o potencial de membrana decai a zero a cada passo, mantendo o parâmetro travado sem interromper o treinamento.
+				\item \textbf{Limite inferior.} Na propagação direta, $R$ e $C$ têm limite inferior de $10^{\tn{ex.bio.min.exp}}$. Se uma atualização levar um deles abaixo desse valor, o neurônio fixa o parâmetro em $10^{\tn{ex.bio.min.exp}}$ e zera o seu gradiente. Nesse limite, $\beta$ torna-se praticamente nulo e o potencial de membrana decai a zero a cada passo, mantendo o parâmetro travado sem interromper o treinamento.
 			\end{enumerate}
 
-			\par \textbf{Taxa de aprendizado por grupo de parâmetros.} Pesos e vieses apenas multiplicam ou somam o sinal. Já $R$ e $C$ determinam a constante de tempo $\tau = R \cdot C$ (\autoref{eq:finalMem}), e $V_{th}$ define o limiar de disparo. Uma atualização grande demais nos parâmetros biofísicos pode levar $\tau$ a valores extremos ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho reduz a taxa de aprendizado de $R$, $C$ e $V_{th}$ por um fator $s = 0{,}1$ em relação à taxa global; com $\eta_{\text{global}} = 10^{-3}$,
+			\par \textbf{Taxa de aprendizado por grupo de parâmetros.} Pesos e vieses apenas multiplicam ou somam o sinal. Já $R$ e $C$ determinam a constante de tempo $\tau = R \cdot C$ (\autoref{eq:finalMem}), e $V_{th}$ define o limiar de disparo. Uma atualização grande demais nos parâmetros biofísicos pode levar $\tau$ a valores extremos ou deslocar $V_{th}$ para fora da faixa em que o neurônio dispara de forma útil. Por essa razão, este trabalho reduz a taxa de aprendizado de $R$, $C$ e $V_{th}$ por um fator $s = \tn{ex.bio.scale}$ em relação à taxa global; com $\eta_{\text{global}} = 10^{\tn{ex.bio.eta.glob.exp}}$,
 			\begin{equation*}
-				\eta_{\text{biofísico}} = 0{,}1 \times \eta_{\text{global}} = 0{,}1 \times 10^{-3} = 10^{-4} \qquad.
+				\eta_{\text{biofísico}} = \tn{ex.bio.scale} \times \eta_{\text{global}} = \tn{ex.bio.scale} \times 10^{\tn{ex.bio.eta.glob.exp}} = 10^{\tn{ex.bio.eta.bio.exp}} \qquad.
 			\end{equation*}
 
-			\par A escolha do fator $0{,}1$ é empírica. A \autoref{sec:resAblacaoLrBiofisico} compara esse valor com outros quatro e explica por que ele foi mantido.
+			\par A escolha do fator $\tn{ex.bio.scale}$ é empírica. A \autoref{sec:resAblacaoLrBiofisico} compara esse valor com outros quatro e explica por que ele foi mantido.
 
 			\par \textbf{Mecanismo.} No otimizador Adam desta tese, cada parâmetro treinável $\theta_i$ recebe uma taxa efetiva
 			\begin{equation}
@@ -1968,7 +1968,7 @@
 			com o fator de escala definido pelo tipo do parâmetro:
 			\begin{equation}
 				\label{eq:lrscalefix}
-				s_i = \begin{cases} 0{,}1 & \text{se } \theta_i \text{ é } R,\ C \text{ ou } V_{th} \\ 1{,}0 & \text{se } \theta_i \text{ é peso ou viés} \end{cases} \qquad.
+				s_i = \begin{cases} \tn{ex.bio.scale} & \text{se } \theta_i \text{ é } R,\ C \text{ ou } V_{th} \\ 1{,}0 & \text{se } \theta_i \text{ é peso ou viés} \end{cases} \qquad.
 			\end{equation}
 			A regra de atualização do otimizador Adam permanece idêntica para todos os parâmetros, alterando apenas o fator $s_i$.
 
@@ -1983,10 +1983,10 @@
 			\begin{equation}
 				\frac{\partial \tilde{S}}{\partial V_{mem}} = \kappa \cdot e^{-\kappa \left| V_{mem} - V_{th} \right|}
 			\end{equation}
-			\par \textbf{Exemplo numérico.} Com $\kappa=5$ e $V_{th}=1{,}0$: exatamente no limiar ($V_{mem}=1{,}0$) o gradiente vale seu máximo, e a $0{,}2$ do limiar ($V_{mem}=1{,}2$) ele já cai a pouco mais de um terço:
+			\par \textbf{Exemplo numérico.} Com $\kappa=\tn{ex.sg.k}$ e $V_{th}=\tn{ex.lif.vth}{,}0$: exatamente no limiar ($V_{mem}=\tn{ex.lif.vth}{,}0$) o gradiente vale seu máximo, e a $\tn{ex.sg.off}$ do limiar ($V_{mem}=\tn{ex.sg.v_off}$) ele já cai a pouco mais de um terço:
 			\begin{align*}
-				V_{mem} = 1{,}0: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.vth} \qquad,\\
-				V_{mem} = 1{,}2: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.off} \qquad,
+				V_{mem} = \tn{ex.lif.vth}{,}0: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.vth} \qquad,\\
+				V_{mem} = \tn{ex.sg.v_off}: &\quad \frac{\partial \tilde{S}}{\partial V_{mem}} = \tn{ex.sg.eq.at.off} \qquad,
 			\end{align*}
 			ilustrando o decaimento rápido da influência do gradiente à medida que o potencial se afasta do limiar de disparo.
 
@@ -1997,16 +1997,16 @@
 			\subsubsection{Normalização em Lote Dependente do Limiar (TDBN)}
 				\label{sec:tdbn}
 
-				\par \textbf{O problema: a escala da corrente.} O neurônio \ac{LIF} só emite um pulso quando o seu potencial passa do limiar $V_{th}$ (\autoref{sec:lifImplementado}). A corrente que carrega o potencial é a saída da camada anterior, e o tamanho dessa corrente depende dos pesos dessa camada. Nada no treinamento obriga esse tamanho a combinar com o limiar. A \autoref{fig:tdbnEscala} mostra o neurônio da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $\beta \approx 0{,}8187$, $V_{th} = 1$) com três correntes constantes:
+				\par \textbf{O problema: a escala da corrente.} O neurônio \ac{LIF} só emite um pulso quando o seu potencial passa do limiar $V_{th}$ (\autoref{sec:lifImplementado}). A corrente que carrega o potencial é a saída da camada anterior, e o tamanho dessa corrente depende dos pesos dessa camada. Nada no treinamento obriga esse tamanho a combinar com o limiar. A \autoref{fig:tdbnEscala} mostra o neurônio da \autoref{sec:lifImplementado} ($\tau = \tn{ex.lif.tau}$, $\Delta t = \tn{ex.lif.dt}$, $\beta \approx \tn{ex.lif.beta}$, $V_{th} = \tn{ex.lif.vth}$) com três correntes constantes:
 				\begin{itemize}
-					\item com $I_{in} = 0{,}02$, o potencial nunca chega ao limiar, e o neurônio não emite pulso algum;
-					\item com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada 3 passos, como no exemplo daquela subseção;
-					\item com $I_{in} = 3$, o potencial passa do limiar logo depois de cada soma, e o neurônio emite um pulso em todos os passos.
+					\item com $I_{in} = \tn{ex.tdbn.ilo}$, o potencial nunca chega ao limiar, e o neurônio não emite pulso algum;
+					\item com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada \tn{ex.tdbn.mid.period} passos, como no exemplo daquela subseção;
+					\item com $I_{in} = \tn{ex.tdbn.ihi}$, o potencial passa do limiar logo depois de cada soma, e o neurônio emite um pulso em todos os passos.
 				\end{itemize}
 
 				\begin{figure}[!htb]
 					\centering
-					\caption[O neurônio LIF com uma corrente pequena, média e grande]{O neurônio \ac{LIF} da \autoref{sec:lifImplementado} ($\tau = 5$, $\Delta t = 1$, $V_{th} = 1$) com três correntes de entrada constantes. Cada haste é o potencial depois da soma da entrada; um triângulo vermelho marca um passo com pulso, depois do qual o potencial volta a zero. (a) Com $I_{in} = \tn{ex.tdbn.ilo}$, o potencial se aproxima de $I_{in}/(1-\beta) \approx \tn{ex.tdbn.vstar}$ (linha pontilhada) e não chega ao limiar (linha tracejada). (b) Com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada 3 passos. (c) Com $I_{in} = 3$, o neurônio emite um pulso em todos os passos.}
+					\caption[O neurônio LIF com uma corrente pequena, média e grande]{O neurônio \ac{LIF} da \autoref{sec:lifImplementado} ($\tau = \tn{ex.lif.tau}$, $\Delta t = \tn{ex.lif.dt}$, $V_{th} = \tn{ex.lif.vth}$) com três correntes de entrada constantes. Cada haste é o potencial depois da soma da entrada; um triângulo vermelho marca um passo com pulso, depois do qual o potencial volta a zero. (a) Com $I_{in} = \tn{ex.tdbn.ilo}$, o potencial se aproxima de $I_{in}/(1-\beta) \approx \tn{ex.tdbn.vstar}$ (linha pontilhada) e não chega ao limiar (linha tracejada). (b) Com $I_{in} = \tn{ex.lif.iin}$, o neurônio emite um pulso a cada \tn{ex.tdbn.mid.period} passos. (c) Com $I_{in} = \tn{ex.tdbn.ihi}$, o neurônio emite um pulso em todos os passos.}
 					\includegraphics[width=.8\linewidth]{images/tdbnScaleProblem}
 					\label{fig:tdbnEscala}
 					\legend{Fonte: Elaborado pelo autor, 2026 (\texttt{images/generate\_tdbn\_figures.py}).}
@@ -2024,15 +2024,15 @@
 				\end{equation*}
 				O potencial se aproxima de $V^*$ sem chegar a esse valor. Como $V^* \approx \tn{ex.tdbn.vstar} < 1$, o neurônio fica em silêncio em todos os passos.
 
-				\par Com a corrente grande, o potencial passa do limiar no primeiro passo ($3 > 1$), volta a zero e recebe outra vez a corrente 3 no passo seguinte. O neurônio dispara em todos os passos, e a sua saída seria a mesma com $I_{in} = 30$: ele deixa de distinguir uma entrada da outra. \citeonline{zheng2021goingdeeper} descrevem esses dois extremos: o neurônio que não dispara pulso algum e o neurônio que dispara o tempo todo, insensível às mudanças da entrada.
+				\par Com a corrente grande, o potencial passa do limiar no primeiro passo ($\tn{ex.tdbn.ihi} > \tn{ex.lif.vth}$), volta a zero e recebe outra vez a corrente \tn{ex.tdbn.ihi} no passo seguinte. O neurônio dispara em todos os passos, e a sua saída seria a mesma com $I_{in} = \tn{ex.tdbn.ivhi}$: ele deixa de distinguir uma entrada da outra. \citeonline{zheng2021goingdeeper} descrevem esses dois extremos: o neurônio que não dispara pulso algum e o neurônio que dispara o tempo todo, insensível às mudanças da entrada.
 
-				\par Os dois extremos também travam o treinamento. Na retropropagação, o gradiente que chega à saída do neurônio entra no potencial multiplicado pela derivada do gradiente substituto (\autoref{eq:bpttPulsos}). Com $\kappa = 5$ e $V_{th} = 1$, essa derivada vale 5 no limiar (\autoref{sec:gradienteSubstituto}). No neurônio em silêncio, o potencial fica abaixo de $V^* \approx \tn{ex.tdbn.vstar}$, e a derivada fica abaixo do seu valor em $V^*$:
+				\par Os dois extremos também travam o treinamento. Na retropropagação, o gradiente que chega à saída do neurônio entra no potencial multiplicado pela derivada do gradiente substituto (\autoref{eq:bpttPulsos}). Com $\kappa = \tn{ex.sg.k}$ e $V_{th} = \tn{ex.lif.vth}$, essa derivada vale \tn{ex.tdbn.sg.at_vth} no limiar (\autoref{sec:gradienteSubstituto}). No neurônio em silêncio, o potencial fica abaixo de $V^* \approx \tn{ex.tdbn.vstar}$, e a derivada fica abaixo do seu valor em $V^*$:
 				\begin{align*}
 					\tn{ex.tdbn.eq.sg.lo1} &= \tn{ex.tdbn.eq.sg.lo1b} \qquad,\\
 					&= \tn{ex.tdbn.eq.sg.lo2} \qquad,\\
 					&\approx \tn{ex.tdbn.eq.sg.lo3} \qquad.
 				\end{align*}
-				No neurônio que dispara em todos os passos, o potencial vale 3 depois de cada soma, e a derivada vale
+				No neurônio que dispara em todos os passos, o potencial vale \tn{ex.tdbn.ihi} depois de cada soma, e a derivada vale
 				\begin{align*}
 					\tn{ex.tdbn.eq.sg.hi1} &= \tn{ex.tdbn.eq.sg.hi2} \qquad,\\
 					&\approx \tn{ex.tdbn.eq.sg.hi3} \qquad.
@@ -2046,7 +2046,7 @@
 					\label{eq:bn}
 					\hat{x} = \frac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} \qquad, \qquad y = \gamma \cdot \hat{x} + \delta \qquad.
 				\end{equation}
-				A constante $\varepsilon$ é pequena ($10^{-5}$ no código desta tese) e evita a divisão por zero quando todos os valores do lote são iguais. A escala $\gamma$ e o deslocamento $\delta$ são aprendidos no treinamento, como os pesos; no código desta tese, começam em 1 e 0. Com eles, a rede pode desfazer a padronização, se isso reduzir a perda: com $\gamma = \sqrt{\sigma^2+\varepsilon}$ e $\delta = \mu$, a saída $y$ volta a ser a corrente $x$ \cite{ioffe2015batchnorm}. \citeonline{ioffe2015batchnorm} chamam o deslocamento de $\beta$; aqui ele é $\delta$, porque $\beta$ já é o fator de decaimento do \ac{LIF}.
+				A constante $\varepsilon$ é pequena ($\tn{ex.tdbncpp.eps}$ no código desta tese) e evita a divisão por zero quando todos os valores do lote são iguais. A escala $\gamma$ e o deslocamento $\delta$ são aprendidos no treinamento, como os pesos; no código desta tese, começam em \tn{ex.tdbncpp.gamma} e \tn{ex.tdbncpp.delta}. Com eles, a rede pode desfazer a padronização, se isso reduzir a perda: com $\gamma = \sqrt{\sigma^2+\varepsilon}$ e $\delta = \mu$, a saída $y$ volta a ser a corrente $x$ \cite{ioffe2015batchnorm}. \citeonline{ioffe2015batchnorm} chamam o deslocamento de $\beta$; aqui ele é $\delta$, porque $\beta$ já é o fator de decaimento do \ac{LIF}.
 
 				\par Depois do treinamento, a rede recebe uma amostra de cada vez, e não há mais lote para calcular $\mu$ e $\sigma^2$. Por isso, durante o treinamento, a \ac{BN} acumula médias móveis de $\mu$ e $\sigma^2$ e, depois dele, usa esses valores fixos \cite{ioffe2015batchnorm}. Assim, a saída de uma amostra não depende das outras amostras do lote.
 
@@ -2083,7 +2083,7 @@
 				\begin{equation*}
 					\hat{X}_1 = \tn{ex.tdbn.eq.xh1} \qquad,
 				\end{equation*}
-				e os quatro estão na \autoref{tab:tdbnExemplo}. Neste e nos demais exemplos desta subseção, $\varepsilon = 10^{-5}$ não muda as quatro casas decimais mostradas, e as contas o omitem.
+				e os quatro estão na \autoref{tab:tdbnExemplo}. Neste e nos demais exemplos desta subseção, $\varepsilon = \tn{ex.tdbncpp.eps}$ não muda as quatro casas decimais mostradas, e as contas o omitem.
 
 				\begin{table}[!htb]
 					\centering
@@ -2340,12 +2340,12 @@
 
 				\par Em um \textit{autoencoder} de pulsos, a camada de código só recebe informação sobre a entrada quando os neurônios do codificador disparam.
 
-				\par \textbf{Por que o codificador inicia quase inativo.} Na menor configuração usada nesta tese, o codificador possui uma camada linear de 256 entradas para 16 neurônios LIF, seguida de outra camada linear para uma camada de código com 8 valores. Quando o sinal entra em um único passo de tempo ($T = 1$, codificação direta), o neurônio LIF não acumula potencial entre passos e apenas compara a saída da primeira camada linear com o limiar $V_{th}$. Para medir a atividade inicial dessa camada, um teste sorteou os pesos \tn{fire.draws} vezes pelo método de He/Kaiming (\autoref{sec:init}). Em cada sorteio, a camada recebeu \tn{fire.batch} gravações da base de \citeonline{10.1117/12.2255697}, já transformadas na entrada dos \textit{autoencoders} (\autoref{sec:aeEntrada}). Os pesos foram também multiplicados por fatores crescentes de escala, de $1\times$ até $20\times$. A tabela mostra a taxa média de disparo dos \tn{fire.draws} sorteios:
+				\par \textbf{Por que o codificador inicia quase inativo.} Na menor configuração usada nesta tese, o codificador possui uma camada linear de \tn{ae.input.width} entradas para \tn{fire.neurons} neurônios LIF, seguida de outra camada linear para uma camada de código com \tn{proto.ae.code} valores. Quando o sinal entra em um único passo de tempo ($T = 1$, codificação direta), o neurônio LIF não acumula potencial entre passos e apenas compara a saída da primeira camada linear com o limiar $V_{th}$. Para medir a atividade inicial dessa camada, um teste sorteou os pesos \tn{fire.draws} vezes pelo método de He/Kaiming (\autoref{sec:init}). Em cada sorteio, a camada recebeu \tn{fire.batch} gravações da base de \citeonline{10.1117/12.2255697}, já transformadas na entrada dos \textit{autoencoders} (\autoref{sec:aeEntrada}). Os pesos foram também multiplicados por fatores crescentes de escala, de $\tn{fire.scale.1}\times$ até $\tn{fire.scale.5}\times$. A tabela mostra a taxa média de disparo dos \tn{fire.draws} sorteios:
 
 				\begin{center}
 					\tableZebraStripe
 					\begin{tabular}{@{}lccccc@{}}
-						\tableHeaderRow \textbf{Escala dos pesos} & \textcolor{white}{$1\times$} & \textcolor{white}{$2\times$} & \textcolor{white}{$5\times$} & \textcolor{white}{$10\times$} & \textcolor{white}{$20\times$} \\
+						\tableHeaderRow \textbf{Escala dos pesos} & \textcolor{white}{$\tn{fire.scale.1}\times$} & \textcolor{white}{$\tn{fire.scale.2}\times$} & \textcolor{white}{$\tn{fire.scale.3}\times$} & \textcolor{white}{$\tn{fire.scale.4}\times$} & \textcolor{white}{$\tn{fire.scale.5}\times$} \\
 						Voz & $\tn{fire.voice.x1}\%$ & $\tn{fire.voice.x2}\%$ & $\tn{fire.voice.x5}\%$ & $\tn{fire.voice.x10}\%$ & $\tn{fire.voice.x20}\%$ \\
 						\ac{EEG} de fala pronunciada & $\tn{fire.eegpron.x1}\%$ & $\tn{fire.eegpron.x2}\%$ & $\tn{fire.eegpron.x5}\%$ & $\tn{fire.eegpron.x10}\%$ & $\tn{fire.eegpron.x20}\%$ \\
 						\ac{EEG} de fala imaginada & $\tn{fire.eegimag.x1}\%$ & $\tn{fire.eegimag.x2}\%$ & $\tn{fire.eegimag.x5}\%$ & $\tn{fire.eegimag.x10}\%$ & $\tn{fire.eegimag.x20}\%$ \\
@@ -2462,11 +2462,11 @@
 
 			\par A \ac{EER}, a taxa de erro da autenticação, muda de uma dobra para outra. Cada dobra é uma divisão dos locutores entre treino e teste, e os locutores de teste mudam. Por isso, duas configurações podem ter médias diferentes mesmo que nenhuma seja melhor. Para saber se a diferença é maior do que o acaso produziria, faz-se um \textbf{teste estatístico}.
 
-			\par O teste começa com uma suposição: as duas configurações erram o mesmo, e a diferença observada vem só do acaso. Essa suposição se chama \textbf{hipótese nula}. O resultado do teste é um número entre 0 e 1, o \textbf{valor de $p$}. A letra vem de probabilidade: $p$ é a probabilidade de surgir uma diferença igual à observada ou maior, se a hipótese nula for verdadeira. Com $p = \tn{ex.stat.p_ex}$, isso aconteceria em 2 de cada 100 casos.
+			\par O teste começa com uma suposição: as duas configurações erram o mesmo, e a diferença observada vem só do acaso. Essa suposição se chama \textbf{hipótese nula}. O resultado do teste é um número entre 0 e 1, o \textbf{valor de $p$}. A letra vem de probabilidade: $p$ é a probabilidade de surgir uma diferença igual à observada ou maior, se a hipótese nula for verdadeira. Com $p = \tn{ex.stat.p_ex}$, isso aconteceria em \tn{ex.stat.p_ex.num} de cada \tn{ex.stat.p_ex.den} casos.
 
 			\par Quanto menor o valor de $p$, mais difícil é explicar a diferença só pelo acaso. O limite adotado aqui é o usual, $\tn{ex.stat.alpha}$: uma diferença com valor de $p$ menor que ele é chamada de \textbf{significativa}.
 
-			\par \textbf{Como o valor de $p$ é calculado.} O ponto de partida é a diferença de \ac{EER} entre as duas configurações em cada dobra. A \autoref{tab:valorP} traz dois casos com 5 dobras. A diferença média é de 6 pontos percentuais nos dois, mas no caso irregular a vantagem some em duas dobras.
+			\par \textbf{Como o valor de $p$ é calculado.} O ponto de partida é a diferença de \ac{EER} entre as duas configurações em cada dobra. A \autoref{tab:valorP} traz dois casos com \tn{ex.stat.n} dobras. A diferença média é de \tn{ex.stat.reg.mean} pontos percentuais nos dois, mas no caso irregular a vantagem some em duas dobras.
 
 			\begin{table}[H]
 				\centering
@@ -2475,8 +2475,8 @@
 				\tableZebraStripe
 				\begin{tabular}{@{}lcccccc@{}}
 					\tableHeaderRow \textbf{Caso} & \hd{\textbf{Dobra 1}} & \hd{\textbf{Dobra 2}} & \hd{\textbf{Dobra 3}} & \hd{\textbf{Dobra 4}} & \hd{\textbf{Dobra 5}} & \hd{\textbf{Média}} \\
-					Regular & $8$ & $5$ & $7$ & $4$ & $6$ & $6$ \\
-					Irregular & $14$ & $-2$ & $11$ & $-3$ & $10$ & $6$ \\
+					Regular & $\tn{ex.stat.reg.d1}$ & $\tn{ex.stat.reg.d2}$ & $\tn{ex.stat.reg.d3}$ & $\tn{ex.stat.reg.d4}$ & $\tn{ex.stat.reg.d5}$ & $\tn{ex.stat.reg.mean}$ \\
+					Irregular & $\tn{ex.stat.irr.d1}$ & $\tn{ex.stat.irr.d2}$ & $\tn{ex.stat.irr.d3}$ & $\tn{ex.stat.irr.d4}$ & $\tn{ex.stat.irr.d5}$ & $\tn{ex.stat.irr.mean}$ \\
 					\bottomrule
 				\end{tabular}
 				\legend{Fonte: Elaborado pelo autor, 2026.}
@@ -2487,7 +2487,7 @@
 				\label{eq:testeT}
 				t = \frac{\bar{d}}{\sqrt{\left(\frac{1}{n} + \frac{n_{\text{teste}}}{n_{\text{treino}}}\right) s_d^2}} \qquad,
 			\end{equation}
-			em que $\bar{d}$ é a média das diferenças, $s_d^2$ é a variância delas, $n$ é o número de diferenças, e $n_{\text{teste}}$ e $n_{\text{treino}}$ são os tamanhos do teste e do treino em cada dobra. A razão entre os dois entra na conta porque as dobras compartilham locutores de treino. Com 5 dobras, cada uma testa uma parte e treina com as outras quatro, e a razão é $1/4$.
+			em que $\bar{d}$ é a média das diferenças, $s_d^2$ é a variância delas, $n$ é o número de diferenças, e $n_{\text{teste}}$ e $n_{\text{treino}}$ são os tamanhos do teste e do treino em cada dobra. A razão entre os dois entra na conta porque as dobras compartilham locutores de treino. Com \tn{ex.stat.n} dobras, cada uma testa uma parte e treina com as outras \tn{ex.stat.n_train_folds.word}, e a razão é $1/\tn{ex.stat.n_train_folds}$.
 
 			\par No caso regular, a variância e o valor de $t$ são
 			\begin{align*}
@@ -2500,7 +2500,7 @@
 				t &= \tn{ex.stat.eq.irr.t} \qquad.
 			\end{align*}
 
-			\par O valor de $p$ sai do valor de $t$. A distribuição $t$ de Student é uma curva que dá a probabilidade de o acaso produzir um $t$ desse tamanho ou maior, em qualquer dos dois sentidos. A forma da curva depende do número de diferenças, por meio dos \textbf{graus de liberdade}, que valem $n - 1 = 4$. Para $t = \tn{ex.stat.reg.t}$, ela é de $\tn{ex.stat.reg.p}$, ou 5 vezes em 1000, e a diferença é significativa. Para $t = \tn{ex.stat.irr.t}$, ela é de $\tn{ex.stat.irr.p}$, ou 32 vezes em 100, e os mesmos 6 pontos podem ser só acaso.
+			\par O valor de $p$ sai do valor de $t$. A distribuição $t$ de Student é uma curva que dá a probabilidade de o acaso produzir um $t$ desse tamanho ou maior, em qualquer dos dois sentidos. A forma da curva depende do número de diferenças, por meio dos \textbf{graus de liberdade}, que valem $n - 1 = \tn{ex.stat.df}$. Para $t = \tn{ex.stat.reg.t}$, ela é de $\tn{ex.stat.reg.p}$, ou \tn{ex.stat.reg.p.num} vezes em \tn{ex.stat.reg.p.den}, e a diferença é significativa. Para $t = \tn{ex.stat.irr.t}$, ela é de $\tn{ex.stat.irr.p}$, ou \tn{ex.stat.irr.p.num} vezes em \tn{ex.stat.irr.p.den}, e os mesmos \tn{ex.stat.irr.mean} pontos podem ser só acaso.
 
 			\par Quando se fazem várias comparações, aumenta a chance de alguma parecer significativa por acaso. A \textbf{correção de Holm} \cite{holm1979simple} compensa isso. Ela ordena os valores de $p$ do menor para o maior e multiplica cada um pelo número de comparações que restam. O conjunto de comparações corrigidas juntas é uma \textbf{família}. Em uma família de três comparações, de valores $\tn{ex.stat.holm.p1}$, $\tn{ex.stat.holm.p2}$ e $\tn{ex.stat.holm.p3}$:
 			\begin{align*}
@@ -2512,19 +2512,19 @@
 
 			\par Um valor acima de $\tn{ex.stat.alpha}$ não prova que as configurações são iguais. Ele indica que os dados não bastam para afirmar que são diferentes.
 
-			\par \textbf{Intervalo de confiança.} A diferença média foi medida em poucas dobras, e outras dobras dariam outro valor. Falta saber até onde a diferença verdadeira pode estar. O \textbf{intervalo de confiança de 95\,\%} responde com uma faixa em torno da média. Se o experimento fosse repetido muitas vezes, 95\,\% das faixas calculadas assim conteriam a diferença verdadeira.
+			\par \textbf{Intervalo de confiança.} A diferença média foi medida em poucas dobras, e outras dobras dariam outro valor. Falta saber até onde a diferença verdadeira pode estar. O \textbf{intervalo de confiança de \tn{ex.stat.ci.pct}\,\%} responde com uma faixa em torno da média. Se o experimento fosse repetido muitas vezes, \tn{ex.stat.ci.pct}\,\% das faixas calculadas assim conteriam a diferença verdadeira.
 
-			\par A faixa vai da média menos uma margem até a média mais essa margem. A margem é o denominador da \autoref{eq:testeT}, que mede a oscilação, multiplicado por um valor da distribuição $t$. Com 4 graus de liberdade, esse valor é $\tn{ex.stat.tcrit}$: o acaso só produz um $t$ mais distante de zero em \tn{ex.stat.alpha.pct}\,\% das vezes. No caso regular, a margem e a faixa são
+			\par A faixa vai da média menos uma margem até a média mais essa margem. A margem é o denominador da \autoref{eq:testeT}, que mede a oscilação, multiplicado por um valor da distribuição $t$. Com \tn{ex.stat.df} graus de liberdade, esse valor é $\tn{ex.stat.tcrit}$: o acaso só produz um $t$ mais distante de zero em \tn{ex.stat.alpha.pct}\,\% das vezes. No caso regular, a margem e a faixa são
 			\begin{align*}
 				\tn{ex.stat.tcrit} \times \tn{ex.stat.reg.se} &\approx \tn{ex.stat.reg.m} \qquad,\\
-				6 - \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.lo} \qquad,\\
-				6 + \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.hi} \qquad.
+				\tn{ex.stat.reg.mean} - \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.lo} \qquad,\\
+				\tn{ex.stat.reg.mean} + \tn{ex.stat.reg.m} &= \tn{ex.stat.reg.hi} \qquad.
 			\end{align*}
 			No caso irregular, elas são
 			\begin{align*}
 				\tn{ex.stat.tcrit} \times \tn{ex.stat.irr.se} &\approx \tn{ex.stat.irr.m} \qquad,\\
-				6 - \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.lo} \qquad,\\
-				6 + \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.hi} \qquad.
+				\tn{ex.stat.irr.mean} - \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.lo} \qquad,\\
+				\tn{ex.stat.irr.mean} + \tn{ex.stat.irr.m} &= \tn{ex.stat.irr.hi} \qquad.
 			\end{align*}
 
 			\par A faixa regular, de $\tn{ex.stat.reg.lo}$ a $\tn{ex.stat.reg.hi}$ pontos, não contém o zero, e a diferença é significativa. A irregular, de $\tn{ex.stat.irr.lo}$ a $\tn{ex.stat.irr.hi}$, contém o zero: os dados aceitam até que a vantagem seja da outra configuração.
@@ -2534,7 +2534,7 @@
 	\section{Estado da arte}
 		\label{sec:trabalhosMaisRecentes}
 
-		\par Esta seção reúne os trabalhos sobre autenticação por fala e por sinais cerebrais. A busca original cobriu de 30/03/2019 a 30/03/2024 e foi atualizada até 12/11/2026 com termos que cobrem o núcleo da tese: biometria por \ac{EEG}, identificação pela fala imaginada, fusão multimodal, redes de pulso e verificação de locutor com voz patológica. A seção termina com uma tabela comparativa (\autoref{tab:estadoDaArte}) e com o que esses trabalhos implicam para as escolhas desta tese.
+		\par Esta seção reúne os trabalhos sobre autenticação por fala e por sinais cerebrais. A busca original cobriu de \tn{lit.original.from} a \tn{lit.original.to} e foi atualizada até \tn{lit.update.date} com termos que cobrem o núcleo da tese: biometria por \ac{EEG}, identificação pela fala imaginada, fusão multimodal, redes de pulso e verificação de locutor com voz patológica. A seção termina com uma tabela comparativa (\autoref{tab:estadoDaArte}) e com o que esses trabalhos implicam para as escolhas desta tese.
 
 		\subsection{Protocolo de busca}
 
@@ -2543,7 +2543,7 @@
 			\subsubsection{Critérios de inclusão e exclusão}
 			\label{sec:inclusaoCrit}
 			\begin{itemize}
-				\item publicados entre 30/03/2019 e 30/03/2024 além de outros trabalhos relevantes para construção da base teórica.
+				\item publicados entre \tn{lit.original.from} e \tn{lit.original.to} além de outros trabalhos relevantes para construção da base teórica.
 				\item que correspondam às palavras-chave de pesquisa constantes na listagem constante na \autoref{sec:baseEPalavras}
 				\item cujo \textit{abstract} contenha as bases de dados usadas, os resultados e a metodologia brevemente descritos.
 				\item que tratam de autenticação por EEG e/ou voz, e, quando da falta dos mesmos, que pelo menos auxiliem no tema estudado
@@ -2556,30 +2556,30 @@
 				\item Web of Science \footnote{https://www.webofscience.com/ (Acesso restrito por VPN)}:
 				\begin{itemize}
 					\item palavras chave: voice \textit{AND} authentication
-					\item filtros aplicados: \textit{Publication date}: 2019-03-30 \textit{to} 2024-03-30
+					\item filtros aplicados: \textit{Publication date}: \tn{lit.original.from.iso} \textit{to} \tn{lit.original.to.iso}
 				\end{itemize}
 				
 				\item Google Scholar \footnote{https://scholar.google.com}:
 				\begin{itemize}
 					\item palavras chave: +voice +authentication
-					\item filtros aplicados: \textit{Período específico...} 2019 - 2024; \textit{Incluir citações};
+					\item filtros aplicados: \textit{Período específico...} \tn{lit.original.from.year} - \tn{lit.original.to.year}; \textit{Incluir citações};
 				\end{itemize}
 				\item Athena \footnote{\raggedright\url{https://unesp.primo.exlibrisgroup.com/discovery/search?vid=55UNESP_INST:UNESP} (Necessita autenticação da Central de Acessos da UNESP)}:
 				\begin{itemize}
 					\item palavras chave: \textit{Qualquer campo contém} Imagined Speech; \textit{E qualquer campo contém} EEG; \textit{E qualquer campo contém} wavelet
-					\item filtros aplicados: \textit{Data inicial:} 30/03/2019; \textit{Data final:} 30/03/2024; \textit{Idiomas:} Excluir Coreano e Japonês
+					\item filtros aplicados: \textit{Data inicial:} \tn{lit.original.from}; \textit{Data final:} \tn{lit.original.to}; \textit{Idiomas:} Excluir Coreano e Japonês
 				\end{itemize}
 				\item Athena:
 				\begin{itemize}
 					\item palavras chave: \textit{Qualquer campo contém} authentication; \textit{E qualquer campo contém} voice
-					\item filtros aplicados: \textit{Data inicial:} 30/03/2019; \textit{Data final:} 30/03/2024; \textit{Idiomas:} Excluir Coreano e Japonês; \textit{Excluir artigos de newsletter}
+					\item filtros aplicados: \textit{Data inicial:} \tn{lit.original.from}; \textit{Data final:} \tn{lit.original.to}; \textit{Idiomas:} Excluir Coreano e Japonês; \textit{Excluir artigos de newsletter}
 				\end{itemize}
 			\end{itemize}
 		
 			\subsubsection{Atualização da busca}
 			\label{sec:atualizacaoBusca}
 
-			\par A busca original não tinha termos para autenticação por \ac{EEG}, fusão multimodal nem redes de pulso, que são o núcleo desta tese, e terminava em 30/03/2024, cerca de 31 meses antes da atualização. A atualização, feita em 12/11/2026, cobriu de 30/03/2019 a essa data com as combinações abaixo, em duas fontes: o Athena (com o índice central do serviço de descoberta, acessado pela rede da UNESP), filtrado por data de publicação entre 2019 e 2026, e um mecanismo de busca acadêmica na \textit{web}, que alcança \textit{preprints} e anais de congresso. Os metadados de cada trabalho selecionado (autores, veículo, ano, DOI) foram conferidos na base Crossref, e os de \textit{preprints}, no arXiv:
+			\par A busca original não tinha termos para autenticação por \ac{EEG}, fusão multimodal nem redes de pulso, que são o núcleo desta tese, e terminava em \tn{lit.original.to}, cerca de \tn{lit.update.gap_months} meses antes da atualização. A atualização, feita em \tn{lit.update.date}, cobriu de \tn{lit.original.from} a essa data com as combinações abaixo, em duas fontes: o Athena (com o índice central do serviço de descoberta, acessado pela rede da UNESP), filtrado por data de publicação entre 2019 e 2026, e um mecanismo de busca acadêmica na \textit{web}, que alcança \textit{preprints} e anais de congresso. Os metadados de cada trabalho selecionado (autores, veículo, ano, DOI) foram conferidos na base Crossref, e os de \textit{preprints}, no arXiv:
 			\begin{itemize}
 				\item \textit{EEG biometric} \textit{AND} (\textit{authentication} \textit{OR} \textit{equal error rate}) --- \tn{lit.search.eeg_biometric} resultados no Athena;
 				\item (\textit{imagined speech} \textit{OR} \textit{inner speech} \textit{OR} \textit{covert speech}) \textit{AND} \textit{EEG} \textit{AND} (\textit{identification} \textit{OR} \textit{authentication} \textit{OR} \textit{biometric}) --- \tn{lit.search.imagined_speech_eeg};
@@ -2673,8 +2673,8 @@
 				\citeonline{fallahi2025advancing} & \ac{EEG} & 345 & verificação entre sessões; redes profundas & \ac{EER} 6,7\% (1 dia) a 14,3\% (1 ano) \\
 				\citeonline{morenorodriguez2021biomex} & voz e \ac{EEG} síncronos (14 canais), fala pronunciada & 51 & identificação bimodal & acurácia 97,6\% \\
 				\citeonline{han2020robust} & voz e \ac{EEG} síncronos (31 canais), frases em inglês, ruído ambiente & 10 e 8 & verificação, 2 locutores de teste fora do treino em cada base; LSTM & \ac{EER} 7\% (voz e \ac{EEG}) contra 10\% (voz), base de 10 sujeitos \\
-				Esta tese & voz e \ac{EEG} (6 canais), fala pronunciada e imaginada & 15 & verificação, locutores de teste fora do treino, extrator e hiperparâmetros escolhidos em cada dobra, sessão única; \ac{DTWPT} e \ac{DSNN} & \ac{EER} $\tn{pf01.best.eer}$ (fusão); $\tn{pf01.grid.voice.dep.eer}$ (voz) \\
-				Esta tese (replicação na BIOMEX-DB) & voz e \ac{EEG} (14 canais), fala pronunciada & \tn{base.biomex.kept} & mesmo protocolo, método congelado, escolhas dentro de cada dobra & \ac{EER} $\tn{pfbx.best.eer}$ (fusão); $\tn{pfbx.dsnn.voice.dep.eer}$ (voz, estímulos vistos) \\
+				Esta tese & voz e \ac{EEG} (\tn{base.coretto.eeg.channels} canais), fala pronunciada e imaginada & \tn{base.coretto.subjects} & verificação, locutores de teste fora do treino, extrator e hiperparâmetros escolhidos em cada dobra, sessão única; \ac{DTWPT} e \ac{DSNN} & \ac{EER} $\tn{pf01.best.eer}$ (fusão); $\tn{pf01.grid.voice.dep.eer}$ (voz) \\
+				Esta tese (replicação na BIOMEX-DB) & voz e \ac{EEG} (14 canais), fala pronunciada & \tn{base.biomex.kept} & mesmo protocolo, escolhas dentro de cada dobra & \ac{EER} $\tn{pfbx.best.eer}$ (fusão); $\tn{pfbx.dsnn.voice.dep.eer}$ (voz, estímulos vistos) \\
 			\end{longtable}
 			}
 		% packages.tex sets \LTpost to -30pt; without this the next paragraph overlaps the last row.
@@ -2694,14 +2694,14 @@
 
 			\begin{table}[H]
 				\centering
-				\caption[Distribuição da potência do EEG da base]{Distribuição da potência do \ac{EEG} da base (já filtrado pelos autores entre 2 e 40\,Hz), média das 9315 tentativas e dos seis canais, e nível em algumas frequências em relação ao da faixa $\alpha$ (8--12\,Hz). Cada faixa da esquerda corresponde a uma sub-banda da \ac{DTWPT} de nível~4, o ponto de partida da varredura de níveis (\autoref{sec:nivelDtwpt}). Nos níveis que o \ac{EEG} usa, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, a primeira sub-banda vai de 0 a $\tn{lvl.eegpron.chosen.width}$ e de 0 a $\tn{lvl.eegimag.chosen.width}$\,Hz e guarda $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência}
+				\caption[Distribuição da potência do EEG da base]{Distribuição da potência do \ac{EEG} da base (já filtrado pelos autores entre \tn{base.coretto.eeg.filter.lo_hz} e \tn{base.coretto.eeg.filter.hi_hz}\,Hz), média das \tn{eegpow.trials} tentativas e dos seis canais, e nível em algumas frequências em relação ao da faixa $\alpha$ (8--12\,Hz). Cada faixa da esquerda corresponde a uma sub-banda da \ac{DTWPT} de nível~4, o ponto de partida da varredura de níveis (\autoref{sec:nivelDtwpt}). Nos níveis que o \ac{EEG} usa, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$, a primeira sub-banda vai de 0 a $\tn{lvl.eegpron.chosen.width}$ e de 0 a $\tn{lvl.eegimag.chosen.width}$\,Hz e guarda $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência}
 				\label{tab:potenciaEeg}
 				\tableZebraStripe
 				\begin{tabular}{@{}lrclr@{}}
 					\tableHeaderRow \textbf{Faixa} & \hd{\textbf{Potência}} & \quad & \hd{\textbf{Frequência}} & \hd{\textbf{Nível}} \\
-					0--32\,Hz (sub-banda 1) & \tn{eegpow.share.0-32}\% && 10\,Hz & $\tn{eegpow.level.10}$\,dB \\
-					32--64\,Hz (sub-banda 2) & \tn{eegpow.share.32-64}\% && 30\,Hz & $\tn{eegpow.level.30}$\,dB \\
-					64--512\,Hz (sub-bandas 3 a 16) & \tn{eegpow.share.64-512}\% && 46\,Hz & $\tn{eegpow.level.46}$\,dB \\
+					0--\tn{lvltab.4.eeg_hz}\,Hz (sub-banda 1) & \tn{eegpow.share.0-32}\% && 10\,Hz & $\tn{eegpow.level.10}$\,dB \\
+					\tn{lvltab.4.eeg_hz}--\tn{eegpow.sub2.hi_hz}\,Hz (sub-banda 2) & \tn{eegpow.share.32-64}\% && 30\,Hz & $\tn{eegpow.level.30}$\,dB \\
+					\tn{eegpow.sub2.hi_hz}--\tn{ex.dtwpt4.eeg.nyq}\,Hz (sub-bandas 3 a \tn{lvltab.4.bands}) & \tn{eegpow.share.64-512}\% && 46\,Hz & $\tn{eegpow.level.46}$\,dB \\
 					&&& 50\,Hz & $\tn{eegpow.level.50}$\,dB \\
 					&&& 64\,Hz & $\tn{eegpow.level.64}$\,dB \\
 					\bottomrule
@@ -2713,8 +2713,8 @@
 			\begin{itemize}
 				\item {\raggedright \textbf{Referência pela média comum} (CAR) \cite{AgarwalPrabhakar2022Ebia,Hernandez-Del-ToroTonatiuh2021TaEB,MOCTEZUMA2019201}: subtrai de cada eletrodo a média de todos. Com seis eletrodos, todos frontais, centrais ou parietais, essa média é uma estimativa pobre de uma referência neutra e subtrairia atividade comum aos seis canais (argumento de projeto, não medido aqui);\par}
 				\item \textbf{Análise de componentes independentes} (ICA) \cite{MahapatraNrushinghCharan2022MCoI}: com seis canais há no máximo seis componentes a separar, o que limita a remoção de artefatos (mesmo argumento, não medido);
-				\item \textbf{Filtro da frequência da rede elétrica} \cite{MahapatraNrushinghCharan2023Ecoi}: desnecessário nesta base. A interferência da rede argentina estaria em 50\,Hz, onde o nível medido fica 58,5\,dB abaixo do da faixa $\alpha$ (\autoref{tab:potenciaEeg}): o filtro passa-faixa de 2 a 40\,Hz aplicado pelos autores da base já a remove;
-				\item \textbf{Separação dos ritmos $\delta$, $\theta$, $\alpha$ e $\beta$} \cite{AgarwalPrabhakar2022Ebia}: a 1024\,Hz, o \ac{EEG} de fala pronunciada é decomposto até o nível~$\tn{lvl.eegpron.chosen}$, em sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz, e o de fala imaginada até o nível~$\tn{lvl.eegimag.chosen}$, em sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz (\autoref{tab:niveisEfeito}); os quatro ritmos, todos abaixo de cerca de 30\,Hz, caem na \emph{primeira}. Somada ao filtro de 2 a 40\,Hz da base, essa partição põe $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência na primeira sub-banda e deixa as demais sem sinal. As características manuais do \ac{EEG} desta tese não distinguem os ritmos, e todas as sub-bandas, exceto a primeira, descrevem resíduo do filtro, e não atividade cerebral (leitura a partir da distribuição da potência; o conteúdo de cada característica não foi medido). No nível~4 a situação era a mesma com mais sub-bandas vazias ($\tn{eegpow.share.0-32}\%$ da potência na primeira de 16), e a varredura de níveis preferiu os níveis com menos delas (\autoref{sec:nivelDtwpt}). Reamostrar o \ac{EEG} para 128\,Hz antes da decomposição daria sub-bandas de 16\,Hz no nível~2, de 8\,Hz no nível~3 e de 4\,Hz no nível~4. O filtro de 2 a 40\,Hz da base permite essa reamostragem, porque deixa praticamente toda a potência do sinal abaixo de 64\,Hz. Essa alternativa não foi testada. É uma limitação do extrator manual para o \ac{EEG}, registrada no \autoref{chap:conclusions}.
+				\item \textbf{Filtro da frequência da rede elétrica} \cite{MahapatraNrushinghCharan2023Ecoi}: desnecessário nesta base. A interferência da rede argentina estaria em 50\,Hz, onde o nível medido fica \tn{eegpow.below.50}\,dB abaixo do da faixa $\alpha$ (\autoref{tab:potenciaEeg}): o filtro passa-faixa de \tn{base.coretto.eeg.filter.lo_hz} a \tn{base.coretto.eeg.filter.hi_hz}\,Hz aplicado pelos autores da base já a remove;
+				\item \textbf{Separação dos ritmos $\delta$, $\theta$, $\alpha$ e $\beta$} \cite{AgarwalPrabhakar2022Ebia}: a \tn{base.coretto.eeg.sample.rate}\,Hz, o \ac{EEG} de fala pronunciada é decomposto até o nível~$\tn{lvl.eegpron.chosen}$, em sub-bandas de $\tn{lvl.eegpron.chosen.width}$\,Hz, e o de fala imaginada até o nível~$\tn{lvl.eegimag.chosen}$, em sub-bandas de $\tn{lvl.eegimag.chosen.width}$\,Hz (\autoref{tab:niveisEfeito}); os quatro ritmos, todos abaixo de cerca de 30\,Hz, caem na \emph{primeira}. Somada ao filtro de \tn{base.coretto.eeg.filter.lo_hz} a \tn{base.coretto.eeg.filter.hi_hz}\,Hz da base, essa partição põe $\tn{eegpow.share.0-128}\%$ e $\tn{eegpow.share.0-64}\%$ da potência na primeira sub-banda e deixa as demais sem sinal. As características manuais do \ac{EEG} desta tese não distinguem os ritmos, e todas as sub-bandas, exceto a primeira, descrevem resíduo do filtro, e não atividade cerebral (leitura a partir da distribuição da potência; o conteúdo de cada característica não foi medido). No nível~4 a situação era a mesma com mais sub-bandas vazias ($\tn{eegpow.share.0-32}\%$ da potência na primeira de \tn{ex.dtwpt4.bands}), e a varredura de níveis preferiu os níveis com menos delas (\autoref{sec:nivelDtwpt}). Reamostrar o \ac{EEG} para \tn{eegpow.resampled.fs}\,Hz antes da decomposição daria sub-bandas de \tn{eegpow.resampled.width.2}\,Hz no nível~2, de \tn{eegpow.resampled.width.3}\,Hz no nível~3 e de \tn{eegpow.resampled.width.4}\,Hz no nível~4. O filtro de \tn{base.coretto.eeg.filter.lo_hz} a \tn{base.coretto.eeg.filter.hi_hz}\,Hz da base permite essa reamostragem, porque deixa praticamente toda a potência do sinal abaixo de \tn{eegpow.resampled.nyq}\,Hz. Essa alternativa não foi testada. É uma limitação do extrator manual para o \ac{EEG}, registrada no \autoref{chap:conclusions}.
 			\end{itemize}
 
 			\par \textbf{Energia das redes de pulso.} A literatura que conta os acessos à memória \cite{dampfhoffer2023snns,yan2024reconsidering} prevê vantagem para a rede de pulsos apenas com atividade muito esparsa e poucos passos de tempo. Esta tese estima a energia, a partir dos disparos contados, com um modelo que inclui a memória \cite{lemaire2022analytical} e compara a \ac{DSNN} com uma gêmea não pulsante de mesmo grafo (\autoref{sec:fase01}), em vez de presumir a vantagem.

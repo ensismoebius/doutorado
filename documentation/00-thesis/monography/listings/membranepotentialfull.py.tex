@@ -1,5 +1,5 @@
-\begin{lstlisting}[language=C++, caption={Implementação em C++ da simulação completa do potencial de membrana de um LIF, com limiar $V_{thresh} = 2$; a corrente $I_{in}$ é um argumento (na \autoref{fig:membranepotentialfull}, $I_{in} = 0{,}5$ entre os instantes 51 e 70)}, label={lst:membranepotentialfull}]
-double lif(double V_mem, double dt = 1, double I_in = 1, double R = 5, double C = 1, double V_thresh = 2, bool reset_zero = true) {
+\begin{lstlisting}[language=C++, caption={Implementação em C++ da simulação completa do potencial de membrana de um LIF, com limiar $V_{thresh} = \tn{ex.lif.full.vth}$; a corrente $I_{in}$ é um argumento (na \autoref{fig:membranepotentialfull}, $I_{in} = \tn{ex.lif.full.i}$ entre os instantes \tn{ex.lif.full.on} e \tn{ex.lif.full.off})}, label={lst:membranepotentialfull}]
+double lif(double V_mem, double dt = (*@\lstnum{\tnen{ex.lif.dt}}@*), double I_in = 1, double R = (*@\lstnum{\tnen{ex.lif.r}}@*), double C = (*@\lstnum{\tnen{ex.lif.c}}@*), double V_thresh = (*@\lstnum{\tnen{ex.lif.full.vth}}@*), bool reset_zero = true) {
 	
 	double tau = R * C;
 	V_mem = I_in * R + (V_mem - I_in * R) * std::exp(-dt / tau);

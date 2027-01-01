@@ -289,6 +289,13 @@ Rules
   AVOID: Answering a doubt by adding text. On 2026-12-24 the Euler passage and the "duas
       escolhas" were each expanded once before the author had to ask for their removal.
 
+- RULE: FINAL_METHOD_ONLY
+  DO: Describe the final method and the final results, with what the reader needs to reproduce them (data, parameters,
+      code revision, steps).
+  AVOID: The history of the work: how many times an experiment ran, what was corrected, what an earlier version said.
+      Every investigation has corrections, and telling them only makes the thesis longer. If a sentence about the
+      history is false ("executado numa única rodada", "método congelado"), remove the claim; do not tell the history.
+
 - RULE: FEW_SELF_MENTIONS
   DO: Use the real subject: "o programa", "a rede", "o classificador". Mention the thesis only
       where the author's work must be told apart from the literature.

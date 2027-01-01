@@ -59,7 +59,19 @@ brazilian			% Document main language (babel: the name "brazil" is deprecated)
 	tabsize=2
 }
 
-\lstset{style=mystyle}
+\lstset{style=mystyle, escapeinside={(*@}{@*)}}
+
+% A generated number inside a listing: (*@\lstnum{\tnen{key}}@*) in the code, (*@\lstcom{\tn{key}}@*) in a comment.
+% The listing gives every character a cell of \lst@width; the number takes as many cells as it has characters, so that
+% nothing after it moves, and in a comment it keeps the colour of the comment.
+\makeatletter
+\newcommand{\lstnum}[1]{%
+	\begingroup
+	\sbox0{#1}\sbox2{0}%
+	\hbox to \dimexpr\lst@width*\numexpr\wd0/\wd2\relax\relax{\hss\unhbox0\hss}%
+	\endgroup}
+\newcommand{\lstcom}[1]{\begingroup\color{codegreen}\lstnum{#1}\endgroup}
+\makeatother
 
 % Forces a new page
 \newcommand{\forceNewPage}{

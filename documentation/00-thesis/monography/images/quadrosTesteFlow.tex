@@ -1,23 +1,23 @@
 % Teste de quadros: três braços de extração por configuração manual da voz. Estilo comum dos
 % fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 0.35cm]
-\node[fstart] (start) {entrada: 138 configurações manuais\\ da voz (as da Fase~00)};
+\node[fstart] (start) {entrada: \tn{frm.n.configs} configurações manuais\\ da voz (as da Fase~00)};
 \node[fdec, below=of start] (loop) {\fttl{1. resta configuração?}};
 
 % os três braços, lado a lado, alimentados pela mesma configuração
 \node[fproc, text width=3.7cm, minimum height=3.2cm, below=1.3cm of loop] (frames)
-    {\fttl{2b. quadros} 398 quadros de 1024 amostras, um a cada 441\\
+    {\fttl{2b. quadros} \tn{frm.n.frames} quadros de \tn{frm.frame.samples} amostras, um a cada \tn{frm.hop.samples}\\
      $\downarrow$\\ energia, \textit{zcr}, entropia e Teager em cada quadro\\
      $\downarrow$\\ média e desvio padrão entre os quadros $+$ \textit{jitter} e \textit{shimmer} da janela};
 \node[fproc, text width=3.7cm, minimum height=3.2cm, left=of frames] (window)
-    {\fttl{2a. janela inteira (a tese)} DTWPT dos 4\,s completados com zeros até $2^{18}$ amostras\\
+    {\fttl{2a. janela inteira (a tese)} DTWPT dos \tn{base.coretto.voice.seconds}\,s completados com zeros até $2^{\tn{pow2.coretto.voice.exp}}$ amostras\\
      $\downarrow$\\ os seis descritores de cada sub-banda, lidos uma vez};
 \node[fproc, text width=3.7cm, minimum height=3.2cm, right=of frames] (delta)
     {\fttl{2c. quadros $+$ $\Delta$} o vetor dos quadros\\
      $\downarrow$\\ $+$ desvio padrão de $\Delta$ e de $\Delta\Delta$ de cada descritor lido por quadro};
 
 \node[fproc, text width=7.0cm, below=0.8cm of frames] (score)
-    {\fttl{3. pontuação, em cada braço} $D_{\text{penalizado}}$ médio de 3 repetições,\\ e nos 30 subconjuntos de locutores};
+    {\fttl{3. pontuação, em cada braço} $D_{\text{penalizado}}$ médio de \tn{proto.reps} repetições,\\ e nos \tn{frm.subsets.n} subconjuntos de locutores};
 \node[fout, text width=4.2cm, right=1.0cm of loop] (compare)
     {\fttl{4. comparação dos braços} o melhor, a mediana, configuração a configuração, o melhor de cada família e cada subconjunto};
 \node[fstart, above=of compare] (stop) {janela inteira ou quadros?};

@@ -1,6 +1,6 @@
 \begin{lstlisting}[language=C, caption={Disfonia simulada: o sussurro com o envelope de cada quadro (predição linear) e a mistura com potência preservada (\texttt{VoiceDegradation.cpp}).}, label={lst:sussurroLpc}]
-/* a 44,1 kHz: QUADRO = 1102 (25 ms), PASSO = 551,             */
-/* ORDEM = 2 + fs/1000 = 46                                    */
+/* a (*@\lstcom{\tn{base.coretto.voice.sample.rate.khz}}@*) kHz: QUADRO = (*@\lstcom{\tn{whisper.lpc.frame_samples}}@*) ((*@\lstcom{\tn{whisper.lpc.frame_ms}}@*) ms), PASSO = (*@\lstcom{\tn{whisper.lpc.hop_samples}}@*),             */
+/* ORDEM = 2 + fs/1000 = (*@\lstcom{\tn{whisper.lpc.order}}@*)                                    */
 /* jan = Hann periodica; sin = raiz(jan): sin^2 somado = 1     */
 
 Sinal sussurro(Sinal x, Semente sem)

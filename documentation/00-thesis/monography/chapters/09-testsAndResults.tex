@@ -141,7 +141,7 @@
 		\textit{autoencoder} de duas camadas nos três sinais. Comparando tamanho a
 		tamanho ($k = \tn{proto.pca.1}$, $\tn{proto.pca.2}$ e $\tn{proto.pca.3}$ contra os latentes \texttt{tiny},
 		\texttt{small} e \texttt{base}), a \ac{PCA} vence
-		\tn{p00.voice.size.pca_wins} das 3 comparações na voz,
+		\tn{p00.voice.size.pca_wins} das \tn{p00.n.pca} comparações na voz,
 		\tn{p00.eegpron.size.pca_wins} no \ac{EEG} de fala pronunciada e
 		\tn{p00.eegimag.size.pca_wins} no de fala imaginada: no \ac{EEG}, os
 		\textit{autoencoders} vencem a maior parte das comparações tamanho a
@@ -459,8 +459,6 @@
 	\par \textbf{A preferência por vetores curtos também atua entre \tn{proto.pca.1}, \tn{proto.pca.2} e \tn{proto.pca.3} valores.} Entre esses três tamanhos, a distância escolhe sempre \tn{proto.pca.1}, nas \tn{sv.folds} dobras. O menor \ac{EER} médio entre os três, porém, é o de \tn{proto.pca.2} valores em quatro dos cinco sinais. Em dois deles, a voz da BIOMEX-DB e o \ac{EEG} de fala pronunciada da base de Pressel Coretto, \tn{proto.pca.2} valores erram menos que \tn{proto.pca.1} nas três repetições. Na voz da BIOMEX-DB, o \ac{EER} é $\tn{sv.bx.voice.16.eer}$ com \tn{proto.pca.2} valores e $\tn{sv.bx.voice.8.eer}$ com \tn{proto.pca.1}. Essa é uma limitação do critério de escolha desta tese: quando dois extratores têm tamanhos diferentes, parte da diferença entre as suas distâncias pode vir do tamanho.
 
 	\section{Fase 01 --- Autenticação}
-
-	\par \pendenteMarca{[PENDENTE: resultados com as redes e os autoencoders em teste]}
 	\label{chap:testsResults:sec:Fase01}
 
 	\par A Fase~01 mede \ac{EER} e \ac{AUC} por dobra de validação cruzada, com
@@ -522,13 +520,12 @@
 	(\autoref{sec:fusaoMultimodal}), de modo que essa comparação também muda a
 	representação do \ac{EEG}.
 
-	\par \textbf{(iii) A condição do \ac{EEG} quase não muda o resultado.} O
-	\ac{EEG} de fala imaginada e o de fala pronunciada dão \ac{EER} próximos em
-	todas as fontes, e nenhuma das \tn{pfsiggroup.cond.n} comparações entre as
-	duas condições é significativa ($p_{\text{Holm}} \ge
+	\par \textbf{(iii) Nenhuma diferença foi detectada entre o \ac{EEG} de fala imaginada e o de fala pronunciada.} A maior é a do \ac{EEG}
+	sozinho com estímulos vistos: o \ac{EER} é $\tn{pf01.grid.eegimag.dep.eer}$ na fala imaginada e $\tn{pf01.grid.eegpron.dep.eer}$ na
+	pronunciada. Nenhuma das \tn{pfsiggroup.cond.n} comparações entre as duas condições é significativa ($p_{\text{Holm}} \ge
 	\tn{pfsiggroup.cond.pholm.min}$). Para a proposta deste trabalho o achado é
-	favorável --- o \ac{EEG} de fala imaginada, que não exige fonação, tem
-	\ac{EER} próximo do da fala pronunciada ---, mas ele também é o que se esperaria
+	favorável --- com o \ac{EEG} de fala imaginada, que não exige fonação,
+	não se detectou erro maior que com o de fala pronunciada ---, mas ele também é o que se esperaria
 	se o classificador estivesse reconhecendo características do registro de
 	\ac{EEG} que não dependem do que o locutor faz. A
 	\autoref{sec:respostasQuestoes} retoma esse ponto.
@@ -602,7 +599,7 @@
 	{\fontsize{7.4}{9}\selectfont\setlength{\tabcolsep}{2pt}
 	\tableZebraStripe
 	\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{0.2\textwidth}l>{\raggedright\arraybackslash}p{0.22\textwidth}r>{\raggedright\arraybackslash}p{0.2\textwidth}r@{}}
-		\caption[O que as dobras escolheram]{Extrator e hiperparâmetros escolhidos pelas \tn{proto.measures} dobras de cada configuração: a escolha mais frequente (em quantas dobras) e o número de escolhas diferentes. Os hiperparâmetros aparecem como largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica um empate entre $n$ combinações; o cosseno não tem hiperparâmetros} \label{tab:perfoldSelection} \\
+		\caption[O que as dobras escolheram]{Extrator e hiperparâmetros escolhidos pelas \tn{proto.measures} dobras de cada configuração: a escolha mais frequente (em quantas dobras) e o número de escolhas diferentes. Os hiperparâmetros aparecem como largura/blocos/taxa de aprendizado/decaimento de peso; ``$n$ empatados'' indica um empate entre $n$ combinações; o cosseno não tem hiperparâmetros. As linhas DSNN (manual), DSNN (AE) e DSNN (PCA) são as da Tabela~\ref{tab:perfoldExtractors}: nelas, cada dobra escolhe só entre extratores manuais, só entre \textit{autoencoders} ou só entre versões da \ac{PCA}} \label{tab:perfoldSelection} \\
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
 		\endfirsthead
 		\tableHeaderRow \textbf{Classif.} & \hd{\textbf{Fonte}} & \hd{\textbf{Estímulos}} & \hd{\textbf{Extrator}} & \hd{\textbf{Dif.}} & \hd{\textbf{Hiperparâmetros}} & \hd{\textbf{Dif.}} \\
@@ -631,8 +628,7 @@
 	\tn{pfsiggroup.ctrl.ann.n} comparações é significativa ($p \ge
 	\tn{pfsiggroup.ctrl.ann.p.min}$ mesmo sem correção). Em média, as duas
 	empatam ($\tn{pf01.ctrl.mean.dsnn}$ e $\tn{pf01.ctrl.mean.ann}$): trocar o
-	neurônio de pulso por uma ReLU, cada rede na sua melhor combinação de hiperparâmetros, não
-	muda o desempenho de autenticação de forma detectável.
+	neurônio de pulso por um neurônio convencional, cada rede na configuração que a dobra escolheu, não muda o desempenho de autenticação de forma detectável.
 
 	\par \textbf{A rede acrescenta pouco ao extrator.} O cosseno direto tem
 	\ac{EER} médio de $\tn{pf01.ctrl.mean.cosine}$. A \ac{DSNN} é melhor em
@@ -641,9 +637,9 @@
 	($p_{\text{Holm}} \ge \tn{pfsiggroup.ctrl.cosine.pholm.min}$). A maior parte
 	do desempenho medido na Fase~01 já está nas características extraídas e
 	padronizadas; o classificador treinado contribui com uma melhora de alguns
-	pontos percentuais que os dados desta base não permitem confirmar (a
-	BIOMEX-DB, com três vezes mais locutores, confirma parte dela,
-	\autoref{sec:resultadosBiomex}).
+	pontos percentuais que os dados desta base não permitem confirmar. Na BIOMEX-DB, que tem \tn{base.biomex.kept} locutores, a melhora é significativa em
+	\tn{pfbxsiggroup.ctrl.cosine.significant} das \tn{pfbx.cells} combinações de fonte e modo de texto, e em nenhuma quando a correção de Holm abrange todas elas
+	(\autoref{sec:resultadosBiomex}).
 
 	% Colunas: source,text,dsnn_eer,dsnn_std,ann_eer,ann_std,cosine_eer,(energia: ver tab:perfoldEnergy)
 	\par\medskip
@@ -696,7 +692,7 @@
 	conta apenas a aritmética.
 
 	\par O motivo desse resultado está nos passos de tempo. A
-	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua por $T = \tn{proto.steps}$
+	rede gêmea faz uma única passagem; a \ac{DSNN} repete a sua em cada um dos $T$
 	passos de tempo, e só economiza onde os neurônios ficam em silêncio. Na
 	configuração fixa, que tem uma arquitetura só e permite a conta exata, a
 	\ac{DSNN} da voz dá cerca de $\tn{p01.energy.voice.spikes}$ disparos por
@@ -763,7 +759,7 @@
 	\end{equation*}
 	que são $\tn{rt.worst.percent}\,\%$ dos $\tn{rt.limit.ms}$\,ms permitidos.
 
-	\par \textbf{O extrator manual ocupa a maior parte do tempo.} A rede que autentica leva no máximo $\tn{rt.network.max}$\,ms. Na voz da base de \citeonline{10.1117/12.2255697}, o extrator manual mais lento leva $\tn{rt.co.voice.hc}$\,ms, e o \ac{SNN}-AE mais lento, $\tn{rt.co.voice.snn}$\,ms. A diferença vem da conta que cada um faz. A \ac{DTWPT} filtra o sinal inteiro de novo a cada nível de decomposição, com filtros de até \tn{rt.max.taps} coeficientes. Os \textit{autoencoders} e a \ac{PCA} leem o espectro de potência, calculado uma única vez, e depois só processam 256 valores.
+	\par \textbf{O extrator manual ocupa a maior parte do tempo.} A rede que autentica leva no máximo $\tn{rt.network.max}$\,ms. Na voz da base de \citeonline{10.1117/12.2255697}, o extrator manual mais lento leva $\tn{rt.co.voice.hc}$\,ms, e o \ac{SNN}-AE mais lento, $\tn{rt.co.voice.snn}$\,ms. A diferença vem da conta que cada um faz. A \ac{DTWPT} filtra o sinal inteiro de novo a cada nível de decomposição, com filtros de até \tn{rt.max.taps} coeficientes. Os \textit{autoencoders} e a \ac{PCA} leem o espectro de potência, calculado uma única vez, e depois só processam \tn{ae.input.width} valores.
 
 	\par \textbf{A fusão precoce custa mais que a tardia na BIOMEX-DB.} A \ac{DTWPT} completa o sinal com zeros até a próxima potência de dois. A voz dessa base tem $\tn{rt.bx.samples.voice}$ amostras e é completada até $\tn{rt.bx.padded.voice}$. Unida ao \ac{EEG}, ela passa a ter $\tn{rt.bx.samples.early}$ amostras e é completada até $\tn{rt.bx.padded.early}$, o dobro. Na fusão tardia, os dois sinais são filtrados separadamente, a voz com $\tn{rt.bx.padded.voice}$ amostras e o \ac{EEG} com $\tn{rt.bx.padded.eeg}$. O tempo do extrator manual é, assim, de $\tn{rt.bx.earlypron.hc}$\,ms na fusão precoce e de $\tn{rt.bx.latepron.hc}$\,ms na tardia.
 
@@ -779,24 +775,23 @@
 	\par \textbf{A voz tende a piorar; as fusões mudam menos.} Do nível \tn{proto.whisper.0} ao nível \tn{proto.whisper.4},
 	o \ac{EER} da voz sobe $\tn{pf01.dysph.voice.probes.rise}$ quando só as sondas
 	são degradadas e $\tn{pf01.dysph.voice.test.rise}$ quando o cadastro também é.
-	Nas fusões, a subida não passa de $\tn{pf01.dysph.latepron.test.rise}$ (fusão
-	tardia com \ac{EEG} de fala pronunciada, cadastro e sondas). Esse é o
+	Nas fusões, a maior subida é de $\tn{pf01.dysph.earlypron.probes.rise}$ no primeiro caso (fusão
+	precoce com \ac{EEG} de fala pronunciada) e de $\tn{pf01.dysph.earlyimag.test.rise}$ no segundo (fusão
+	precoce com \ac{EEG} de fala imaginada). Esse é o
 	comportamento que motivou o trabalho: quando a voz se degrada, a fonte que
 	também tem \ac{EEG} se mantém melhor.
 
 	\par Quatro ressalvas limitam essa leitura. Primeiro, nenhuma das
 	\tn{pfsiggroup.dysph.n} comparações entre a voz limpa e o sussurro puro é
 	significativa ($p_{\text{Holm}} \ge \tn{pfsiggroup.dysph.pholm.min}$): nem a
-	piora da voz está estabelecida. Segundo, a voz parte de um \ac{EER} já alto
-	($\tn{pf01.grid.voice.dep.eer}$), de modo que há pouco a perder; e as fusões
+	piora da voz está estabelecida. Segundo, as fusões
 	se mantêm porque seu desempenho já vinha quase todo do \ac{EEG} (a fusão
 	não se distingue do \ac{EEG} sozinho, \autoref{tab:perfoldAuth}), não porque
 	as duas fontes se compensem. Terceiro, o sussurro
 	sintético remove a periodicidade e preserva os formantes; ele modela uma voz
-	soprosa ou afônica, e não a disfonia em geral. O experimento não detectou
-	dependência do sistema em relação à periodicidade da voz, o que não é o
-	mesmo que mostrar que ela não existe: não há margem de equivalência
-	declarada, e a voz já parte de um \ac{EER} alto. Ele também não mostra como
+	soprosa ou afônica, e não a disfonia em geral. Nesta base, o experimento não detectou
+	que o sistema dependa da periodicidade da voz. Isso não mostra que a dependência não existe, e ela aparece na BIOMEX-DB, em que o
+	sussurro puro piora a voz e a fusão tardia (\autoref{sec:resultadosBiomex}). O experimento também não mostra como
 	o sistema se comporta com locutores disfônicos reais. Quarto, a simulação
 	altera só a voz: o \ac{EEG} das fusões continua o que foi gravado com a
 	pessoa saudável. Uma das duas entradas da fusão fica, assim, sempre intacta,
@@ -1212,7 +1207,7 @@
 	\subsection{Fator de escala da taxa de aprendizado biofísica}
 	\label{sec:resAblacaoLrBiofisico}
 
-	\par A taxa de aprendizado de $R$, $C$ e $V_{th}$ é a taxa global multiplicada por um fator $s$ (\autoref{sec:bpttBiofisicos}). Esta ablação testa cinco valores, $s \in \{\tn{lrs.scale.s0};\ \tn{lrs.scale.s001};\ \tn{lrs.scale.s01};\ \tn{lrs.scale.s1};\ \tn{lrs.scale.s10}\}$, na \ac{DSNN} e na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de \tn{proto.k} dobras por locutor em \tn{proto.reps} repetições, o que dá 15 dobras por sinal. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes são os mesmos para todos os valores de $s$.
+	\par A taxa de aprendizado de $R$, $C$ e $V_{th}$ é a taxa global multiplicada por um fator $s$ (\autoref{sec:bpttBiofisicos}). Esta ablação testa cinco valores, $s \in \{\tn{lrs.scale.s0};\ \tn{lrs.scale.s001};\ \tn{lrs.scale.s01};\ \tn{lrs.scale.s1};\ \tn{lrs.scale.s10}\}$, na \ac{DSNN} e na base de \citeonline{10.1117/12.2255697}, em voz e em \ac{EEG} de fala pronunciada. A avaliação usa validação cruzada de \tn{proto.k} dobras por locutor em \tn{proto.reps} repetições, o que dá \tn{proto.measures} dobras por sinal. Dentro de cada dobra, as divisões, os pesos iniciais, a padronização e os lotes são os mesmos para todos os valores de $s$.
 
 	\par A \autoref{tab:ablationSnnLrScale} traz os resultados. Cada valor de $s$ é comparado com $s = \tn{lrs.scale.s01}$, o valor usado nas demais execuções desta tese, pelas \tn{proto.measures} diferenças de \ac{EER} entre dobras iguais. O teste é o mesmo das outras comparações (\autoref{lst:significancia}): o $t$ corrigido para validação cruzada repetida, com a correção de Holm sobre as \tn{lrs.tests} comparações da tabela.
 
@@ -1419,16 +1414,13 @@
 
 	\par Esta seção responde a uma única pergunta: o que a Fase~01 concluiu na
 	base de \citeonline{10.1117/12.2255697} vale numa segunda base? O desenho está
-	na \autoref{sec:biomex}: o método foi congelado --- candidatos, combinações de
-	hiperparâmetros, busca interna, regra de escolha e configurações ---, e as
-	\tn{pfbx.n.total} configurações foram executadas numa única rodada na
-	BIOMEX-DB, com \tn{base.biomex.kept} locutores e as três repetições de
+	na \autoref{sec:biomex}: o método é o mesmo nas duas bases, e as
+	\tn{pfbx.n.total} configurações foram executadas na BIOMEX-DB com \tn{base.biomex.kept} locutores e as três repetições de
 	semente de cada configuração (\tn{pfbx.n.units} execuções). Cada dobra
 	escolheu o seu extrator e os seus hiperparâmetros com os seus voluntários de
 	treino. Os testes de significância são os mesmos da Fase~01 (mesma
 	referência, mesmo pareamento, mesma correção de Holm dentro de cada família),
-	restritos às fontes que a BIOMEX-DB tem, e foram declarados antes de qualquer
-	número da replicação ser lido. A Tabela~\ref{tab:pfbiomexAuth} põe cada
+	restritos às fontes que a BIOMEX-DB tem. A Tabela~\ref{tab:pfbiomexAuth} põe cada
 	configuração ao lado da mesma configuração na base de Pressel Coretto, sob o mesmo protocolo.
 
 	\par \textbf{As escolhas das dobras repetem o padrão.} No \ac{EEG}, o
@@ -1437,8 +1429,9 @@
 	\tn{pfbx.sel.eeg.choices} escolhas (configurações $\times$ dobras); as demais
 	ficaram com a mesma \textit{wavelet} com a etapa cepstral
 	(\tn{pfbx.sel.eeg.others}), como na outra base. Na voz, as dobras
-	escolheram \tn{pfbx.sel.voice.distinct} extratores diferentes, e aqui a
-	\ac{PCA} está entre eles (Tabela~\ref{tab:pfbiomexSelection}).
+	escolheram \tn{pfbx.sel.voice.distinct} extratores diferentes, todos eles
+	\textit{autoencoders} (Tabela~\ref{tab:pfbiomexSelection}). Na base de Pressel
+	Coretto, todos os extratores escolhidos para a voz eram manuais.
 
 	\par \textbf{Os números são da mesma ordem.} O \ac{EER} médio da \ac{DSNN}
 	nas \tn{pfbx.cells} configurações é $\tn{pfbx.mean.dsnn}$, contra
@@ -1467,9 +1460,15 @@
 	atividade muscular, de modo que um ganho da fusão seria o de somar à voz um
 	registro do ato de falar, e não necessariamente atividade cerebral.
 
-	\par \textbf{A fusão não supera o \ac{EEG} sozinho}, como na outra base:
-	nenhuma das \tn{pfbxsiggroup.fusion.n} comparações é significativa
-	($p_{\text{Holm}} \ge \tn{pfbxsiggroup.fusion.pholm.min}$).
+	\par \textbf{A fusão não supera o \ac{EEG} sozinho, e a fusão precoce erra mais que ele.}
+	Com estímulos vistos, o \ac{EER} é de $\tn{pfbx.dsnn.eegpron.dep.eer}$ no \ac{EEG} sozinho e de
+	$\tn{pfbx.dsnn.earlypron.dep.eer}$ na fusão precoce ($p_{\text{Holm}} =
+	\tn{pfbxsig.fusion_pron_dep.dsnn_earlypron_dep.pholm}$). Com estímulos não vistos, é de
+	$\tn{pfbx.dsnn.eegpron.indep.eer}$ e $\tn{pfbx.dsnn.earlypron.indep.eer}$ ($p_{\text{Holm}} =
+	\tn{pfbxsig.fusion_pron_indep.dsnn_earlypron_indep.pholm}$). A fusão tardia não se distingue do \ac{EEG}
+	sozinho em nenhum dos dois casos ($p_{\text{Holm}} = \tn{pfbxsig.fusion_pron_dep.dsnn_latepron_dep.pholm}$ e
+	$\tn{pfbxsig.fusion_pron_indep.dsnn_latepron_indep.pholm}$). Na base de Pressel Coretto, nenhuma das duas fusões se
+	distinguiu do \ac{EEG} sozinho.
 
 	\par \textbf{A rede de pulsos continua indistinguível da gêmea, e a rede
 	passa a superar o cosseno.} Nenhuma das \tn{pfbxsiggroup.ctrl.ann.n}
@@ -1489,14 +1488,21 @@
 	da gêmea (na base de Pressel Coretto, de $\tn{pf01.energy.ratio.nj.min}$ a
 	$\tn{pf01.energy.ratio.nj.max}$), e em nenhuma configuração gasta menos que ela.
 
-	\par \textbf{A disfonia simulada não tem efeito significativo}, como na
-	outra base. A Tabela~\ref{tab:pfbiomexDysphonia} mostra a forma: do nível \tn{proto.whisper.0}
-	ao \tn{proto.whisper.4}, o \ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ (só sondas)
-	e $\tn{pfbx.dysph.voice.test.rise}$ (cadastro e sondas), o da fusão tardia
-	sobe quase o mesmo ($\tn{pfbx.dysph.latepron.probes.rise}$ e
-	$\tn{pfbx.dysph.latepron.test.rise}$), e o da fusão precoce quase não muda;
-	nenhuma das \tn{pfbxsiggroup.dysph.n} comparações é significativa
-	($p_{\text{Holm}} \ge \tn{pfbxsiggroup.dysph.pholm.min}$).
+	\par \textbf{O sussurro puro piora a voz e a fusão tardia.} Com a voz limpa, o \ac{EER} da voz é
+	$\tn{pfbx.dsnn.voice.dep.eer}$. Com o sussurro puro, ele sobe para $\tn{pfbx.dysph.voice.probes.100.eer}$ quando só as sondas são
+	sussurradas e para $\tn{pfbx.dysph.voice.test.100.eer}$ quando o cadastro também é. O \ac{EER} da fusão tardia sobe de
+	$\tn{pfbx.dsnn.latepron.dep.eer}$ para $\tn{pfbx.dysph.latepron.probes.100.eer}$ e $\tn{pfbx.dysph.latepron.test.100.eer}$. As quatro
+	subidas são significativas ($p_{\text{Holm}} < \tn{pfbx.dysph.pholm.bound}$). Na base de Pressel Coretto, nenhuma subida foi
+	significativa. A Tabela~\ref{tab:pfbiomexDysphonia} mostra também que a maior parte da subida aparece já no primeiro nível de
+	degradação, o \tn{proto.whisper.1}, em que a voz original ainda responde por \tn{whisper.pow.1}\,\% da potência: o \ac{EER} da voz chega a
+	$\tn{pfbx.dysph.voice.probes.25.eer}$ quando só as sondas são degradadas.
+
+	\par \textbf{A fusão precoce não muda com o sussurro, mas erra mais que o \ac{EEG} sozinho.} O \ac{EER} da fusão precoce é
+	$\tn{pfbx.dsnn.earlypron.dep.eer}$ com a voz limpa e $\tn{pfbx.dysph.earlypron.probes.100.eer}$ com as sondas sussurradas, uma
+	diferença que não é significativa ($p_{\text{Holm}} = \tn{pfbxsig.dysph_earlypron.dysph_earlypron_probes_l100.pholm}$). O \ac{EEG}
+	sozinho não usa a voz, e por isso o sussurro não altera o seu \ac{EER}, de $\tn{pfbx.dsnn.eegpron.dep.eer}$. Com o sussurro puro,
+	todas as fontes que contêm voz têm \ac{EER} de pelo menos $\tn{pfbx.dysph.eer.min}$. Nessa base, portanto, quando a voz falhou, o
+	menor erro foi o do \ac{EEG} sem a voz. Essa última comparação é descritiva: nenhum teste foi declarado para ela.
 
 	\par \textbf{O efeito do modo de texto.} Os estímulos não vistos aumentam o
 	\ac{EER} em todas as fontes, e o aumento é significativo na voz
@@ -1573,22 +1579,105 @@
 	}
 	\vspace{\TableGap}
 
-	\par \textbf{Em resumo}, das conclusões da Fase~01 que a BIOMEX-DB permite
-	testar, cinco se repetem: a fusão não supera o \ac{EEG}; a fusão tardia não
-	se distingue significativamente da voz; a rede de pulsos é indistinguível da
-	gêmea no erro; a rede de pulsos gasta mais energia estimada que a gêmea; e a
-	disfonia simulada não tem efeito significativo. Duas mudam,
-	ambas de não significativo para significativo nas famílias declaradas: a
-	rede treinada supera o cosseno direto, e os estímulos não vistos pioram a voz
-	e a fusão tardia. Com a correção estendida a todos os pares, a primeira mudança
-	não se mantém. A segunda se mantém nas duas verificações na fusão tardia e em
-	uma delas na voz. Nenhuma conclusão se inverte. Na configuração fixa, a
-	replicação tinha lido outra coisa em dois pontos: lá a fusão tardia superava
-	a voz significativamente nos dois modos de texto, e o modo de texto não tinha
-	efeito significativo em fonte alguma. As duas leituras que mudam com o
-	protocolo são justamente as de menor margem estatística, e a tese adota a do
-	protocolo por dobra. A replicação não testa o que depende de fala
-	imaginada, nem a comparação de extratores pelo classificador, que não foi executada nela.
+	\par \textbf{Em resumo}, das sete conclusões da Fase~01 que a BIOMEX-DB permite testar, quatro se repetem:
+	\begin{itemize}
+		\item a fusão não supera o \ac{EEG} sozinho;
+		\item a fusão tardia não se distingue significativamente da voz;
+		\item a rede de pulsos não se distingue da rede gêmea no erro;
+		\item a rede de pulsos gasta mais energia estimada que a rede gêmea.
+	\end{itemize}
+	As outras três passam de não significativas a significativas:
+	\begin{itemize}
+		\item a rede treinada supera o cosseno direto;
+		\item os estímulos não vistos pioram a voz e a fusão tardia;
+		\item o sussurro puro piora a voz e a fusão tardia.
+	\end{itemize}
+	Com a correção estendida a todos os pares, a vantagem da rede sobre o cosseno não se mantém. O efeito dos estímulos não vistos se
+	mantém nas duas verificações na fusão tardia e em uma delas na voz. Nenhuma conclusão se inverte.
+
+	\par Na configuração fixa, a replicação tinha lido quatro pontos de outra forma: a fusão tardia superava a voz
+	significativamente nos dois modos de texto, e não havia efeito significativo do modo de texto, do sussurro puro nem da fusão precoce
+	em relação ao \ac{EEG} sozinho. A tese adota a leitura do protocolo por dobra. A replicação não testa o que depende de fala
+	imaginada. A comparação de extratores pelo classificador foi feita nela só na voz com estímulos vistos (\autoref{sec:resExtratorSussurro}).
+
+	\section{O extrator da voz e o efeito do sussurro}
+	\label{sec:resExtratorSussurro}
+
+	\par O sussurro puro aumentou o \ac{EER} da voz na BIOMEX-DB, e na base de Pressel Coretto nenhum aumento foi significativo. Uma
+	das diferenças entre os dois sistemas é o extrator da voz. Com a voz sozinha e estímulos vistos, as \tn{pf01.sel.voicealone.hc} dobras
+	da base de Pressel Coretto escolheram um extrator manual, e as \tn{pfbx.sel.voicealone.ae} dobras da BIOMEX-DB escolheram um
+	\textit{autoencoder}. Cada dobra faz essa escolha só com voz limpa, e por isso a escolha não leva em conta como o extrator reage ao sussurro.
+	Esta seção responde a uma pergunta: o tipo de extrator muda o quanto o sussurro aumenta o \ac{EER}?
+
+	\par \textbf{O que foi comparado.} Em cada dobra, a voz foi avaliada com três tipos de extrator: o manual, o \textit{autoencoder}
+	e a \ac{PCA}. Nas três avaliações são iguais os locutores de treino, os locutores de teste, os estímulos e a lista de
+	configurações possíveis da rede de pulsos. Para cada tipo de extrator, a dobra escolhe o melhor extrator desse tipo e a configuração da
+	rede, usando só os seus locutores de treino, e treina a rede com voz limpa. No teste, a rede recebe a voz limpa e, depois, o sussurro puro. A subida do \ac{EER} é o \ac{EER} com o sussurro menos o
+	\ac{EER} com a voz limpa. O teste compara a subida do \textit{autoencoder} e a da \ac{PCA} com a subida do extrator manual.
+
+	\par \textbf{Um exemplo.} Na BIOMEX-DB, quando só as sondas são sussurradas, as subidas do \ac{EER} com o \textit{autoencoder} e com o
+	extrator manual são
+	\begin{align*}
+		\text{subida com o \textit{autoencoder}} &= \tn{pfext.bx.ae.probes.eer} - \tn{pfext.bx.ae.clean} = \tn{pfext.bx.ae.probes.rise} \quad \text{e} \\
+		\text{subida com o extrator manual} &= \tn{pfext.bx.hc.probes.eer} - \tn{pfext.bx.hc.clean} = \tn{pfext.bx.hc.probes.rise} \qquad.
+	\end{align*}
+	A diferença entre as duas subidas é
+	\begin{equation*}
+		\tn{pfext.bx.ae.probes.rise} - \tn{pfext.bx.hc.probes.rise} = \tn{pfext.bx.ae.probes.delta} \qquad.
+	\end{equation*}
+	Uma diferença positiva significa que o sussurro prejudica mais o \textit{autoencoder} que o extrator manual.
+
+	\par A \autoref{fig:extractorWhisperEer} mostra o \ac{EER} dos três tipos de extrator nas duas bases, e a
+	\autoref{tab:extratorSussurro} mostra as diferenças entre as subidas. São \tn{pfext.tests} comparações: \tn{pfext.families} tipos de
+	extrator comparados com o manual, em \tn{pfext.bases} bases e com \tn{pfext.scopes} formas de degradar a voz de teste. A correção de Holm
+	abrange as \tn{pfext.tests}. A pergunta nasceu do resultado da BIOMEX-DB, e as comparações e a regra de decisão foram fixadas antes da execução
+	deste experimento.
+
+	\begin{figure}[H]
+		\centering
+		\caption[EER da voz limpa e da voz sussurrada, por tipo de extrator]{\ac{EER} médio da voz em \tn{proto.measures} dobras, com a voz limpa e com o sussurro puro, para cada tipo de extrator. Quanto mais inclinada a linha, mais o sussurro prejudica o extrator. Os valores com a voz limpa são os mesmos nos dois quadros de cada base}
+		\includegraphics[width=0.95\linewidth]{images/extractorWhisperEer.pdf}
+		\legend{Fonte: Elaborado pelo autor, 2026.}
+		\label{fig:extractorWhisperEer}
+	\end{figure}
+
+	\begin{table}[htb]
+		\centering
+		\caption[Quanto o sussurro aumenta o EER a mais que no extrator manual]{Quanto o sussurro puro aumenta o \ac{EER} da voz com o \textit{autoencoder} e com a \ac{PCA} a mais do que com o extrator manual. O intervalo de \tn{proto.confidence}\,\% e o valor de $p$ vêm do teste $t$ corrigido, aplicado às \tn{proto.measures} dobras; o intervalo não inclui a correção de Holm}
+		\label{tab:extratorSussurro}
+		\tableZebraStripe
+		\footnotesize
+		\begin{tabular}{@{}lllrrr@{}}
+			\tableHeaderRow \textbf{\textcolor{white}{Base}} & \textbf{\textcolor{white}{Voz sussurrada}} & \textbf{\textcolor{white}{Extrator}} & \textbf{\textcolor{white}{Diferença}} & \textbf{\textcolor{white}{Intervalo de \tn{proto.confidence}\,\%}} & \textbf{\textcolor{white}{$p_{\text{Holm}}$}} \\
+			Pressel Coretto & só sondas & \textit{autoencoder} & $\tn{pfext.co.ae.probes.delta}$ & $\tn{pfext.co.ae.probes.lo}$ a $\tn{pfext.co.ae.probes.hi}$ & $\tn{pfext.co.ae.probes.pholm}$ \\
+			Pressel Coretto & só sondas & \ac{PCA} & $\tn{pfext.co.pca.probes.delta}$ & $\tn{pfext.co.pca.probes.lo}$ a $\tn{pfext.co.pca.probes.hi}$ & $\tn{pfext.co.pca.probes.pholm}$ \\
+			Pressel Coretto & cadastro e sondas & \textit{autoencoder} & $\tn{pfext.co.ae.test.delta}$ & $\tn{pfext.co.ae.test.lo}$ a $\tn{pfext.co.ae.test.hi}$ & $\tn{pfext.co.ae.test.pholm}$ \\
+			Pressel Coretto & cadastro e sondas & \ac{PCA} & $\tn{pfext.co.pca.test.delta}$ & $\tn{pfext.co.pca.test.lo}$ a $\tn{pfext.co.pca.test.hi}$ & $\tn{pfext.co.pca.test.pholm}$ \\
+			BIOMEX-DB & só sondas & \textit{autoencoder} & $\tn{pfext.bx.ae.probes.delta}$ & $\tn{pfext.bx.ae.probes.lo}$ a $\tn{pfext.bx.ae.probes.hi}$ & $\tn{pfext.bx.ae.probes.pholm}$ \\
+			BIOMEX-DB & só sondas & \ac{PCA} & $\tn{pfext.bx.pca.probes.delta}$ & $\tn{pfext.bx.pca.probes.lo}$ a $\tn{pfext.bx.pca.probes.hi}$ & $\tn{pfext.bx.pca.probes.pholm}$ \\
+			BIOMEX-DB & cadastro e sondas & \textit{autoencoder} & $\tn{pfext.bx.ae.test.delta}$ & $\tn{pfext.bx.ae.test.lo}$ a $\tn{pfext.bx.ae.test.hi}$ & $\tn{pfext.bx.ae.test.pholm}$ \\
+			BIOMEX-DB & cadastro e sondas & \ac{PCA} & $\tn{pfext.bx.pca.test.delta}$ & $\tn{pfext.bx.pca.test.lo}$ a $\tn{pfext.bx.pca.test.hi}$ & $\tn{pfext.bx.pca.test.pholm}$ \\
+			\bottomrule
+		\end{tabular}
+		\legend{Fonte: Elaborado pelo autor, 2026.}
+	\end{table}
+
+	\par \textbf{Na BIOMEX-DB, o sussurro prejudica mais o \textit{autoencoder} e a \ac{PCA} que o extrator manual.} As
+	\tn{pfext.bx.tests} comparações dessa base são significativas. Na base de Pressel Coretto, nenhuma é, e o maior limite superior dos
+	intervalos é $\tn{pfext.co.hi.max}$, abaixo da menor diferença medida na BIOMEX-DB, $\tn{pfext.bx.delta.min}$. Os dados da base de
+	Pressel Coretto são, portanto, pouco compatíveis com uma diferença do tamanho da encontrada na BIOMEX-DB.
+
+	\par \textbf{O melhor extrator para a voz limpa não foi o melhor para o sussurro.} Na BIOMEX-DB, o extrator manual tem o maior
+	\ac{EER} com a voz limpa ($\tn{pfext.bx.hc.clean}$, contra $\tn{pfext.bx.ae.clean}$ do \textit{autoencoder} e $\tn{pfext.bx.pca.clean}$ da
+	\ac{PCA}) e o menor com as sondas sussurradas ($\tn{pfext.bx.hc.probes.eer}$, contra $\tn{pfext.bx.ae.probes.eer}$ e
+	$\tn{pfext.bx.pca.probes.eer}$). Uma escolha feita só com voz limpa pode, assim, favorecer um extrator que erra mais quando a voz
+	falha. Esses valores descrevem o experimento; o teste foi aplicado às subidas, e não a cada \ac{EER}.
+
+	\par \textbf{O que o experimento não mostra.} Ele não prova que o extrator causou a diferença entre as duas bases, que
+	também diferem nos locutores, nas gravações e no próprio extrator manual. A escala mais escolhida foi a linear na base de Pressel Coretto (\tn{pfext.co.hc.lfcc} das \tn{proto.measures} dobras) e a Bark na BIOMEX-DB
+	(\tn{pfext.bx.hc.bark} das \tn{proto.measures}). Ele também não mostra por que o sussurro prejudica mais o \textit{autoencoder} e a
+	\ac{PCA}. Os dois recebem o espectro de potência da voz, e o extrator manual recebe as sub-bandas da \ac{DTWPT}; o experimento não
+	separa o efeito dessa entrada do efeito do extrator.
 
 	\section{Retomada das questões de pesquisa}
 	\label{sec:respostasQuestoes}
@@ -1688,7 +1777,10 @@
 	um vetor de \tn{proto.pca.1} a \tn{proto.pca.3} características, e que o seu único ganho, no \ac{EEG} de
 	fala imaginada, não é significativo. Não se distinguir não é ser
 	equivalente: nenhuma margem de equivalência foi declarada antes da execução,
-	e uma diferença menor que a que estes testes detectam continua possível.
+	e uma diferença menor que a que estes testes detectam continua possível. Na voz da BIOMEX-DB, com estímulos vistos, a ordem é
+	outra: o \ac{EER} médio do extrator manual ($\tn{pfext.bx.hc.clean}$) é maior que o do \textit{autoencoder}
+	($\tn{pfext.bx.ae.clean}$) e o da \ac{PCA} ($\tn{pfext.bx.pca.clean}$), uma diferença que nenhum teste avaliou
+	(\autoref{sec:resExtratorSussurro}).
 
 	\par Duas observações completam a resposta. Primeiro, a \ac{PCA} e o
 	\textit{autoencoder} se equilibram: cada um tem o menor \ac{EER} em
@@ -1707,8 +1799,7 @@
 
 	\subsection*{Questão 4 --- O desempenho é afetado pela dependência de texto?}
 
-	\par \textbf{Pouco, na direção esperada, e sem significância na
-	base de Pressel Coretto.} Os dois modos treinam com
+	\par \textbf{Na base de Pressel Coretto, pouco em média e sem significância; na BIOMEX-DB, os estímulos não vistos pioram a voz e a fusão tardia.} Os dois modos treinam com
 	os mesmos estímulos e diferem apenas em o teste usar esses estímulos ou outros
 	(\autoref{sec:fase01}). Na base de Pressel Coretto, o \ac{EER} médio das
 	\tn{pf01.text.sources} fontes é de $\tn{pf01.text.mean.seen}$ com estímulos
@@ -1724,15 +1815,15 @@
 	pareadas, leva em conta as duas e dá a mesma resposta: nenhuma das
 	\tn{pfsens.text.paired.sources} diferenças é significativa ($p \ge
 	\tn{pfsens.text.paired.p.min}$, antes da correção de Holm). Na BIOMEX-DB, os estímulos não vistos
-	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz
-	e na fusão tardia (\autoref{sec:resultadosBiomex}). Na fusão tardia,
+	dão \ac{EER} maior em todas as fontes, e a diferença é significativa na voz ($\tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$)
+	e na fusão tardia ($\tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$, \autoref{sec:resultadosBiomex}). Na fusão tardia,
 	a diferença resiste à correção de Holm entre as fontes e ao teste pareado por
 	dobra ($p_{\text{Holm}} = \tn{pfbxsens.text.paired.latepron.pholm}$). Na voz,
 	ela resiste só à correção entre as fontes.
 
-	\par A leitura é que o sistema reconhece sobretudo o locutor, e não o
-	estímulo: na base de Pressel Coretto, testar com estímulos que a rede nunca viu custa,
-	em média, menos de um ponto percentual de \ac{EER}. A ressalva é o alcance da
+	\par Na base de Pressel Coretto, o sistema reconhece sobretudo o locutor, e não o
+	estímulo: testar com estímulos que a rede nunca viu custa,
+	em média, menos de um ponto percentual de \ac{EER}. Na BIOMEX-DB, a voz e a fusão tardia dependem também do estímulo. A ressalva é o alcance da
 	afirmação: os estímulos são vogais e palavras isoladas de um vocabulário de
 	onze itens, e ``estímulos não vistos'' significa, aqui, outros itens desse
 	mesmo vocabulário, ditos pelos mesmos locutores na mesma gravação.
@@ -1742,8 +1833,8 @@
 	\par Na base de Pressel Coretto, o \ac{EEG} tem \ac{EER} menor que
 	o da voz em todas as configurações que usam o extrator manual e as
 	características padronizadas, e nenhuma das diferenças testadas é
-	significativa. A condição do
-	\ac{EEG}, fala pronunciada ou imaginada, quase não importa. Há duas situações em
+	significativa. Também não se detectou diferença entre o
+	\ac{EEG} de fala pronunciada e o de fala imaginada. Há duas situações em
 	que a voz fica à frente: sem a padronização, em todas as configurações
 	(Tabela~\ref{tab:phase01auth}); e com \textit{autoencoder} ou \ac{PCA} e estímulos
 	vistos, contra o \ac{EEG} de fala pronunciada.
@@ -1761,7 +1852,7 @@
 	essa leitura: um classificador linear identifica o locutor a partir do
 	espectro bruto do \ac{EEG} com acurácia de $\tn{aeinput.eeg.new.all}$
 	(\autoref{tab:aeInput}; o acaso daria $\tn{aeinput.chance}$), sem nenhum aprendizado de representação; e o
-	\ac{EER} é praticamente o mesmo quer o locutor fale, quer imagine. Na voz
+	\ac{EER} não muda de forma detectável quando o locutor imagina a fala em vez de pronunciá-la. Na voz
 	existe um problema equivalente, o do microfone e do ambiente, e uma base com
 	uma única sessão por locutor também não permite medi-lo.
 

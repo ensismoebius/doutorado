@@ -8,43 +8,43 @@
     cel/.style={draw=white, line width=0.8pt, inner sep=1pt, font=\footnotesize, anchor=north west, align=center},
     quadro/.style={draw=flowProcessColor, dashed, very thick, rounded corners, inner sep=5pt},
     titulo/.style={font=\footnotesize, anchor=north, align=center}]
-\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: as gravações dos 12 locutores de treino da dobra e o extrator escolhido};
+\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: as gravações dos \tn{proto.coretto.train} locutores de treino da dobra e o extrator escolhido};
 \node[lar, anchor=north west] (c1) at (0,-2.75)
-    {\fttl{7a. Listar as redes candidatas} Os itens em azul são testados em todas as combinações: $3 \times 3 \times 2 \times 2 = 36$ redes. Os itens em verde são mudados um de cada vez. A conexão residual é testada só sem fusão de voz com EEG, em redes de 128 neurônios.};
+    {\fttl{7a. Listar as redes candidatas} Os itens em azul são testados em todas as combinações: $\tn{proto.width.n} \times \tn{proto.blocks.n} \times \tn{proto.lr.n} \times \tn{proto.wd.n} = \tn{proto.grid}$ redes. Os itens em verde mudam um de cada vez, a partir da opção em negrito. As opções dos três primeiros são testadas com os dois vetores comparados. A conexão residual é testada só sem fusão de voz com EEG, em redes de \tn{proto.skip.width} neurônios.};
 \coordinate (k) at ($(c1.south west)+(0,-0.42cm)$);
 \node[cel, fill=cbBlue, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily O que varia};
 \node[cel, fill=cbBlue, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,0.000cm)$) {\color{white}\bfseries\sffamily O que é};
 \node[cel, fill=cbBlue, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,0.000cm)$) {\color{white}\bfseries\sffamily Opções};
 \node[cel, fill=cbSkyBlue!45, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-0.500cm)$) {\textbf{Neurônios por camada}};
 \node[cel, fill=cbSkyBlue!45, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-0.500cm)$) {o tamanho de cada camada da rede};
-\node[cel, fill=cbSkyBlue!45, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-0.500cm)$) {64, 128 ou 256};
+\node[cel, fill=cbSkyBlue!45, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-0.500cm)$) {\tn{proto.width.1}, \tn{proto.width.2} ou \tn{proto.width.3}};
 \node[cel, fill=cbSkyBlue!25, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-1.000cm)$) {\textbf{Blocos residuais}};
 \node[cel, fill=cbSkyBlue!25, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-1.000cm)$) {as camadas a mais depois da primeira};
-\node[cel, fill=cbSkyBlue!25, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-1.000cm)$) {0, 1 ou 2};
+\node[cel, fill=cbSkyBlue!25, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-1.000cm)$) {\tn{proto.blocks.1}, \tn{proto.blocks.2} ou \tn{proto.blocks.3}};
 \node[cel, fill=cbSkyBlue!45, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-1.500cm)$) {\textbf{Taxa de aprendizado}};
 \node[cel, fill=cbSkyBlue!45, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-1.500cm)$) {o tamanho de cada ajuste dos pesos};
-\node[cel, fill=cbSkyBlue!45, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-1.500cm)$) {0{,}001 ou 0{,}0003};
+\node[cel, fill=cbSkyBlue!45, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-1.500cm)$) {\tn{proto.lr.1.dec} ou \tn{proto.lr.2.dec}};
 \node[cel, fill=cbSkyBlue!25, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-2.000cm)$) {\textbf{Decaimento de peso}};
 \node[cel, fill=cbSkyBlue!25, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-2.000cm)$) {a força que mantém os pesos pequenos};
-\node[cel, fill=cbSkyBlue!25, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-2.000cm)$) {0 ou 0{,}0001};
+\node[cel, fill=cbSkyBlue!25, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-2.000cm)$) {\tn{proto.wd.1.dec} ou \tn{proto.wd.2.dec}};
 \node[cel, fill=cbGreen!20, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-2.500cm)$) {\textbf{Gradiente substituto}};
 \node[cel, fill=cbGreen!20, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-2.500cm)$) {a curva que substitui o pulso no treino};
-\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-2.500cm)$) {4 formatos de curva};
+\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-2.500cm)$) {\textbf{exponencial} ou outras três};
 \node[cel, fill=cbGreen!35, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-3.000cm)$) {\textbf{Reinício do neurônio}};
 \node[cel, fill=cbGreen!35, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-3.000cm)$) {o que o potencial faz depois do pulso};
-\node[cel, fill=cbGreen!35, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-3.000cm)$) {volta a zero ou perde o limiar};
+\node[cel, fill=cbGreen!35, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-3.000cm)$) {\textbf{zera} ou perde o limiar};
 \node[cel, fill=cbGreen!20, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-3.500cm)$) {\textbf{Passos de tempo}};
 \node[cel, fill=cbGreen!20, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-3.500cm)$) {quantas vezes a rede recebe o vetor};
-\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-3.500cm)$) {8, 16 ou 32};
+\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-3.500cm)$) {\tn{proto.steps.min}, \textbf{\tn{proto.steps}} ou \tn{proto.steps.max}};
 \node[cel, fill=cbGreen!35, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-4.000cm)$) {\textbf{Vetor comparado}};
 \node[cel, fill=cbGreen!35, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-4.000cm)$) {a camada que dá a resposta da rede};
-\node[cel, fill=cbGreen!35, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-4.000cm)$) {saída ou última camada oculta};
+\node[cel, fill=cbGreen!35, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-4.000cm)$) {\textbf{saída} ou camada oculta};
 \node[cel, fill=cbGreen!20, minimum width=4.100cm, minimum height=0.5cm] at ($(k)+(0.000cm,-4.500cm)$) {\textbf{Conexão residual}};
 \node[cel, fill=cbGreen!20, minimum width=6.500cm, minimum height=0.5cm] at ($(k)+(4.100cm,-4.500cm)$) {a entrada do bloco somada à saída dele};
-\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-4.500cm)$) {com ou sem, em até 8 blocos};
+\node[cel, fill=cbGreen!20, minimum width=4.800cm, minimum height=0.5cm] at ($(k)+(10.600cm,-4.500cm)$) {\textbf{com} ou sem, em até \tn{proto.skip.b8} blocos};
 \coordinate (ks) at ($(k)+(7.7cm,-5.000cm)$);
 \node[lar, anchor=north west] (c2) at ($(k)+(0,-5.5cm)$)
-    {\fttl{7b. Medir o erro de cada candidata} Os 12 locutores de treino são sorteados em 4 grupos de 3. Em cada rodada, a rede é treinada com 9 locutores e autentica os outros 3. O erro dessa autenticação é o EER da rodada. Os locutores de teste da dobra não participam.};
+    {\fttl{7b. Medir o erro de cada candidata} Os \tn{proto.coretto.train} locutores de treino são sorteados em \tn{proto.inner} grupos de \tn{proto.coretto.eval}. Em cada rodada, a rede é treinada com \tn{proto.coretto.fit} locutores e autentica os outros \tn{proto.coretto.eval}. O erro dessa autenticação é o EER da rodada. Os locutores de teste da dobra não participam.};
 \coordinate (g) at ($(c2.south west)+(0,-0.42cm)$);
 \node[cel, fill=cbBlue, minimum width=4.600cm, minimum height=1.1cm] at ($(g)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Rede candidata};
 \node[cel, fill=cbBlue, text width=2.1cm, minimum width=2.200cm, minimum height=1.1cm] at ($(g)+(4.600cm,0.000cm)$) {{\color{white}\bfseries\sffamily Rodada 1\par}{\color{white}\scriptsize\tn{cex.round1}\par}};
@@ -52,30 +52,30 @@
 \node[cel, fill=cbBlue, text width=2.1cm, minimum width=2.200cm, minimum height=1.1cm] at ($(g)+(9.000cm,0.000cm)$) {{\color{white}\bfseries\sffamily Rodada 3\par}{\color{white}\scriptsize\tn{cex.round3}\par}};
 \node[cel, fill=cbBlue, text width=2.1cm, minimum width=2.200cm, minimum height=1.1cm] at ($(g)+(11.200cm,0.000cm)$) {{\color{white}\bfseries\sffamily Rodada 4\par}{\color{white}\scriptsize\tn{cex.round4}\par}};
 \node[cel, fill=cbBlue, text width=1.9cm, minimum width=2.000cm, minimum height=1.1cm] at ($(g)+(13.400cm,0.000cm)$) {{\color{white}\bfseries\sffamily EER médio\par}};
-\node[cel, fill=cbOrange!70, minimum width=4.600cm, minimum height=0.6cm] at ($(g)+(0.000cm,-1.100cm)$) {\textbf{\tn{cex.net1}}};
-\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(4.600cm,-1.100cm)$) {$\tn{cex.net1.1}$};
-\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(6.800cm,-1.100cm)$) {$\tn{cex.net1.2}$};
-\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(9.000cm,-1.100cm)$) {$\tn{cex.net1.3}$};
-\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(11.200cm,-1.100cm)$) {$\tn{cex.net1.4}$};
-\node[cel, fill=cbOrange!70, minimum width=2.000cm, minimum height=0.6cm] at ($(g)+(13.400cm,-1.100cm)$) {$\mathbf{\tn{cex.net1.mean}}$};
-\node[cel, fill=cbSkyBlue!20, minimum width=4.600cm, minimum height=0.6cm] at ($(g)+(0.000cm,-1.700cm)$) {\textbf{\tn{cex.net2}}};
-\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(4.600cm,-1.700cm)$) {$\tn{cex.net2.1}$};
-\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(6.800cm,-1.700cm)$) {$\tn{cex.net2.2}$};
-\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(9.000cm,-1.700cm)$) {$\tn{cex.net2.3}$};
-\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(11.200cm,-1.700cm)$) {$\tn{cex.net2.4}$};
-\node[cel, fill=cbSkyBlue!20, minimum width=2.000cm, minimum height=0.6cm] at ($(g)+(13.400cm,-1.700cm)$) {$\tn{cex.net2.mean}$};
-\node[cel, fill=cbSkyBlue!45, minimum width=4.600cm, minimum height=0.6cm] at ($(g)+(0.000cm,-2.300cm)$) {\textbf{\tn{cex.net3}}};
-\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(4.600cm,-2.300cm)$) {$\tn{cex.net3.1}$};
-\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(6.800cm,-2.300cm)$) {$\tn{cex.net3.2}$};
-\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(9.000cm,-2.300cm)$) {$\tn{cex.net3.3}$};
-\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.6cm] at ($(g)+(11.200cm,-2.300cm)$) {$\tn{cex.net3.4}$};
-\node[cel, fill=cbSkyBlue!45, minimum width=2.000cm, minimum height=0.6cm] at ($(g)+(13.400cm,-2.300cm)$) {$\tn{cex.net3.mean}$};
-\coordinate (gs) at ($(g)+(7.7cm,-2.900cm)$);
+\node[cel, text width=4.56cm, fill=cbOrange!70, minimum width=4.600cm, minimum height=0.9cm] at ($(g)+(0.000cm,-1.100cm)$) {{\bfseries \tn{cex.net1}\par}{\scriptsize \tn{cex.net1.differs}\par}};
+\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(4.600cm,-1.100cm)$) {$\tn{cex.net1.1}$};
+\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(6.800cm,-1.100cm)$) {$\tn{cex.net1.2}$};
+\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(9.000cm,-1.100cm)$) {$\tn{cex.net1.3}$};
+\node[cel, fill=cbOrange!70, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(11.200cm,-1.100cm)$) {$\tn{cex.net1.4}$};
+\node[cel, fill=cbOrange!70, minimum width=2.000cm, minimum height=0.9cm] at ($(g)+(13.400cm,-1.100cm)$) {$\mathbf{\tn{cex.net1.mean}}$};
+\node[cel, text width=4.56cm, fill=cbSkyBlue!20, minimum width=4.600cm, minimum height=0.9cm] at ($(g)+(0.000cm,-2.000cm)$) {{\bfseries \tn{cex.net2}\par}{\scriptsize \tn{cex.net2.differs}\par}};
+\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(4.600cm,-2.000cm)$) {$\tn{cex.net2.1}$};
+\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(6.800cm,-2.000cm)$) {$\tn{cex.net2.2}$};
+\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(9.000cm,-2.000cm)$) {$\tn{cex.net2.3}$};
+\node[cel, fill=cbSkyBlue!20, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(11.200cm,-2.000cm)$) {$\tn{cex.net2.4}$};
+\node[cel, fill=cbSkyBlue!20, minimum width=2.000cm, minimum height=0.9cm] at ($(g)+(13.400cm,-2.000cm)$) {$\tn{cex.net2.mean}$};
+\node[cel, text width=4.56cm, fill=cbSkyBlue!45, minimum width=4.600cm, minimum height=0.9cm] at ($(g)+(0.000cm,-2.900cm)$) {{\bfseries \tn{cex.net3}\par}{\scriptsize \tn{cex.net3.differs}\par}};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(4.600cm,-2.900cm)$) {$\tn{cex.net3.1}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(6.800cm,-2.900cm)$) {$\tn{cex.net3.2}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(9.000cm,-2.900cm)$) {$\tn{cex.net3.3}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.200cm, minimum height=0.9cm] at ($(g)+(11.200cm,-2.900cm)$) {$\tn{cex.net3.4}$};
+\node[cel, fill=cbSkyBlue!45, minimum width=2.000cm, minimum height=0.9cm] at ($(g)+(13.400cm,-2.900cm)$) {$\tn{cex.net3.mean}$};
+\coordinate (gs) at ($(g)+(7.7cm,-3.800cm)$);
 \node[lar, anchor=north] (c3) at ($(gs)+(0,-0.42cm)$)
-    {\fttl{7c. Escolher a rede} Fica a rede de menor EER médio nas 4 rodadas. A tabela mostra a melhor rede de cada largura, com os 3 locutores autenticados em cada rodada. No exemplo, a rede escolhida tem \tn{cex.chosen}:\\[2pt]
-    $(\tn{cex.net1.1} + \tn{cex.net1.2} + \tn{cex.net1.3} + \tn{cex.net1.4}) \div 4 = \tn{cex.net1.mean}$.};
+    {\fttl{7c. Escolher a rede} Fica a rede de menor EER médio nas \tn{proto.inner} rodadas. A dobra do exemplo mediu \tn{cex.networks} opções. A tabela mostra a melhor de cada largura, o que ela muda e os \tn{proto.coretto.eval} locutores autenticados em cada rodada. A escolhida tem \tn{cex.chosen}:\\[2pt]
+    $(\tn{cex.net1.1} + \tn{cex.net1.2} + \tn{cex.net1.3} + \tn{cex.net1.4}) \div \tn{proto.inner} = \tn{cex.net1.mean}$.};
 \node[lar, anchor=north] (c4) at ($(c3.south)+(0,-0.42cm)$)
-    {\fttl{7d. Treinar a rede escolhida} A rede escolhida é treinada de novo, agora com as gravações dos 12 locutores de treino. No exemplo, são \tn{cex.train.recordings} gravações, vistas \tn{cex.epochs} vezes. A resposta da rede tem \tn{aex.outputs} números, um por locutor da base. O treino ensina a rede a dar o maior número ao locutor que fez a gravação.};
+    {\fttl{7d. Treinar a rede escolhida} A rede escolhida é treinada de novo, agora com as gravações dos \tn{proto.coretto.train} locutores de treino. No exemplo, são \tn{cex.train.recordings} gravações, vistas \tn{cex.epochs} vezes. A resposta da rede tem \tn{aex.outputs} números, um por locutor da base. O treino ensina a rede a dar o maior número ao locutor que fez a gravação.};
 \coordinate (ct) at ($(c1.north)+(0,1.35cm)$);
 \begin{scope}[on background layer]\node[quadro, fit=(c1)(c2)(c3)(c4)(ct)] (C) {};\end{scope}
 \node[titulo] at ($(C.north)+(0,-0.08cm)$) {\fttl{7. Escolher e treinar a rede de pulsos (DSNN)}Exemplo real: uma dobra com o EEG da fala pronunciada.\\ Os locutores de teste são \tn{aex.s1}, \tn{aex.s2} e \tn{aex.s3}.};

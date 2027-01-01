@@ -1,12 +1,12 @@
 % Teste da margem de verificação: a régua (o sussurro mais leve) e o veredito. Estilo comum dos
 % fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.4cm and 1.0cm]
-\node[fstart] (start) {entrada: cada locução da voz: limpa,\\ controle e sussurro de 25\,\%};
+\node[fstart] (start) {entrada: cada locução da voz: limpa,\\ controle e sussurro de \tn{whisper.lvl.1.pct}\,\%};
 \node[fproc, below=of start] (margin)
     {\fttl{1. margem} cosseno com o seu locutor (as outras locuções da mesma palavra) $-$ o maior cosseno com outro locutor};
 \node[fproc, below=of margin] (diff)
     {\fttl{2. variação da margem} controle $-$ limpa; sussurro $-$ limpa};
-\node[fproc, below=of diff] (unit) {\fttl{3. por locutor} média dos 15; intervalos de 95\,\% ($t$, 14 g.l.)};
+\node[fproc, below=of diff] (unit) {\fttl{3. por locutor} média dos \tn{base.coretto.subjects}; intervalos de \tn{proto.confidence}\,\% ($t$, \tn{base.coretto.df} g.l.)};
 \node[fdec, below=of unit] (ruler) {\fttl{4. régua válida?} o sussurro\\ baixa a margem?};
 \node[fstart, right=of ruler] (void) {régua nula:\\ sem veredito};
 \node[fproc, below=0.7cm of ruler] (delta) {\fttl{5. limite} $\delta$ $=$ metade do efeito médio do sussurro};

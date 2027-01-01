@@ -3,9 +3,9 @@
 \node[fstart] (start) {entrada: sinal (voz, \ac{EEG} pronunciado\\ ou \ac{EEG} imaginado)};
 \node[fdec, below=of start] (loop) {\fttl{1. resta configuração?}};
 \node[fproc, text width=6.4cm, below=0.8cm of loop] (extract)
-    {\fttl{2. extração (3 repetições)} manual: DTWPT $\rightarrow$ grupos na escala $\rightarrow$ 6 descritores,\\ ou \textit{autoencoder} / PCA sobre o espectro\\ $\rightarrow$ vetor de características};
+    {\fttl{2. extração (\tn{proto.reps} repetições)} manual: DTWPT $\rightarrow$ grupos na escala $\rightarrow$ \tn{p00.n.descriptors} descritores,\\ ou \textit{autoencoder} / PCA sobre o espectro\\ $\rightarrow$ vetor de características};
 \node[fproc, text width=6.4cm, below=of extract] (score)
-    {\fttl{3. engenharia paraconsistente} $\alpha$, $\beta$ e $D_{\text{penalizado}}$ médio das 3 repetições};
+    {\fttl{3. engenharia paraconsistente} $\alpha$, $\beta$ e $D_{\text{penalizado}}$ médio das \tn{proto.reps} repetições};
 \node[fout, right=of loop] (pick)
     {\fttl{4. escolha} vencedor $=$ configuração de menor $D_{\text{penalizado}}$; e o melhor de cada família};
 \node[fstart, below=of pick] (stop) {saída: vetor vencedor\\ do sinal};

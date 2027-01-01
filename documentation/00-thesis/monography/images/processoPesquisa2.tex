@@ -8,7 +8,7 @@
     titulo/.style={font=\footnotesize\sffamily\bfseries, anchor=north, align=center}]
 \node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: as gravações dos \tn{base.coretto.subjects} locutores da base de Pressel Coretto};
 \node[tri, anchor=north west, minimum height=5.0cm] (b1) at (0,-2.85)
-    {\fttl{3a. Testar várias quantidades} A DTWPT divide todas as gravações em 8 faixas de frequência, depois em 16, 32 e 64. O EEG é dividido também em 2 e 4. Em cada quantidade de faixas, cada gravação vira um vetor de características.};
+    {\fttl{3a. Testar várias quantidades} A DTWPT divide todas as gravações em \tn{lvltab.3.bands} faixas de frequência, depois em \tn{lvltab.4.bands}, \tn{lvltab.5.bands} e \tn{lvltab.6.bands}. O EEG é dividido também em \tn{lvltab.1.bands} e \tn{lvltab.2.bands}. Em cada quantidade de faixas, cada gravação vira um vetor de características.};
 \node[tri, right=0.6cm of b1, minimum height=5.0cm] (b2)
     {\fttl{3b. Medir a separação} Em cada quantidade de faixas, o $D_{\text{penalizado}}$ é calculado com os vetores de todas as gravações. Ele é baixo quando os vetores de um mesmo locutor são parecidos entre si e os de locutores diferentes não se misturam.};
 \node[tri, right=0.6cm of b2, minimum height=5.0cm] (b3)
@@ -18,27 +18,27 @@
 \node[cel, fill=cbBlue, minimum width=4.400cm, minimum height=0.7cm] at ($(g)+(2.200cm,0.000cm)$) {\color{white}\bfseries\sffamily Voz};
 \node[cel, fill=cbBlue, minimum width=4.400cm, minimum height=0.7cm] at ($(g)+(6.600cm,0.000cm)$) {\color{white}\bfseries\sffamily EEG da fala pronunciada};
 \node[cel, fill=cbBlue, minimum width=4.400cm, minimum height=0.7cm] at ($(g)+(11.000cm,0.000cm)$) {\color{white}\bfseries\sffamily EEG da fala imaginada};
-\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-0.700cm)$) {\textbf{2}};
+\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-0.700cm)$) {\textbf{\tn{lvltab.1.bands}}};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-0.700cm)$) {não testada};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-0.700cm)$) {$\tn{lvl.eegpron.1.best}$};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-0.700cm)$) {$\tn{lvl.eegimag.1.best}$};
-\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-1.320cm)$) {\textbf{4}};
+\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-1.320cm)$) {\textbf{\tn{lvltab.2.bands}}};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-1.320cm)$) {não testada};
 \node[cel, fill=cbOrange, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-1.320cm)$) {$\mathbf{\tn{lvl.eegpron.2.best}}$};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-1.320cm)$) {$\tn{lvl.eegimag.2.best}$};
-\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-1.940cm)$) {\textbf{8}};
+\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-1.940cm)$) {\textbf{\tn{lvltab.3.bands}}};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-1.940cm)$) {$\tn{lvl.voice.3.best}$};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-1.940cm)$) {$\tn{lvl.eegpron.3.best}$};
 \node[cel, fill=cbOrange, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-1.940cm)$) {$\mathbf{\tn{lvl.eegimag.3.best}}$};
-\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-2.560cm)$) {\textbf{16}};
+\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-2.560cm)$) {\textbf{\tn{lvltab.4.bands}}};
 \node[cel, fill=cbOrange, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-2.560cm)$) {$\mathbf{\tn{lvl.voice.4.best}}$};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-2.560cm)$) {$\tn{lvl.eegpron.4.best}$};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-2.560cm)$) {$\tn{lvl.eegimag.4.best}$};
-\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-3.180cm)$) {\textbf{32}};
+\node[cel, fill=cbSkyBlue!30, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-3.180cm)$) {\textbf{\tn{lvltab.5.bands}}};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-3.180cm)$) {$\tn{lvl.voice.5.best}$};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-3.180cm)$) {$\tn{lvl.eegpron.5.best}$};
 \node[cel, fill=cbSkyBlue!30, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-3.180cm)$) {$\tn{lvl.eegimag.5.best}$};
-\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-3.800cm)$) {\textbf{64}};
+\node[cel, fill=cbSkyBlue!12, minimum width=2.200cm, minimum height=0.62cm] at ($(g)+(0.000cm,-3.800cm)$) {\textbf{\tn{lvltab.6.bands}}};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(2.200cm,-3.800cm)$) {$\tn{lvl.voice.6.best}$};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(6.600cm,-3.800cm)$) {$\tn{lvl.eegpron.6.best}$};
 \node[cel, fill=cbSkyBlue!12, minimum width=4.400cm, minimum height=0.62cm] at ($(g)+(11.000cm,-3.800cm)$) {$\tn{lvl.eegimag.6.best}$};

@@ -1,11 +1,11 @@
 % Efeito do nível do EEG sobre o EER. Estilo comum dos fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 1.0cm]
-\node[fstart] (start) {entrada: as configurações de \ac{EEG} de uma base,\\ executadas no nível~4 e no nível escolhido};
+\node[fstart] (start) {entrada: as configurações de \ac{EEG} de uma base,\\ executadas no nível~\tn{proto.level4} e no nível escolhido};
 \node[fdec, below=of start] (loop) {\fttl{1. resta configuração?}};
 \node[fdec, below=1.6cm of loop] (both) {\fttl{2. pareável?} existe nos dois níveis,\\ e só o nível difere?};
 \node[fstart, right=of both] (refuse) {recusa};
 \node[fproc, below=0.8cm of both] (diff)
-    {\fttl{3. diferença} \ac{EER} no nível escolhido $-$ \ac{EER} no nível~4 (negativa é melhora)};
+    {\fttl{3. diferença} \ac{EER} no nível escolhido $-$ \ac{EER} no nível~\tn{proto.level4} (negativa é melhora)};
 \node[fout, text width=4.0cm, right=of loop] (report)
     {\fttl{4. resumo} quantas pioram, quantas melhoram; média, mínimo e máximo};
 \node[fstart, below=of report] (stop) {saída: efeito descritivo do nível\\ (sem teste declarado)};

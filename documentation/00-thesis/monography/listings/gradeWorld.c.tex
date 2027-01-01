@@ -1,6 +1,6 @@
 \begin{lstlisting}[language=C, caption={Perfis de disfonia por edição da fonte: cada nível comparado com o controle correspondente (\texttt{08\_thesis\_world\_analysis.py}). A pergunta confirmatória é a da parte A; a parte B é descritiva.}, label={lst:gradeWorld}]
-/* NIVEIS: os 14 calibrados (rugosidade 5, tremor 3,        */
-/*         saltos de altura 3, trechos afonicos 3)          */
+/* NIVEIS: os (*@\lstcom{\tn{world.levels}}@*) calibrados (rugosidade (*@\lstcom{\tn{world.levels.rough}}@*), tremor (*@\lstcom{\tn{world.levels.tremor}}@*),        */
+/*         saltos de altura (*@\lstcom{\tn{world.levels.breaks}}@*), trechos afonicos (*@\lstcom{\tn{world.levels.breaks}}@*))          */
 /* margem(): a do teste da margem de verificacao            */
 
 void parte_a(Base b)                /* confirmatoria, voz     */
@@ -9,13 +9,13 @@ void parte_a(Base b)                /* confirmatoria, voz     */
         for (Locucao u : LOCUCOES(b))
             d[u] = margem(nivel(L, u), u)
                  - margem(controle(u), u);
-        /* unidade: a media de cada locutor (15 ou 45)       */
+        /* unidade: a media de cada locutor ((*@\lstcom{\tn{base.coretto.subjects}}@*) ou (*@\lstcom{\tn{base.biomex.kept}}@*))       */
         p[L] = t_bilateral(medias_por_locutor(d), 0.0);
         sinal[L] = media(d) > 0 ? SOBE : DESCE;
     }
-    p_holm = holm(p, 14);           /* familia: os 14 niveis */
+    p_holm = holm(p, (*@\lstnum{\tnen{world.levels}}@*));           /* familia: os (*@\lstcom{\tn{world.levels}}@*) niveis */
     for (Nivel L : NIVEIS)
-        altera[b][L] = p_holm[L] < 0.05;
+        altera[b][L] = p_holm[L] < (*@\lstnum{\tnen{proto.alpha}}@*);
 }
 
 void replicacao(void)   /* nada e escolhido na BIOMEX-DB     */
@@ -28,9 +28,9 @@ void replicacao(void)   /* nada e escolhido na BIOMEX-DB     */
 void parte_b(Base b)                /* descritiva: o EER     */
 {
     for (Fonte s : FONTES(b)) for (Cenario c : CENARIOS)
-        for (Nivel L : NIVEIS)      /* 15 pares (rep., dobra) */
+        for (Nivel L : NIVEIS)      /* (*@\lstcom{\tn{proto.measures}}@*) pares (rep., dobra) */
             p[L] = t_corrigido(eer(s, c, L)
                                - eer(s, c, CONTROLE));
-    /* Holm sobre as 28 comparacoes de cada (base, fonte)    */
+    /* Holm sobre as (*@\lstcom{\tn{world.pf.eer.family}}@*) comparacoes de cada (base, fonte)    */
 }
 \end{lstlisting}

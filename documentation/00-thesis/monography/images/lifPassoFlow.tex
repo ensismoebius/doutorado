@@ -24,12 +24,12 @@
     arr/.style={->, >=stealth, draw=flowArrowColor, line width=1.0mm},
     node distance=0.5cm and 1.2cm
 ]
-\node[startstop] (start) {potencial no início do passo\\ $V_{\text{mem}}(t) = 0{,}8184$};
+\node[startstop] (start) {potencial no início do passo\\ $V_{\text{mem}}(t) = \tn{ex.lif.v2}$};
 \node[proc, below=of start] (leak)
-    {{\sffamily\bfseries 1. vazamento}\\[2pt] multiplica por $\beta$:\\ $0{,}8187 \times 0{,}8184 \approx 0{,}6700$};
+    {{\sffamily\bfseries 1. vazamento}\\[2pt] multiplica por $\beta$:\\ $\tn{ex.lif.beta} \times \tn{ex.lif.v2} \approx \tn{ex.lif.l3}$};
 \node[proc, below=of leak] (sum)
-    {{\sffamily\bfseries 2. soma da entrada}\\[2pt] soma $I_{\text{in}}(t)$:\\ $0{,}6700 + 0{,}45 = 1{,}1200$};
-\node[dec, below=0.6cm of sum] (fire) {{\sffamily\bfseries 3. disparo}\\ $V_{\text{mem}} > V_{th}$?\\ $1{,}1200 > 1$};
+    {{\sffamily\bfseries 2. soma da entrada}\\[2pt] soma $I_{\text{in}}(t)$:\\ $\tn{ex.lif.l3} + \tn{ex.lif.iin} = \tn{ex.lif.v3}$};
+\node[dec, below=0.6cm of sum] (fire) {{\sffamily\bfseries 3. disparo}\\ $V_{\text{mem}} > V_{th}$?\\ $\tn{ex.lif.v3} > \tn{ex.lif.vth}$};
 \node[outbox, below left=0.6cm and 0.4cm of fire] (yes) {emite \textbf{1}\\ e o potencial\\ volta a $0$};
 \node[outbox, below right=0.6cm and 0.4cm of fire] (no) {emite \textbf{0}\\ e o potencial\\ segue como está};
 \path (yes.south) -- (no.south) coordinate[pos=0.5] (mid);

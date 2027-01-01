@@ -1,16 +1,16 @@
 \begin{lstlisting}[language=C, caption={Teste de quadros --- as configurações manuais da voz extraídas de três formas (janela inteira, quadros, quadros com derivadas) e comparadas pelo mesmo critério da Fase~00.}, label={lst:quadrosTeste}]
-/* CONFIGS: as 138 configuracoes manuais da voz da Fase 00    */
-/* QUADRO = 1024 amostras (23,2 ms); PASSO = 441 (10 ms)      */
+/* CONFIGS: as (*@\lstcom{\tn{frm.n.configs}}@*) configuracoes manuais da voz da Fase 00    */
+/* QUADRO = (*@\lstcom{\tn{frm.frame.samples}}@*) amostras ((*@\lstcom{\tn{frm.frame.ms}}@*) ms); PASSO = (*@\lstcom{\tn{frm.hop.samples}}@*) ((*@\lstcom{\tn{frm.hop.ms}}@*) ms)      */
 /* CURTOS = {energia, zcr, entropia, teager}: por quadro      */
 /* LONGOS = {jitter, shimmer}: da janela inteira, porque      */
-/*          precisam de 3 picos por sub-banda                 */
+/*          precisam de (*@\lstcom{\tn{cpp.descriptor.min_peaks}}@*) picos por sub-banda                 */
 
-Vetor extrai(Sinal x, Config c, Braco b)  /* x: 176400 amostras */
+Vetor extrai(Sinal x, Config c, Braco b)  /* x: (*@\lstcom{\tn{base.coretto.voice.window.samples}}@*) amostras */
 {
     if (b == JANELA)                      /* o extrator da tese */
         return descritores(dtwpt(completa_pot2(x), c), c, TODOS);
 
-    int T = (tamanho(x) - QUADRO) / PASSO + 1;         /* 398 */
+    int T = (tamanho(x) - QUADRO) / PASSO + 1;         /* (*@\lstcom{\tn{frm.n.frames}}@*) */
     Matriz s;                             /* uma linha por quadro */
     for (int t = 0; t < T; t++) {
         Sinal q = trecho(x, t * PASSO, QUADRO);
@@ -36,16 +36,16 @@ Vetor extrai(Sinal x, Config c, Braco b)  /* x: 176400 amostras */
 /*   subconjunto k                                             */
 void teste_de_quadros(void)
 {
-    for (int i = 0; i < 138; i++)
+    for (int i = 0; i < (*@\lstnum{\tnen{frm.n.configs}}@*); i++)
         for (Braco b = JANELA; b <= QUADROS_DELTA; b++) {
             nota[b][i] = 0.0;
-            for (int r = 0; r < 3; r++)       /* 3 repeticoes */
-                nota[b][i] += d_pen(CONFIGS[i], b, r) / 3.0;
-            for (int k = 0; k < 30; k++)      /* subconjuntos */
+            for (int r = 0; r < (*@\lstnum{\tnen{proto.reps}}@*); r++)       /* (*@\lstcom{\tn{proto.reps}}@*) repeticoes */
+                nota[b][i] += d_pen(CONFIGS[i], b, r) / (*@\lstnum{\tnen{proto.reps}}@*).0;
+            for (int k = 0; k < (*@\lstnum{\tnen{frm.subsets.n}}@*); k++)      /* subconjuntos */
                 sub[b][i][k] = d_pen_sub(CONFIGS[i], b, k);
         }
     /* Comparacao (menor e melhor):                            */
-    /*  - o melhor de cada braco e a mediana das 138;          */
+    /*  - o melhor de cada braco e a mediana das (*@\lstcom{\tn{frm.n.configs}}@*);          */
     /*  - configuracao a configuracao: quadros x janela,       */
     /*    quadros+delta x quadros;                             */
     /*  - por braco, o melhor de cada familia (escala x cat.); */

@@ -1,11 +1,11 @@
 % Piloto de identidade: a regra que decide se a ressíntese sozinha muda a identidade. Estilo comum
 % dos fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 1.0cm]
-\node[fstart] (start) {entradas: voz original e controle (ressíntese),\\ as mesmas $3 \times 5$ divisões};
+\node[fstart] (start) {entradas: voz original e controle (ressíntese),\\ as mesmas $\tn{proto.reps} \times \tn{proto.k}$ divisões};
 \node[fproc, below=of start] (pairs)
-    {\fttl{1. 15 pares} $\Delta$EER $=$ EER(controle) $-$ EER(original), no cosseno (decide) e na DSNN (relatada)};
-\node[fproc, below=of pairs] (ci) {\fttl{2. intervalo} 95\,\% pelo $t$ corrigido (Nadeau e Bengio)};
-\node[fdec, below=of ci] (inside) {\fttl{3. dentro?} intervalo e cada repetição\\ dentro de $\pm 0{,}01$?};
+    {\fttl{1. \tn{proto.measures} pares} $\Delta$EER $=$ EER(controle) $-$ EER(original), no cosseno (decide) e na DSNN (relatada)};
+\node[fproc, below=of pairs] (ci) {\fttl{2. intervalo} \tn{proto.confidence}\,\% pelo $t$ corrigido (Nadeau e Bengio)};
+\node[fdec, below=of ci] (inside) {\fttl{3. dentro?} intervalo e cada repetição\\ dentro de $\pm \tn{pilot.margin}$?};
 \node[fstart, right=of inside] (yes) {transparente};
 \node[fdec, below=of inside] (outside) {\fttl{4. fora?} intervalo inteiro fora?};
 \node[fstart, right=of outside] (no) {não transparente};

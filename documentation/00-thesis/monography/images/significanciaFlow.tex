@@ -5,11 +5,11 @@
 \node[fdec, below=of start] (same) {\fttl{1. mesmos dados?} dobras externas com\\ os mesmos dados?};
 \node[fstart, right=of same] (refuse) {comparação recusada};
 \node[fproc, below=0.8cm of same] (diff)
-    {\fttl{2. diferenças} 15 diferenças de EER, pareadas por (repetição, dobra)};
+    {\fttl{2. diferenças} \tn{proto.measures} diferenças de EER, pareadas por (repetição, dobra)};
 \node[fproc, below=of diff] (t)
-    {\fttl{3. teste $t$ corrigido} $t = \bar{d} \,/\, \sqrt{(1/15 + 1/4)\, s_d^2}$, 14 graus de liberdade (Nadeau e Bengio)};
+    {\fttl{3. teste $t$ corrigido} $t = \bar{d} \,/\, \sqrt{(1/\tn{proto.measures} + 1/\tn{proto.k.others})\, s_d^2}$, \tn{proto.measures.df} graus de liberdade (Nadeau e Bengio)};
 \node[fproc, below=of t] (holm) {\fttl{4. correção de Holm} sobre a família};
-\node[fstart, below=of holm] (stop) {saída: significativo se $p_{\text{Holm}} < 0{,}05$};
+\node[fstart, below=of holm] (stop) {saída: significativo se $p_{\text{Holm}} < \tn{proto.alpha}$};
 
 \draw[farr] (start) -- (same);
 \draw[farr] (same) -- node[flbl, above] {não} (refuse);

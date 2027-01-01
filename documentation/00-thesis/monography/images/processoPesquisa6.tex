@@ -7,7 +7,7 @@
     cel/.style={draw=white, line width=0.8pt, inner sep=1pt, font=\footnotesize, anchor=north west, align=center},
     quadro/.style={draw=flowProcessColor, dashed, very thick, rounded corners, inner sep=5pt},
     titulo/.style={font=\footnotesize\sffamily\bfseries, anchor=north, align=center}]
-\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: o extrator e a DSNN da dobra, e as gravações dos 3 locutores de teste};
+\node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: o extrator e a DSNN da dobra, e as gravações dos \tn{proto.coretto.test} locutores de teste};
 \node[tri, anchor=north west, minimum height=3.55cm] (a1) at (0,-2.75)
     {\fttl{8a. Montar o vetor} O extrator da dobra transforma cada gravação em um vetor de características. Neste exemplo, são $\tn{vex.bands}~\text{faixas} \times \tn{vex.descriptors}~\text{descritores} = \tn{vex.values}$ números.};
 \node[tri, right=0.6cm of a1, minimum height=3.55cm] (a2)
@@ -85,7 +85,7 @@
 \node[cel, fill=cbOrange!55, minimum width=0.840cm, minimum height=0.58cm] at ($(g)+(14.560cm,-2.340cm)$) {\fontsize{6.4}{7}\selectfont$\tn{aex.p.15}$};
 \coordinate (gs) at ($(g)+(7.7cm,-2.920cm)$);
 \node[lar, anchor=north] (d) at ($(gs)+(0,-0.5cm)$)
-    {\fttl{8e. Comparar a gravação nova com os 3 cadastros} A comparação é a similaridade do cosseno entre as duas respostas da DSNN. Ela vale 1 quando os dois vetores têm a mesma direção e diminui quando as direções se afastam. A pessoa é aceita quando a similaridade chega ao limiar, que nesta dobra é $\tn{aex.threshold}$.};
+    {\fttl{8e. Comparar a gravação nova com os \tn{proto.coretto.test} cadastros} A comparação é a similaridade do cosseno entre as duas respostas da DSNN. Ela vale 1 quando os dois vetores têm a mesma direção e diminui quando as direções se afastam. A pessoa é aceita quando a similaridade chega ao limiar, que nesta dobra é $\tn{aex.threshold}$.};
 \coordinate (h) at ($(d.south west)+(0,-0.5cm)$);
 \node[cel, fill=cbBlue, minimum width=6.000cm, minimum height=0.6cm] at ($(h)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Gravações comparadas};
 \node[cel, fill=cbBlue, minimum width=2.900cm, minimum height=0.6cm] at ($(h)+(6.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Similaridade};
@@ -105,12 +105,12 @@
 \node[cel, fill=cbPurple!40, minimum width=4.100cm, minimum height=0.58cm] at ($(h)+(11.300cm,-1.760cm)$) {\tn{aex.verdict3}};
 \coordinate (hs) at ($(h)+(7.7cm,-2.340cm)$);
 \node[lar, anchor=north] (m) at ($(hs)+(0,-0.5cm)$)
-    {\fttl{8f. Medir o erro da dobra (EER)} As \tn{aex.probes} gravações novas são comparadas com os 3 cadastros: \tn{aex.trials} comparações. O limiar não vem do treino: ele é variado, nessas mesmas comparações, até as duas taxas de erro ficarem iguais. Com $\tn{aex.threshold}$, o sistema recusa a própria pessoa em \tn{aex.refused} de \tn{aex.genuine} comparações e aceita outra pessoa em \tn{aex.accepted} de \tn{aex.impostor}:\\[2pt]
+    {\fttl{8f. Medir o erro da dobra (EER)} As \tn{aex.probes} gravações novas são comparadas com os \tn{proto.coretto.test} cadastros: \tn{aex.trials} comparações. O limiar não vem do treino: ele é variado, nessas mesmas comparações, até as duas taxas de erro ficarem iguais. Com $\tn{aex.threshold}$, o sistema recusa a própria pessoa em \tn{aex.refused} de \tn{aex.genuine} comparações e aceita outra pessoa em \tn{aex.accepted} de \tn{aex.impostor}:\\[2pt]
     $\tn{aex.refused} \div \tn{aex.genuine} = \tn{aex.accepted} \div \tn{aex.impostor} = \tn{aex.eer}$.};
 \coordinate (at) at ($(a1.north)+(0,1.35cm)$);
 \begin{scope}[on background layer]\node[quadro, fit=(a1)(a3)(b)(d)(m)(at)] (D) {};\end{scope}
-\node[titulo, font=\footnotesize] at ($(D.north)+(0,-0.08cm)$) {\fttl{8. Autenticar os 3 locutores de teste, que a rede não conhece}Exemplo real: uma dobra com o EEG da fala pronunciada.\\ Os locutores de teste são \tn{aex.s1}, \tn{aex.s2} e \tn{aex.s3}.};
-\node[fstart, text width=15.05cm, anchor=north west] (s) at ($(D.south west)+(0.17cm,-0.5cm)$) {Saída: um EER por dobra. São $5~\text{dobras} \times 3~\text{sorteios} = 15$ valores};
+\node[titulo, font=\footnotesize] at ($(D.north)+(0,-0.08cm)$) {\fttl{8. Autenticar os \tn{proto.coretto.test} locutores de teste, que a rede não conhece}Exemplo real: uma dobra com o EEG da fala pronunciada.\\ Os locutores de teste são \tn{aex.s1}, \tn{aex.s2} e \tn{aex.s3}.};
+\node[fstart, text width=15.05cm, anchor=north west] (s) at ($(D.south west)+(0.17cm,-0.5cm)$) {Saída: um EER por dobra. São $\tn{proto.k}~\text{dobras} \times \tn{proto.reps}~\text{sorteios} = \tn{proto.measures}$ valores};
 \draw[farr] (e) -- (e |- D.north); \draw[farr] (a1) -- (a2); \draw[farr] (a2) -- (a3); \draw[farr] (a3.south) -- (a3.south |- b.north);
 \draw[farr] (b.south) -- (b.south |- g); \draw[farr] (gs) -- (d.north); \draw[farr] (d.south) -- (d.south |- h); \draw[farr] (hs) -- (m.north); \draw[farr] (s.north |- D.south) -- (s.north);
 \end{tikzpicture}

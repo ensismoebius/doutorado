@@ -27,26 +27,26 @@
 \node[startstop] (start) {Início};
 \node[proc, below=of start] (split)
     {{\sffamily\bfseries 1. separar os dados}\\[3pt]
-     treino: $\textcolor{cbBlue}{2},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{4},\ \textcolor{cbBlue}{6}$
-     \qquad teste: $\textcolor{cbVermillion}{5}$};
+     treino: $\textcolor{cbBlue}{\tn{ex.norm.tr.x1}},\ \textcolor{cbBlue}{\tn{ex.norm.tr.x2}},\ \textcolor{cbBlue}{\tn{ex.norm.tr.x3}},\ \textcolor{cbBlue}{\tn{ex.norm.tr.x4}}$
+     \qquad teste: $\textcolor{cbVermillion}{\tn{ex.norm.te.x}}$};
 \node[proc, below=of split] (fit)
     {{\sffamily\bfseries 2. ajustar somente com o treino}\\[3pt]
-     $\mu_j = (\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6})/4 = \textcolor{cbGreen}{4}$\\[2pt]
-     $\sqrt{\sigma_j^2+\varepsilon} \approx \sqrt{2} \approx \textcolor{cbPurple}{1{,}4142}$};
+     $\mu_j = (\textcolor{cbBlue}{\tn{ex.norm.tr.x1}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x2}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x3}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x4}})/\tn{ex.norm.tr.n} = \textcolor{cbGreen}{\tn{ex.norm.tr.mean}}$\\[2pt]
+     $\sqrt{\sigma_j^2+\varepsilon} \approx \sqrt{2} \approx \textcolor{cbPurple}{\tn{ex.norm.tr.std}}$};
 \node[proc, below=of fit] (applytrain)
-    {{\sffamily\bfseries 3. padronizar o treino:} $x' = (x - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142}$\\[3pt]
-     $\textcolor{cbBlue}{2} \to -1{,}4142$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{4} \to 0$ \quad $\textcolor{cbBlue}{6} \to 1{,}4142$};
+    {{\sffamily\bfseries 3. padronizar o treino:} $x' = (x - \textcolor{cbGreen}{\tn{ex.norm.tr.mean}})/\textcolor{cbPurple}{\tn{ex.norm.tr.std}}$\\[3pt]
+     $\textcolor{cbBlue}{\tn{ex.norm.tr.x1}} \to \tn{ex.norm.tr.z.lo}$ \quad $\textcolor{cbBlue}{\tn{ex.norm.tr.x2}} \to 0$ \quad $\textcolor{cbBlue}{\tn{ex.norm.tr.x3}} \to 0$ \quad $\textcolor{cbBlue}{\tn{ex.norm.tr.x4}} \to \tn{ex.norm.tr.z.hi}$};
 \node[proc, below=of applytrain] (applytest)
     {{\sffamily\bfseries 4. padronizar o teste com as mesmas constantes}\\[3pt]
-     $(\textcolor{cbVermillion}{5} - \textcolor{cbGreen}{4})/\textcolor{cbPurple}{1{,}4142} \approx 0{,}7071$};
+     $(\textcolor{cbVermillion}{\tn{ex.norm.te.x}} - \textcolor{cbGreen}{\tn{ex.norm.tr.mean}})/\textcolor{cbPurple}{\tn{ex.norm.tr.std}} \approx \tn{ex.norm.te.z}$};
 \node[startstop, below=of applytest] (stop) {Fim};
 
 \node[warn, right=of fit] (leak)
     {{\sffamily\bfseries vazamento:\\ ajustar com o teste junto}\\[3pt]
-     $\mu = (\textcolor{cbBlue}{2}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{4}+\textcolor{cbBlue}{6}+\textcolor{cbVermillion}{5})/5 = 4{,}2$\\[2pt]
-     $\sigma \approx 1{,}3266$\\[2pt]
-     $(\textcolor{cbVermillion}{5} - 4{,}2)/1{,}3266 \approx 0{,}6030$\\[2pt]
-     e não $0{,}7071$};
+     $\mu = (\textcolor{cbBlue}{\tn{ex.norm.tr.x1}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x2}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x3}}+\textcolor{cbBlue}{\tn{ex.norm.tr.x4}}+\textcolor{cbVermillion}{\tn{ex.norm.te.x}})/\tn{ex.norm.lk.n} = \tn{ex.norm.lk.mean}$\\[2pt]
+     $\sigma \approx \tn{ex.norm.lk.std}$\\[2pt]
+     $(\textcolor{cbVermillion}{\tn{ex.norm.te.x}} - \tn{ex.norm.lk.mean})/\tn{ex.norm.lk.std} \approx \tn{ex.norm.lk.te.z}$\\[2pt]
+     e não $\tn{ex.norm.te.z}$};
 
 \draw[arr] (start)      -- (split);
 \draw[arr] (split)      -- (fit);

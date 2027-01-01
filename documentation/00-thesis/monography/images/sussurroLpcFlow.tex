@@ -1,13 +1,13 @@
 % Disfonia simulada: sussurro quadro a quadro e mistura de mesma potência. Estilo comum dos
 % fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 1.0cm]
-\node[fstart] (start) {entradas: locução $x$ (44,1\,kHz) e nível $m$};
+\node[fstart] (start) {entradas: locução $x$ (\tn{base.coretto.voice.sample.rate.khz}\,kHz) e nível $m$};
 \node[fdec, below=of start] (loop) {\fttl{1. resta quadro?}};
 \node[fproc, below=0.8cm of loop] (frame)
-    {\fttl{2. quadro} 25\,ms, passo de 12,5\,ms, janela de Hann;\\ sorteia o ruído branco do quadro};
+    {\fttl{2. quadro} \tn{whisper.lpc.frame_ms}\,ms, passo de \tn{whisper.lpc.hop_ms}\,ms, janela de Hann;\\ sorteia o ruído branco do quadro};
 \node[fdec, below=of frame] (silent) {\fttl{3. silêncio?} quadro sem energia?};
 \node[fproc, below=0.8cm of silent] (lpc)
-    {\fttl{4. filtro do quadro} \ac{LPC} de ordem 46 (autocorrelação, Levinson--Durbin): o filtro $1/A(z)$};
+    {\fttl{4. filtro do quadro} \ac{LPC} de ordem \tn{whisper.lpc.order} (autocorrelação, Levinson--Durbin): o filtro $1/A(z)$};
 \node[fproc, below=of lpc] (synth)
     {\fttl{5. sussurro do quadro} ruído filtrado por $1/A(z)$, janela $\sqrt{\text{Hann}}$, escalado à energia do quadro; somado ao sussurro $w$};
 \node[fout, text width=3.8cm, right=of loop] (mix)

@@ -15,17 +15,17 @@ double margem(Vetor f, Locucao u)
 
 Veredito teste_da_margem(void)
 {
-    for (Locucao u : LOCUCOES) {                    /* 1974  */
+    for (Locucao u : LOCUCOES) {                    /* (*@\lstcom{\tn{aeinput.trials}}@*)  */
         double m = margem(limpa(u), u);
         d_ctrl[u] = margem(controle(u), u) - m;
-        d_sus[u]  = margem(sussurro_25(u), u) - m;
+        d_sus[u]  = margem(sussurro_(*@\lstnum{\tnen{whisper.lvl.1.pct}}@*)(u), u) - m;
     }
-    /* unidade: a media de cada um dos 15 locutores (t de     */
-    /* Student, 14 graus de liberdade)                        */
+    /* unidade: a media de cada um dos (*@\lstcom{\tn{base.coretto.subjects}}@*) locutores (t de     */
+    /* Student, (*@\lstcom{\tn{base.coretto.df}}@*) graus de liberdade)                        */
     Lista D_sus  = medias_por_locutor(d_sus);
     Lista D_ctrl = medias_por_locutor(d_ctrl);
-    Intervalo ic_sus  = t_95(D_sus);
-    Intervalo ic_ctrl = t_95(D_ctrl);
+    Intervalo ic_sus  = t_(*@\lstnum{\tnen{proto.confidence}}@*)(D_sus);
+    Intervalo ic_ctrl = t_(*@\lstnum{\tnen{proto.confidence}}@*)(D_ctrl);
     exige(ic_sus.alto < 0);   /* a regua precisa baixar a margem */
     double delta = abs(media(D_sus)) / 2;
     if (dentro(ic_ctrl, -delta, delta)) return TRANSPARENTE;

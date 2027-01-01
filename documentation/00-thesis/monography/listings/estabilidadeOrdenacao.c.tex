@@ -1,34 +1,34 @@
-\begin{lstlisting}[language=C, caption={Estabilidade da ordenação da Fase~00: cada configuração é pontuada de novo em 30 subconjuntos de locutores, e a ordenação é refeita em cada um.}, label={lst:estabilidadeOrdenacao}]
+\begin{lstlisting}[language=C, caption={Estabilidade da ordenação da Fase~00: cada configuração é pontuada de novo em \tn{p00.stability.subsets} subconjuntos de locutores, e a ordenação é refeita em cada um.}, label={lst:estabilidadeOrdenacao}]
 /* Os vetores sao os da base inteira (extraidos uma vez); so  */
 /* a pontuacao paraconsistente e refeita em cada subconjunto  */
 
 Lista subconjuntos(Amostras a)
 {
     Lista S = vazia();
-    for (Locutor l : LOCUTORES(a))      /* 15: deixa l de fora */
+    for (Locutor l : LOCUTORES(a))      /* (*@\lstcom{\tn{base.coretto.subjects}}@*): deixa l de fora */
         adiciona(&S, amostras_sem(a, l));
-    for (int r = 0; r < 3; r++) {       /* as dobras da Fase 01 */
-        /* 5 dobras por grupo (locutor), semente 42 + r      */
-        Dobras d = dobras_por_locutor(a, 5, 42 + r);
-        for (int f = 0; f < 5; f++)     /* 15: treino da dobra */
+    for (int r = 0; r < (*@\lstnum{\tnen{proto.reps}}@*); r++) {       /* as dobras da Fase 01 */
+        /* (*@\lstcom{\tn{proto.k}}@*) dobras por grupo (locutor), semente (*@\lstcom{\tn{proto.seed}}@*) + r      */
+        Dobras d = dobras_por_locutor(a, (*@\lstnum{\tnen{proto.k}}@*), (*@\lstnum{\tnen{proto.seed}}@*) + r);
+        for (int f = 0; f < (*@\lstnum{\tn{proto.k}}@*); f++)     /* (*@\lstcom{\tn{proto.measures}}@*): treino da dobra */
             adiciona(&S, d.treino[f]);
     }
-    return S;                           /* 30 subconjuntos     */
+    return S;                           /* (*@\lstcom{\tn{p00.stability.subsets}}@*) subconjuntos     */
 }
 
 void estabilidade(Sinal s)
 {
     Lista S = subconjuntos(AMOSTRAS(s));
     for (Config c : CONFIGS(s))
-        for (int k = 0; k < 30; k++)   /* media das 3 repeticoes */
+        for (int k = 0; k < (*@\lstnum{\tn{p00.stability.subsets}}@*); k++)   /* media das (*@\lstcom{\tn{proto.reps}}@*) repeticoes */
             d_sub[c][k] = d_penalizado(vetores(c), S.item[k]);
     Config v = vencedor_base_inteira(s);
-    for (int k = 0; k < 30; k++) {
+    for (int k = 0; k < (*@\lstnum{\tn{p00.stability.subsets}}@*); k++) {
         vencedor_sub[k] = argmin_c(d_sub[c][k]);
         posicao_de_v[k] = 1 + conta(c : d_sub[c][k] < d_sub[v][k]);
     }
-    /* Relatado: desvio de d_pen nos 15 "deixa um de fora";    */
-    /* em quantas das 15 dobras v seria o escolhido; a pior    */
+    /* Relatado: desvio de d_pen nos (*@\lstcom{\tn{base.coretto.subjects}}@*) "deixa um de fora";    */
+    /* em quantas das (*@\lstcom{\tn{proto.measures}}@*) dobras v seria o escolhido; a pior    */
     /* posicao de v; quantos outros vencem algum subconjunto   */
 }
 \end{lstlisting}

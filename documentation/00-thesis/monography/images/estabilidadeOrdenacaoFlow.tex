@@ -2,18 +2,18 @@
 \begin{tikzpicture}[node distance=0.45cm and 1.0cm]
 \node[fstart] (start) {entrada: vetores de todas as configurações\\ do sinal (base inteira)};
 \node[fproc, text width=4.6cm, below left=0.8cm and -1.0cm of start] (loso)
-    {\fttl{1a. deixa um de fora} 15 subconjuntos que deixam\\ um locutor de fora};
+    {\fttl{1a. deixa um de fora} \tn{base.coretto.subjects} subconjuntos que deixam\\ um locutor de fora};
 \node[fproc, text width=4.6cm, below right=0.8cm and -1.0cm of start] (folds)
-    {\fttl{1b. treinos da Fase~01} 15 conjuntos de treino das dobras\\ (5 dobras $\times$ 3 repetições)};
+    {\fttl{1b. treinos da Fase~01} \tn{proto.measures} conjuntos de treino das dobras\\ (\tn{proto.k} dobras $\times$ \tn{proto.reps} repetições)};
 \path (loso.south) -- (folds.south) coordinate[pos=0.5] (mid);
-\node[fproc, anchor=north, text width=10.0cm] (all) at ($(mid)+(0,-0.7cm)$) {\fttl{2. juntar} 30 subconjuntos de locutores};
+\node[fproc, anchor=north, text width=10.0cm] (all) at ($(mid)+(0,-0.7cm)$) {\fttl{2. juntar} \tn{p00.stability.subsets} subconjuntos de locutores};
 \node[fdec, below=of all] (loop) {\fttl{3. resta subconjunto?}};
 \node[fproc, below=0.8cm of loop] (score)
     {\fttl{4. ordenação refeita} só os locutores do subconjunto: $D_{\text{penalizado}}$ de cada configuração};
 \node[fproc, below=of score] (record)
     {\fttl{5. anotação} o vencedor do subconjunto e a posição nele do vencedor da base inteira};
 \node[fout, text width=4.0cm, right=of loop] (report)
-    {\fttl{6. relato} desvio nos 15 ``deixa um de fora'', vitórias nas 15 dobras, pior posição};
+    {\fttl{6. relato} desvio nos \tn{base.coretto.subjects} ``deixa um de fora'', vitórias nas \tn{proto.measures} dobras, pior posição};
 \node[fstart, below=of report] (stop) {saída: quão estável\\ é a escolha};
 
 \draw[farr] (start) -| (loso);

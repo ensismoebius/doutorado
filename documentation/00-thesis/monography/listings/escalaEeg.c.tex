@@ -1,7 +1,7 @@
 \begin{lstlisting}[language=C, caption={Agrupamento das sub-bandas pela escala (\autoref{eq:binEscala}) e o teste de que, no EEG, Bark e Mel reproduzem a escala linear: primeiro pelos intervalos, depois pelos resultados de uma Fase~00 anterior.}, label={lst:escalaEeg}]
 /* S(f): bark(f) = 13 atan(0,00076 f) + 3,5 atan((f/7500)^2)  */
 /*       mel(f)  = 2595 log10(1 + f/700)                      */
-/* B = 24 (Bark) ou 20 (Mel); K = 2^L sub-bandas, de 1 a K    */
+/* B = (*@\lstcom{\tn{scale.bins.bark}}@*) (Bark) ou (*@\lstcom{\tn{scale.bins.mel}}@*) (Mel); K = 2^L sub-bandas, de 1 a K    */
 
 void agrupa(double f_nyq, int K, Escala S, int B, int iv[])
 {
@@ -16,24 +16,24 @@ void agrupa(double f_nyq, int K, Escala S, int B, int iv[])
 
 void teste_escala_eeg(void)
 {
-    /* 1) pelos intervalos: EEG (f_Nyq = 512 Hz), niveis 1 a 4 */
-    for (int L = 1; L <= 4; L++)
+    /* 1) pelos intervalos: EEG (f_Nyq = (*@\lstcom{\tn{dtwpt.eeg.nyquist}}@*) Hz), niveis 1 a (*@\lstcom{\tn{scale.eeg.equal.max}}@*) */
+    for (int L = 1; L <= (*@\lstnum{\tnen{scale.eeg.equal.max}}@*); L++)
         for (Escala S in {BARK, MEL}) {
-            agrupa(512.0, 1 << L, S, B(S), iv);
+            agrupa((*@\lstnum{\tnen{dtwpt.eeg.nyquist}}@*).0, 1 << L, S, B(S), iv);
             /* todos distintos -> um grupo por sub-banda,     */
             /* os mesmos grupos da escala linear              */
             igual_linear[L][S] = todos_distintos(iv, 1 << L);
         }
-    /* 2) pelos resultados de uma Fase 00 anterior (nivel 4), */
-    /*    em que o EEG ainda usava as tres escalas: 46 pares  */
+    /* 2) pelos resultados de uma Fase 00 anterior (nivel (*@\lstcom{\tn{proto.level4}}@*)), */
+    /*    em que o EEG ainda usava as tres escalas: (*@\lstcom{\tn{hist.eeg_scales.pairs}}@*) pares  */
     /*    wavelet x categoria                                 */
     int iguais = 0;
-    for (int i = 0; i < 46; i++) {
+    for (int i = 0; i < (*@\lstnum{\tnen{hist.eeg_scales.pairs}}@*); i++) {
         double dl = d_10(PAR[i], LINEAR);
         if (igual_ate_arredondamento(d_10(PAR[i], BARK), dl) &&
             igual_ate_arredondamento(d_10(PAR[i], MEL),  dl))
             iguais++;
     }
-    /* iguais == 46 -> no EEG so a escala linear e usada      */
+    /* iguais == (*@\lstcom{\tn{hist.eeg_scales.pairs}}@*) -> no EEG so a escala linear e usada      */
 }
 \end{lstlisting}

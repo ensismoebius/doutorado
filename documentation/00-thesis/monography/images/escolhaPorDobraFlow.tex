@@ -12,10 +12,10 @@
 		\pgfmathsetmacro{\px}{3.05 + \g*2.12 + \i*0.65}
 		\foreach \st [count=\k from 0] in {#2} {\ifnum\k=\g \node[\st] at (\px,#1) {S\s};\fi}}}}
 \node[ttl] at (0,1.2) {1. Sortear os locutores};
-\node[lab,align=left] at (0,0) {5 grupos de\\[-2pt]3 locutores};
+\node[lab,align=left] at (0,0) {teste e quatro\\[-2pt]grupos de treino};
 \linha{0}{sorted,sorted,sorted,sorted,sorted}
-\draw[decorate,decoration={brace,amplitude=4pt},cbVermillion,thick] (2.72,0.32) -- (4.68,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbVermillion]{3 locutores de teste};
-\draw[decorate,decoration={brace,amplitude=4pt},cbBlue,thick] (4.84,0.32) -- (13.16,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbBlue]{12 locutores de treino};
+\draw[decorate,decoration={brace,amplitude=4pt},cbVermillion,thick] (2.72,0.32) -- (4.68,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbVermillion]{\tn{proto.coretto.test} locutores de teste};
+\draw[decorate,decoration={brace,amplitude=4pt},cbBlue,thick] (4.84,0.32) -- (13.16,0.32) node[midway,above=4pt,font=\sffamily\footnotesize\bfseries,text=cbBlue]{\tn{proto.coretto.train} locutores de treino};
 \node[ttl] at (0,-0.85) {2. Escolher a configuração com os locutores de treino};
 \node[val,align=center,font=\sffamily\scriptsize] at (14.05,-0.72) {EER da\\[-2pt]configuração\\[-2pt]inicial}; \node[val,align=center,font=\sffamily\scriptsize] at (16.0,-0.72) {EER da\\[-2pt]configuração\\[-2pt]escolhida};
 \foreach \r/\y/\a/\b/\stl in {1/-1.5/{\tn{pool.ex.initial.r1}}/{\tn{pool.ex.chosen.r1}}/{no,av,tr,tr,tr}, 2/-2.1/{\tn{pool.ex.initial.r2}}/{\tn{pool.ex.chosen.r2}}/{no,tr,av,tr,tr}, 3/-2.7/{\tn{pool.ex.initial.r3}}/{\tn{pool.ex.chosen.r3}}/{no,tr,tr,av,tr}, 4/-3.3/{\tn{pool.ex.initial.r4}}/{\tn{pool.ex.chosen.r4}}/{no,tr,tr,tr,av}} {
@@ -24,10 +24,10 @@
 \draw[black!50] (13.45,-3.62) -- (16.75,-3.62);
 \node[anchor=east,font=\sffamily\footnotesize] at (13.35,-3.9) {EER médio das quatro rodadas; a configuração com o menor é escolhida};
 \node[vb] at (14.05,-3.9) {\tn{pool.ex.initial.mean}}; \node[vb,fill=cbGreen!35,rounded corners=2pt,inner sep=2pt] at (16.0,-3.9) {\tn{pool.ex.chosen.mean}};
-\node[ttl] at (0,-4.65) {3. Treinar a rede final com os 12 locutores de treino};
+\node[ttl] at (0,-4.65) {3. Treinar a rede final com os \tn{proto.coretto.train} locutores de treino};
 \node[lab] at (0,-5.2) {treino final};
 \linha{-5.2}{no,tr,tr,tr,tr}
-\node[ttl] at (0,-5.95) {4. Medir o EER com os 3 locutores de teste};
+\node[ttl] at (0,-5.95) {4. Medir o EER com os \tn{proto.coretto.test} locutores de teste};
 \node[lab] at (0,-6.5) {avaliação única};
 \linha{-6.5}{av,no,no,no,no}
 \node[vb] at (14.05,-6.5) {\tn{pool.ex.initial.test}}; \node[vb] at (16.0,-6.5) {\tn{pool.ex.chosen.test}};

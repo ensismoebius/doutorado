@@ -5,7 +5,7 @@
 /*            uma reimplementacao                             */
 /* mede(): Praat, o mesmo programa para a voz original e a    */
 /*         degradada, no maior trecho vozeado da original     */
-/*         (30 ms aparados em cada ponta)                     */
+/*         ((*@\lstcom{\tn{cal.trim.ms}}@*) ms aparados em cada ponta)                     */
 
 double calibra(Parametro p, double alvo)
 {
@@ -20,7 +20,7 @@ double calibra(Parametro p, double alvo)
     int dentro = 0;
     for (Voz v : VOZES)                 /* reaplicado, voz a voz */
         dentro += abs(mede(degrada(v, p, pedido)) - alvo)
-                  <= TOLERANCIA * alvo;           /* 15 %      */
+                  <= TOLERANCIA * alvo;           /* (*@\lstcom{\tn{cal.tolerance.pct}}@*) %      */
     relata(p, alvo, pedido, dentro, tamanho(VOZES));
     return pedido;  /* alvo nao atingido: relatado, nao forcado */
 }

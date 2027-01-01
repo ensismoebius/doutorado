@@ -1,18 +1,18 @@
 % Perfis de disfonia por edição da fonte (WORLD). Estilo comum dos fluxogramas (visualStyle.tex).
 \begin{tikzpicture}[node distance=0.45cm and 0.8cm]
-\node[fstart] (start) {entrada: uma base; a voz original passa pelo WORLD:\\ controle (sem edição) e os 14 níveis};
+\node[fstart] (start) {entrada: uma base; a voz original passa pelo WORLD:\\ controle (sem edição) e os \tn{world.levels} níveis};
 \node[fproc, text width=5.0cm, below=of start] (diff)
     {\fttl{A1. diferença} para cada locução, margem(nível) $-$ margem(controle)};
 \node[fproc, text width=5.0cm, below=of diff] (test)
-    {\fttl{A2. teste} média por locutor; $t$ bilateral contra 0; Holm sobre os 14 níveis da base};
-\node[fdec, below=of test] (sig) {\fttl{A3. significativo?} $p_{\text{Holm}} < 0{,}05$?};
+    {\fttl{A2. teste} média por locutor; $t$ bilateral contra 0; Holm sobre os \tn{world.levels} níveis da base};
+\node[fdec, below=of test] (sig) {\fttl{A3. significativo?} $p_{\text{Holm}} < \tn{proto.alpha}$?};
 \node[fout, text width=3.4cm, right=of sig] (no) {\fttl{sem efeito} o nível não altera a identidade além da ressíntese};
 \node[fproc, text width=5.0cm, below=0.7cm of sig] (yes) {\fttl{A4. efeito} o nível altera a identidade além da ressíntese (sobe ou desce)};
 \node[fdec, below=of yes] (rep) {\fttl{A5. replica?} também na outra\\ base, mesmo sinal?};
 \node[fstart, right=of rep] (onlyone) {só nesta base:\\ não replica};
 \node[fstart, below=of rep] (replicates) {replica};
 \node[fout, left=of test, text width=3.6cm] (partb)
-    {\fttl{B. parte descritiva} EER de cada nível contra o controle da mesma fonte e cenário, $t$ corrigido, Holm sobre 28};
+    {\fttl{B. parte descritiva} EER de cada nível contra o controle da mesma fonte e cenário, $t$ corrigido, Holm sobre \tn{world.pf.eer.family}};
 
 \draw[farr] (start) -- (diff);
 \draw[farr] (start) -| (partb);

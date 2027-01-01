@@ -1,11 +1,11 @@
 \begin{lstlisting}[language=C, caption={Conferência da base de \citeonline{10.1117/12.2255697}: contra as contagens do artigo e, tentativa a tentativa, contra a cópia independente do EEG.}, label={lst:conferenciaCoretto}]
 /* Etapa 1: contra o artigo (coretto_verify_paper.py)       */
-/* TABELA: as Tabelas 3 e 4 transcritas, 330 contagens       */
+/* TABELA: as Tabelas 3 e 4 transcritas, (*@\lstcom{\tn{base.coretto.paper.cells}}@*) contagens       */
 exige(somas_iguais_aos_totais_impressos(TABELA)); /* digitacao */
 for (Contagem k : TABELA) {         /* locutor, modal., estim. */
     if (k == DECLARADA) {            /* so S01, pronunciada, /o/ */
         exige(conta(k) != TABELA[k]);        /* senao: obsoleta */
-        exige(conta(k) == 11);               /* a declarada     */
+        exige(conta(k) == (*@\lstnum{\tnen{proto.stimuli}}@*));               /* a declarada     */
         exige(linhas_distintas(k) && blocos_distintos(k));
     } else
         exige(conta(k) == TABELA[k]);
@@ -17,11 +17,11 @@ grava_selo_artigo(sha256(base));
 /* (scripts/data/coretto_verify_mirror.py)                    */
 int iguais = 0, total = 0;
 for (Locutor l : LOCUTORES) {
-    Matriz M = le_mat(copia_zenodo(l)); /* 6 x 4096 + 3 rotulos */
+    Matriz M = le_mat(copia_zenodo(l)); /* (*@\lstcom{\tn{base.coretto.eeg.channels}}@*) x (*@\lstcom{\tn{base.coretto.eeg.channel.samples}}@*) + 3 rotulos */
     for (int r = 0; r < linhas(M); r++, total++) {
         exige(na_base_uma_vez(l, r));   /* nem falta, nem dobra */
         bool ok = true;
-        for (int c = 0; c < 6; c++)     /* F3 F4 C3 C4 P3 P4    */
+        for (int c = 0; c < (*@\lstnum{\tnen{base.coretto.eeg.channels}}@*); c++)     /* F3 F4 C3 C4 P3 P4    */
             /* a base guarda float32: arredonda e exige == */
             ok &= base_canal(l, r, c) == float32(canal(M, r, c));
         ok &= rotulos_base(l, r) == rotulos(M, r); /* mod., est., */

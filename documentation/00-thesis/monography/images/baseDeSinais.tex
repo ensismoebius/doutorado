@@ -62,23 +62,23 @@
 %% EEG matrix row
 \node[sigblock, anchor=west, minimum width=4.8cm] (eegsig)
     at (4.7, -3.20)
-    {Sinal EEG \\ \tiny $6 \times 4096 = 24576$ col.};
+    {Sinal EEG \\ \tiny $\tn{base.coretto.eeg.channels} \times \tn{base.coretto.eeg.channel.samples} = \tn{base.coretto.eeg.total_samples}$ col.};
 \node[lbl, below=0.03cm of eegsig.south, anchor=north]
     {\tiny F3\;F4\;C3\;C4\;P3\;P4};
 \node[metablock, anchor=west, minimum width=0.80cm] (eegmode) at (eegsig.east) {modo};
 \node[metablock, anchor=west, minimum width=0.80cm] (eegstim) at (eegmode.east) {est.};
 \node[metablock, anchor=west, minimum width=1.00cm] (eegblink) at (eegstim.east) {pisc.};
 \node[lbl, above=0.04cm of eegsig.north west, anchor=south west]
-    {linha\,$=$\,1 trial (4\,s)};
+    {linha\,$=$\,1 trial (\tn{base.coretto.voice.seconds}\,s)};
 
 %% Audio matrix row
 \node[sigblock, anchor=west, minimum width=4.8cm] (audiosig)
     at (4.7, -5.20)
-    {Sinal de áudio \\ \tiny $176400$ colunas};
+    {Sinal de áudio \\ \tiny $\tn{base.coretto.voice.window.samples}$ colunas};
 \node[metablock, anchor=west, minimum width=0.80cm] (audiostim) at (audiosig.east) {est.};
 \node[refblock, anchor=west, minimum width=2.50cm] (audioidx) at (audiostim.east) {índice EEG};
 \node[lbl, above=0.04cm of audiosig.north west, anchor=south west]
-    {linha\,$=$\,1 trial (4\,s)};
+    {linha\,$=$\,1 trial (\tn{base.coretto.voice.seconds}\,s)};
 
 %% Arrows: .mat files → matrix rows
 \draw[arr] (s01eeg.east) to[out=0,in=180] (eegsig.west);

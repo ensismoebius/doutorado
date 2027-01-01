@@ -43,7 +43,7 @@
 			\bottomrule
 			\endlastfoot
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 00\_thesis\_\allowbreak generate\_\allowbreak profiles.py} & Escreve os arquivos de configuração (``perfis'', em \ac{JSON}) das duas fases, da replicação e da disfonia simulada, e a lista que os declara; os perfis por dobra levam os candidatos e as combinações de hiperparâmetros, e os da configuração fixa, os vencedores da Fase~00 e a calibração da disfonia, lidos dos resultados, sem valor provisório; um teste automatizado recusa um perfil que a lista não declare. \\
-			\raggedright\texttt{.wiki/\allowbreak Experiments/\allowbreak Thesis-\allowbreak Per-\allowbreak Fold-\allowbreak Protocol.md} & O pré-registro do protocolo por dobra (\autoref{sec:fase01}): a regra, escrita antes da execução desta rodada por dobra, depois de ajustes anteriores feitos na mesma base, e as emendas datadas, cada uma antes da execução que ela afeta. \\
+			\raggedright\texttt{.wiki/\allowbreak Experiments/\allowbreak Thesis-\allowbreak Per-\allowbreak Fold-\allowbreak Protocol.md} & O protocolo por dobra (\autoref{sec:fase01}): a regra de escolha do extrator e da rede, os testes e as datas de cada mudança. \\
 			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/} & Os perfis. Cada experimento tem uma pasta aqui, e os resultados dele ficam na pasta de mesmo nome em \texttt{results/\allowbreak thesis/} (\autoref{tab:diretoriosExecucao}). \\
 			\raggedright\texttt{thesis} (programa C++) & Executa um perfil: carrega a base, extrai as características, pontua pela engenharia paraconsistente (Fase~00) ou treina e avalia o classificador (Fase~01). Num perfil por dobra, faz em cada dobra a ordenação dos candidatos, a busca interna e o retreino (\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak lib/\allowbreak src/\allowbreak ThesisPerFold.cpp}) e grava as escolhas da dobra junto com o resultado. Quando a rede da dobra já foi escolhida e treinada em \texttt{pfneuron/} ou \texttt{pfskip/}, o programa carrega esse modelo e apenas calcula as pontuações e as métricas. \\
 			\raggedright\texttt{thesis -{}-warm-feature-cache}; \texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak thesis\_warm\_\allowbreak feature\_\allowbreak cache.sbatch} & Calcula uma vez as características manuais de cada sinal e as guarda num cache em disco, que as execuções por dobra só leem; a chave do cache inclui a revisão do código e uma impressão digital dos dados, e uma entrada ausente interrompe a execução em vez de recalculá-la. \\
@@ -61,7 +61,7 @@
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak biomex\_\allowbreak inventory.py} & Lista cada gravação de cada pasta da BIOMEX-DB e aponta as que não seguem o protocolo. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak biomex\_\allowbreak to\_\allowbreak sqlite.py} & Converte a BIOMEX-DB (\autoref{sec:biomex}): regra de inclusão, filtro, reamostragem para as taxas da outra base e pareamento. \\
 			\raggedright\texttt{scripts/\allowbreak data/\allowbreak biomex\_\allowbreak verify.py} & Confere a base convertida contra as exportações CSV, a Tabela~1 de \citeonline{morenorodriguez2021biomex} e os arquivos originais, reimplementando as regras de inclusão e de margem; grava o selo sem o qual a base não é enviada para execução. \\
-			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak pfbiomex/}, \texttt{biomex/} & Os perfis da replicação na BIOMEX-DB: por dobra, com o método congelado, e na configuração fixa, com os vencedores da Fase~00 congelados em \texttt{results/\allowbreak thesis/\allowbreak biomex/\allowbreak coretto\_\allowbreak phase00\_\allowbreak winners\_\allowbreak frozen.json}. \\
+			\raggedright\texttt{src/\allowbreak experiments/\allowbreak thesis/\allowbreak profiles/\allowbreak pfbiomex/}, \texttt{biomex/} & Os perfis da replicação na BIOMEX-DB: por dobra, com o mesmo método da outra base, e na configuração fixa, com os vencedores da Fase~00 guardados em \texttt{results/\allowbreak thesis/\allowbreak biomex/\allowbreak coretto\_\allowbreak phase00\_\allowbreak winners\_\allowbreak frozen.json}. \\
 			\raggedright\texttt{scripts/\allowbreak analysis/\allowbreak thesis\_base\_\allowbreak facts.py} & Lê das duas bases e dos dois selos os números da \autoref{sec:conferenciaCoretto} e da \autoref{sec:biomex}. \\
 			\raggedright\texttt{scripts/\allowbreak pipeline/\allowbreak thesis/\allowbreak 11\_thesis\_\allowbreak pfbiomex\_\allowbreak significance.sh}, \texttt{04\_thesis\_\allowbreak biomex\_\allowbreak significance.sh} & Executam os testes de significância da replicação na BIOMEX-DB, os mesmos da base de \citeonline{10.1117/12.2255697}, declarados antes da execução, nos dois protocolos. \\
 			\raggedright\texttt{scripts/\allowbreak lib/\allowbreak thesis\_\allowbreak dysphonia\_\allowbreak lib.py} & Compila o mesmo código C++ da disfonia simulada que o programa \texttt{thesis} usa, com o vocoder WORLD, para que a calibração e a verificação das bases o chamem a partir de Python. \\
@@ -275,7 +275,9 @@
 			\texttt{p00probe/} & Sonda dos níveis altos da \ac{DTWPT} numa só configuração (\autoref{sec:nivelDtwpt}) & \tn{layout.p00probe.profiles} & \tn{layout.p00probe.runs} & \tn{layout.p00probe.models} & \texttt{\tn{layout.p00probe.commit}} \\
 			\texttt{p00frm/} & Janela inteira contra quadros curtos (\autoref{sec:quadrosDtwpt}) & \tn{layout.p00frm.profiles} & \tn{layout.p00frm.runs} & \tn{layout.p00frm.models} & \texttt{\tn{layout.p00frm.commit}\newline /\tn{layout.p00frm.tree}} \\
 			\texttt{p00neuron/} & Outros neurônios no \ac{SNN}-AE, base inteira (\autoref{sec:aeQualidade}) & \tn{layout.p00neuron.profiles} & \tn{layout.p00neuron.runs} & \tn{layout.p00neuron.models} & \texttt{\tn{layout.p00neuron.commit}\newline /\tn{layout.p00neuron.tree}} \\
+			\texttt{p00depth/} & \textit{Autoencoders} com mais camadas no codificador, base inteira (\autoref{sec:testeProfundidadeAe}) & \tn{layout.p00depth.profiles} & \tn{layout.p00depth.runs} & \tn{layout.p00depth.models} & \texttt{\tn{layout.p00depth.commit}\newline /\tn{layout.p00depth.tree}} \\
 			\texttt{perfold/} & Fase~01 pelo protocolo por dobra, resultado principal (\autoref{chap:testsResults:sec:Fase01}) & \tn{layout.perfold.profiles} & \tn{layout.perfold.runs} & \tn{layout.perfold.models} & \texttt{\tn{layout.perfold.trained.commit}\newline /\tn{layout.perfold.trained.tree}}\newline \texttt{\tn{layout.perfold.commit}\newline /\tn{layout.perfold.tree}} \\
+			\texttt{pfae/} & Escolha do \textit{autoencoder} em cada dobra, com os de mais camadas entre os candidatos (\autoref{sec:testeProfundidadeAe}) & \tn{layout.pfae.profiles} & \tn{layout.pfae.runs} & \tn{layout.pfae.models} & \texttt{\tn{layout.pfae.commit}\newline /\tn{layout.pfae.tree}} \\
 			\texttt{pfneuron/} & Alternativas das redes, por dobra (\autoref{sec:ablacaoRedes}) & \tn{layout.pfneuron.profiles} & \tn{layout.pfneuron.runs} & \tn{layout.pfneuron.models} & \texttt{\tn{layout.pfneuron.commit}\newline /\tn{layout.pfneuron.tree}} \\
 			\texttt{pfskip/} & Conexões residuais e número de blocos, por dobra (\autoref{sec:resConexaoResidual}) & \tn{layout.pfskip.profiles} & \tn{layout.pfskip.runs} & \tn{layout.pfskip.models} & \texttt{\tn{layout.pfskip.other.commit}\newline /\tn{layout.pfskip.other.tree}}\newline \texttt{\tn{layout.pfskip.commit}\newline /\tn{layout.pfskip.tree}} \\
 			\texttt{pflvl4/} & \ac{EEG} no nível~\tn{proto.level4} da \ac{DTWPT}, por dobra (\autoref{sec:nivelEer}) & \tn{layout.pflvl4.profiles} & \tn{layout.pflvl4.runs} & \tn{layout.pflvl4.models} & \texttt{\tn{layout.pflvl4.commit}\newline /\tn{layout.pflvl4.tree}} \\
@@ -283,6 +285,7 @@
 			\texttt{pfbiomex/} & Replicação na BIOMEX-DB, por dobra (\autoref{sec:resultadosBiomex}) & \tn{layout.pfbiomex.profiles} & \tn{layout.pfbiomex.runs} & \tn{layout.pfbiomex.models} & \texttt{\tn{layout.pfbiomex.trained.commit}\newline /\tn{layout.pfbiomex.trained.tree}}\newline \texttt{\tn{layout.pfbiomex.commit}\newline /\tn{layout.pfbiomex.tree}} \\
 			\texttt{biomex/} & Replicação na BIOMEX-DB, configuração fixa (\autoref{sec:resultadosBiomex}) & \tn{layout.biomex.profiles} & \tn{layout.biomex.runs} & \tn{layout.biomex.models} & \texttt{\tn{layout.biomex.commit}\newline /\tn{layout.biomex.tree}} \\
 			\texttt{pilot/} & Piloto de identidade da ressíntese (\autoref{sec:disfoniaSimulada}) & \tn{layout.pilot.profiles} & \tn{layout.pilot.runs} & \tn{layout.pilot.models} & \texttt{\tn{layout.pilot.commit}} \\
+			\texttt{pfext/} & Voz sussurrada com cada tipo de extrator, nas duas bases (\autoref{sec:resExtratorSussurro}) & \tn{layout.pfext.profiles} & \tn{layout.pfext.runs} & \tn{layout.pfext.models} & \texttt{\tn{layout.pfext.commit}\newline /\tn{layout.pfext.tree}} \\
 			\texttt{pfworld/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfworld.profiles} & \tn{layout.pfworld.runs} & \tn{layout.pfworld.models} & \texttt{\tn{layout.pfworld.commit}\newline /\tn{layout.pfworld.tree}} \\
 			\texttt{pfbxworld/} & Disfonia por edição da fonte, BIOMEX-DB, por dobra (\autoref{sec:resultadosWorld}) & \tn{layout.pfbxworld.profiles} & \tn{layout.pfbxworld.runs} & \tn{layout.pfbxworld.models} & \texttt{\tn{layout.pfbxworld.commit}\newline /\tn{layout.pfbxworld.tree}} \\
 			\texttt{world/} & Disfonia por edição da fonte, base de \citeonline{10.1117/12.2255697}, configuração fixa (\autoref{sec:resultadosWorld}) & \tn{layout.world.profiles} & \tn{layout.world.runs} & \tn{layout.world.models} & \texttt{\tn{layout.world.commit}\newline /\tn{layout.world.tree}} \\
@@ -296,19 +299,26 @@
 		\texttt{phase00/\allowbreak winners.json} e \texttt{winner\_\allowbreak stability.csv}, os vencedores da
 		Fase~00 e a sua estabilidade, lidos pelo gerador de perfis;
 		\texttt{biomex/\allowbreak coretto\_\allowbreak phase00\_\allowbreak winners\_\allowbreak frozen.json}, os
-		vencedores congelados para a replicação; \texttt{pilot/\allowbreak pilot\_\allowbreak verdict.json}, o
+		vencedores usados na replicação; \texttt{pilot/\allowbreak pilot\_\allowbreak verdict.json}, o
 		veredito do piloto; \texttt{dysphonia\_\allowbreak calibration/}, a calibração da disfonia
 		(\texttt{calibration.json}) e as medidas do Praat que a sustentam
 		(\texttt{measurements.csv}); \texttt{identity\_\allowbreak margin/} e
 		\texttt{world\_\allowbreak margin/}, os vetores de características limpos e degradados
 		que as margens de verificação leem; \texttt{world\_\allowbreak analysis/}, as análises do
 		experimento com o WORLD; \texttt{pftdbn\_\allowbreak report/}, o relatório da ablação da
-		\ac{TDBN} (\autoref{sec:resAblacaoTdbn}); \texttt{ablation\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale/}, as medidas
-		de cada dobra da ablação do fator de escala $s$ (\autoref{sec:resAblacaoLrBiofisico}), o único
-		desses arquivos que vem de treinos próprios; \texttt{response\_\allowbreak time/}, os tempos medidos no
-		Raspberry Pi~3 (\autoref{sec:resTempoResposta}); e, na raiz, \texttt{base\_\allowbreak facts.csv}, \texttt{eeg\_\allowbreak band\_\allowbreak power.csv},
-		\texttt{eeg\_\allowbreak level\_\allowbreak effect.csv} e \texttt{ae\_\allowbreak input\_\allowbreak reference.csv}, as medidas das bases,
-		do \ac{EEG} e da entrada dos \textit{autoencoders}.\par}
+		\ac{TDBN} (\autoref{sec:resAblacaoTdbn}); \texttt{pfskip\_\allowbreak report/}, o das conexões residuais
+		(\autoref{sec:resConexaoResidual}); \texttt{pfext\_\allowbreak report/}, o dos extratores com voz sussurrada
+		(\autoref{sec:resExtratorSussurro}); \texttt{snorm\_\allowbreak report/}, o da normalização da pontuação
+		(\autoref{sec:resNormPontuacao}); \texttt{pool\_\allowbreak choice/}, a configuração da rede que cada dobra escolheu
+		(\autoref{sec:ablacaoRedes}); \texttt{authentication\_\allowbreak example/}, os valores do exemplo de autenticação;
+		\texttt{response\_\allowbreak time/}, os tempos medidos no Raspberry Pi~3 (\autoref{sec:resTempoResposta});
+		e, com ajustes ou treinos próprios, \texttt{ablation\_\allowbreak snn\_\allowbreak lr\_\allowbreak scale/},
+		a ablação do fator de escala $s$ (\autoref{sec:resAblacaoLrBiofisico}), \texttt{ubm\_\allowbreak reference/}, a referência
+		clássica para a voz (\autoref{sec:resUbmReferencia}), e \texttt{pca\_\allowbreak sizes/}, a \ac{PCA} com vetores de vários
+		tamanhos (\autoref{sec:vetoresCurtos}). Na raiz ficam \texttt{base\_\allowbreak facts.csv}, \texttt{eeg\_\allowbreak band\_\allowbreak power.csv},
+		\texttt{eeg\_\allowbreak level\_\allowbreak effect.csv}, \texttt{ae\_\allowbreak input\_\allowbreak reference.csv},
+		\texttt{log\_\allowbreak floor\_\allowbreak effect.csv} e \texttt{initial\_\allowbreak firing\_\allowbreak rate.csv}, as medidas das bases, do \ac{EEG},
+		da entrada dos \textit{autoencoders}, da constante do logaritmo nos coeficientes cepstrais e dos disparos no início do treino.\par}
 
 		\subsection{A revisão do código de cada execução}
 		\label{sec:revisaoCodigo}
@@ -341,11 +351,11 @@
 		tinha alterações não registradas quando o código foi enviado. Isso ocorreu em
 		\tn{layout.total.dirty} dos \tn{layout.total.dirs} diretórios da
 		\autoref{tab:diretoriosExecucao}. Nesses casos, a impressão digital identifica o código
-		exato, mas o \textit{commit} só garante o ponto de partida. Em \texttt{pftdbn/}, a
-		comparação do SHA-256 de cada arquivo-fonte e de configuração da compilação enviado ao
-		aglomerado com o do \textit{commit} não encontrou diferença: o código é o do
-		\textit{commit}, e a alteração não registrada estava em outros arquivos. Nos demais
-		diretórios marcados, o código exato não pode ser recuperado do histórico. Dois diretórios guardam a revisão de outro modo. A sonda dos
+		exato, mas o \textit{commit} só garante o ponto de partida. Nos diretórios \texttt{perfold/},
+		\texttt{pfbiomex/}, \texttt{pfworld/} e \texttt{pfbxworld/}, o código é o do \textit{commit} \texttt{\tn{layout.recovered.commit}} com um
+		único arquivo trocado, \texttt{thesis\_\allowbreak pool\_\allowbreak units.py}, na versão do \textit{commit} \texttt{\tn{layout.recovered.file.commit}}:
+		com essa troca, a impressão digital calculada a partir do histórico é igual à da tabela. Em \texttt{p00lvle/} e na sonda dos níveis altos,
+		o código exato não pode ser recuperado do histórico. Dois diretórios guardam a revisão de outro modo. A sonda dos
 		níveis altos registra o \textit{commit} e a marca, sem a impressão digital, nos seus
 		arquivos \texttt{probe\_status/}. O piloto de identidade não tem marcador; a tabela dá o
 		\textit{commit} que registrou os seus resultados.
@@ -908,7 +918,7 @@
 				Leitura do código do \ac{SNN}-AE & erro em cada passo de tempo, erro na média da reconstrução e reconstrução a partir da média do código & média do código nos passos de tempo \\
 				Neurônio do decodificador do \ac{SNN}-AE & neurônio \ac{LIF} e ReLU com vazamento & ReLU com vazamento \\
 				Pesos iniciais & inicialização de Xavier e de He & Xavier, nos dois \textit{autoencoders} \\
-				Início da contagem da parada antecipada & níveis de erro abaixo do erro do preditor da média & contagem só depois de um erro 10\% menor que o do preditor \\
+				Início da contagem da parada antecipada & níveis de erro abaixo do erro do preditor da média & contagem só depois de um erro \tn{prelim.stop.skill.pct}\% menor que o do preditor \\
 				Máximo de épocas & treinos de até \tn{prelim.pre.epochs} e de até \tn{prelim.main.epochs} épocas do \ac{SNN}-AE e do \ac{ANN}-AE & \tn{prelim.main.epochs} épocas \\
 				Treino do Transformer-AE & treino original, taxa de aprendizado que cresce aos poucos no início e normalização antes de cada subcamada & treino original \\
 				\bottomrule

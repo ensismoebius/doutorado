@@ -1,7 +1,7 @@
 \begin{lstlisting}[language=C, caption={Fase 01 --- uma dobra externa do protocolo por dobra. Toda escolha usa só os locutores de treino da dobra; os de teste são pontuados uma única vez.}, label={lst:e05Phase01}]
-/* treino: 12 locutores; teste: 3 locutores (disjuntos)          */
-/* cand[]: os extratores da Fase 00 do sinal (voz 153, EEG 61)   */
-/* hiper[]: as 36 combinacoes (largura, blocos, taxa, decaim.)   */
+/* treino: (*@\lstcom{\tn{proto.coretto.train}}@*) locutores; teste: (*@\lstcom{\tn{proto.coretto.test}}@*) locutores (disjuntos)          */
+/* cand[]: os extratores da Fase 00 do sinal (voz (*@\lstcom{\tn{p00.n.voice}}@*), EEG (*@\lstcom{\tn{p00.n.eegpron}}@*))   */
+/* hiper[]: as (*@\lstcom{\tn{proto.grid}}@*) combinacoes (largura, blocos, taxa, decaim.)   */
 /* As fontes fundidas leem as duas partes com o extrator da voz. */
 
 Metricas dobra(Amostra treino[], Amostra teste[], int fonte,
@@ -14,11 +14,11 @@ Metricas dobra(Amostra treino[], Amostra teste[], int fonte,
         if (d_pen(cand[c], treino) < d_pen(cand[e], treino))
             e = c;
     }
-    /* 2. hiperparametros: busca interna, 4 dobras por locutor    */
-    Folds interno = divide_por_locutor(treino, 4);
-    int p = menor_eer_medio(hiper, 36, cand[e], fonte, interno);
+    /* 2. hiperparametros: busca interna, (*@\lstcom{\tn{proto.inner}}@*) dobras por locutor    */
+    Folds interno = divide_por_locutor(treino, (*@\lstnum{\tnen{proto.inner}}@*));
+    int p = menor_eer_medio(hiper, (*@\lstnum{\tnen{proto.grid}}@*), cand[e], fonte, interno);
                                /* empate: a de menos parametros  */
-    /* 3. retreina a combinacao escolhida sobre os 12 locutores   */
+    /* 3. retreina a combinacao escolhida sobre os (*@\lstcom{\tn{proto.coretto.train}}@*) locutores   */
     Modelo m = treina_dsnn(hiper[p], cand[e], fonte, treino);
 
     /* 4. uma unica avaliacao nos locutores de teste              */

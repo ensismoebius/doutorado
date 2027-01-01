@@ -3,16 +3,16 @@
 \begin{tikzpicture}[node distance=0.45cm and 1.0cm]
 \node[fstart] (start) {entrada: sinal (voz, \ac{EEG} pronunciado\\ ou \ac{EEG} imaginado)};
 \node[fproc, below=of start] (sweep)
-    {\fttl{1. varredura} todas as configurações manuais da Fase~00 nos níveis 3, 4, 5 e 6; em cada nível, o menor $D_{\text{penalizado}}$};
+    {\fttl{1. varredura} todas as configurações manuais da Fase~00 nos níveis \tn{lvl.sweep.main.1}, \tn{lvl.sweep.main.2}, \tn{lvl.sweep.main.3} e \tn{lvl.sweep.main.4}; em cada nível, o menor $D_{\text{penalizado}}$};
 \node[fdec, below=of sweep] (edge) {\fttl{2. borda de baixo?} o mínimo está\\ no nível mais baixo?};
 \node[fout, text width=3.8cm, right=of edge] (extend)
-    {\fttl{3. extensão} os mesmos extratores nos níveis abaixo (no \ac{EEG}, 1 e 2)};
+    {\fttl{3. extensão} os mesmos extratores nos níveis abaixo (no \ac{EEG}, \tn{lvl.sweep.eeg.1} e \tn{lvl.sweep.eeg.2})};
 \node[fproc, below=0.8cm of edge] (probe)
-    {\fttl{4. sondagem} só a vencedora, nível a nível acima do~6, até o extrator recusar (\textit{jitter} sem três picos)};
+    {\fttl{4. sondagem} só a vencedora, nível a nível acima do~\tn{lvl.sweep.main.4}, até o extrator recusar (\textit{jitter} sem três picos)};
 \node[fdec, below=of probe] (bracket) {\fttl{5. mínimo cercado?} vizinhos piores\\ dos dois lados?};
 \node[fout, text width=3.8cm, right=of bracket] (fail) {\fttl{mínimo não encontrado} estender a varredura};
 \node[fproc, below=0.8cm of bracket] (choose)
-    {\fttl{6. escolha} o nível de menor $D_{\text{penalizado}}$ (e quantos dos 30 subconjuntos de locutores o repetem)};
+    {\fttl{6. escolha} o nível de menor $D_{\text{penalizado}}$ (e quantos dos \tn{lvl.voice.subsets.n} subconjuntos de locutores o repetem)};
 \node[fstart, below=of choose] (stop) {saída: nível do sinal};
 
 \draw[farr] (start) -- (sweep);

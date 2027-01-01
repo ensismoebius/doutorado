@@ -1,7 +1,7 @@
 \begin{lstlisting}[language=C, caption={BIOMEX-DB: a regra que decide quais voluntários e pares entram (\texttt{biomex\_to\_sqlite.py}) e a conferência por caminhos que o conversor não usa (\texttt{biomex\_verify.py}).}, label={lst:biomexBase}]
 /* SESSOES = {01G10: 10 series de 10 digitos,                 */
 /*            01G04: 10 series de 4 digitos}                  */
-/* MARGEM = 788 amostras: o alcance do filtro de cada lado    */
+/* MARGEM = (*@\lstcom{\tn{base.biomex.filter.edge}}@*) amostras: o alcance do filtro de cada lado    */
 
 void converte(void)
 {
@@ -20,7 +20,7 @@ void converte(void)
             /* recortado no seu e pareado pela ordem na serie */
             exige(digitos_marcador(r) == palavras_rotuladas(r));
             for (int k = 0; k < tamanho(r); k++) {
-                Epoca e  = eeg_apos_marcador(r, k, 2.0); /* 2 s */
+                Epoca e  = eeg_apos_marcador(r, k, (*@\lstnum{\tnen{base.biomex.eeg.seconds}}@*).0); /* (*@\lstcom{\tn{base.biomex.eeg.seconds}}@*) s */
                 Janela j = voz_desde_inicio(r, k, 1.0);  /* 1 s */
                 if (alcanca_proxima_palavra(j))
                     j = antecipa_ate_caber(j);

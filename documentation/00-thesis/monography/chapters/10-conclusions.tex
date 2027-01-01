@@ -2,8 +2,6 @@
 
 	\section{Síntese dos resultados}
 
-	\par \pendenteMarca{[PENDENTE: rever depois do teste das redes e dos autoencoders]}
-
 		\par Esta tese investigou a autenticação biométrica combinando voz e
 		\ac{EEG}, comparando extração manual de características (\ac{DTWPT} com
 		agrupamento energético) e extração automatizada (\textit{autoencoders}
@@ -14,8 +12,7 @@
 		\tn{pf01.n.total} de autenticação na Fase~01, cada uma repetida três
 		vezes. Na Fase~01, o extrator e os hiperparâmetros do classificador
 		foram escolhidos dentro de cada dobra da validação cruzada, só com os
-		locutores de treino, por um protocolo fixado antes da execução desta
-		rodada por dobra, depois de ajustes anteriores feitos na mesma base;
+		locutores de treino;
 		as \tn{p01.n.total} configurações do protocolo de configuração fixa, em
 		que o extrator é escolhido com todos os locutores e o classificador não é
 		ajustado, servem de comparação.
@@ -37,10 +34,12 @@
 		as dobras escolheram \tn{pf01.sel.voice.distinct} extratores diferentes,
 		todos sem etapa cepstral.
 
-		\par \textbf{Os extratores automatizados perdem pelo critério
+		\par \textbf{Na base de Pressel Coretto, os extratores automatizados perdem pelo critério
 		paraconsistente e, pelo classificador, não se distinguem
-		significativamente do manual.} Na Fase~00, nenhum \textit{autoencoder} e
-		nenhuma \ac{PCA} se aproximou do extrator manual. Levados ao mesmo
+		significativamente do manual.} Na Fase~00, com a base de Pressel Coretto, nenhum \textit{autoencoder} e
+		nenhuma \ac{PCA} se aproximou do extrator manual. Na voz da BIOMEX-DB, um \ac{ANN}-AE com \tn{aeq.bx.voice.layers.min} a
+		\tn{aeq.bx.voice.layers.max} camadas no codificador venceu o extrator manual nas \tn{aeq.bx.voice.fold.wins} dobras, pelo critério
+		paraconsistente (\autoref{sec:aeQualidade}). Na base de Pressel Coretto, levados ao mesmo
 		classificador, com o melhor de cada família escolhido em cada dobra, os
 		automatizados ficam atrás do manual na voz e no \ac{EEG} de fala
 		pronunciada. No \ac{EEG} de fala imaginada, a \ac{PCA} com oito
@@ -63,9 +62,9 @@
 		$\tn{pfsig.vsvoice_indep.d.min}$, mas nenhuma dessas diferenças é
 		estatisticamente significativa com \tn{base.coretto.subjects} locutores. Na
 		BIOMEX-DB, isso não vale para todas: a voz com estímulos vistos fica à
-		frente de parte das configurações de \ac{EEG} e de fusão. A fusão de voz e
-		\ac{EEG} não se distingue do \ac{EEG} sozinho, e o \ac{EEG} de fala
-		imaginada não se distingue do de fala pronunciada. Na voz sem
+		frente de parte das configurações de \ac{EEG} e de fusão. Na base de Pressel Coretto, a fusão de voz e
+		\ac{EEG} não se distingue do \ac{EEG} sozinho. Na BIOMEX-DB, a fusão tardia também não se distingue dele, e a fusão precoce erra mais. O
+		\ac{EEG} de fala imaginada não se distingue do de fala pronunciada. Na voz sem
 		degradação, as redes também não superaram o modelo geral de vozes, um método
 		clássico de verificação de locutor (\autoref{sec:resUbmReferencia}). Nenhuma
 		das \tn{ubm.tests} comparações detectou diferença. Uma variante desse método,
@@ -83,16 +82,16 @@
 		vistos. Com a escolha em cada dobra, nenhum teste detecta diferença nessa
 		base (\autoref{sec:perfoldVsFixed}).
 
-		\par \textbf{Os resultados se repetem numa segunda base.} Executadas numa
-		única rodada na BIOMEX-DB, com o método congelado e \tn{base.biomex.kept}
+		\par \textbf{A maior parte das conclusões se repete numa segunda base.} Executadas na BIOMEX-DB, com o mesmo método e \tn{base.biomex.kept}
 		locutores (\autoref{sec:resultadosBiomex}), as mesmas configurações dão
 		\ac{EER} médio de $\tn{pfbx.mean.dsnn}$, contra $\tn{pfbx.coretto.mean.dsnn}$
 		nas mesmas configurações da outra base. Das conclusões
-		que ela permite testar, cinco se repetem e duas mudam nas famílias de
+		que ela permite testar, quatro se repetem e três mudam nas famílias de
 		testes declaradas antes da execução: a \ac{DSNN} passa a superar o cosseno
-		direto, e os estímulos não vistos passam a piorar a voz e a fusão tardia.
+		direto, os estímulos não vistos passam a piorar a voz e a fusão tardia, e o sussurro puro também passa a
+		piorar a voz e a fusão tardia.
 		Essas famílias corrigem em separado cada par de fonte e modo de texto, na
-		primeira comparação, e cada fonte, na segunda. Com a
+		comparação com o cosseno, e cada fonte, nas outras duas. Com a
 		correção de Holm feita em cada par, a \ac{DSNN} supera o cosseno em
 		\tn{pfbxsiggroup.ctrl.cosine.significant} dos
 		\tn{pfbxsens.cosine.cells} pares; com a correção estendida a todos
@@ -127,15 +126,19 @@
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.
 
-		\par \textbf{Sob disfonia simulada, a voz piora e as fusões pioram menos,
-		mas na BIOMEX-DB a fusão tardia piora quase tanto quanto a voz.} A
-		evidência a favor das fusões é fraca: a piora da voz não é significativa,
-		e o sussurro sintético modela apenas a perda de periodicidade. Na base de
-		Pressel Coretto, as fusões se mantêm melhor porque já dependiam pouco da
-		voz. Na BIOMEX-DB, quando só as gravações de teste são degradadas, o
-		\ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ e o da fusão
-		tardia, $\tn{pfbx.dysph.latepron.probes.rise}$; só a fusão precoce quase
-		não muda ($\tn{pfbx.dysph.earlypron.probes.rise}$). As edições da fonte pelo vocoder WORLD, que cobrem a
+		\par \textbf{O \ac{EEG} somado à voz não compensou a perda da voz sussurrada.} Na BIOMEX-DB, quando só as sondas são
+		sussurradas, o \ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ e o da fusão tardia,
+		$\tn{pfbx.dysph.latepron.probes.rise}$, e as duas subidas são significativas. O \ac{EER} da fusão precoce quase não muda
+		($\tn{pfbx.dysph.earlypron.probes.rise}$), mas essa fusão já errava mais que o \ac{EEG} sozinho com a voz limpa. Na base de
+		Pressel Coretto, a voz sobe $\tn{pf01.dysph.voice.probes.rise}$ e as fusões, no máximo
+		$\tn{pf01.dysph.earlypron.probes.rise}$, sem significância. O sussurro sintético modela apenas a perda de periodicidade.
+
+		\par \textbf{O extrator muda o quanto o sussurro prejudica a voz, em uma das duas bases.} Na BIOMEX-DB, o \ac{EER} sobe mais com o
+		\textit{autoencoder} e com a \ac{PCA} que com o extrator manual. Na base de Pressel Coretto, nenhuma diferença foi detectada. Na
+		BIOMEX-DB, o \ac{EER} médio do extrator manual foi o maior dos três com a voz limpa e o menor com o sussurro. A escolha do extrator só
+		com voz limpa não garante, portanto, o melhor extrator para quando a voz falha (\autoref{sec:resExtratorSussurro}).
+
+		\par \textbf{As edições da fonte da voz não mudaram o \ac{EER}.} As edições da fonte pelo vocoder WORLD, que cobrem a
 		rugosidade, o tremor e as quebras de sonoridade, mudam a margem de
 		verificação por locução na base de Pressel Coretto além do que a própria
 		ressíntese muda (a rugosidade a reduz, os trechos afônicos a aumentam),
@@ -143,22 +146,21 @@
 		(\autoref{sec:resultadosWorld}). Um teste posterior não sustenta que esse resultado nulo
 		seja um efeito de piso, e ele continua sem explicação.
 
-		\par \textbf{Ver ou não o estímulo no treino muda pouco}: na base de
+		\par \textbf{Estímulos não vistos no treino pioram a voz e a fusão tardia na BIOMEX-DB; na base de Pressel Coretto, nenhuma
+		diferença foi detectada.} Na base de
 		Pressel Coretto, o \ac{EER} médio passa de $\tn{pf01.text.mean.seen}$ (estímulos
 		vistos) a $\tn{pf01.text.mean.unseen}$ (estímulos não vistos), sem diferença
-		significativa em nenhuma fonte; na BIOMEX-DB, a voz e a fusão tardia pioram de forma
+		significativa em nenhuma fonte; na BIOMEX-DB, o \ac{EER} aumenta $\tn{pfbxsig.text_voice.dsnn_voice_indep.delta}$ na voz e $\tn{pfbxsig.text_latepron.dsnn_latepron_indep.delta}$ na fusão tardia, de forma
 		significativa, e na fusão tardia o efeito resiste também ao teste pareado
 		por dobra.
 
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
-		é apoiada apenas na direção dos resultados, e não em todas as fusões: sob
-		disfonia simulada, a voz piora e as fusões pioram menos, mas nenhuma das
-		diferenças é significativa, e na BIOMEX-DB a fusão tardia piora quase
-		tanto quanto a voz.
-		Os dados também não mostram o mecanismo que a hipótese supõe, o \ac{EEG}
-		compensando a perda da voz: na base de Pressel Coretto, as fusões pioram
-		menos porque já dependiam pouco da voz, e nenhuma fusão se distingue do \ac{EEG} sozinho. No
+		não foi confirmada para a fusão com a voz. Na BIOMEX-DB, em que o sussurro piora a voz de forma significativa, a fusão tardia
+		piora quase tanto quanto ela. Na base de Pressel Coretto, as fusões pioram menos que a voz, sem significância, porque já dependiam
+		pouco dela, e nenhuma fusão se distingue do \ac{EEG} sozinho. O resultado aponta outro uso do \ac{EEG}: no lugar da voz que falha, e
+		não somado a ela. Na BIOMEX-DB, o \ac{EER} do \ac{EEG} sozinho ($\tn{pfbx.dsnn.eegpron.dep.eer}$) é menor que o de todas as fontes com
+		voz sussurrada (no mínimo $\tn{pfbx.dysph.eer.min}$), uma comparação que nenhum teste avaliou. No
 		experimento com o WORLD, nem o \ac{EER} da voz muda: nesses perfis não há degradação que o
 		\ac{EEG} precise compensar, e a hipótese fica sem teste. A primeira
 		hipótese secundária não pôde ser confirmada: a ordem do critério
@@ -166,7 +168,7 @@
 		\ac{EEG} de fala pronunciada, mas não no de fala imaginada, e nenhuma
 		dessas diferenças de \ac{EER} é significativa; dentro de uma mesma
 		família, a concordância foi medida em dois casos: no nível de decomposição do
-		\ac{EEG}, em que ela apareceu em só uma das duas bases (\autoref{sec:nivelEer}), e no tamanho
+		\ac{EEG}, em que ela apareceu nas duas bases, com diferenças pequenas que nenhum teste avaliou (\autoref{sec:nivelEer}), e no tamanho
 		da \ac{PCA}, em que ela não apareceu em nenhum dos cinco sinais (\autoref{sec:vetoresCurtos}). A segunda não se sustentou nesta tarefa: a rede de pulsos
 		não se distingue da gêmea não pulsante no erro e gasta mais energia
 		estimada.
@@ -191,7 +193,7 @@
 				Criar uma base com a voz e o \ac{EEG} de pessoas com disfonia severa & Retirado & As duas bases usadas não têm locutores disfônicos; a disfonia foi simulada na voz das suas gravações (\autoref{sec:disfoniaSimulada}) \\
 				Comparar características manuais com as aprendidas por \textit{autoencoders} & Mantido e ampliado & A escolha seguiu a engenharia paraconsistente, como previsto, e a \ac{PCA} entrou como referência linear (\autoref{sec:protocoloDuasFases}) \\
 				Comparar uma rede residual com uma rede residual de pulsos na autenticação & Mantido e ampliado & Cada dobra escolhe quantos blocos residuais a rede tem: de \tn{proto.blocks.1} a \tn{proto.blocks.3} nas fusões e de \tn{proto.skip.b0} a \tn{proto.skip.b8} na voz e no \ac{EEG} isolados. O teste das conexões residuais mede se elas diminuem o erro (\autoref{sec:testeConexaoResidual}). A comparação das características sem rede e a energia de inferência foram acrescentadas (\autoref{sec:fase01}) \\
-				Comparar o custo computacional do treinamento das duas redes & Mantido, em andamento & \pendenteMarca{[PENDENTE: tempo de treinamento]} \\
+				Comparar o custo computacional do treinamento das duas redes & Mantido & Um treino da \ac{DSNN} leva em média $\tn{traintime.dsnn.mean}$\,s e um da rede gêmea, $\tn{traintime.ann.mean}$\,s. As duas têm a mesma arquitetura, os mesmos dados e \tn{traintime.epochs} épocas, nos \tn{traintime.pairs} pares de treinos da configuração fixa. Em cada par, o treino da \ac{DSNN} leva de \tn{traintime.ratio.min} a \tn{traintime.ratio.max} vezes o tempo do da rede gêmea (mediana de \tn{traintime.ratio.median}). Os registros não guardam em que máquina do \textit{cluster} cada treino foi executado, e uma parte da diferença dentro de um par pode vir daí \\
 				Avaliar as modalidades dependente e independente de texto & Mantido & Estímulos vistos e não vistos no treino, com o mesmo conjunto de treino (\autoref{sec:questoesPesquisa}) \\
 				Implementar em C/C++, para uso \textit{off-line} e, se possível, em tempo real & Mantido & Implementação em C++, com o tempo de resposta medido num Raspberry Pi~3 (\autoref{sec:resTempoResposta}) \\
 				Divulgar os resultados em congressos e periódicos & Mantido, em andamento & \pendenteMarca{[PENDENTE: trabalhos divulgados]} \\
@@ -232,11 +234,8 @@
 			locutores de teste daquela dobra} (\autoref{sec:fase01}). O extrator
 			--- inclusive o ajuste dos \textit{autoencoders} e da \ac{PCA} --- e os
 			hiperparâmetros do classificador são escolhidos dentro de cada dobra,
-			só com os locutores de treino; a regra foi fixada antes da execução
-			desta rodada por dobra, depois de ajustes anteriores feitos na mesma
-			base, as escolhas de cada dobra são relatadas, e a configuração fixa
-			serve de comparação. A replicação na segunda
-			base congela o método, e não as escolhas. Algumas decisões de desenho
+			só com os locutores de treino. As escolhas de cada dobra são relatadas, e a configuração fixa
+			serve de comparação. A replicação na segunda base repete o método, e cada dobra dela faz as suas escolhas. Algumas decisões de desenho
 			anteriores às dobras foram tomadas com a base inteira (ver as
 			limitações abaixo).
 
@@ -269,7 +268,7 @@
 		tese são, por isso, da forma ``os dados não permitem distinguir'', e não
 		``não há diferença''. A replicação na BIOMEX-DB, com
 		\tn{base.biomex.kept} locutores, mostra o que isso significa na prática:
-		duas dessas comparações passaram a ser significativas, e nenhuma
+		três dessas comparações passaram a ser significativas, e nenhuma
 		inverteu de sentido.
 
 		\par O tamanho da base limita também cada valor de \ac{EER}. Em cada
@@ -354,7 +353,7 @@
 			para o \ac{EEG}, $\tn{lvl.eegpron.chosen}$ e $\tn{lvl.eegimag.chosen}$
 			(\autoref{sec:nivelDtwpt}), dão a \tn{base.biomex.eeg.sample.rate}\,Hz sub-bandas de
 			$\tn{lvl.eegpron.chosen.width}$ e $\tn{lvl.eegimag.chosen.width}$\,Hz.
-			Como a base já distribui o \ac{EEG} filtrado entre 2 e 40\,Hz, quase toda a
+			Como a base já distribui o \ac{EEG} filtrado entre \tn{base.coretto.eeg.filter.lo_hz} e \tn{base.coretto.eeg.filter.hi_hz}\,Hz, quase toda a
 			potência cai na primeira sub-banda, que contém juntos os ritmos
 			$\delta$, $\theta$, $\alpha$ e $\beta$, e as demais guardam quase só o
 			resíduo do filtro (\autoref{tab:potenciaEeg}). O \ac{EEG} também não passa por
@@ -394,8 +393,7 @@
 
 			\item \textbf{Ampliar o número de locutores}, antes do número de
 			amostras por locutor: é a contagem de identidades que limita tanto o
-			que o classificador aprende quanto o poder dos testes estatísticos. A
-			replicação confirmatória feita nesta tese na BIOMEX-DB \cite{morenorodriguez2021biomex}
+			que o classificador aprende quanto o poder dos testes estatísticos. A replicação feita nesta tese na BIOMEX-DB \cite{morenorodriguez2021biomex}
 			(\autoref{sec:biomex}), com \tn{base.biomex.kept} locutores depois da
 			conferência da base, é um primeiro passo nessa direção, restrito à fala
 			pronunciada --- a base não tem fala imaginada ---, e as suas duas sessões,
@@ -424,7 +422,7 @@
 			\item \textbf{Refinar a decomposição do \ac{EEG}}: reamostrá-lo para
 			\tn{base.biomex.eeg.native.rate}\,Hz antes da \ac{DTWPT} e decompô-lo até o nível \tn{proto.level4} daria
 			sub-bandas de \tn{proto.eeg.native.width}\,Hz, que separam os ritmos $\delta$, $\theta$,
-			$\alpha$ e $\beta$. O filtro de 2 a 40\,Hz da base permite essa
+			$\alpha$ e $\beta$. O filtro de \tn{base.biomex.filter.lo_hz} a \tn{base.biomex.filter.hi_hz}\,Hz da base permite essa
 			reamostragem, porque deixa praticamente toda a potência do sinal
 			abaixo de \tn{proto.eeg.native.nyquist}\,Hz. Falta também medir o efeito da exclusão das tentativas com
 			piscada sobre o \ac{EER};

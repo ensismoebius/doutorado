@@ -11,11 +11,11 @@
 \node[fstart, text width=15.05cm, anchor=north west] (e) at (0,0) {Entrada: voz, EEG ou voz com EEG dos \tn{base.coretto.subjects} locutores da base de Pressel Coretto,\\ e os extratores candidatos da Fase 00};
 % 5
 \node[tri, anchor=north west, minimum height=2.75cm] (a1) at (0,-2.75)
-    {\fttl{5a. Sortear os grupos} Os \tn{base.coretto.subjects} locutores são sorteados em 5 grupos de 3 locutores.};
+    {\fttl{5a. Sortear os grupos} Os \tn{base.coretto.subjects} locutores são sorteados em \tn{proto.k} grupos de \tn{proto.coretto.test} locutores.};
 \node[tri, right=0.6cm of a1, minimum height=2.75cm] (a2)
-    {\fttl{5b. Montar as 5 dobras} Em cada dobra, um grupo fica para o teste, e os outros 12 locutores ficam para o treino. Cada locutor é testado em uma dobra.};
+    {\fttl{5b. Montar as \tn{proto.k} dobras} Em cada dobra, um grupo fica para o teste, e os outros \tn{proto.coretto.train} locutores ficam para o treino. Cada locutor é testado em uma dobra.};
 \node[tri, right=0.6cm of a2, minimum height=2.75cm] (a3)
-    {\fttl{5c. Repetir o sorteio} O sorteio dos grupos é feito 3 vezes. Com 5 dobras em cada sorteio, são $3 \times 5 = 15$ dobras.};
+    {\fttl{5c. Repetir o sorteio} O sorteio dos grupos é feito \tn{proto.reps} vezes. Com \tn{proto.k} dobras em cada sorteio, são $\tn{proto.reps} \times \tn{proto.k} = \tn{proto.measures}$ dobras.};
 \coordinate (g) at ($(a1.south west)+(0,-0.5cm)$);
 \node[cel, fill=cbBlue, minimum width=2.350cm, minimum height=0.55cm] at ($(g)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Dobra};
 \node[cel, fill=cbBlue, minimum width=2.610cm, minimum height=0.55cm] at ($(g)+(2.350cm,0.000cm)$) {\color{white}\bfseries\sffamily Teste};
@@ -102,17 +102,17 @@
 \node[cel, fill=cbSkyBlue!45, minimum width=0.870cm, minimum height=0.5cm] at ($(g)+(14.530cm,-2.550cm)$) {\scriptsize \tn{cex.fold5.15}};
 \coordinate (gs) at ($(g)+(7.7cm,-3.050cm)$);
 \node[lar, anchor=north] (a4) at ($(gs)+(0,-0.5cm)$)
-    {\fttl{5d. Separar as palavras} A rede treina com 5 palavras. No exemplo: \tn{cex.words.seen}. Um experimento testa os locutores com essas mesmas palavras. Outro testa com 5 palavras que a rede não ouviu no treino: \tn{cex.words.unseen}.};
+    {\fttl{5d. Separar as palavras} A rede treina com \tn{proto.stimuli.train} palavras. No exemplo: \tn{cex.words.seen}. Um experimento testa os locutores com essas mesmas palavras. Outro testa com \tn{proto.stimuli.train} palavras que a rede não ouviu no treino: \tn{cex.words.unseen}.};
 \coordinate (at) at ($(a1.north)+(0,0.95cm)$);
 \begin{scope}[on background layer]\node[quadro, fit=(a1)(a3)(a4)(at)] (A) {};\end{scope}
-\node[titulo] at ($(A.north)+(0,-0.08cm)$) {\fttl{5. Separar os locutores e as palavras de treino e de teste}Exemplo real: as 5 dobras de um dos sorteios.};
+\node[titulo] at ($(A.north)+(0,-0.08cm)$) {\fttl{5. Separar os locutores e as palavras de treino e de teste}Exemplo real: as \tn{proto.k} dobras de um dos sorteios.};
 % 6
 \node[tri, anchor=north west, minimum height=3.2cm] (b1) at ($(a4.south west)+(0,-2.0cm)$)
-    {\fttl{6a. Ajustar os extratores} A PCA e os \textit{autoencoders} são ajustados com as gravações dos 12 locutores de treino. Os extratores manuais não precisam de ajuste.};
+    {\fttl{6a. Ajustar os extratores} A PCA e os \textit{autoencoders} são ajustados com as gravações dos \tn{proto.coretto.train} locutores de treino. Os extratores manuais não precisam de ajuste.};
 \node[tri, right=0.6cm of b1, minimum height=3.2cm] (b2)
     {\fttl{6b. Descartar os lentos} Sai da escolha o \textit{autoencoder} que faz uma autenticação passar de \tn{rt.limit.s}\,s no Raspberry Pi 3.};
 \node[tri, right=0.6cm of b2, minimum height=3.2cm] (b3)
-    {\fttl{6c. Escolher o extrator} O $D_{\text{penalizado}}$ é calculado com os 12 locutores de treino. Fica o extrator de menor valor, o que melhor separa esses locutores.};
+    {\fttl{6c. Escolher o extrator} O $D_{\text{penalizado}}$ é calculado com os \tn{proto.coretto.train} locutores de treino. Fica o extrator de menor valor, o que melhor separa esses locutores.};
 \coordinate (h) at ($(b1.south west)+(0,-0.5cm)$);
 \node[cel, fill=cbBlue, minimum width=3.300cm, minimum height=0.55cm] at ($(h)+(0.000cm,0.000cm)$) {\color{white}\bfseries\sffamily Tipo de extrator};
 \node[cel, fill=cbBlue, minimum width=5.600cm, minimum height=0.55cm] at ($(h)+(3.300cm,0.000cm)$) {\color{white}\bfseries\sffamily Melhor do tipo};
@@ -134,7 +134,7 @@
 \coordinate (bt) at ($(b1.north)+(0,0.95cm)$);
 \begin{scope}[on background layer]\node[quadro, fit=(b1)(b3)(hb)(bt)] (B) {};\end{scope}
 \node[titulo] at ($(B.north)+(0,-0.08cm)$) {\fttl{6. Escolher o extrator da dobra}Exemplo real: a dobra \tn{cex.fold}, com o EEG da fala pronunciada.};
-\node[fstart, text width=15.05cm, anchor=north west] (s) at ($(B.south west)+(0.17cm,-0.55cm)$) {Saída: os 12 locutores de treino, os 3 de teste e o extrator da dobra};
+\node[fstart, text width=15.05cm, anchor=north west] (s) at ($(B.south west)+(0.17cm,-0.55cm)$) {Saída: os \tn{proto.coretto.train} locutores de treino, os \tn{proto.coretto.test} de teste e o extrator da dobra};
 \draw[farr] (e) -- (e |- A.north); \draw[farr] (a1) -- (a2); \draw[farr] (a2) -- (a3); \draw[farr] (a3.south) -- (a3.south |- g); \draw[farr] (gs) -- (a4.north); \draw[farr] (A) -- (B);
 \draw[farr] (b1) -- (b2); \draw[farr] (b2) -- (b3); \draw[farr] (b3.south) -- (b3.south |- h); \draw[farr] (s.north |- B.south) -- (s.north);
 \end{tikzpicture}
