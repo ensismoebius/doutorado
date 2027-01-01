@@ -104,6 +104,12 @@ over raw `double`/`std::map` types (`g1`/`g2`, not a `D_truth` field on a result
 
 4. **Do not confuse LFCC with LPC.** Linear Predictive Coding (LPC) coefficients are different; LFCC refers specifically to the filterbank-based linear-spacing approach.
 
+5. **The constant inside the logarithm is not free.** The code computes $\ln(E_g + 10^{-10})$, so that an empty band does not give $-\infty$.
+   In the thesis recordings the constant changes a coefficient by at most 0.11% of the largest coefficient of the same vector. The worst case is the
+   voice of BIOMEX-DB with Daubechies 44; in the EEG of both bases the change is below 1 part in 10 billion. Signals on a much smaller scale would not
+   be safe: when $E_g$ is close to $10^{-10}$, the constant replaces the signal, and no error is raised. Measured by
+   `scripts/analysis/thesis_log_floor_effect.py`.
+
 ---
 
 ## See Also

@@ -446,6 +446,25 @@ twice: a comment asserting a contract the code doesn't honor (D3, D5), and vague
 
 ---
 
+## 2027-01-01: one value, two places
+
+**Problem.** Thesis constants were typed in the C++ and again in the Python programs, which read them from the C++ source with a regular expression.
+Moving them to `thesis_parameters.toml` showed how such a value fails without an error:
+
+| Found | What would have happened |
+|---|---|
+| The firing threshold existed twice in one file: a constant for the tdBN and a `1.0F` inside `make_dsnn_lif` | changing the parameter would change the normalisation and not the neurons |
+| Constants compiled into the programs are in no profile and no summary | the thesis would print a new value over results made with the old one |
+| A cache labelled by hand did not include those constants, and neither did the finished folds of a stopped run | features or folds computed with the old value would be used again |
+| The spiking autoencoder kept its own `delta_t = 1.0f`, and took R and C from the defaults of the core | changing the parameter would change the classifier and not the autoencoder |
+| A program built before the file changed runs as usual | results made with the old value would enter the tables as if made with the new one |
+| The constant inside the logarithm was said to change a coefficient by 5 parts in 100 thousand; nobody had measured it | it is 105.5 parts in 100 thousand |
+
+**Fix.** The constants are generated into `ThesisParameters.hpp`; `compiled_parameters.json` ties them to the stored results; both disk caches and the
+fold checkpoints include them in their key; every new `*_summary.json` carries them (`compiled_constants`), and `check_summary_constants()` refuses a run
+whose values differ from the file; `test_thesis_parameters_cpp_parity.py` checks that the neurons receive them and that the shared core has the same values. Outputs before and
+after are identical byte by byte in the six families of runs, except for times and paths. See [Thesis Numbers](./Thesis-Numbers.md).
+
 ## Pending / open items
 
 - **Item 51 — optimizer ablation.** Infrastructure complete (see D5); the ablation run itself is

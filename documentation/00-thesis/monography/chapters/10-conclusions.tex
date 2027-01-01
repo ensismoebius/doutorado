@@ -99,9 +99,10 @@
 		O efeito dos estímulos não vistos na fusão tardia resiste à correção entre
 		as fontes e ao teste pareado por dobra. O efeito na voz resiste só à
 		primeira.
-		Nenhuma conclusão se inverte. Na configuração fixa, a replicação lia a
-		fusão tardia acima da voz com significância; sob o protocolo por dobra, a
-		diferença tem o mesmo sinal e não é significativa. A tese adota a leitura
+		Nenhuma conclusão se inverte. Na configuração fixa, a fusão tardia
+		superava a voz nos dois modos de texto, e a fusão precoce a superava com
+		estímulos não vistos, sempre com significância; sob o protocolo por
+		dobra, nenhuma dessas três diferenças é significativa. A tese adota a leitura
 		do protocolo por dobra (\autoref{sec:resultadosBiomex}).
 
 		\par \textbf{A rede de pulsos não se justificou, nem por desempenho nem
@@ -119,12 +120,21 @@
 		configurações medidas respondem em menos de $\tn{rt.limit.s}$\,s em um
 		Raspberry Pi~3 (\autoref{sec:resTempoResposta}). Um
 		classificador sem rede alguma --- o cosseno direto sobre as
-		características --- fica a poucos pontos percentuais das duas redes. A
+		características --- tem \ac{EER} médio de $\tn{pf01.ctrl.mean.cosine}$ na base de Pressel Coretto, contra
+		$\tn{pf01.ctrl.mean.dsnn}$ da \ac{DSNN} e $\tn{pf01.ctrl.mean.ann}$ da gêmea. Na BIOMEX-DB, o do cosseno é
+		$\tn{pfbx.mean.cosine}$, o da \ac{DSNN}, $\tn{pfbx.mean.dsnn}$, e o da gêmea, $\tn{pfbx.mean.ann}$. A
 		diferença entre a \ac{DSNN} e o cosseno não é significativa na base de
 		Pressel Coretto e só é significativa em parte dos pares de fonte e modo de texto da BIOMEX-DB.
 		A rede de pulsos e a gêmea continuam indistinguíveis lá. A maior parte do desempenho
 		medido vem do extrator e da padronização das características, sem a qual
 		o \ac{EEG} e as fusões ficam perto do acaso.
+
+		\par \textbf{Nenhuma das quatro mudanças testadas na rede e na pontuação alterou o \ac{EER} de forma detectável.} Os testes
+		avaliaram outras taxas de aprendizado para os parâmetros dos neurônios de pulsos (\autoref{sec:resAblacaoLrBiofisico}), a
+		normalização em lote dependente do limiar (\ac{TDBN}, \autoref{sec:resAblacaoTdbn}), a normalização da pontuação
+		(\autoref{sec:resNormPontuacao}) e as conexões residuais, estas em redes de até \tn{proto.skip.b8} blocos
+		(\autoref{sec:resConexaoResidual}). As taxas de aprendizado foram testadas só na base de Pressel Coretto; as outras três
+		mudanças, nas duas bases. Nenhuma comparação é significativa, o que não prova que as alternativas sejam iguais.
 
 		\par \textbf{O \ac{EEG} somado à voz não compensou a perda da voz sussurrada.} Na BIOMEX-DB, quando só as sondas são
 		sussurradas, o \ac{EER} da voz sobe $\tn{pfbx.dysph.voice.probes.rise}$ e o da fusão tardia,
@@ -157,8 +167,8 @@
 		\par \textbf{As hipóteses do \autoref{chap:intro}.} A hipótese principal
 		--- o \ac{EEG} mantém a autenticação quando a voz de teste se degrada ---
 		não foi confirmada para a fusão com a voz. Na BIOMEX-DB, em que o sussurro piora a voz de forma significativa, a fusão tardia
-		piora quase tanto quanto ela. Na base de Pressel Coretto, as fusões pioram menos que a voz, sem significância, porque já dependiam
-		pouco dela, e nenhuma fusão se distingue do \ac{EEG} sozinho. O resultado aponta outro uso do \ac{EEG}: no lugar da voz que falha, e
+		piora quase tanto quanto ela. Na base de Pressel Coretto, as fusões pioram menos que a voz, sem significância,
+		e nenhuma fusão se distingue do \ac{EEG} sozinho. O resultado aponta outro uso do \ac{EEG}: no lugar da voz que falha, e
 		não somado a ela. Na BIOMEX-DB, o \ac{EER} do \ac{EEG} sozinho ($\tn{pfbx.dsnn.eegpron.dep.eer}$) é menor que o de todas as fontes com
 		voz sussurrada (no mínimo $\tn{pfbx.dysph.eer.min}$), uma comparação que nenhum teste avaliou. No
 		experimento com o WORLD, nem o \ac{EER} da voz muda: nesses perfis não há degradação que o

@@ -259,7 +259,7 @@ needs one extractor for every sample, and here each fold has its own.
 refusals; (c) the per-fold runner; (d) outputs; (e) the profile generator; (f) a timed debug
 profile per kind on GridUnesp, only with the author's confirmation, before any real run.
 
-**Going on after a stop** (2026-12-27; `lib/*/FoldCheckpoint.*`). A unit writes its results at
+**Going on after a stop** (2026-12-27; `lib/*/FoldCheckpoint.*`; since 2027-01-01 the key includes the compiled constants). A unit writes its results at
 the very end, and a BIOMEX-DB unit with 32 time steps takes about 18 h. Stopped by the queue's
 time limit in the fifth fold, it used to lose the other four. Now each outer fold is saved as soon
 as it ends, and a new attempt goes on from the first one that is missing:
@@ -564,3 +564,31 @@ folds, enrolments and probes come from the C++ program, and a cosine run proves 
 **Exploratory (tests added after seeing the results):** without mean subtraction the UBM errs less in the four cells; only its differences to
 the cosine on BIOMEX-DB survive Holm (p = 0.027 and 0.036). The quietest 10% of the frames alone give an EER of 0.43 to 0.46, below chance error on
 BIOMEX-DB, so part of the advantage may come from the recording conditions: enrolment and test are from the same day in both bases.
+
+## Extractor type against whisper: `pfext` (2026-12-31)
+
+**Question.** Each fold chooses its extractor with clean voice only. Can that choice favour an extractor that fails when the voice fails?
+Full whisper raised the EER of the voice on BIOMEX-DB, whose folds had chosen an autoencoder, and not significantly on Coretto, whose folds had
+chosen a handcrafted extractor. `pfext` separates the extractor from the base: in the same folds, the voice goes through the best handcrafted
+extractor, the best autoencoder and the best PCA. The network is trained with clean voice and tested with clean and with fully whispered voice.
+
+Mean EER over 15 folds, seen stimuli. "Probes": only the probes are whispered. "Both": the enrolment too.
+
+| Base | Extractor | Clean | Probes | Both |
+|---|---|---|---|---|
+| Coretto | handcrafted | 0.3131 | 0.3233 | 0.3583 |
+| Coretto | autoencoder | 0.3215 | 0.3311 | 0.3497 |
+| Coretto | PCA | 0.3624 | 0.3743 | 0.3771 |
+| BIOMEX-DB | handcrafted | 0.3023 | 0.3284 | 0.3095 |
+| BIOMEX-DB | autoencoder | 0.2704 | 0.4101 | 0.4157 |
+| BIOMEX-DB | PCA | 0.2509 | 0.3714 | 0.3636 |
+
+**What is tested:** the rise of the EER (whisper minus clean) against the rise of the handcrafted extractor, 8 comparisons in one Holm family,
+with the rule written in the header of `24_thesis_extractor_fragility_report.py` before the runs.
+
+**Result.** On BIOMEX-DB the autoencoder and the PCA are more fragile than the handcrafted extractor (4 of 4 comparisons). On Coretto no effect
+is detected (0 of 4). The overall verdict is "partial support" for both. The two bases also differ in speakers and recordings, so this does not
+prove that the extractor explains the whole difference between them.
+
+**What to remember:** on BIOMEX-DB, the extractor with the highest EER for clean voice has the lowest EER for whispered voice. This order is
+described, not tested. Report: `results/thesis/pfext_report/extractor_fragility_report.json`.

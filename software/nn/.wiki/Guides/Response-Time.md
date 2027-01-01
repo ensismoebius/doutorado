@@ -53,23 +53,24 @@ slowest network. It writes `results/thesis/response_time/response_time.json`;
 
 ## Result
 
-Measured 2026-12-26 on a Raspberry Pi 3 Model B Rev 1.2, all 16 tables in one run of 41 min, 1.2 GHz before and after each one,
-at most 68 °C, never slowed down. **Nothing is over the limit.** Slowest whole attempt of each case, in ms:
+Measured 2027-01-01 on a Raspberry Pi 3 Model B Rev 1.2, all 20 tables in one run of 55 min, 1.2 GHz before and after each one,
+at most 42 °C, never slowed down. **Nothing is over the limit.** The first run, of 2026-12-26 (16 tables, without the networks of 8 blocks),
+gave the same times within 2.4 ms. Slowest whole attempt of each case, in ms:
 
 | base | source | handcrafted | PCA | ANN-AE, 2 to 6 layers | SNN-AE, 2 to 6 layers |
 |---|---|---|---|---|---|
-| coretto2017 | voice | 280.8 | 33.7 | 34.1 to 38.8 | 35.3 to 41.3 |
-| coretto2017 | eegpron | 28.1 | 10.8 | 10.7 to 11.4 | 11.7 to 13.7 |
-| coretto2017 | earlypron | 284.1 | 37.8 | 38.0 to 43.1 | 39.0 to 48.2 |
-| coretto2017 | latepron | 312.9 | 37.7 | 38.3 to 43.1 | 39.6 to 48.2 |
-| biomex2021 | voice | 75.4 | 13.6 | 13.7 to 14.9 | 15.3 to 16.7 |
-| biomex2021 | eegpron | 28.9 | 11.3 | 11.8 to 12.2 | 12.9 to 14.4 |
-| biomex2021 | earlypron | 140.2 | 17.8 | 18.0 to 19.5 | 19.2 to 23.9 |
-| biomex2021 | latepron | 110.4 | 17.8 | 18.4 to 19.5 | 19.8 to 23.9 |
+| coretto2017 | voice | 280.9 | 33.9 | 34.0 to 39.0 | 35.3 to 41.4 |
+| coretto2017 | eegpron | 28.0 | 10.7 | 10.8 to 11.7 | 11.9 to 13.5 |
+| coretto2017 | earlypron | 283.7 | 38.2 | 37.9 to 43.8 | 39.6 to 48.1 |
+| coretto2017 | latepron | 312.9 | 37.5 | 37.8 to 43.8 | 39.7 to 48.1 |
+| biomex2021 | voice | 75.6 | 13.6 | 13.8 to 14.7 | 14.6 to 16.5 |
+| biomex2021 | eegpron | 28.5 | 11.4 | 11.8 to 12.0 | 12.9 to 14.3 |
+| biomex2021 | earlypron | 141.5 | 18.0 | 18.0 to 19.4 | 18.9 to 23.8 |
+| biomex2021 | latepron | 108.1 | 18.4 | 18.0 to 19.4 | 19.7 to 23.8 |
 
 These totals include the slowest network (DSNN, width 256, 2 blocks, T = 32: at most 7.0 ms) and the comparison (under 0.1 ms).
 What costs is the wavelet filter bank of the handcrafted extractor, which runs over the whole signal; an autoencoder
-reads 256 spectrum values. Four more encoder layers cost at most 9.2 ms, so the time does not limit the depth.
+reads 256 spectrum values. Four more encoder layers cost at most 8.6 ms, so the time does not limit the depth.
 
 ## Pitfalls
 
@@ -81,7 +82,16 @@ reads 256 spectrum values. Four more encoder layers cost at most 9.2 ms, so the 
 - **A weak power supply slows the device down without an error.** The processor drops its clock and every
   time grows. The script records `vcgencmd get_throttled` before and after each table and warns when one of
   its lowest four bits is set. The higher bits only say that it happened since the last start.
+- **A weak cable looks like a weak supply, and a working device hides it.** On 2027-01-01 the device answered, was cool enough (68 °C) and ran at
+  600 MHz with one busy core: times would have doubled. Before measuring, keep one core busy for a minute and read `vcgencmd get_throttled` (must be
+  `0x0`) and `vcgencmd measure_clock arm` (must be 1200 MHz). The original supply and cable solved it.
+- **Close what opens with the desktop.** `sudo systemctl isolate multi-user.target` closes it until the next start.
 - **Not in the sum:** reading the last block of sound from the driver, and any filter applied to the EEG after the
   recording ends. Both belong to the acquisition system, which the thesis does not define. Loading the program and
   the weights happens once, before the first attempt.
 - The program is compiled without link-time optimisation, which can only make these times larger.
+
+**Counting the candidates.** The thesis says how many extractors were measured (`rt.extractors.voice`, `rt.extractors.eeg`): the handcrafted and PCA ones of
+`<base>_<signal>.csv` plus every row of `<base>_<signal>_autoencoders.csv`, 141 + 81 = 222 for the voice and 49 + 81 = 130 for the EEG. Do not count different
+descriptions: SNN-AEs that differ only in surrogate gradient or reset have the same one, and the count falls to 189 and 97. Rewriting `response_time.json`
+makes `results/decisions/pfae.json` outdated, because the choice of the autoencoder reads it: run `14_thesis_autoencoder_choice.py` after `15_`.

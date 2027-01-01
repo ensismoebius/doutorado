@@ -4356,8 +4356,6 @@
     "log_floor_effect": {
       "external": {},
       "inputs": [
-        "software/nn/src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp",
-        "software/nn/src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_bark_c2_voice.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_lfcc_c2_eegimag.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_lfcc_c2_eegpron.json",
@@ -4474,7 +4472,7 @@
         "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_lfcc_c2_voice.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_mel_c2_voice.json"
       ],
-      "inputs_sha256": "e6ee103e42aaba8e1e716306f967f1b70cd9f5a11cdc2e401e8f6be7942bcedc",
+      "inputs_sha256": "35fad66a09699a853800a9b4165f5d5e22c5201bd1b5b23440551700b2f43b1d",
       "outputs": [
         "software/nn/results/thesis/log_floor_effect.csv"
       ],
@@ -4530,6 +4528,7 @@
         "experiment.dsnn.snn_time_steps": 16,
         "experiment.dsnn.surrogate": "exponential",
         "experiment.dsnn.tdbn_alpha": 1.0,
+        "experiment.dtwpt.bark_bins": 24,
         "experiment.dtwpt.descriptors": [
           "energy",
           "zcr",
@@ -4554,6 +4553,9 @@
           6
         ],
         "experiment.dtwpt.level_voice": 4,
+        "experiment.dtwpt.log_energy_floor": 1e-10,
+        "experiment.dtwpt.mel_bins": 20,
+        "experiment.dtwpt.pre_emphasis": 0.97,
         "experiment.dtwpt.wavelet_daub_max": 46,
         "experiment.dtwpt.wavelet_daub_min": 4,
         "experiment.dtwpt.wavelet_daub_step": 2,
@@ -19344,6 +19346,64 @@
       "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/pipeline/meeting01/12_meeting01_window_choice.py --tables ../../documentation/00-thesis/monography/tables",
       "summary_counts": {}
     },
+    "response_time": {
+      "external": {},
+      "inputs": [
+        "software/nn/results/thesis/response_time/biomex_ann.csv",
+        "software/nn/results/thesis/response_time/biomex_ann_b8.csv",
+        "software/nn/results/thesis/response_time/biomex_dsnn_b8.csv",
+        "software/nn/results/thesis/response_time/biomex_dsnn_t32.csv",
+        "software/nn/results/thesis/response_time/biomex_earlypron.csv",
+        "software/nn/results/thesis/response_time/biomex_eegpron.csv",
+        "software/nn/results/thesis/response_time/biomex_eegpron_autoencoders.csv",
+        "software/nn/results/thesis/response_time/biomex_latepron.csv",
+        "software/nn/results/thesis/response_time/biomex_voice.csv",
+        "software/nn/results/thesis/response_time/biomex_voice_autoencoders.csv",
+        "software/nn/results/thesis/response_time/coretto_ann.csv",
+        "software/nn/results/thesis/response_time/coretto_ann_b8.csv",
+        "software/nn/results/thesis/response_time/coretto_dsnn_b8.csv",
+        "software/nn/results/thesis/response_time/coretto_dsnn_t32.csv",
+        "software/nn/results/thesis/response_time/coretto_earlypron.csv",
+        "software/nn/results/thesis/response_time/coretto_eegpron.csv",
+        "software/nn/results/thesis/response_time/coretto_eegpron_autoencoders.csv",
+        "software/nn/results/thesis/response_time/coretto_latepron.csv",
+        "software/nn/results/thesis/response_time/coretto_voice.csv",
+        "software/nn/results/thesis/response_time/coretto_voice_autoencoders.csv",
+        "software/nn/results/thesis/response_time/device.json",
+        "software/nn/src/experiments/thesis/profiles/perfold/pf01_ann_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/perfold/pf01_dsnn_earlypron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/perfold/pf01_dsnn_eegpron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/perfold/pf01_dsnn_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/perfold/pf01_dsnn_voice_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfae/pfae_eegpron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfae/pfae_voice_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfae/pfbxae_eegpron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfae/pfbxae_voice_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfbiomex/pfbx01_ann_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfbiomex/pfbx01_dsnn_earlypron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfbiomex/pfbx01_dsnn_eegpron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfbiomex/pfbx01_dsnn_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfbiomex/pfbx01_dsnn_voice_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfneuron/pfbxn_t32_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfneuron/pfn_t32_latepron_dep.json",
+        "software/nn/src/experiments/thesis/profiles/pfskip/pfbxskip_ann_voice_dep_b8_skip.json",
+        "software/nn/src/experiments/thesis/profiles/pfskip/pfbxskip_dsnn_voice_dep_b8_skip.json",
+        "software/nn/src/experiments/thesis/profiles/pfskip/pfskip_ann_voice_dep_b8_skip.json",
+        "software/nn/src/experiments/thesis/profiles/pfskip/pfskip_dsnn_voice_dep_b8_skip.json"
+      ],
+      "inputs_sha256": "05efdfe4042bb768bcb94c1b833a2844f9adc3a206970da928245376a4b0180a",
+      "outputs": [
+        "documentation/00-thesis/monography/tables/response_time.csv",
+        "software/nn/results/thesis/response_time/response_time.json"
+      ],
+      "outputs_sha256": "2bf21264c9d60129ac029db41957546092b5e697f74b6861b7e215a8b0e4a80b",
+      "parameters": {
+        "report.response_time.limit_ms": 2000.0,
+        "report.response_time.repeats": 20
+      },
+      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py",
+      "summary_counts": {}
+    },
     "short_vectors": {
       "external": {},
       "inputs": [
@@ -29594,6 +29654,7 @@
       ],
       "outputs_sha256": "35e10c1ca2fa50413e704e7aa6a5ae39129b56f3ef495db6ec9298d6be951032",
       "parameters": {
+        "experiment.dtwpt.pre_emphasis": 0.97,
         "experiment.folds.outer": 5,
         "experiment.gmm_ubm.check_mixtures": [
           64,
@@ -29609,7 +29670,6 @@
         "experiment.gmm_ubm.min_weight_count": 0.001,
         "experiment.gmm_ubm.mixtures": 256,
         "experiment.gmm_ubm.nfft": 1024,
-        "experiment.gmm_ubm.pre_emphasis": 0.97,
         "experiment.gmm_ubm.quiet_fraction": 0.1,
         "experiment.gmm_ubm.relevance_r": 16.0,
         "experiment.gmm_ubm.subsample_frames": 60000,
@@ -29632,8 +29692,6 @@
         "software/nn/src/core/training/TrainerConfig.hpp",
         "software/nn/src/experiments/thesis/lib/include/ThesisSurrogate.hpp",
         "software/nn/src/experiments/thesis/lib/src/ThesisClassifiersInternal.hpp",
-        "software/nn/src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp",
-        "software/nn/src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp",
         "software/nn/src/experiments/thesis/profiles/perfold/pf01_dsnn_voice_dep.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_ae_ann_base_eegimag.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_ae_ann_base_eegpron.json",
@@ -29911,11 +29969,11 @@
         "software/nn/src/experiments/thesis/profiles/phase00/p00_pca_k8_eegpron.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_pca_k8_voice.json"
       ],
-      "inputs_sha256": "ddd98add7778cda53abc2ea2424a4627c24ee88cd00c5ad12c95adf58eabb3f1",
+      "inputs_sha256": "360776e59cdf03c313c3b516536810466f8c3d91f36727a98cf8f23928e7356b",
       "outputs": [
-        "software/command_center/out/audit/work/ov5/tables/thesis_worked_examples.tex"
+        "documentation/00-thesis/monography/tables/thesis_worked_examples.tex"
       ],
-      "outputs_sha256": "06458ca1ca1d4a2d3b3a713ddda0caa04a5b5c5ea4f375d704d0a7695e1977b2",
+      "outputs_sha256": "81af4032bc573059aed018c407248fee932a8b063df06fa659d969557055bd67",
       "parameters": {
         "experiment.ann.ablation_activations": [
           "leaky_relu",
@@ -29968,6 +30026,7 @@
         "experiment.dsnn.snn_time_steps": 16,
         "experiment.dsnn.surrogate": "exponential",
         "experiment.dsnn.tdbn_alpha": 1.0,
+        "experiment.dtwpt.bark_bins": 24,
         "experiment.dtwpt.descriptors": [
           "energy",
           "zcr",
@@ -29992,6 +30051,9 @@
           6
         ],
         "experiment.dtwpt.level_voice": 4,
+        "experiment.dtwpt.log_energy_floor": 1e-10,
+        "experiment.dtwpt.mel_bins": 20,
+        "experiment.dtwpt.pre_emphasis": 0.97,
         "experiment.dtwpt.wavelet_daub_max": 46,
         "experiment.dtwpt.wavelet_daub_min": 4,
         "experiment.dtwpt.wavelet_daub_step": 2,
@@ -30050,7 +30112,6 @@
         "experiment.gmm_ubm.min_weight_count": 0.001,
         "experiment.gmm_ubm.mixtures": 256,
         "experiment.gmm_ubm.nfft": 1024,
-        "experiment.gmm_ubm.pre_emphasis": 0.97,
         "experiment.gmm_ubm.quiet_fraction": 0.1,
         "experiment.gmm_ubm.relevance_r": 16.0,
         "experiment.gmm_ubm.subsample_frames": 60000,
@@ -30105,7 +30166,7 @@
         "report.short_vectors.useful": 3,
         "report.statistics.alpha": 0.05
       },
-      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_worked_examples.py --phase00-profiles src/experiments/thesis/profiles/phase00 --perfold-profiles src/experiments/thesis/profiles/perfold --base-facts results/thesis/base_facts.csv --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out ../command_center/out/audit/work/ov5/tables/thesis_worked_examples.tex",
+      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_worked_examples.py --phase00-profiles src/experiments/thesis/profiles/phase00 --perfold-profiles src/experiments/thesis/profiles/perfold --base-facts results/thesis/base_facts.csv --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out ../../documentation/00-thesis/monography/tables/thesis_worked_examples.tex",
       "summary_counts": {}
     },
     "world_analysis_fixed": {

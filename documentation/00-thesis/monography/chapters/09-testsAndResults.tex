@@ -130,9 +130,9 @@
 	entre o manual e o melhor automatizado vai de $\tn{p00.gapratio.min}$ a
 	$\tn{p00.gapratio.max}$ vezes o $\sigma_{\text{loc}}$ do vencedor manual, o
 	maior dos dois, e $\sigma_{\text{loc}}$ mede
-	quanto $D_{\text{penalizado}}$ muda quando mudam os locutores observados:
-	pelo critério paraconsistente, a
-	ordem entre as famílias não depende de quais locutores foram observados.
+	quanto $D_{\text{penalizado}}$ muda quando mudam os locutores observados.
+	Nesta base, o primeiro lugar é de um extrator manual em todos os
+	\tn{p00.stability.subsets} subconjuntos de locutores avaliados, nos três sinais.
 
 	\par Dentro dos automatizados, três padrões se repetem nos três sinais.
 	\begin{itemize}
@@ -158,7 +158,7 @@
 
 	\par \textbf{As codificações não seguem a previsão.} O ruído que cada
 	codificação injeta na entrada previa a ordem \texttt{direct}, \texttt{latency}, \texttt{poisson}, da
-	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{D}_{\text{penalizado}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas outro fator decide a ordem. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. A sua variante menor (\texttt{tiny}) tem o menor $\bar\alpha$ das tabelas de \textit{autoencoder} nos três sinais e, no \ac{EEG}, o maior $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
+	melhor para a pior (\autoref{sec:codificacoesPrevisao}). Os resultados não a confirmam. Nos três sinais, a codificação de menor $\bar{D}_{\text{penalizado}}$ médio é a \texttt{latency}, seguida da \texttt{poisson}, e a \texttt{direct} (a que não injeta ruído) fica em último (na voz, $\tn{p00.voice.enc.latency.mean}$, $\tn{p00.voice.enc.poisson.mean}$ e $\tn{p00.voice.enc.direct.mean}$; no \ac{EEG} de fala imaginada, $\tn{p00.eegimag.enc.latency.mean}$, $\tn{p00.eegimag.enc.poisson.mean}$ e $\tn{p00.eegimag.enc.direct.mean}$). O piso de ruído existe, mas não explica essa ordem sozinho. A leitura mais simples dos dados é que pesa mais a quantidade de informação que atravessa a camada de código: a variante \texttt{direct} apresenta o vetor uma única vez, sem integração temporal, e a maior parte dos neurônios não chega a disparar. A sua variante menor (\texttt{tiny}) tem o menor $\bar\alpha$ das tabelas de \textit{autoencoder} nos três sinais e, no \ac{EEG}, o maior $\bar\beta$, o padrão de uma camada de código próxima do colapso que a penalização de $D_{\text{penalizado}}$ aponta. Essa leitura é uma hipótese; o experimento que a testaria (variar $T$ e o limiar de disparo, mantendo o resto fixo) não foi executado.
 
 	\par Os $\bar\beta$ dos extratores automatizados continuam altos --- de
 	$\tn{p00.voice.ae.beta.min}$ a $\tn{p00.voice.ae.beta.max}$ nos
@@ -626,8 +626,8 @@
 	$\tn{pf01.ctrl.dsnn_minus_ann.mean}$ (de $\tn{pf01.ctrl.dsnn_minus_ann.min}$
 	a $\tn{pf01.ctrl.dsnn_minus_ann.max}$), e nenhuma das
 	\tn{pfsiggroup.ctrl.ann.n} comparações é significativa ($p \ge
-	\tn{pfsiggroup.ctrl.ann.p.min}$ mesmo sem correção). Em média, as duas
-	empatam ($\tn{pf01.ctrl.mean.dsnn}$ e $\tn{pf01.ctrl.mean.ann}$): trocar o
+	\tn{pfsiggroup.ctrl.ann.p.min}$ mesmo sem correção). Os \ac{EER} médios
+	das duas são $\tn{pf01.ctrl.mean.dsnn}$ e $\tn{pf01.ctrl.mean.ann}$: trocar o
 	neurônio de pulso por um neurônio convencional, cada rede na configuração que a dobra escolheu, não muda o desempenho de autenticação de forma detectável.
 
 	\par \textbf{A rede acrescenta pouco ao extrator.} O cosseno direto tem
@@ -784,10 +784,10 @@
 	\par Quatro ressalvas limitam essa leitura. Primeiro, nenhuma das
 	\tn{pfsiggroup.dysph.n} comparações entre a voz limpa e o sussurro puro é
 	significativa ($p_{\text{Holm}} \ge \tn{pfsiggroup.dysph.pholm.min}$): nem a
-	piora da voz está estabelecida. Segundo, as fusões
-	se mantêm porque seu desempenho já vinha quase todo do \ac{EEG} (a fusão
-	não se distingue do \ac{EEG} sozinho, \autoref{tab:perfoldAuth}), não porque
-	as duas fontes se compensem. Terceiro, o sussurro
+	piora da voz está estabelecida. Segundo, a subida menor não mostra que o
+	\ac{EEG} compense a voz. Com a voz limpa, nenhuma fusão se distingue do
+	\ac{EEG} sozinho (\autoref{tab:perfoldAuth}). Uma explicação possível é que
+	as fusões já usavam pouco a voz, mas nenhum teste mediu isso. Terceiro, o sussurro
 	sintético remove a periodicidade e preserva os formantes; ele modela uma voz
 	soprosa ou afônica, e não a disfonia em geral. Nesta base, o experimento não detectou
 	que o sistema dependa da periodicidade da voz. Isso não mostra que a dependência não existe, e ela aparece na BIOMEX-DB, em que o
@@ -832,7 +832,7 @@
 
 	\par \textbf{Em quais descritores a ressíntese age.} Na base de \citeonline{10.1117/12.2255697}, o teste da
 	margem mostrou que a ressíntese, sozinha, afasta a voz do seu locutor (\autoref{sec:disfoniaSimulada}).
-	Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das \tn{lvl.voice.chosen.bands} sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de \tn{proto.whisper.1.pct}\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$), mas a do sussurro também ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$): a informação de locutor que a ressíntese perturba está nos mesmos descritores pelos quais o sussurro age, e que os perfis de disfonia editariam.
+	Uma análise exploratória, feita depois do veredito e que não o altera, indica onde o efeito está. O extrator vencedor calcula, em cada uma das \tn{lvl.voice.chosen.bands} sub-bandas, seis descritores, dois dos quais medem a irregularidade dos picos do sinal da sub-banda (o \textit{jitter} e o \textit{shimmer} do extrator, não os do Praat). A ressíntese desloca sobretudo o \textit{shimmer} das sub-bandas, em média $\tn{margin.explore.shift.shimmer.control}$ desvio padrão da voz limpa, enquanto o sussurro de \tn{proto.whisper.1.pct}\,\% o desloca em sentido oposto ($\tn{margin.explore.shift.shimmer.whisper}$). Sem os descritores de \textit{jitter} e de \textit{shimmer}, a variação da margem causada pelo controle deixa de ser distinguível de zero ($\tn{margin.explore.nojs.control.mean}$, de $\tn{margin.explore.nojs.control.lo}$ a $\tn{margin.explore.nojs.control.hi}$). A do sussurro também deixa ($\tn{margin.explore.nojs.whisper.mean}$, de $\tn{margin.explore.nojs.whisper.lo}$ a $\tn{margin.explore.nojs.whisper.hi}$). É o que se esperaria se a ressíntese e o sussurro agissem na margem pelos mesmos descritores, mas a análise não prova isso: um intervalo que contém o zero também pode vir de poucos locutores.
 
 	\par \textbf{Na base de Pressel Coretto, a rugosidade, o tremor forte e as quebras afônicas mudam a
 	identidade além da ressíntese.} \tn{world.co.sig} dos \tn{world.levels} níveis diferem do
@@ -1268,7 +1268,7 @@
 
 	\par \textbf{O efeito no erro.} Nenhuma combinação muda de forma detectável: o menor $p$ é $\tn{tdbn.p.min}$ antes da correção, e todos os $p_{\text{Holm}}$ são iguais a $\tn{tdbn.pholm.min}$. A \ac{EER} é menor com a \ac{TDBN} em \tn{tdbn.better} das \tn{tdbn.cells} combinações e maior nas outras \tn{tdbn.worse}; a diferença média é $\tn{tdbn.delta.mean}$, e as diferenças vão de $\tn{tdbn.delta.min}$ a $\tn{tdbn.delta.max}$. Os resultados da \ac{DSNN} apresentados neste capítulo permanecem, portanto, os da rede sem a \ac{TDBN}. O teste não declara margem de equivalência, e por isso não demonstra que as duas redes tenham o mesmo desempenho.
 
-	\par \textbf{O efeito nos neurônios.} A \ac{TDBN} reduz os disparos. Na base de \citeonline{10.1117/12.2255697}, a taxa média de cada camada \ac{LIF} fica entre $\tn{tdbn.co.none.frmin}\%$ e $\tn{tdbn.co.none.frmax}\%$ sem ela e entre $\tn{tdbn.co.tdbn.frmin}\%$ e $\tn{tdbn.co.tdbn.frmax}\%$ com ela; na BIOMEX-DB, passa de $\tn{tdbn.bx.none.frmin}\%$ a $\tn{tdbn.bx.none.frmax}\%$ para $\tn{tdbn.bx.tdbn.frmin}\%$ a $\tn{tdbn.bx.tdbn.frmax}\%$. A ausência de disparos que a \ac{TDBN} corrige em redes profundas não ocorre nesta rede, que tem no máximo três camadas \ac{LIF}: em todos os modelos treinados, no máximo $\tn{tdbn.silent.max}\%$ dos neurônios de uma camada não disparam nenhuma vez no teste. A perda final de treino é maior com a \ac{TDBN} em \tn{tdbn.loss.higher} das \tn{tdbn.cells} combinações.
+	\par \textbf{O efeito nos neurônios.} A \ac{TDBN} reduz os disparos. Na base de \citeonline{10.1117/12.2255697}, a taxa média de cada camada \ac{LIF} fica entre $\tn{tdbn.co.none.frmin}\%$ e $\tn{tdbn.co.none.frmax}\%$ sem ela e entre $\tn{tdbn.co.tdbn.frmin}\%$ e $\tn{tdbn.co.tdbn.frmax}\%$ com ela; na BIOMEX-DB, passa de $\tn{tdbn.bx.none.frmin}\%$ a $\tn{tdbn.bx.none.frmax}\%$ para $\tn{tdbn.bx.tdbn.frmin}\%$ a $\tn{tdbn.bx.tdbn.frmax}\%$. A ausência de disparos que a \ac{TDBN} corrige em redes profundas não ocorre nas redes deste teste, que têm no máximo três camadas \ac{LIF}: no máximo $\tn{tdbn.silent.max}\%$ dos neurônios de uma camada não disparam nenhuma vez no teste. A perda final de treino é maior com a \ac{TDBN} em \tn{tdbn.loss.higher} das \tn{tdbn.cells} combinações.
 
 	\subsection{Referência clássica para a voz}
 	\label{sec:resUbmReferencia}
@@ -1595,9 +1595,11 @@
 	Com a correção estendida a todos os pares, a vantagem da rede sobre o cosseno não se mantém. O efeito dos estímulos não vistos se
 	mantém nas duas verificações na fusão tardia e em uma delas na voz. Nenhuma conclusão se inverte.
 
-	\par Na configuração fixa, a replicação tinha lido quatro pontos de outra forma: a fusão tardia superava a voz
-	significativamente nos dois modos de texto, e não havia efeito significativo do modo de texto, do sussurro puro nem da fusão precoce
-	em relação ao \ac{EEG} sozinho. A tese adota a leitura do protocolo por dobra. A replicação não testa o que depende de fala
+	\par Na configuração fixa, \tn{pfbx.vsfixed.changed} das \tn{pfbx.vsfixed.tests} comparações feitas na BIOMEX-DB têm outro
+	resultado: elas são significativas em só um dos dois protocolos. Na configuração fixa, a fusão tardia superava a voz nos dois modos
+	de texto, a fusão precoce superava a voz com estímulos não vistos, e a \ac{DSNN} superava o cosseno na fusão tardia com estímulos
+	vistos. O modo de texto, o sussurro puro e a troca do \ac{EEG} sozinho pela fusão precoce não tinham efeito significativo. A
+	\autoref{sec:perfoldVsFixed} compara os dois protocolos, e a tese adota a leitura do protocolo por dobra. A replicação não testa o que depende de fala
 	imaginada. A comparação de extratores pelo classificador foi feita nela só na voz com estímulos vistos (\autoref{sec:resExtratorSussurro}).
 
 	\section{O extrator da voz e o efeito do sussurro}
@@ -1667,7 +1669,7 @@
 	intervalos é $\tn{pfext.co.hi.max}$, abaixo da menor diferença medida na BIOMEX-DB, $\tn{pfext.bx.delta.min}$. Os dados da base de
 	Pressel Coretto são, portanto, pouco compatíveis com uma diferença do tamanho da encontrada na BIOMEX-DB.
 
-	\par \textbf{O melhor extrator para a voz limpa não foi o melhor para o sussurro.} Na BIOMEX-DB, o extrator manual tem o maior
+	\par \textbf{Na BIOMEX-DB, a ordem média dos extratores mudou com o sussurro.} Na BIOMEX-DB, o extrator manual tem o maior
 	\ac{EER} com a voz limpa ($\tn{pfext.bx.hc.clean}$, contra $\tn{pfext.bx.ae.clean}$ do \textit{autoencoder} e $\tn{pfext.bx.pca.clean}$ da
 	\ac{PCA}) e o menor com as sondas sussurradas ($\tn{pfext.bx.hc.probes.eer}$, contra $\tn{pfext.bx.ae.probes.eer}$ e
 	$\tn{pfext.bx.pca.probes.eer}$). Uma escolha feita só com voz limpa pode, assim, favorecer um extrator que erra mais quando a voz
@@ -1821,9 +1823,9 @@
 	dobra ($p_{\text{Holm}} = \tn{pfbxsens.text.paired.latepron.pholm}$). Na voz,
 	ela resiste só à correção entre as fontes.
 
-	\par Na base de Pressel Coretto, o sistema reconhece sobretudo o locutor, e não o
-	estímulo: testar com estímulos que a rede nunca viu custa,
-	em média, menos de um ponto percentual de \ac{EER}. Na BIOMEX-DB, a voz e a fusão tardia dependem também do estímulo. A ressalva é o alcance da
+	\par Na base de Pressel Coretto, testar com estímulos que a rede nunca viu
+	aumenta o \ac{EER} em menos de um ponto percentual, em média, e a diferença não é
+	significativa em nenhuma fonte. Na BIOMEX-DB, a voz e a fusão tardia dependem também do estímulo. A ressalva é o alcance da
 	afirmação: os estímulos são vogais e palavras isoladas de um vocabulário de
 	onze itens, e ``estímulos não vistos'' significa, aqui, outros itens desse
 	mesmo vocabulário, ditos pelos mesmos locutores na mesma gravação.
