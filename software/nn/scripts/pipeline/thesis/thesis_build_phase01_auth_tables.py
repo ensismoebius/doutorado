@@ -443,6 +443,11 @@ def extractor_of(sets: dict, r: dict) -> str:
     return chosen_label(r["profile"]["feature_extraction"])
 
 
+# The name of each classifier as the thesis prints it; the three comparison cells are the DSNN with one family of extractors.
+CLASSIFIER_LABELS = {"dsnn": "DSNN", "ann": "ANN", "cosine": "Cosseno",
+                     "cmp-hc": "DSNN (manual)", "cmp-ae": "DSNN (AE)", "cmp-pca": "DSNN (PCA)"}
+
+
 def selection_table(sets: dict, out_dir: pathlib.Path, stem: str = "perfold_selection") -> None:
     """Per cell of the per-fold protocol: what its folds chose (protocol §2: the stability of
     the choices is reported, not hidden). Grid point = width/blocks/lr/weight decay. `stem`
@@ -451,12 +456,12 @@ def selection_table(sets: dict, out_dir: pathlib.Path, stem: str = "perfold_sele
     cells = [("dsnn", k, r) for k, r in sets["grid"].items()] + \
             [(kind, k, r) for kind in ("ann", "cosine") for k, r in sets[kind].items()] + \
             [(f"cmp-{k[2]}", k[:2], r) for k, r in sets.get("cmp", {}).items()]
-    order = {"dsnn": 0, "ann": 1, "cosine": 2, "cmp-hc": 3, "cmp-ae": 4, "cmp-pca": 5}
-    cells.sort(key=lambda c: (order[c[0]], SOURCE_ORDER.index(c[1][0]), c[1][1]))
+    order = list(CLASSIFIER_LABELS)
+    cells.sort(key=lambda c: (order.index(c[0]), SOURCE_ORDER.index(c[1][0]), c[1][1]))
     for kind, (s, t), r in cells:
         ext = [c["extractor"] for c in r["choices"]]
         grid = [c["grid"] for c in r["choices"] if c["grid"] is not None]
-        rows.append([kind, SOURCE_LABELS[s], TEXT_LABELS[t], len(ext), most_chosen(ext),
+        rows.append([CLASSIFIER_LABELS[kind], SOURCE_LABELS[s], TEXT_LABELS[t], len(ext), most_chosen(ext),
                      len(set(ext)), most_chosen(grid) if grid else "—",
                      len(set(grid)) if grid else "—"])
     write(out_dir / f"{stem}.csv",
@@ -476,7 +481,7 @@ def vs_fixed_table(sets: dict, fixed: dict, out_dir: pathlib.Path) -> None:
                 else:
                     p = require(sets[kind], (s, t), f"vs fixed ({kind}, per-fold)")
                     f = require(fixed[kind], (s, t), f"vs fixed ({kind}, fixed)")
-                rows.append([kind, SOURCE_LABELS[s], TEXT_LABELS[t], f4(p["mean_eer"]),
+                rows.append([CLASSIFIER_LABELS[kind], SOURCE_LABELS[s], TEXT_LABELS[t], f4(p["mean_eer"]),
                              f4(f["mean_eer"]), f"{p['mean_eer'] - f['mean_eer']:+.4f}"])
     write(table_path(sets, out_dir, "vs_fixed"),
           ["classifier", "source", "text", "perfold_eer", "fixed_eer", "difference"], rows)

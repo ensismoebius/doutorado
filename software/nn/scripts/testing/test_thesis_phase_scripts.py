@@ -1226,13 +1226,16 @@ class PerFoldTables(unittest.TestCase):
         AUTH = _load(AUTH_TABLES, "auth_tables")
         want = AUTH.extractor_label(voice[1]["feature_extraction"])
         row = next(x for x in self.read("selection")
-                   if x["classifier"] == "dsnn" and x["source"] == "Voz"
+                   if x["classifier"] == "DSNN" and x["source"] == "Voz"
                    and x["text"] == "estímulos vistos")
         self.assertEqual(row["extractor"], f"{want} (10/15)")
         self.assertEqual(row["n_extractors"], "2")
         # grid index k per repetition: three points, five folds each -> a three-way tie, counted
         self.assertEqual(row["grid_point"], "3 empatados (5/15 cada)")
-        cos = next(x for x in self.read("selection") if x["classifier"] == "cosine")
+        cos = next(x for x in self.read("selection") if x["classifier"] == "Cosseno")
+        # the printed names, never the codes of the profiles
+        self.assertEqual({x["classifier"] for x in self.read("selection")}, set(AUTH.CLASSIFIER_LABELS.values()))
+        self.assertEqual({x["classifier"] for x in self.read("vs_fixed")}, {"DSNN", "ANN", "Cosseno"})
         self.assertEqual((cos["grid_point"], cos["n_grid_points"]), ("—", "—"))
 
     def test_vs_fixed_is_the_difference_of_the_two_eers(self):

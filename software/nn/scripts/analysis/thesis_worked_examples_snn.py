@@ -30,6 +30,17 @@ def _cpp_min_positive_exp() -> int:
     return int(m.group(1))
 
 
+def _cpp_snn_lr_scale() -> float:
+    """Read `snn_lr_scale` default from src/core/training/TrainerConfig.hpp."""
+    path = NN / "src/core/training/TrainerConfig.hpp"
+    if not path.exists():
+        fail(f"missing C++ source: {path}")
+    m = re.search(r"float\s+snn_lr_scale\s*=\s*([0-9.eE+\-]+)[fF]?\s*;", path.read_text(encoding="utf-8"))
+    if not m:
+        fail("TrainerConfig.hpp: snn_lr_scale not found")
+    return float(m.group(1))
+
+
 def _cpp_surrogate_kappa() -> float:
     """Read exponential surrogate sharpness from ThesisSurrogate.hpp and invert to kappa."""
     path = NN / "src/experiments/thesis/lib/include/ThesisSurrogate.hpp"
@@ -70,6 +81,7 @@ def lif_passive_and_implemented() -> tuple[Example, float, float]:
     e = Example("lif")
     r_ = e.put("r", r_val)
     c_ = e.put("c", c_val)
+    e.put("dt", dt)
     tau = e.put("tau", r_ * c_)
     e.put("dttau", dt / tau, 1)
     decay = e.put("beta", math.exp(-dt / tau), 4)
@@ -101,6 +113,17 @@ def lif_passive_and_implemented() -> tuple[Example, float, float]:
         v = e.put(f"v{step}", leaked + i_, 4 if step >= 2 else 2)
     if not (e.keys["ex.lif.v1"] == "0.45" and float(e.keys["ex.lif.v2"]) < v_th < float(e.keys["ex.lif.v3"])):
         fail("lif: 07:1657 expects spike only at step 3")
+    # First 3 spike steps over the 9-step plot (07:1673)
+    v_sim, spikes9 = 0.0, []
+    for step in range(1, 10):
+        v_sim = decay * v_sim + i_
+        if v_sim > v_th:
+            spikes9.append(step)
+            v_sim = 0.0
+    if len(spikes9) != 3:
+        fail(f"lif: expected 3 spikes in 9 steps, got {spikes9}")
+    for k, s in enumerate(spikes9, 1):
+        e.put(f"spike.{k}", s)
     return e, decay, i_
 
 
@@ -256,6 +279,19 @@ def bptt_biophysical(bptt_state: dict[str, float]) -> Example:
     dt, c_val = 1.0, 1.0
     e = Example("bio")
     e.put("dl.db", dl_dbeta)
+    # Three products g(t) * V(t-1) in 07:1893 (recomputed from bptt_state)
+    v1_ = w * x1
+    v2_ = beta * v1_ + w * x2
+    v3_ = beta * v2_ + w * x3
+    g3_ = v3_ - y
+    g2_ = beta * g3_
+    g1_ = beta * g2_
+    prods = [g1_ * 0.0, g2_ * v1_, g3_ * v2_]
+    if abs(sum(prods) - dl_dbeta) > 1e-12:
+        fail(f"bio: sum of g(t)*V(t-1) = {sum(prods)} != dl_dbeta = {dl_dbeta}")
+    e.put("t1", prods[0])
+    e.put("t2", abs(prods[1]), 1)
+    e.put("t3", abs(prods[2]), 1)
     r_val = e.put("r", 1.0 / math.log(2.0), 4)
     r_sq = e.put("r.sq", r_val ** 2, 4)
     db_dr = e.put("db.dr", (beta * dt) / (r_sq * c_val), 4)
@@ -288,20 +324,51 @@ def bptt_biophysical(bptt_state: dict[str, float]) -> Example:
     t_s = e.put("vth.t1", ds_v * (-dls_v))
     t_r = e.put("vth.t2", ds_v * (beta * gv * (vv - 0.0)), 2)
     e.put("vth.sum", t_s + t_r, 2)
-    e.put("scale", 0.1, 1)
+    scale = e.put("scale", _cpp_snn_lr_scale(), 1)
+    _PT_FACTOR = {10: "dez", 100: "cem", 1000: "mil"}
+    factor_inv = round(1.0 / scale)
+    if not math.isclose(factor_inv * scale, 1.0, rel_tol=1e-9) or factor_inv not in _PT_FACTOR:
+        fail(f"bio: unexpected snn_lr_scale={scale} for Portuguese factor word")
+    e.put_text("scale.word", _PT_FACTOR[factor_inv])
+    eta_glob_exp = -3
+    eta_bio_exp = round(eta_glob_exp + math.log10(scale))
+    if not math.isclose(10.0 ** eta_bio_exp, scale * (10.0 ** eta_glob_exp), rel_tol=1e-9):
+        fail("bio: eta_bio_exp mismatch")
+    e.put("eta.glob.exp", eta_glob_exp)
+    e.put("eta.bio.exp", eta_bio_exp)
     e.put("min.exp", _cpp_min_positive_exp())
     return e
 
 
 def surrogate_example(kappa_ex: float = 5.0, vth: float = 1.0, v_off: float = 1.2) -> Example:
     """07:1983-1996: gradiente substituto exponencial (ThesisSurrogate.hpp)."""
+    delta = v_off - vth
     e = Example("sg")
     e.put("k", kappa_ex)
+    e.put("off", delta, 1)
+    e.put("v_off", v_off, 1)
     em1 = e.put("em1", math.exp(-kappa_ex * abs(v_off - vth)), 5)
     at12 = e.put("at12", kappa_ex * math.exp(-kappa_ex * abs(v_off - vth)), 4)
     e.put("k.used", _cpp_surrogate_kappa())
     e.put_text("eq.at.vth", f"{n(kappa_ex)} \\times e^{{-{n(kappa_ex)} \\times |{n(vth, 1)} - {n(vth, 1)}|}} = {n(kappa_ex)} \\times e^{{0}} = {n(kappa_ex, 1)}")
     e.put_text("eq.at.off", f"{n(kappa_ex)} \\times e^{{-{n(kappa_ex)} \\times |{n(v_off, 1)} - {n(vth, 1)}|}} = {n(kappa_ex)} \\times e^{{-{n(round(kappa_ex * abs(v_off - vth), 10))}}} \\approx {n(kappa_ex)} \\times {n(em1, 5)} \\approx {n(at12, 4)}")
+    return e
+
+
+def lif_spikes_figure() -> Example:
+    """07:1334 — parameters read from documentation/00-thesis/monography/images/generate_lif_spikes_figure.py."""
+    import pathlib, re
+    script = pathlib.Path(__file__).resolve().parents[4] / "documentation/00-thesis/monography/images/generate_lif_spikes_figure.py"
+    txt = script.read_text(encoding="utf-8")
+    def _const(name: str) -> float:
+        m = re.search(rf"^{name}\s*=\s*([0-9.]+)", txt, re.MULTILINE)
+        if not m:
+            raise RuntimeError(f"{name} not found in {script}")
+        return float(m.group(1))
+    e = Example("liffig")
+    e.put("tau_ms", int(_const("TAU_MS")))
+    e.put("onset_ms", int(_const("ONSET_MS")))
+    e.put("drive_pct", round((_const("DRIVE") - 1.0) * 100.0))
     return e
 
 
@@ -311,6 +378,7 @@ def examples() -> list[Example]:
     return [
         rate_coding_sparsity(),
         lif_ex,
+        lif_spikes_figure(),
         bptt_ex,
         bptt_with_spikes(),
         bptt_biophysical(bptt_state),

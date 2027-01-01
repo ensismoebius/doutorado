@@ -11,10 +11,17 @@
 #
 # Usage, from software/nn (one connection; the login is the one of gridunesp_deploy.sh):
 #   GRIDUNESP_REMOTE_DIR=software/nn_v6 ./scripts/pipeline/thesis/21_thesis_send_choices.sh
+# The choices of pfext (25_thesis_pfext_choices.py) are another file, named as the job names it (thesis_gridunesp.sbatch):
+#   THESIS_POOL_CHOICES=results/thesis/pfext/fold_choices.json GRIDUNESP_REMOTE_DIR=software/nn_v8 ./scripts/pipeline/thesis/21_thesis_send_choices.sh
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
-CHOICES="results/thesis/pool_choice/fold_choices.json"
-[[ -f "$CHOICES" ]] || { echo "REFUSED: $CHOICES is missing: run 20_thesis_pool_choice.py --write-decisions first" >&2; exit 1; }
+CHOICES="${THESIS_POOL_CHOICES:-results/thesis/pool_choice/fold_choices.json}"
+case "$CHOICES" in
+  results/thesis/pool_choice/fold_choices.json) MAKER="20_thesis_pool_choice.py --write-decisions" ;;
+  results/thesis/pfext/fold_choices.json) MAKER="25_thesis_pfext_choices.py" ;;
+  *) echo "REFUSED: no job reads the choices from '$CHOICES'" >&2; exit 1 ;;
+esac
+[[ -f "$CHOICES" ]] || { echo "REFUSED: $CHOICES is missing: run $MAKER first" >&2; exit 1; }
 
 [[ -n "${GRIDUNESP_REMOTE_DIR:-}" ]] || { echo "REFUSED: say the folder of the installed copy in GRIDUNESP_REMOTE_DIR" >&2; exit 1; }
 

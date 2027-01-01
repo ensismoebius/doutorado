@@ -64,12 +64,15 @@ def spectral_input(sig: np.ndarray) -> np.ndarray:
     return (lp - lp.min()) / (lp.max() - lp.min())
 
 
+FOLDS, SEED = 5, 42  # stratified by speaker; the text number builder reads both from here
+
+
 def accuracy(x: np.ndarray, y: np.ndarray, folds: np.ndarray, k: int) -> tuple[float, float]:
     xt = torch.tensor(x, dtype=torch.float64)
     classes = np.unique(y)
     onehot = torch.tensor((y[:, None] == classes[None]).astype(np.float64))
     accs = []
-    for f in range(5):
+    for f in range(FOLDS):
         tr, te = torch.tensor(folds != f), torch.tensor(folds == f)
         mu, sd = xt[tr].mean(0), xt[tr].std(0, unbiased=False) + 1e-12
         a, b = (xt[tr] - mu) / sd, (xt[te] - mu) / sd
@@ -111,11 +114,11 @@ def main() -> None:
             feats[f"{name} new"].append(spectral_input(sig))
     y = np.array(y)
 
-    rng = np.random.default_rng(42)
+    rng = np.random.default_rng(SEED)
     folds = np.empty(len(y), int)
     for c in np.unique(y):
         idx = rng.permutation(np.where(y == c)[0])
-        folds[idx] = np.arange(len(idx)) % 5
+        folds[idx] = np.arange(len(idx)) % FOLDS
 
     print(f"numpy {np.__version__}, scipy {scipy.__version__}, torch {torch.__version__}")
     print(f"{len(y)} trials, {len(np.unique(y))} speakers, chance {1 / len(np.unique(y)):.3f}\n")

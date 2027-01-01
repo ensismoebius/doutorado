@@ -59,6 +59,7 @@ def dmey_flatness() -> Example:
         _fail(f"dmey: 07:70 says 'cerca de 3 milésimos acima de 1', got {overshoot:.3f}")
     e = Example("dmey")
     e.put("len", n_len)
+    e.put("overshoot", round(overshoot))
     return e
 
 
@@ -178,10 +179,14 @@ def preemph_octaves_and_vowel(db: pathlib.Path | None) -> Example:
     e = Example("pre_ex")
     e.put("flo", f_lo)
     e.put("fhi", f_hi)
+    e.put("fhi.khz", f_hi // 1000)
+    e.put("slope", slope)
+    e.put("slope.abs", abs(slope))
     e.put("ratio", ratio)
     e.put("octs", octs)
     e.put("loss", loss_db)
     e.put("loss.abs", abs(loss_db))
+    e.put("powexp", loss_db // 10)
     e.put("powden", int(round(10 ** (abs(loss_db) / 10))))
     e.put("g125", float(g_pre.preemphasis_gain_db(125.0)), 0)
     e.put("g1k", float(g_pre.preemphasis_gain_db(1000.0)), 0)
@@ -189,13 +194,16 @@ def preemph_octaves_and_vowel(db: pathlib.Path | None) -> Example:
     if db is not None:
         if not db.exists():
             _fail(f"missing Coretto DB: {db}")
+        band_hz = (2000, 8000)  # where the text compares the two spectra
+        e.put("band.lo.khz", band_hz[0] // 1000)
+        e.put("band.hi.khz", band_hz[1] // 1000)
         x = g_pre.vowel(str(db))
         for tag, s in (("bef", x), ("aft", g_pre.preemphasis(x))):
             fw, p = sig.welch(s, fs=g_pre.FS, window="hann", nperseg=4096, noverlap=2048)
             keep = (fw >= 80) & (fw <= 10000)
             pdb = 10 * np.log10(p[keep] + 1e-20)
             pdb_rel = pdb - pdb.max()
-            band = (fw[keep] >= 2000) & (fw[keep] <= 8000)
+            band = (fw[keep] >= band_hz[0]) & (fw[keep] <= band_hz[1])
             e.put(f"{tag}.lo", -float(np.max(pdb_rel[band])), 0)
             e.put(f"{tag}.hi", -float(np.min(pdb_rel[band])), 0)
     return e
@@ -303,6 +311,7 @@ def desc_jitter_shimmer() -> Example:
     t_mean = e.put("tmean", (t1 + t2) / 2, 1)
     t_diff = e.put("tdiff", abs(t2 - t1))
     e.put("jitter", t_diff / t_mean, 1, exact=(abs(t2 - t1) / ((t1 + t2) / 2)))
+    e.put("jitter.pct", 100 * (abs(t2 - t1) / ((t1 + t2) / 2)), 0)
     a_sum = e.put("asum", sum(heights), 1)
     a_mean = e.put("amean", a_sum / k, 3, exact=sum(heights) / len(heights))
     d1 = e.put("ad1", abs(heights[1] - heights[0]), 1)
@@ -330,6 +339,26 @@ def bark_formula_ex() -> Example:
     e.put("z10k", z10k, 3)
     e.put("z11k", z11k, 3)
     e.put("diff", z11k - z10k, 2)
+    return e
+
+
+def mel_formula_ex() -> Example:
+    """Ch. 2, exemplo da fórmula Mel (07:463-471): usa TBN.hz_to_scale."""
+    f = 1000.0
+    ratio = 1.0 + f / 700.0
+    log_r = math.log10(ratio)
+    m1k = TBN.hz_to_scale("mel", f)
+    if abs(2595.0 * log_r - m1k) > 1e-9:
+        _fail(f"mel_f: formula ({2595.0 * log_r}) does not match hz_to_scale('mel', 1000)={m1k}")
+    m10k = TBN.hz_to_scale("mel", 10000.0)
+    m11k = TBN.hz_to_scale("mel", 11000.0)
+    e = Example("mel_f")
+    e.put("ratio", ratio, 4)
+    e.put("log", log_r, 4)
+    e.put("m1k", m1k, 0)
+    e.put("m10k", m10k, 1)
+    e.put("m11k", m11k, 1)
+    e.put("diff", m11k - m10k, 1)
     return e
 
 
@@ -457,6 +486,9 @@ def mfcc_classic_vs_thesis(level: int, facts: dict[str, str]) -> Example:
     n_desc = len(TBN.PROFILES.DESCRIPTORS)
     e = Example("mfcc_cmp")
     e.put("dur", dur_s)
+    e.put("win.ms", win_ms)
+    e.put("hop.ms", hop_ms)
+    e.put("coefs", n_mfcc)
     e.put("win.samples", win_samples)
     e.put("frames", n_frames)
     e.put("perframe", dims_frame)
@@ -465,6 +497,7 @@ def mfcc_classic_vs_thesis(level: int, facts: dict[str, str]) -> Example:
         _fail(f"mfcc_cmp: non-integer classic total {n_frames * dims_frame}")
     e.put_text("classic.total.fmt", f"{ct:,}".replace(",", r"\,"))
     e.put("thesis.groups", mel_groups)
+    e.put("thesis.others", n_desc - 1)
     e.put("thesis.total", mel_groups + mel_groups * (n_desc - 1))
     return e
 
@@ -543,6 +576,7 @@ def examples(
         entropy_and_teager_tables(),
         desc_teager(),
         desc_jitter_shimmer(),
+        mel_formula_ex(),
         bark_formula_ex(),
         bark_grouping(level),
         grupos_escala_rows(level),

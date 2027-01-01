@@ -35,6 +35,7 @@ ALLOWED: dict[tuple[str, str], str] = {
     ("thesis_base_facts.py", "PROTOCOL_PAIRS"): "BASE_FACT: BIOMEX-DB Table 1 protocol pairs (140)",
     ("thesis_eeg_band_power.py", "FS"): "BASE_FACT: Coretto EEG sample rate (1024 Hz)",
     ("thesis_eeg_level_effect.py", "TOLERANCE"): "TOLERANCE: cross-CPU Poisson float tolerance",
+    ("thesis_log_floor_effect.py", "BLOCK"): "FORMAT: recordings transformed together; only the memory depends on it",
     ("thesis_initial_firing_rate.py", "BATCH"): "EXAMPLE: probe batch size (64 recordings per draw)",
     ("thesis_initial_firing_rate.py", "PRE_EMPHASIS"): "CPP_MIRROR: kPreEmphasisAlpha = 0.97 (pending step 5)",
     ("thesis_scale_groups_figure.py", "NYQUIST_HZ"): "BASE_FACT: Coretto voice Nyquist (22050 Hz)",

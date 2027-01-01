@@ -17,10 +17,11 @@ PERFOLD_PROFILES = NN / "src/experiments/thesis/profiles/perfold"
 
 def test_ch2_examples_without_db() -> None:
     exs = ch2.examples(db=None, base_facts=BASE_FACTS, perfold_profiles=PERFOLD_PROFILES)
-    assert len(exs) == 25
+    names = [ex.name for ex in exs]
+    assert len(names) == len(set(names)), "duplicate example names in ch2"
+    assert all(ex.keys for ex in exs), "empty example in ch2"
+    assert "mel_f" in names and "bark_f" in names
     keys = {k: v for ex in exs for k, v in ex.keys.items()}
-    # 232 keys with DB minus the 4 vowel Welch keys (bef.lo, bef.hi, aft.lo, aft.hi)
-    assert len(keys) == 228
     assert "ex.pre_ex.bef.lo" not in keys
     assert keys["ex.mfcc_cmp.classic.total.fmt"] == r"15\,522"
     assert keys["ex.gr_row.r1.row"] == "1 & 0 -- 1378,1 & 7 & 4"
@@ -57,7 +58,11 @@ def test_mutation_voice_rate_mismatch_caught() -> None:
 
 def test_para_runs_and_catches_c3_mutation(monkeypatch: pytest.MonkeyPatch) -> None:
     import thesis_worked_examples_paraconsistent as para
-    assert len(para.examples()) == 5
+    exs = para.examples()
+    names = [ex.name for ex in exs]
+    assert len(names) == len(set(names)), "duplicate example names in para"
+    assert all(ex.keys for ex in exs), "empty example in para"
+    assert "pfig" in names
     import generate_paraconsistent_figures as gp
     bad = dict(gp.CLASSES)
     bad["C_1"] = bad["C_3"] * 10

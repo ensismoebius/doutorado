@@ -136,10 +136,11 @@ step "the autoencoders compared with each other: the four tables of ch. 4"
   --biomex-csv results/thesis/ubm_reference/ubm_reference_biomex.csv --perfold-results results/thesis/perfold --pfbiomex-results results/thesis/pfbiomex
 "$PY" $T/22_thesis_short_vectors.py
 
-step "residual shortcut, score normalization and pool-choice reports (committed inputs)"
+step "residual shortcut, score normalization, pool-choice and extractor-under-whisper reports (committed inputs)"
 "$PY" $T/17_thesis_skip_report.py --results-dir $RES/pfskip --out-dir $RES/pfskip_report --tables-dir $TABLES
 "$PY" $T/18_thesis_snorm_report.py --results-dir $RES --out-dir $RES/snorm_report --tables-dir $TABLES
 "$PY" $T/23_thesis_pool_choice_report.py --out-dir $RES/pool_choice --tables-dir $TABLES
+"$PY" $T/24_thesis_extractor_fragility_report.py --results-root $RES --out-dir $RES/pfext_report --tables-dir $TABLES
 
 step "preliminary study: the window lengths compared, the two tables of the appendix"
 "$PY" scripts/pipeline/meeting01/12_meeting01_window_choice.py --tables $TABLES
@@ -162,6 +163,9 @@ step "facts about the bases, the AE-input reference, the EEG band power"
   --out $RES/base_facts.csv
 "$PY" $A/thesis_ae_input_reference.py --db "$DB/database.sqlite" --out $RES/ae_input_reference.csv
 "$PY" $A/thesis_eeg_band_power.py --db "$DB/database.sqlite" --out $RES/eeg_band_power.csv
+# Effect of kLogEnergyFloor on Category-2 cepstral coefficients across both bases (ch. 2).
+"$PY" $A/thesis_log_floor_effect.py --db "$DB/database.sqlite" --biomex "$DB/biomex.sqlite" \
+  --profiles $PROF/phase00 --out $RES/log_floor_effect.csv
 # One real recording turned into its feature vector (the step-by-step process figure of ch. 3).
 "$PY" $A/thesis_vector_example.py --db "$DB/database.sqlite" --winners $RES/phase00/winners.json \
   --out $TABLES/thesis_vector_example.tex
@@ -173,7 +177,7 @@ step "facts about the bases, the AE-input reference, the EEG band power"
 # Every number of the worked examples (ch. 1, 2, 3, 4 and appendices).
 "$PY" $A/thesis_worked_examples.py --phase00-profiles $PROF/phase00 --perfold-profiles $PROF/perfold \
   --base-facts $RES/base_facts.csv --db "$DB/database.sqlite" --out $TABLES/thesis_worked_examples.tex
-# Initial firing rate of the SNN-AE first layer across 2000 He/Kaiming draws (ch. 2).
+# Initial firing rate of the SNN-AE first layer across many He/Kaiming draws (ch. 2).
 "$PY" $A/thesis_initial_firing_rate.py --phase00-profiles $PROF/phase00 --out $RES/initial_firing_rate.csv
 # The EEG at DTWPT level 4 (phase pflvl4) against the chosen level: same seeds, folds and network.
 "$PY" $A/thesis_eeg_level_effect.py --level4-results $RES/pflvl4 --results $RES --out $RES/eeg_level_effect.csv

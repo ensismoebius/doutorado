@@ -122,6 +122,12 @@ what = "Desenha o erro (EER) das redes com e sem a conexão residual, com 0, 1, 
 when = "Depois de gerar de novo o relatório das conexões residuais, que escreve as tabelas lidas por esta figura."
 gives = "A figura residualConnectionEer.pdf, do capítulo 4."
 
+["figures:extractor_whisper_figure"]
+label = "Figura dos extratores com voz sussurrada"
+what = "Desenha o erro (EER) da autenticação por voz com a voz limpa e com a voz toda sussurrada, com uma linha para cada modo de extrair as características: extrator manual, autoencoder e PCA. Há quatro quadros: em cada base, um com o sussurro só nas sondas e outro com o sussurro também no cadastro."
+when = "Depois de gerar de novo o relatório que compara os extratores com voz sussurrada, que escreve a tabela lida por esta figura."
+gives = "A figura extractorWhisperEer.pdf, do capítulo 4."
+
 ["figures:scale_eeg_figure"]
 what = "Compara as escalas Bark e Mel nas frequências da voz e nas do EEG. A figura mostra que as sub-bandas agudas da voz caem no mesmo intervalo e que as do EEG caem em intervalos diferentes."
 when = "Depois de mudar as escalas ou os níveis de decomposição."
@@ -1049,3 +1055,9 @@ label = "A pontuação paraconsistente e os vetores curtos"
 what = "Compara a pontuação paraconsistente com o erro de autenticação em vetores de 2 a 32 valores: uma conta pequena, uma simulação com 12 locutores e a PCA nos cinco sinais reais. Diz se a pontuação prefere vetores muito curtos mesmo quando os mais longos autenticam melhor."
 when = "Depois da escolha dos autoencoders. Sem opções, só refaz as tabelas, em segundos. Com a opção run, treina antes o que falta, o que leva algumas horas neste computador."
 gives = "Três tabelas do capítulo 4 (short_vectors_real, short_vectors_simulation e short_vectors_summary)."
+
+["other_analysis:thesis_log_floor_effect"]
+label = "Efeito do piso do logaritmo nos coeficientes cepstrais"
+what = "Mede quanto a constante kLogEnergyFloor (1e-10) altera os coeficientes cepstrais da Categoria 2 em todas as gravações de voz e sinais de EEG da base Coretto, nas escalas usadas na fase 00."
+when = "Quando a constante do piso, o filtro de pré-ênfase, a base Coretto ou os perfis da fase 00 mudarem."
+gives = "Arquivo results/thesis/log_floor_effect.csv com diferença absoluta máxima, diferença relativa máxima por coeficiente, diferença relativa ao maior coeficiente e contagem de grupos com energia nula."

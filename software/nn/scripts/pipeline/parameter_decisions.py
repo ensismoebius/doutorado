@@ -580,6 +580,7 @@ SKIP_RESULT_DIRS = frozenset({
     "identity_margin",
     "p00probe",
     "pca_sizes",
+    "pfext_report",
     "pfskip_report",
     "pftdbn_report",
     "pool_choice",

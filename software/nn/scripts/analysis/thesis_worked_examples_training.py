@@ -18,11 +18,30 @@ import thesis_parameters  # noqa: E402
 from thesis_worked_examples import Example, fail, fmt_num as n, fmt_paren as np_  # noqa: E402
 
 
-def tdbn_scale_and_examples(beta_r: float = 0.8187, i_lo: float = 0.02, i_hi: float = 3.0, kappa: float = 5.0, vth: float = 1.0) -> Example:
+def tdbn_scale_and_examples(beta_r: float = 0.8187, i_lo: float = 0.02, i_mid: float | None = None, i_hi: float = 3.0, i_vhi: float = 30.0, kappa: float = 5.0, vth: float = 1.0) -> Example:
     """07:2000-2175: problema da escala LIF, TDBN, BNTT, invariância e fusão linear+TDBN."""
+    if i_mid is None:
+        fail("tdbn: i_mid must be passed from ex.lif.iin")
     e = Example("tdbn")
     e.put("ilo", i_lo, 2)
     e.put("ihi", i_hi)
+    e.put("ivhi", i_vhi)
+    # Check spike regimes directly with the LIF recurrence V[t] = beta * V[t-1] + I_in
+    v_mid = 0.0
+    mid_spikes: list[int] = []
+    for step in range(1, 10):
+        v_mid = beta_r * v_mid + i_mid
+        if v_mid > vth:
+            mid_spikes.append(step)
+            v_mid = 0.0
+    if not mid_spikes:
+        fail(f"tdbn: expected periodic spike for i_mid={i_mid}")
+    e.put("mid.period", mid_spikes[0])
+    # Both i_hi and i_vhi must spike at every step (even from V=0)
+    if not (i_hi > vth and i_vhi > vth):
+        fail(f"tdbn: expected i_hi={i_hi} and i_vhi={i_vhi} to exceed vth={vth} on every step")
+    # Surrogate derivative at threshold: kappa * exp(0)
+    e.put("sg.at_vth", kappa * math.exp(0.0))
     # Steady state V* = I_in / (1 - beta)
     one_m_b = e.put("omb", 1.0 - beta_r, 4)
     v_star = e.put("vstar", i_lo / one_m_b, 4)
@@ -211,9 +230,19 @@ def statistics_examples(
     e = Example("stat")
     e.put("n", n_k)
     e.put("df", n_k - 1)
-    e.put("p_ex", 0.02, 2)
+    p_ex = e.put("p_ex", 0.02, 2)
+    p_ex_den = e.put("p_ex.den", 100)
+    p_ex_num = e.put("p_ex.num", round(p_ex * p_ex_den))
+    if not math.isclose(p_ex_num / p_ex_den, p_ex, rel_tol=1e-9):
+        fail("stat: p_ex fraction mismatch")
     alpha = e.put("alpha", thesis_parameters.load().get("report.statistics.alpha"), 2)  # the level the thesis adopts
     e.put("alpha.pct", 100 * alpha)
+    e.put("ci.pct", 100 * (1.0 - alpha))
+    _PT_WORDS = {1: "uma", 2: "duas", 3: "três", 4: "quatro", 5: "cinco", 6: "seis", 7: "sete", 8: "oito", 9: "nove", 10: "dez"}
+    n_train = e.put("n_train_folds", n_k - 1)
+    if (n_k - 1) not in _PT_WORDS:
+        fail(f"stat: no Portuguese word for n_train_folds={n_k - 1}")
+    e.put_text("n_train_folds.word", _PT_WORDS[n_k - 1])
     t_crit = e.put("tcrit", float(st.t.ppf(1 - alpha / 2, n_k - 1)), 2)
     for tag, vals in (("reg", reg), ("irr", irr)):
         for i, v in enumerate(vals, 1):
@@ -225,7 +254,10 @@ def statistics_examples(
         denom = e.put(f"{tag}.se", math.sqrt(denom_sq), 2)
         t_val = e.put(f"{tag}.t", mean / denom, 2, exact=mean / math.sqrt(factor * (sum((v - mean) ** 2 for v in vals) / (n_k - 1))))
         p_val = float(2.0 * st.t.sf(abs(t_val), n_k - 1))
-        e.put(f"{tag}.p", p_val, 3 if tag == "reg" else 2)
+        p_str = e.put(f"{tag}.p", p_val, 3 if tag == "reg" else 2)
+        p_den = 1000 if tag == "reg" else 100
+        e.put(f"{tag}.p.num", round(p_str * p_den))
+        e.put(f"{tag}.p.den", p_den)
         margin = e.put(f"{tag}.m", t_crit * denom, 1)
         e.put(f"{tag}.lo", mean - margin, 1)
         e.put(f"{tag}.hi", mean + margin, 1)
@@ -260,9 +292,55 @@ def poisson_coding_example(p: float = 0.5) -> Example:
     return e
 
 
-def examples(beta_r: float = 0.8187) -> list[Example]:
+def tdbn_cpp_eps() -> Example:
+    """07:2049, 2086 — eps, gamma and delta defaults read from ThresholdDependentBatchNorm.hpp."""
+    import math, pathlib, re
+    hdr = pathlib.Path(__file__).resolve().parents[2] / "include/layers/spiking/ThresholdDependentBatchNorm.hpp"
+    txt = hdr.read_text(encoding="utf-8")
+    m = re.search(r"float\s+eps\s*=\s*([0-9eE.+\-]+)[fF]?\s*;", txt)
+    if not m:
+        raise RuntimeError(f"eps not found in {hdr}")
+    val = float(m.group(1))
+    exp = round(math.log10(val))
+    if not math.isclose(10.0 ** exp, val, rel_tol=1e-9):
+        raise RuntimeError(f"TDBN eps={val} is not a power of 10")
+    m_g = re.search(r"gamma\(Tensor::(ones|zeros)\(", txt)
+    m_b = re.search(r"beta\(Tensor::(ones|zeros)\(", txt)
+    if not (m_g and m_b):
+        raise RuntimeError(f"gamma/beta defaults not found in {hdr}")
+    e = Example("tdbncpp")
+    e.put_text("eps", f"10^{{{exp}}}")
+    e.put("gamma", 1 if m_g.group(1) == "ones" else 0)
+    e.put("delta", 1 if m_b.group(1) == "ones" else 0)
+    return e
+
+
+def flatness_figure_facts() -> Example:
+    """07:62, 88 — PASS_EDGE and db31 filter length/name read from generate_wavelet_flatness_figure.py."""
+    import pathlib, re
+    img_dir = pathlib.Path(__file__).resolve().parents[4] / "documentation/00-thesis/monography/images"
+    script = img_dir / "generate_wavelet_flatness_figure.py"
+    txt = script.read_text(encoding="utf-8")
+    m = re.search(r"^PASS_EDGE,\s*STOP_EDGE\s*=\s*([0-9.]+),\s*([0-9.]+)", txt, re.MULTILINE)
+    if not m:
+        raise RuntimeError(f"PASS_EDGE not found in {script}")
+    if str(img_dir) not in sys.path:
+        sys.path.insert(0, str(img_dir))
+    import generate_wavelet_flatness_figure as g_flat
+    db_name = g_flat.FIGURES[0][1]
+    _, _, db_len = g_flat.response(db_name)
+    e = Example("flatfig")
+    e.put("pass_edge", float(m.group(1)), 1)
+    e.put_text("db.name", db_name)
+    e.put("db.len", db_len)
+    return e
+
+
+def examples(beta_r: float = 0.8187, i_mid: float | None = None) -> list[Example]:
     return [
-        tdbn_scale_and_examples(beta_r),
+        tdbn_scale_and_examples(beta_r, i_mid=i_mid),
+        tdbn_cpp_eps(),
+        flatness_figure_facts(),
         firing_rate_example(),
         kaiming_example(),
         residual_example(),

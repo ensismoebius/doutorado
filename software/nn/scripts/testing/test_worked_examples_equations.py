@@ -115,7 +115,10 @@ def check_equations(examples: list, tol_abs: float = 1e-3, tol_rel: float = 1e-2
 
 
 def test_check_equations_thesis_defaults() -> None:
-    exs = snn.examples() + tr.examples()
+    snn_exs = snn.examples()
+    lif_beta = float(snn_exs[1].keys["ex.lif.beta"])
+    lif_iin = float(snn_exs[1].keys["ex.lif.iin"])
+    exs = snn_exs + tr.examples(beta_r=lif_beta, i_mid=lif_iin)
     errs = check_equations(exs)
     assert errs == [], "Equation mismatches on thesis defaults:\n  " + "\n  ".join(errs)
 
@@ -127,7 +130,7 @@ def test_check_equations_mutated_inputs() -> None:
         snn.bptt_with_spikes(beta=0.5, w=1.0, kappa=5.0, eta=0.04, check_spikes=False),
         snn.bptt_biophysical(bptt_st),
         snn.surrogate_example(kappa_ex=4.0, vth=1.0, v_off=1.3),
-        tr.tdbn_scale_and_examples(beta_r=0.80, i_lo=0.03, i_hi=2.5, kappa=4.0),
+        tr.tdbn_scale_and_examples(beta_r=0.80, i_lo=0.03, i_mid=0.45, i_hi=2.5, kappa=4.0),
         tr.firing_rate_example(lam=0.2, r_min=0.06, r_max=0.80, n_l=512, r_l=0.01),
         tr.kaiming_example(n_in=128),
         tr.residual_example(x=(0.70, 0.40), h=(0.90, 0.35)),

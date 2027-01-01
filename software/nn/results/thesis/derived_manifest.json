@@ -3268,17 +3268,35 @@
         "software/nn/results/thesis/authentication_example/folds.json",
         "software/nn/results/thesis/perfold/e05_e05_pf01_dsnn_eegpron_dep_rep0_metrics.csv",
         "software/nn/results/thesis/perfold/e05_e05_pf01_dsnn_eegpron_dep_rep0_summary.json",
-        "software/nn/results/thesis/pfneuron/models/e05_pfn_sigmoid_eegpron_dep_rep0/per-fold-eeg/fold_1.bin"
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_base_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_fastsigmoid_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_linear_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_sigmoid_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_subtract_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_t32_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/e05_e05_pfn_t8_eegpron_dep_rep0_summary.json",
+        "software/nn/results/thesis/pfneuron/models/e05_pfn_sigmoid_eegpron_dep_rep0/per-fold-eeg/fold_1.bin",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b0_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b1_plain_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b1_skip_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b2_plain_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b2_skip_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b4_plain_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b4_skip_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b8_plain_rep0_summary.json",
+        "software/nn/results/thesis/pfskip/e05_e05_pfskip_dsnn_eegpron_dep_b8_skip_rep0_summary.json"
       ],
-      "inputs_sha256": "e6686e26911460f6d5f92863bd01c5355ed7ac7dda90c19c541c54f675d03e06",
+      "inputs_sha256": "ea2b89f974d986d36ed7869275bd32feb8cd266b6c4a7427e46b6b4591349dd9",
       "outputs": [
         "documentation/00-thesis/monography/tables/thesis_authentication_example.tex"
       ],
-      "outputs_sha256": "7153c23dad77e12c6b67a26c3b16303bd05a792ace630d2e80c9f2fd41db9506",
+      "outputs_sha256": "49d1c548fd104ba629f704eae92a68d8c6fb4fa0f7c4721853411dc95d0bc699",
       "parameters": {},
       "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_authentication_example.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --results results/thesis/perfold --folds results/thesis/authentication_example/folds.json --out ../../documentation/00-thesis/monography/tables/thesis_authentication_example.tex",
       "summary_counts": {
-        "software/nn/results/thesis/perfold": 300
+        "software/nn/results/thesis/perfold": 300,
+        "software/nn/results/thesis/pfneuron": 660,
+        "software/nn/results/thesis/pfskip": 540
       }
     },
     "biomex_tables": {
@@ -4334,6 +4352,295 @@
       "summary_counts": {
         "software/nn/results/thesis/pilot": 18
       }
+    },
+    "log_floor_effect": {
+      "external": {},
+      "inputs": [
+        "software/nn/src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp",
+        "software/nn/src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub10_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub12_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub12_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub12_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub12_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub12_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub14_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub14_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub14_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub14_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub14_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub16_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub16_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub16_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub16_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub16_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub18_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub18_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub18_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub18_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub18_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub20_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub20_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub20_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub20_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub20_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub22_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub22_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub22_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub22_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub22_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub24_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub24_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub24_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub24_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub24_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub26_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub26_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub26_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub26_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub26_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub28_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub28_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub28_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub28_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub28_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub30_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub30_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub30_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub30_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub30_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub32_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub32_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub32_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub32_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub32_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub34_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub34_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub34_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub34_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub34_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub36_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub36_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub36_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub36_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub36_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub38_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub38_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub38_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub38_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub38_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub40_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub40_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub40_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub40_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub40_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub42_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub42_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub42_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub42_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub42_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub44_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub44_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub44_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub44_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub44_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub46_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub46_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub46_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub46_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub46_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub4_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub4_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub4_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub4_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub4_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub6_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub6_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub6_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub6_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub6_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub8_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub8_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub8_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub8_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_daub8_mel_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_bark_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_lfcc_c2_eegimag.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_lfcc_c2_eegpron.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_lfcc_c2_voice.json",
+        "software/nn/src/experiments/thesis/profiles/phase00/p00_hc_haar_mel_c2_voice.json"
+      ],
+      "inputs_sha256": "e6ee103e42aaba8e1e716306f967f1b70cd9f5a11cdc2e401e8f6be7942bcedc",
+      "outputs": [
+        "software/nn/results/thesis/log_floor_effect.csv"
+      ],
+      "outputs_sha256": "dc123458feeb1892d1adb5a4313c8d26161521a7d3c8803e84c5f695dadf69e9",
+      "parameters": {
+        "experiment.ann.ablation_activations": [
+          "leaky_relu",
+          "tanh"
+        ],
+        "experiment.ann.activation": "relu",
+        "experiment.autoencoder.ablation_resets": [
+          "subtract"
+        ],
+        "experiment.autoencoder.ablation_surrogates": [
+          "fast_sigmoid",
+          "sigmoid",
+          "piecewise_linear"
+        ],
+        "experiment.autoencoder.batch_size": 32,
+        "experiment.autoencoder.depths": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "experiment.autoencoder.encodings": [
+          "direct",
+          "latency",
+          "poisson"
+        ],
+        "experiment.autoencoder.epochs": 100,
+        "experiment.autoencoder.gradient_clip_norm": 0.0,
+        "experiment.autoencoder.input_width": 256,
+        "experiment.autoencoder.learning_rate": 0.001,
+        "experiment.autoencoder.optimizer": "adam",
+        "experiment.autoencoder.sizes_base": [
+          64,
+          32
+        ],
+        "experiment.autoencoder.sizes_small": [
+          32,
+          16
+        ],
+        "experiment.autoencoder.sizes_tiny": [
+          16,
+          8
+        ],
+        "experiment.dsnn.ablation_time_steps": [
+          8,
+          32
+        ],
+        "experiment.dsnn.membrane_reset": "zero",
+        "experiment.dsnn.snn_time_steps": 16,
+        "experiment.dsnn.surrogate": "exponential",
+        "experiment.dsnn.tdbn_alpha": 1.0,
+        "experiment.dtwpt.descriptors": [
+          "energy",
+          "zcr",
+          "entropy",
+          "teager",
+          "jitter",
+          "shimmer"
+        ],
+        "experiment.dtwpt.eeg_level_sweep": [
+          1,
+          2,
+          3
+        ],
+        "experiment.dtwpt.frame_samples": 1024,
+        "experiment.dtwpt.hop_samples": 441,
+        "experiment.dtwpt.level_eegimag": 3,
+        "experiment.dtwpt.level_eegpron": 2,
+        "experiment.dtwpt.level_sweep": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "experiment.dtwpt.level_voice": 4,
+        "experiment.dtwpt.wavelet_daub_max": 46,
+        "experiment.dtwpt.wavelet_daub_min": 4,
+        "experiment.dtwpt.wavelet_daub_step": 2,
+        "experiment.dysphonia.break_ms": 80.0,
+        "experiment.dysphonia.tremor_rate_hz": 5.0,
+        "experiment.dysphonia.whisper_levels": [
+          0.25,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "experiment.dysphonia.world_break_rates_per_s": [
+          0.5,
+          1,
+          2
+        ],
+        "experiment.dysphonia.world_rough_targets": [
+          [
+            0.5,
+            0.5
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1.5
+          ],
+          [
+            4,
+            1.5
+          ],
+          [
+            7,
+            1.5
+          ]
+        ],
+        "experiment.dysphonia.world_tremor_depths_pct": [
+          2,
+          4,
+          10
+        ],
+        "experiment.folds.outer": 5,
+        "experiment.pca.components": [
+          8,
+          16,
+          32
+        ],
+        "experiment.seed.degradation": 7,
+        "experiment.seed.eeg_pairing": 2026,
+        "experiment.seed.main": 42,
+        "experiment.seed.repeats": 3,
+        "experiment.selection.hidden_widths": [
+          64,
+          128,
+          256
+        ],
+        "experiment.selection.inner_k": 4,
+        "experiment.selection.learning_rates": [
+          0.001,
+          0.0003
+        ],
+        "experiment.selection.residual_blocks": [
+          0,
+          1,
+          2
+        ],
+        "experiment.selection.weight_decays": [
+          0.0,
+          0.0001
+        ],
+        "experiment.training.epochs_fixed": 50,
+        "report.short_vectors.sizes": [
+          2,
+          3,
+          4,
+          6,
+          8,
+          12,
+          16,
+          32
+        ],
+        "report.statistics.alpha": 0.05
+      },
+      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_log_floor_effect.py --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --biomex ~/Documentos/academico/UNESP/doutorado/databases/biomex.sqlite --profiles src/experiments/thesis/profiles/phase00 --out results/thesis/log_floor_effect.csv",
+      "summary_counts": {}
     },
     "neuron_ablation_tables": {
       "external": {},
@@ -5678,7 +5985,7 @@
         "documentation/00-thesis/monography/tables/perfold_selection.csv",
         "documentation/00-thesis/monography/tables/perfold_vs_fixed.csv"
       ],
-      "outputs_sha256": "ff9e0e0914551a39f0230edfa0d34d3aca46403925aec45a435c7a20cc88c42a",
+      "outputs_sha256": "664f031b1fd0cdb840486a764b05ef3fb774c3235f9f53c5fd71d96799643c6e",
       "parameters": {
         "experiment.dysphonia.whisper_levels": [
           0.25,
@@ -6295,7 +6602,7 @@
         "documentation/00-thesis/monography/tables/pfbiomex_dysphonia.csv",
         "documentation/00-thesis/monography/tables/pfbiomex_selection.csv"
       ],
-      "outputs_sha256": "1a05bd924b3cd5527f80d0baa7b154eb23c1af2af441668bf22830d16675444e",
+      "outputs_sha256": "830659ebe08f947ebdb82d7d5d572aa6a234417220674a30f5f143bcac6366dc",
       "parameters": {
         "experiment.dysphonia.whisper_levels": [
           0.25,
@@ -29320,7 +29627,9 @@
       "external": {},
       "inputs": [
         "software/nn/include/layers/spiking/LifIntegrator.hpp",
+        "software/nn/include/layers/spiking/ThresholdDependentBatchNorm.hpp",
         "software/nn/results/thesis/base_facts.csv",
+        "software/nn/src/core/training/TrainerConfig.hpp",
         "software/nn/src/experiments/thesis/lib/include/ThesisSurrogate.hpp",
         "software/nn/src/experiments/thesis/lib/src/ThesisClassifiersInternal.hpp",
         "software/nn/src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp",
@@ -29602,11 +29911,11 @@
         "software/nn/src/experiments/thesis/profiles/phase00/p00_pca_k8_eegpron.json",
         "software/nn/src/experiments/thesis/profiles/phase00/p00_pca_k8_voice.json"
       ],
-      "inputs_sha256": "076a3b002e27ad297f0e60f1344e7a172f9861f66b2985ecca241046605e50d1",
+      "inputs_sha256": "ddd98add7778cda53abc2ea2424a4627c24ee88cd00c5ad12c95adf58eabb3f1",
       "outputs": [
-        "documentation/00-thesis/monography/tables/thesis_worked_examples.tex"
+        "software/command_center/out/audit/work/ov5/tables/thesis_worked_examples.tex"
       ],
-      "outputs_sha256": "092b264f680166548ffbea1a8efea573446ebaf1fa1d659cfa1dba9de9a72aa2",
+      "outputs_sha256": "06458ca1ca1d4a2d3b3a713ddda0caa04a5b5c5ea4f375d704d0a7695e1977b2",
       "parameters": {
         "experiment.ann.ablation_activations": [
           "leaky_relu",
@@ -29796,7 +30105,7 @@
         "report.short_vectors.useful": 3,
         "report.statistics.alpha": 0.05
       },
-      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_worked_examples.py --phase00-profiles src/experiments/thesis/profiles/phase00 --perfold-profiles src/experiments/thesis/profiles/perfold --base-facts results/thesis/base_facts.csv --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out ../../documentation/00-thesis/monography/tables/thesis_worked_examples.tex",
+      "rebuild_cmd": "cd software/nn && ~/.venv/bin/python scripts/analysis/thesis_worked_examples.py --phase00-profiles src/experiments/thesis/profiles/phase00 --perfold-profiles src/experiments/thesis/profiles/perfold --base-facts results/thesis/base_facts.csv --db ~/Documentos/academico/UNESP/doutorado/databases/database.sqlite --out ../command_center/out/audit/work/ov5/tables/thesis_worked_examples.tex",
       "summary_counts": {}
     },
     "world_analysis_fixed": {

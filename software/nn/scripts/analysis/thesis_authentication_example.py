@@ -17,7 +17,8 @@ fold compared by the hidden layer: its answer has one number per neuron, and the
 
 The `cex.*` keys show how the same fold made its choices: the speakers of the five folds, the best extractor
 of each family by D_penalized, and the best network of each width with its error in the four inner rounds. They
-are read from the `selection` the C++ program wrote.
+are read from the `selection` the C++ program wrote. The networks are all those the fold could choose, in every run of
+pfneuron and pfskip (20_thesis_pool_choice.py), and the best of them must be the network the fold scored.
 
 folds.json holds which recordings each fold trains, enrols and tests, the speakers each inner round validates
 and the words of the experiment with unseen words. It comes from the C++ (thesis_dump_folds and
@@ -30,6 +31,7 @@ Usage (from software/nn):
 """
 import argparse
 import csv
+import importlib.util
 import json
 import os
 import pathlib
@@ -113,7 +115,38 @@ def describe(extractor: dict) -> tuple[str, str, int]:
     return "ae", f"{ae['model'].upper()} de {len(ae['encoder_layer_spec'])} camadas{suffix}", size
 
 
-def choices(fold: dict, folds: dict, config: dict, selection: dict) -> dict[str, str]:
+# What sets a candidate apart from the initial configuration, in the words of the table of the figure.
+ARM_NAMES = {"base": "", "subtract": "perde o limiar", "fastsigmoid": "gradiente: sigmoide rápida", "sigmoid": "gradiente: sigmoide",
+             "linear": "gradiente: linear por partes", "t8": "8 passos de tempo", "t32": "32 passos de tempo"}
+
+
+def tried_networks(results: pathlib.Path, run: str, repeat: int, fold: int) -> list[dict]:
+    """Every network the fold could choose: width, blocks, what differs from the initial configuration, error of the inner rounds."""
+    path = pathlib.Path(__file__).resolve().parents[1] / "pipeline/thesis/20_thesis_pool_choice.py"
+    spec = importlib.util.spec_from_file_location("thesis_pool_choice", path)
+    pool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pool)
+    _, net, source, text = run.split("_")
+    if net != "dsnn":
+        raise SystemExit(f"{run}: the figure shows the choice of the DSNN")
+    units = [("pfneuron", f"pfn_{arm}_{source}_{text}", ARM_NAMES[arm]) for arm in pool.PFN_ARMS[net]]
+    units += [("pfskip", pool._skip_stem("pfskip", net, source, text, arm, blocks), "sem conexão residual" if arm == "plain" else "")
+              for arm, blocks in pool.PFSKIP_OPTIONS]
+    tried = []
+    for phase, stem, name in units:
+        summary = json.loads((results.parent / phase / f"e05_e05_{stem}_rep{repeat}_summary.json").read_text())
+        grid = next(m for m in summary["results"][0]["fold_models"] if m["fold"] == fold)["selection"]["grid"]
+        for layer, suffix in (("output", ""), ("hidden", "_hidden")):
+            if layer == "hidden" and phase == "pfskip":
+                continue  # compared by the output layer only
+            words = ", ".join(w for w in (name, "camada oculta" if layer == "hidden" else "") if w)
+            tried += [{"hidden_width": g["hidden_width"], "residual_blocks": g["residual_blocks"], "param_count": g["param_count"],
+                       "mean_inner_eer": g["mean_inner_eer" + suffix], "inner_eer": g["inner_eer" + suffix],
+                       "differs": words or "configuração inicial"} for g in grid]
+    return tried
+
+
+def choices(fold: dict, folds: dict, config: dict, selection: dict, grid: list[dict]) -> dict[str, str]:
     """The cex.* keys: how the fold of the example chose its extractor and its network (decimal point)."""
     keys: dict[str, str] = {}
     same_draw = [f for f in folds["folds"] if f["repeat"] == fold["repeat"]]
@@ -142,7 +175,6 @@ def choices(fold: dict, folds: dict, config: dict, selection: dict) -> dict[str,
         d, (_, name, size) = next(r for r in ranked if r[1][0] == family)
         keys |= {f"cex.{family}.name": name, f"cex.{family}.size": str(size), f"cex.{family}.d": f"{d:.4f}"}
 
-    grid = selection["grid"]
     keys["cex.networks"] = str(len(grid))
     widths = sorted({g["hidden_width"] for g in grid}, reverse=True)
     if len(widths) != 3:
@@ -150,11 +182,13 @@ def choices(fold: dict, folds: dict, config: dict, selection: dict) -> dict[str,
     best = [min((g for g in grid if g["hidden_width"] == w), key=lambda g: (g["mean_inner_eer"], g["param_count"]))
             for w in widths]
     best.sort(key=lambda g: (g["mean_inner_eer"], g["param_count"]))  # the tie rule of grid_winner()
-    if best[0] is not grid[selection["grid_index"]]:
-        raise SystemExit("the lowest inner error is not the chosen network")
+    scored = selection["grid"][selection["grid_index"]]
+    if any(best[0][k] != scored[k] for k in ("hidden_width", "residual_blocks", "mean_inner_eer", "inner_eer")):
+        raise SystemExit("the lowest inner error is not the network the fold scored")
     for i, g in enumerate(best, 1):
         blocks = g["residual_blocks"]
         keys[f"cex.net{i}"] = f"{g['hidden_width']} neurônios, {blocks} bloco{'' if blocks == 1 else 's'}"
+        keys[f"cex.net{i}.differs"] = g["differs"]
         keys[f"cex.net{i}.mean"] = f"{g['mean_inner_eer']:.4f}"
         for j, e in enumerate(g["inner_eer"], 1):
             keys[f"cex.net{i}.{j}"] = f"{e:.4f}"
@@ -290,7 +324,8 @@ def main() -> None:
     put("refused", str(refused))
     put("accepted", str(accepted))
     put("eer", f"{eer:.4f}")
-    text = choices(fold, folds, config, model["selection"])
+    text = choices(fold, folds, config, model["selection"],
+                   tried_networks(results, args.run, fold["repeat"], fold["fold"]))
     named = {k: (re.sub(r"(?<=\d)\.(?=\d)", "{,}", v), v) for k, v in text.items()}
     lines = ["% GENERATED by software/nn/scripts/analysis/thesis_authentication_example.py. Do not edit: re-run it.",
              f"% {args.run}, repeat {fold['repeat']}, fold {fold['fold']}; read with \\tn{{aex.<key>}} and \\tn{{cex.<key>}}."]

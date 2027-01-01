@@ -44,10 +44,12 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import pathlib
 import sys
 
 import numpy as np
+from scipy import stats
 
 NN = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(NN / "scripts/pipeline"))
@@ -68,6 +70,7 @@ FAMILIES = ("hc", "ae", "pca")
 CONTRASTS = (("ae", "hc"), ("pca", "hc"))
 SCOPES = ("probes", "test")
 BASE_LABEL = {"coretto2017": "Pressel Coretto", "biomex2021": "BIOMEX-DB"}
+SCOPE_LABEL = {"probes": "só sondas", "test": "cadastro e sondas"}  # the words of tab:perfoldDysphonia
 FAM_LABEL = {"hc": "Manual", "ae": "Autoencoder", "pca": "PCA"}
 
 # (results_subdir, stem) for each (base, family) clean trained run.
@@ -97,6 +100,13 @@ def _read_unit(results_root: pathlib.Path, subdir: str, stem: str, rep: int) -> 
         raise DecisionError(f"{metrics}: expected folds {FOLDS}, got {sorted(eers)}")
     chosen = {f: str(fms[f]["selection"]["extractors"][int(fms[f]["selection"]["extractor_index"])]["label"]) for f in FOLDS}
     return summary, eers, chosen
+
+
+def corrected_interval(d: np.ndarray, k: int) -> tuple[float, float]:
+    """95% interval of the mean fold difference, with the same corrected variance and degrees of freedom as corrected_t.
+    Described only: the verdicts come from p_holm, and the interval carries no Holm correction."""
+    half = stats.t.ppf(1 - ALPHA / 2, df=d.size - 1) * math.sqrt((1 / d.size + 1 / (k - 1)) * float(np.var(d, ddof=1)))
+    return float(d.mean() - half), float(d.mean() + half)
 
 
 def _base_contrast_verdict(probes_row: dict, test_row: dict) -> str:
@@ -188,6 +198,7 @@ def run_report(results_root: pathlib.Path, out_dir: pathlib.Path, tables_dir: pa
                 p, note = corrected_t(a, b, K_FOLDS)
                 key = f"{base}:{cand}_vs_{ref}:{scope}"
                 pvals[key] = 1.0 if p is None else p
+                low, high = corrected_interval(a - b, K_FOLDS)
                 rows.append({
                     "key": key,
                     "base": base,
@@ -199,6 +210,8 @@ def run_report(results_root: pathlib.Path, out_dir: pathlib.Path, tables_dir: pa
                     "mean_rise_family": float(a.mean()),
                     "mean_rise_ref": float(b.mean()),
                     "delta": float((a - b).mean()),
+                    "ci_low": low,
+                    "ci_high": high,
                     "p_raw": p,
                     "note": note,
                     "per_fold_delta": {f"rep{r}/fold{f}": float(rise[(base, cand, scope)][(r, f)] - rise[(base, ref, scope)][(r, f)]) for r, f in PAIRS},
@@ -248,7 +261,8 @@ def run_report(results_root: pathlib.Path, out_dir: pathlib.Path, tables_dir: pa
     csv_path = tables_dir / "extractor_fragility.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        w.writerow(["base", "family", "reference", "scope", "clean_family", "clean_ref", "rise_family", "rise_ref", "delta", "p_value", "p_holm"])
+        w.writerow(["base", "family", "reference", "scope", "clean_family", "clean_ref", "rise_family", "rise_ref", "delta", "p_value", "p_holm",
+                    "ci_low", "ci_high", "whisper_family", "whisper_ref", "scope_pt"])
         for r in rows:
             w.writerow([
                 BASE_LABEL[r["base"]],
@@ -262,6 +276,11 @@ def run_report(results_root: pathlib.Path, out_dir: pathlib.Path, tables_dir: pa
                 f"{r['delta']:.6f}",
                 "" if r["p_raw"] is None else f"{r['p_raw']:.6g}",
                 f"{r['p_holm']:.6g}",
+                f"{r['ci_low']:.6f}",
+                f"{r['ci_high']:.6f}",
+                f"{r['mean_clean_family'] + r['mean_rise_family']:.6f}",
+                f"{r['mean_clean_ref'] + r['mean_rise_ref']:.6f}",
+                SCOPE_LABEL[r["scope"]],
             ])
 
     print(f"[24_pfext] units={len(seen)} seed_rule={seed_rule} verdicts={verdicts_overall}")

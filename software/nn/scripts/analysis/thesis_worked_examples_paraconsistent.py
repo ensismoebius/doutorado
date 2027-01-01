@@ -135,8 +135,15 @@ def system_10_20() -> Example:
     e.put("pos", pos)
     frac = e.put("frac", pos / h2, 1)
     e.put("pct", int(round(frac * 100)))
-    e.put("mid1", int(round(0.5 * h1)))
-    e.put("mid2", int(round(0.5 * h2)))
+    steps = (10, 20, 20, 20, 20, 10)  # the 10-20 system, from the nasion to the inion (% of the way)
+    if sum(steps) != 100:
+        raise RuntimeError(f"10-20 system: the steps add up to {sum(steps)}, not 100")
+    half = sum(steps[:3]) / 100  # the electrode on top of the head is the third
+    e.put("mid.pct", int(round(100 * half)))
+    e.put("mid.frac", half, 1)
+    e.put("sum.pct", sum(steps))
+    e.put("mid1", int(round(half * h1)))
+    e.put("mid2", int(round(half * h2)))
     return e
 
 
@@ -200,11 +207,26 @@ def normalization_examples() -> Example:
     return e
 
 
+def dpen_contour_levels() -> Example:
+    """07:953 — contour levels read from documentation/00-thesis/monography/images/generate_dpenalizado_figures.py."""
+    import pathlib, re
+    script = pathlib.Path(__file__).resolve().parents[4] / "documentation/00-thesis/monography/images/generate_dpenalizado_figures.py"
+    m = re.search(r"levels=\[([^\]]+)\]", script.read_text(encoding="utf-8"))
+    if not m:
+        raise RuntimeError(f"levels=[...] not found in {script}")
+    vals = [float(x.strip()) for x in m.group(1).split(",")]
+    e = Example("pfig.contour")
+    for i, v in enumerate(vals, 1):
+        e.put(str(i), int(v) if v.is_integer() else v, 0 if v.is_integer() else 1)
+    return e
+
+
 def examples() -> list[Example]:
     return [
         paraconsistent_figures(),
         paraconsistent_main_example(),
         d_penalized_section(),
+        dpen_contour_levels(),
         system_10_20(),
         normalization_examples(),
     ]
