@@ -48,7 +48,6 @@ import json
 import math
 import os
 import pathlib
-import re
 import sqlite3
 import sys
 import time
@@ -67,14 +66,6 @@ from thesis_vector_example import CHANNELS  # noqa: E402
 
 
 BLOCK = 64  # recordings transformed together
-
-
-def _read_cpp_double(rel_path: str, name: str) -> float:
-    path = NN / rel_path
-    m = re.search(rf"constexpr\s+double\s+{re.escape(name)}\s*=\s*([0-9.eE+\-]+)\s*;", path.read_text(encoding="utf-8"))
-    if not m:
-        raise SystemExit(f"could not read {name} from {path}")
-    return float(m.group(1))
 
 
 def scale_group_map(level: int, scale: str, signal: str) -> list[list[int]]:
@@ -232,8 +223,11 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="CSV output path (results/thesis/log_floor_effect.csv)")
     args = ap.parse_args()
 
-    floor = _read_cpp_double("src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp", "kLogEnergyFloor")
-    alpha = _read_cpp_double("src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp", "kPreEmphasisAlpha")
+    import thesis_parameters as _tp
+
+    params = _tp.load()
+    floor = float(params.get("experiment.dtwpt.log_energy_floor"))
+    alpha = float(params.get("experiment.dtwpt.pre_emphasis"))
     c2_cfgs = load_c2_configs(pathlib.Path(args.profiles))
 
     out_rows: list[dict[str, object]] = []

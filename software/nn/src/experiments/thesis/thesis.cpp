@@ -21,6 +21,7 @@
 #include <utility>
 #include <vector>
 
+#include "ThesisParameters.hpp"
 #include "lib/include/DegradeVoices.hpp"
 #include "lib/include/DegradedVoiceCache.hpp"
 #include "lib/include/FeatureDiskCache.hpp"
@@ -97,7 +98,8 @@ void write_outputs(const thesis::ThesisConfig& cfg,
 // per repeat because AE training depends on the repeat's seed.
 // Verification protocol: per test speaker, the first utterance is the enrolment
 // template and the rest are probes scored against every template (cosine).
-constexpr std::size_t kEnrolUtterancesPerSpeaker = 1;
+constexpr std::size_t kEnrolUtterancesPerSpeaker =
+    static_cast<std::size_t>(thesis::params::kEnrolUtterancesPerSpeaker);
 
 void run_once(const thesis::ThesisConfig& cfg,
     const thesis::ThesisDatasetView& view,

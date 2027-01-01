@@ -76,12 +76,34 @@ def build_library(tmp: str) -> str:
         if not os.path.isdir(need):
             raise SystemExit(f"[thesis-dysphonia-lib] {need} is missing: configure the "
                              f"max-performance preset first (cmake --preset=max-performance)")
+    gen_dir = os.path.join(tmp, "generated")
+    os.makedirs(gen_dir, exist_ok=True)
+    gen_script = os.path.join(NN, "scripts", "lib", "generate_thesis_parameters_hpp.py")
+    toml_path = os.path.join(NN, "src", "experiments", "thesis", "thesis_parameters.toml")
+    gen_py = os.path.expanduser("~/.venv/bin/python")
+    if not os.path.exists(gen_py):
+        raise SystemExit(
+            f"[thesis-dysphonia-lib] {gen_py} is missing (required to generate ThesisParameters.hpp; no fallback)"
+        )
+    subprocess.run(
+        [
+            gen_py,
+            gen_script,
+            "--toml",
+            toml_path,
+            "--out",
+            os.path.join(gen_dir, "ThesisParameters.hpp"),
+            "--check-used-in",
+            os.path.join(NN, "src", "experiments", "thesis"),
+        ],
+        check=True,
+    )
     src = os.path.join(tmp, "wrap.cpp")
     with open(src, "w", encoding="utf-8") as f:
         f.write(WRAPPER)
     so = os.path.join(tmp, "libdysphonia.so")
     cmd = (["g++", "-std=c++20", "-O2", "-shared", "-fPIC", "-Wl,--no-undefined",
-            "-I", os.path.join(LIB, "include"), "-I", os.path.join(NN, "include"),
+            "-I", gen_dir, "-I", os.path.join(LIB, "include"), "-I", os.path.join(NN, "include"),
             "-I", os.path.join(NN, "src"), "-I", json_inc, "-I", world, src,
             os.path.join(LIB, "src", "VoiceDysphonia.cpp"),
             os.path.join(NN, "src", "core", "utility", "resample.cpp")]

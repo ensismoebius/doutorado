@@ -22,6 +22,7 @@
 #include "Backend.hpp"
 #include "FoldResult.hpp"
 #include "Meeting01Energy.hpp"
+#include "ThesisParameters.hpp"
 #include "ThesisSurrogate.hpp"
 #include "initializers/kaiming_snn.hpp"
 #include "layers/dense/Linear.hpp"
@@ -55,19 +56,19 @@ inline auto make_dsnn_lif(const DsnnNeuron& n) -> std::shared_ptr<LifBPTTImpl<nn
         throw std::invalid_argument(
             "ThesisDsnnClassifier: unknown membrane_reset \"" + n.membrane_reset + "\"");
     return std::make_shared<LifBPTTImpl<nn::Backend>>(n.time_steps,
-        /*delta_t=*/1.0F,
-        /*resistance=*/1.0F,
-        /*capacitance=*/1.0F,
-        /*voltage_threshold=*/1.0F,
+        /*delta_t=*/thesis::params::kSnnDeltaT,
+        /*resistance=*/thesis::params::kSnnResistance,
+        /*capacitance=*/thesis::params::kSnnCapacitance,
+        /*voltage_threshold=*/thesis::params::kSnnVth,
         /*reset_zero=*/n.membrane_reset == "zero",
         /*reset_potential=*/0.0F,
         /*readout_mode=*/false,
         make_surrogate(n.surrogate));
 }
 
-// Firing threshold of the LIF layers (LifBPTT default). tdBN rescales the
-// pre-spike current to N(0,(α·V_th)²), so it must use the same V_th.
-constexpr float kSnnVth = 1.0f;
+// Initial firing threshold of the LIF layers (make_dsnn_lif gives them the same value). tdBN
+// rescales the pre-spike current to N(0,(α·V_th)²), so it must use the same V_th.
+constexpr float kSnnVth = thesis::params::kSnnVth;
 
 // Temporal Deep Residual Spiking Neural Network for Thesis.
 //

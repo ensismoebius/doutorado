@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <utility>
 
+#include "ThesisParameters.hpp"
 #include "progress/ProgressManager.hpp"
 
 namespace thesis
@@ -161,6 +162,7 @@ auto FeatureDiskCache::path_for(const std::string& key) const -> std::string
 {
     Fnv f;
     f.str(revision_);
+    f.str(thesis::params::kCompiledConstants);
     f.str(key);
     return (std::filesystem::path(dir_) / (hex(f.h) + ".e05fc")).string();
 }
@@ -169,7 +171,8 @@ auto FeatureDiskCache::load_or_compute(
     const std::string& key, std::size_t n_rows, const std::function<FeatureSet()>& compute) const
     -> FeatureSet
 {
-    const std::string full_key = "revision=" + revision_ + "\n" + key;
+    const std::string full_key = "revision=" + revision_ + "\n" + "compiled_constants:\n" +
+                                 thesis::params::kCompiledConstants + "\n" + key;
     const std::string path = path_for(key);
     auto& pm = nn::progress::ProgressManager::instance();
 

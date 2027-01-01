@@ -152,6 +152,8 @@ import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import unit_results  # noqa: E402
 from parameter_decisions import DecisionError, require_applied, require_current_parameters, require_current_profiles  # noqa: E402
 from derived_manifest import require_fresh as require_fresh_derived  # noqa: E402
 import thesis_parameters as _tp  # noqa: E402
@@ -639,11 +641,13 @@ def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
                           / ranked[0]["loso_sd"])
 
         # Winner stability over the speaker subsets (the subsets every profile scored).
+        handcrafted_first = 0
         for kind in ("fold", "loso"):
             keys = sorted(k for k in ranked[0]["subsets"] if k.startswith(f"{kind}:"))
             wins, worst, alt = 0, 1, set()
             for k in keys:
                 order = sorted(every, key=lambda r: r["subsets"][k])
+                handcrafted_first += any(order[0] is r for r in tables[f"hc_{s}"])
                 rank = 1 + sum(1 for r in every
                                if r["subsets"][k] < ranked[0]["subsets"][k] - 1e-5)
                 wins += rank == 1
@@ -663,6 +667,7 @@ def phase00(n: Numbers, profiles: pathlib.Path, results: pathlib.Path) -> None:
                 n.count(f"p00.{s}.stab.fold.alt.linear",
                         sum(1 for a in alt if "+ Linear " in a))
 
+        n.count(f"p00.{s}.stab.handcrafted_first", handcrafted_first)
         n.count(f"p00.{s}.stab.n", sum(int(n.values[f"p00.{s}.stab.{kind}.n"][1]) for kind in ("fold", "loso")))
 
         # Cepstral (c2) against non-cepstral (c1) handcrafted extractors.
@@ -1362,6 +1367,29 @@ def pfbiomex_sensitivity(n: Numbers, results: pathlib.Path) -> None:
             n.pvalue(f"pfbxsens.text.{name}.{src}.pholm", p)
 
 
+def pfbiomex_against_fixed(n: Numbers, fixed: pathlib.Path, per_fold: pathlib.Path) -> None:
+    """pfbx.vsfixed.*: the declared comparisons that both BIOMEX-DB protocols have, and how many of each family are significant in
+    one of them only. A family is what the file name says: vsvoice, fusion, ctrl, text, dysph."""
+    def verdicts(results: pathlib.Path) -> dict:
+        found = {}
+        for path in sorted(results.glob("significance_*.csv")):
+            family = path.stem.removeprefix("significance_")
+            with path.open(newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    pair = tuple(re.sub(r"^e05_(pfbx01|bx01)_|_flat_std$", "", r[side]) for side in ("reference", "condition"))
+                    found[(family, *pair)] = float(r["p_holm"]) < _ALPHA
+        return found
+    a, b = verdicts(fixed), verdicts(per_fold)
+    if not a or a.keys() != b.keys():
+        fail(f"{fixed} and {per_fold} do not have the same comparisons: {sorted(a.keys() ^ b.keys())[:4]}")
+    changed = [k for k in a if a[k] != b[k]]
+    n.count("pfbx.vsfixed.tests", len(a))
+    n.count("pfbx.vsfixed.changed", len(changed))
+    for family in ("vsvoice", "fusion", "ctrl", "text", "dysph"):
+        for name, only in (("fixedonly", a), ("foldonly", b)):
+            n.count(f"pfbx.vsfixed.{family}.{name}", sum(k[0].startswith(family) and only[k] for k in changed))
+
+
 def world_perfold(n: Numbers, out_dir: pathlib.Path) -> None:
     """Part B of the WORLD analysis (EER, descriptive) under the per-fold protocol
     (world_eer_perfold.csv, 08_ --protocol per-fold): world.pf.<co|bx>.eer.n|sig|absmax|pholm.min
@@ -1711,14 +1739,7 @@ RESULTS_LAYOUT = [
 ]
 
 
-# Phases that hold two declared revisions on purpose:
-# - perfold / pfbiomex: trained units from nn_v6, scored units from nn_v7;
-# - pfskip: 432 non-BIOMEX-voice units from e41ba42f, 108 BIOMEX-DB voice units from de237b25.
-SPLIT_LAYOUT_REVISIONS = {
-    "perfold": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
-    "pfbiomex": ("de237b25/54bae656f6f9", "d66b98a9+dirty/2ab830a229f0"),
-    "pfskip": ("e41ba42f/a7a01f1869c9", "de237b25/54bae656f6f9"),
-}
+# Phases with two declared revisions, and what decides the revision of each unit: unit_results.py.
 # The tree 2ab830a229f0 of the "+dirty" label is the commit of the label with thesis_pool_units.py of this later commit: the
 # fingerprint (source_revision.py) computed from the git history with that one file exchanged is the same (2027-01-01).
 RECOVERED_TREE = ("2ab830a229f0", "28473946")
@@ -1727,24 +1748,6 @@ SPLIT_LAYOUT_SECONDARY_PREFIX = {
     "pfbiomex": "trained",
     "pfskip": "other",
 }
-
-
-def _unit_kind_for_done(phase: str, pdir: pathlib.Path, done_path: pathlib.Path) -> str:
-    """Classify a .done marker from its profile JSON (never by filename alone)."""
-    import thesis_pool_units  # noqa: PLC0415
-
-    unit = done_path.name.removesuffix(".done")
-    stem = re.sub(r"\.rep\d+$", "", unit)
-    profile_path = pdir / f"{stem}.json"
-    if not profile_path.is_file():
-        fail(f"{done_path}: profile {profile_path} is missing; cannot verify unit revision")
-    prof = json.loads(profile_path.read_text(encoding="utf-8"))
-    if phase == "pfskip":
-        ds = prof.get("dataset", {})
-        if ds.get("source") == "biomex2021" and ds.get("modality") == "voice":
-            return "biomex_voice"
-        return "other"
-    return thesis_pool_units.classify_profile(phase, prof)
 
 
 def _distinct_models_used(run: pathlib.Path, results_root: pathlib.Path) -> int:
@@ -1774,38 +1777,21 @@ def _distinct_models_used(run: pathlib.Path, results_root: pathlib.Path) -> int:
 
 def _layout_revision(run: pathlib.Path, source, pdir: pathlib.Path | None = None) -> tuple[str, str | None]:
     if source == "done":
-        markers = sorted((run / ".done").glob("*.done"))
-        labels = {p.read_text(encoding="utf-8").split()[0] for p in markers}
-    elif source == "probe":
-        labels = set()
-        for p in (run / "probe_status").glob("*.status"):
-            m = re.search(r"revision=commit=(\S+) dirty=(yes|no)", p.read_text(encoding="utf-8"))
-            if not m:
-                fail(f"{p} has no 'revision=commit=... dirty=...' field")
-            labels.add(m.group(1) + ("+dirty" if m.group(2) == "yes" else ""))
-        markers = []
-    else:
+        try:
+            return unit_results.revisions(run, pdir)
+        except unit_results.UnitError as error:
+            fail(str(error))
+    if source != "probe":
         return source[1], None
-    if len(labels) == 1:
-        return labels.pop(), None
-    if source == "done" and run.name in SPLIT_LAYOUT_REVISIONS and pdir is not None and len(labels) > 1:
-        older_rev, newer_rev = SPLIT_LAYOUT_REVISIONS[run.name]
-        allowed = {older_rev, newer_rev}
-        if not labels <= allowed:
-            fail(f"{run}: expected only the declared revisions {sorted(allowed)}, found {sorted(labels)}")
-        expected_kinds = ("other", "biomex_voice") if run.name == "pfskip" else ("train", "score")
-        seen_kinds = set()
-        for marker in markers:
-            label = marker.read_text(encoding="utf-8").split()[0]
-            kind = _unit_kind_for_done(run.name, pdir, marker)
-            expected = newer_rev if kind == expected_kinds[1] else older_rev
-            if label != expected:
-                fail(f"{run}: unit {marker.name.removesuffix('.done')} ({kind}) has revision {label}, expected {expected}")
-            seen_kinds.add(kind)
-        if seen_kinds != set(expected_kinds):
-            fail(f"{run}: expected both {expected_kinds[0]} and {expected_kinds[1]} units for split revisions, found {sorted(seen_kinds)}")
-        return newer_rev, older_rev
-    fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
+    labels = set()
+    for p in (run / "probe_status").glob("*.status"):
+        m = re.search(r"revision=commit=(\S+) dirty=(yes|no)", p.read_text(encoding="utf-8"))
+        if not m:
+            fail(f"{p} has no 'revision=commit=... dirty=...' field")
+        labels.add(m.group(1) + ("+dirty" if m.group(2) == "yes" else ""))
+    if len(labels) != 1:
+        fail(f"{run}: expected one code revision in its markers, found {sorted(labels) or 'none'}")
+    return labels.pop(), None
 
 
 def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
@@ -1854,7 +1840,7 @@ def results_layout(n: Numbers, results_root: pathlib.Path) -> None:
                 fail(f"{name}: {len(rcs)} status files for {n_prof} profiles")
         total_runs += n_runs
         total_models += n_models
-    label, tree = SPLIT_LAYOUT_REVISIONS["perfold"][1].split("/")
+    label, tree = unit_results.SPLIT_REVISIONS["perfold"][1].split("/")
     if tree != RECOVERED_TREE[0]:
         fail(f"the appendix says which commits make the tree {RECOVERED_TREE[0]}, and perfold has {tree}")
     n.text("layout.recovered.commit", label.removesuffix("+dirty"))
@@ -2234,9 +2220,8 @@ def protocol(n: Numbers, profiles_root: pathlib.Path, results_root: pathlib.Path
     n.num("proto.tdbn.alpha", _only([p["training"]["tdbn_alpha"] for p in tdbn.values()
                                      if p["training"]["batch_normalization"] != "none"], "tdbn_alpha"), 1)
     code = HERE.parents[2] / "src"
-    neuron = code / "experiments/thesis/lib/src/ThesisDsnnClassifier.hpp"
-    for key, argument, digits in (("vth", "voltage_threshold", 1), ("r", "resistance", 0), ("c", "capacitance", 0), ("dt", "delta_t", 0)):
-        n.num(f"proto.lif.{key}", _cpp_float(neuron, rf"/\*{argument}=\*/([0-9.]+)F"), digits)
+    for key, name, digits in (("vth", "vth", 1), ("r", "resistance", 0), ("c", "capacitance", 0), ("dt", "delta_t", 0)):
+        n.num(f"proto.lif.{key}", _PARAMS.get(f"experiment.dsnn.{name}"), digits)
     n.num("proto.lrscale", _cpp_float(code / "core/training/TrainerConfig.hpp", r"float snn_lr_scale\s*=\s*([0-9.]+)[fF]"), 1)
 
     # The size of the input vector: sub-bands x descriptors, checked against the parameters of a trained network.
@@ -4041,6 +4026,26 @@ CLAIMS = [
      lambda v, t: 0 < v("pf01.text.mean.unseen") - v("pf01.text.mean.seen") < 0.01),
     ("pf ch9 bx: unlike Coretto, voice with seen phrases ranks ahead of part of the EEG/fusion cells",
      lambda v, t: v("pfbx.voice.first_rank") < v("pfbx.cells") - 1),
+    ("ch4 and ch5 BIOMEX-DB: only the fixed configuration has the three differences to the voice (late fusion twice, early fusion once) "
+     "and one of the DSNN to the cosine; only the per-fold protocol has those of the text mode, the whisper and the early fusion to the EEG",
+     lambda v, t: (v("pfbx.vsfixed.vsvoice.fixedonly"), v("pfbx.vsfixed.ctrl.fixedonly")) == (3, 1)
+     and (v("pfbx.vsfixed.text.foldonly"), v("pfbx.vsfixed.dysph.foldonly"), v("pfbx.vsfixed.fusion.foldonly")) == (2, 4, 2)
+     and v("pfbx.vsfixed.changed") == 3 + 1 + 2 + 4 + 2
+     and all(v(f"bxsig.vsvoice_{m}.dsnn_latepron_{m}_flat_std.pholm") < 0.05 for m in ("dep", "indep"))
+     and v("bxsig.vsvoice_indep.dsnn_earlypron_indep_flat_std.pholm") < 0.05 <= v("bxsig.vsvoice_dep.dsnn_earlypron_dep_flat_std.pholm")
+     and v("pfbxsiggroup.vsvoice.significant") == 0),
+    ("ch4 Phase 00: in every subset of speakers and for every signal, the first place belongs to a handcrafted extractor",
+     lambda v, t: all(v(f"p00.{s}.stab.handcrafted_first") == v(f"p00.{s}.stab.n") == v("p00.stability.subsets") for s in S3)),
+    ("ch5: none of the four changes of the network and of the score (learning rate of the neurons, tdBN, score normalization, residual "
+     "connections) has a significant comparison",
+     lambda v, t: v("lrs.pholm.min") >= 0.05 and v("tdbn.significant") == v("snorm.clean.significant") == v("snorm.whisper.significant") == 0
+     and v("skip.significant") == v("skip.depth.significant") == 0),
+    ("ch3 response time: every candidate was measured: those of Phase 00 and the autoencoders that only the configuration test has",
+     lambda v, t: all(v(f"rt.extractors.{r}") == v(f"p00.n.{s}") + v("abl.ae.total") - v("abl.ae.initial") for r, s in (("voice", "voice"), ("eeg", "eegpron")))),
+    ("ch3 response time: the networks are the nine sizes of the search table in three versions (T = 16, T = 32 and the twin) and two "
+     "deeper ones; eight blocks are more than any size of the search",
+     lambda v, t: v("proto.width.n") * v("proto.blocks.n") == 9 and v("rt.networks") == 3 * 9 + 2
+     and v("proto.skip.b8") > max(v(f"proto.blocks.{i}") for i in range(1, int(v("proto.blocks.n")) + 1))),
     ("ch4 response time: every attempt is within the limit; in every row the handcrafted extractor is the slowest, and takes "
      "longer than the network and the comparison together",
      lambda v, t: v("rt.toolong") == 0 and v("rt.worst.percent") < 100
@@ -4486,13 +4491,11 @@ def ch3_part110a(n: Numbers) -> None:
     n.count("proto.measures.df", int(n.values["proto.measures"][1]) - 1)
     n.count("abl.surrogates", 1 + len(_PARAMS.get("experiment.autoencoder.ablation_surrogates")))
     # Values of the listings: what each program uses.
-    pre = re.search(r"kPreEmphasisAlpha = ([0-9.]+);", (HERE.parents[2] / "src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp").read_text(encoding="utf-8"))
-    if not pre:
-        fail("ThesisFeatureExtractionInternal.hpp: kPreEmphasisAlpha not found")
-    n.num("cpp.preemphasis", float(pre.group(1)), 2)
+    pre_val = float(_PARAMS.get("experiment.dtwpt.pre_emphasis"))
+    n.num("cpp.preemphasis", pre_val, 2)
     reference = (HERE.parents[1] / "analysis/thesis_ae_input_reference.py").read_text(encoding="utf-8")
-    if f"x[1:] - {pre.group(1)} * x[:-1]" not in reference:
-        fail("thesis_ae_input_reference.py does not use the pre-emphasis of the C++")
+    if f"x[1:] - {pre_val} * x[:-1]" not in reference:
+        fail("thesis_ae_input_reference.py does not use the pre-emphasis of thesis_parameters.toml")
     n.num("cal.trim.ms", 1000 * _PARAMS.get("experiment.dysphonia_calibration.trim_s"), 0)
     breaks = len(_PARAMS.get("experiment.dysphonia.world_break_rates_per_s"))
     n.count("world.levels.rough", len(_PARAMS.get("experiment.dysphonia.world_rough_targets")))
@@ -4516,7 +4519,59 @@ def ch3_part110a(n: Numbers) -> None:
     n.num("whisper.lpc.hop_ms", int(n.values["whisper.lpc.frame_ms"][1]) / 2.0, 1)
 
 
+def check_summary_constants(results: pathlib.Path, toml_path: pathlib.Path) -> None:
+    """Stop if a run was made by a program built with other constants: the file changed and the program was not built again.
+    The runs made before 2027-01-01 do not carry the constants; for them compiled_parameters.json is the record."""
+    import generate_thesis_parameters_hpp as _gen
+
+    wanted = dict(line.split("=", 1) for line in _gen.compiled_constants(toml_path).split("\n"))
+    for path in sorted(results.rglob("*_summary.json")):
+        text = path.read_text(encoding="utf-8")
+        if '"compiled_constants"' not in text:  # cheap test first: there are more than ten thousand summaries
+            continue
+        got = dict(line.split("=", 1) for line in json.loads(text)["compiled_constants"].split("\n"))
+        other = [f"{key}: run={got[key]}, file={wanted[key]}" for key in sorted(got.keys() & wanted.keys()) if got[key] != wanted[key]]
+        if other:
+            fail(f"{path}: the program of this run was built with other constants ({'; '.join(other)}). "
+                 "Build it again and repeat the run.")
+
+
+def check_compiled_parameters(
+    toml_path: pathlib.Path | None = None,
+    recorded_path: pathlib.Path | None = None,
+) -> None:
+    """Stop if a constant compiled into the programs differs from the one the stored results were made with. These values are
+    in no profile, so nothing else would notice; a constant that the record does not have stops it too."""
+    import generate_thesis_parameters_hpp as _gen
+    import thesis_parameters as _tp_mod
+
+    rec_file = recorded_path or (HERE.parents[2] / "results/thesis/compiled_parameters.json")
+    if not rec_file.exists():
+        fail(f"missing compiled parameter record: {rec_file}")
+    recorded = json.loads(rec_file.read_text(encoding="utf-8"))
+    current = _tp_mod.current_values(toml_path) if toml_path is not None else _tp_mod.current_values()
+    expected = {key for key, _, _ in _gen.SCHEMA} | set(_gen.SHARED_CORE_KEYS)
+    if expected != set(recorded):
+        fail(f"{rec_file.name} must hold exactly the compiled constants; only on one side: {sorted(expected ^ set(recorded))}. "
+             "For a new constant, write the value the stored results were made with.")
+    diffs: list[str] = []
+    for key in sorted(recorded):
+        if key not in current:
+            diffs.append(f"  {key}: stored={recorded[key]!r}, current=<MISSING>")
+        elif recorded[key] != current[key]:
+            diffs.append(f"  {key}: stored={recorded[key]!r}, current={current[key]!r}")
+    if diffs:
+        fail(
+            "compiled parameter(s) differ from results/thesis/compiled_parameters.json; "
+            "the experiments must run again before building thesis numbers:\n" + "\n".join(diffs)
+        )
+
+
 def main() -> int:
+    import thesis_parameters as _tp_file
+
+    check_compiled_parameters()
+    check_summary_constants(HERE.parents[2] / "results/thesis", _tp_file.DEFAULT_TOML)
     ap = argparse.ArgumentParser(description="Write the numbers the thesis prose quotes.")
     for arg in ("--phase00-profiles", "--phase00-results", "--phase01-profiles",
                 "--phase01-results", "--biomex-profiles", "--biomex-results",
@@ -4570,6 +4625,7 @@ def main() -> int:
                  script="10_thesis_perfold_significance.sh")
     pfbiomex(n, pathlib.Path(args.pfbiomex_profiles), pathlib.Path(args.pfbiomex_results), co_perfold)
     pfbiomex_sensitivity(n, pathlib.Path(args.pfbiomex_results))
+    pfbiomex_against_fixed(n, pathlib.Path(args.biomex_results), pathlib.Path(args.pfbiomex_results))
     perfold_paired(n, pathlib.Path(args.perfold_results))
     dysphonia_calibration(n, pathlib.Path(args.dysphonia_calibration))
     identity_pilot(n, pathlib.Path(args.identity_pilot))

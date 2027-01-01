@@ -195,7 +195,7 @@ what = "Quantos valores do espectro de potência entram em cada autoencoder."
 does = "Define o tamanho da primeira camada do codificador e o da saída do decodificador."
 why = "Todos os autoencoders e a PCA leem a mesma entrada, e a comparação entre eles fica justa."
 how = "O valor aparece aqui só para consulta."
-locked = "O programa em C++ aceita só este valor. Para usar outro, é preciso mudar o código em ThesisConfig.cpp."
+locked = "Para usar outro valor, é preciso mudar também o código do autoencoder LSTM, que divide esta entrada em 16 partes de 16 valores."
 
 [field."experiment.autoencoder.sizes_tiny"]
 label = "Camadas da versão pequena (tiny)"
@@ -938,15 +938,6 @@ unit = "Hz"
 above = 0
 max = 22050
 
-[field."experiment.gmm_ubm.pre_emphasis"]
-label = "Reforço dos agudos"
-what = "O número que controla o reforço das frequências altas antes do cálculo."
-does = "Desconta de cada amostra uma parte da amostra anterior."
-why = "A voz tem pouca energia nos agudos, e o reforço equilibra o espectro."
-how = "Escreva um número de 0 até menos que 1. O valor zero desliga o reforço. Valores entre 0,95 e 0,97 são os mais usados."
-min = 0
-max = 0.999
-
 [field."experiment.gmm_ubm.mfcc_coeffs"]
 label = "Coeficientes de cada quadro"
 what = "Quantos coeficientes cepstrais (MFCC) descrevem cada quadro."
@@ -1158,3 +1149,174 @@ how = "Use uma caixa para cada aumento. O texto do capítulo 2 usa os valores at
 above = 0
 whole = false
 ascending = true
+
+# ── Valores que os programas em C++ recebem ao serem compilados ─────────────
+
+[field."experiment.folds.enrol_per_speaker"]
+label = "Gravações de cadastro por locutor"
+what = "Quantas gravações de cada pessoa servem de cadastro no teste de autenticação."
+does = "As outras gravações da pessoa são comparadas com esse cadastro, e também com o cadastro das outras pessoas."
+why = "Com uma gravação só, o cadastro é rápido para quem usa o sistema, mas depende de uma única amostra."
+how = "Escreva um número inteiro maior que zero e menor que o total de gravações de cada locutor."
+min = 1
+
+[field."experiment.dtwpt.pre_emphasis"]
+label = "Pré-ênfase da voz"
+what = "O coeficiente do filtro aplicado à voz antes da extração de características."
+does = "De cada amostra, o programa subtrai a amostra anterior multiplicada por esse valor. Isso reforça as frequências altas. O EEG não passa por esse filtro."
+why = "Na fala, a energia diminui das frequências baixas para as altas, e o filtro compensa essa queda."
+how = "Escreva um número de 0 a 1. Com 0, o filtro não muda a voz."
+min = 0
+max = 1
+
+[field."experiment.dtwpt.log_energy_floor"]
+label = "Constante somada antes do logaritmo"
+what = "Um valor muito pequeno, somado à energia de cada grupo de frequências antes do logaritmo."
+does = "Evita o logaritmo de zero quando um grupo não tem energia."
+why = "Sem ela, um trecho de silêncio daria um valor extremo e atrapalharia a comparação com os outros."
+how = "Escreva um número maior que zero e bem menor que a energia dos sinais."
+above = 0
+
+[field."experiment.dtwpt.bark_bins"]
+label = "Grupos na escala Bark"
+what = "Em quantos intervalos a escala Bark divide as frequências da voz."
+does = "As sub-bandas que caem no mesmo intervalo são somadas em um só grupo."
+why = "A escala Bark imita o modo como o ouvido separa as frequências."
+how = "Escreva um número inteiro maior que zero."
+min = 1
+
+[field."experiment.dtwpt.mel_bins"]
+label = "Grupos na escala Mel"
+what = "Em quantos intervalos a escala Mel divide as frequências da voz."
+does = "As sub-bandas que caem no mesmo intervalo são somadas em um só grupo."
+why = "A escala Mel imita o modo como percebemos sons graves e agudos."
+how = "Escreva um número inteiro maior que zero."
+min = 1
+
+[field."experiment.dsnn.vth"]
+label = "Limiar de disparo da DSNN"
+what = "O potencial que um neurônio da DSNN precisa atingir para emitir um pulso, no início do treino."
+does = "Um limiar maior faz o neurônio emitir menos pulsos. O treino ajusta esse valor. A normalização tdBN usa o valor inicial."
+why = "A normalização ajusta a entrada do neurônio ao limiar dele, e por isso os dois partem do mesmo número."
+how = "Escreva um número maior que zero."
+above = 0
+
+[field."experiment.dsnn.resistance"]
+label = "Resistência dos neurônios de pulsos"
+what = "A resistência de cada neurônio da DSNN e do autoencoder de pulsos no início do treino."
+does = "Uma resistência maior faz o neurônio perder o potencial mais devagar. O treino ajusta esse valor."
+why = "Com resistência, capacitância e passo de tempo iguais a 1, a conta do potencial fica na sua forma mais simples."
+how = "Escreva um número maior que zero."
+above = 0
+
+[field."experiment.dsnn.capacitance"]
+label = "Capacitância dos neurônios de pulsos"
+what = "A capacitância de cada neurônio da DSNN e do autoencoder de pulsos no início do treino."
+does = "Uma capacitância maior também faz o neurônio perder o potencial mais devagar. O treino ajusta esse valor."
+why = "Ela define, com a resistência, por quanto tempo o neurônio guarda o que recebeu."
+how = "Escreva um número maior que zero."
+above = 0
+
+[field."experiment.dsnn.delta_t"]
+label = "Duração de um passo de tempo"
+what = "Quanto tempo passa entre dois passos na conta do potencial dos neurônios da DSNN e do autoencoder de pulsos."
+does = "Um passo mais longo faz o neurônio perder uma parte maior do potencial entre dois passos."
+why = "A perda depende desse valor dividido pelo produto da resistência pela capacitância."
+how = "Escreva um número maior que zero."
+above = 0
+
+[field."experiment.dsnn.snn_lr_scale"]
+label = "Redução da taxa de aprendizado dos neurônios"
+what = "O fator que multiplica a taxa de aprendizado da resistência, da capacitância e do limiar dos neurônios de pulsos."
+does = "Com 0,1, esses três valores mudam dez vezes mais devagar que os pesos da rede."
+why = "Uma mudança grande nesses valores altera o comportamento do neurônio inteiro e pode tornar o treino instável."
+how = "Escreva um número maior que zero."
+above = 0
+locked = "Este valor fica no código que a tese divide com outros experimentos. Um teste confere se os dois são iguais."
+
+[field."experiment.dsnn.min_positive_param"]
+label = "Menor valor da resistência e da capacitância"
+what = "O menor valor que o treino pode dar à resistência e à capacitância de um neurônio de pulsos."
+does = "Se o treino levar um desses valores abaixo do mínimo, o programa usa o mínimo."
+why = "Com zero ou com um número negativo, a conta do potencial deixa de fazer sentido."
+how = "Escreva um número maior que zero."
+above = 0
+locked = "Este valor fica no código que a tese divide com outros experimentos. Um teste confere se os dois são iguais."
+
+[field."experiment.dsnn.tdbn_eps"]
+label = "Constante somada à variância na tdBN"
+what = "Um valor muito pequeno, somado à variância na normalização tdBN."
+does = "Evita a divisão por zero quando a entrada de um neurônio quase não varia."
+why = "Sem ela, um neurônio com entrada constante daria um resultado infinito."
+how = "Escreva um número maior que zero."
+above = 0
+locked = "Este valor fica no código que a tese divide com outros experimentos. Um teste confere se os dois são iguais."
+
+[field."experiment.dysphonia.world_analysis_frame_period_ms"]
+label = "Intervalo entre as medidas do tom da voz"
+what = "De quanto em quanto tempo o programa WORLD mede a frequência fundamental, isto é, o tom da voz."
+does = "Um intervalo menor acompanha mudanças mais rápidas do tom e demora mais para calcular."
+why = "É o intervalo que o próprio WORLD usa quando nada é informado."
+how = "Escreva um múltiplo do intervalo usado para alterar o tom."
+above = 0
+unit = "ms"
+
+[field."experiment.dysphonia.world_control_frame_period_ms"]
+label = "Intervalo usado para alterar o tom da voz"
+what = "De quanto em quanto tempo o programa pode mudar o tom da voz ao simular a disfonia."
+does = "Entre duas medidas do tom, o programa calcula os valores intermediários nesse intervalo."
+why = "A irregularidade de uma voz disfônica muda de um ciclo para o outro, e um ciclo dura poucos milissegundos."
+how = "Escreva um número maior que zero, em milissegundos. O intervalo entre as medidas do tom precisa ser um múltiplo dele."
+above = 0
+unit = "ms"
+
+[field."experiment.dysphonia.world_f0_floor_hz"]
+label = "Tom mais grave que o WORLD procura"
+what = "A menor frequência fundamental que o programa WORLD procura na voz."
+does = "Uma voz mais grave que esse valor é tratada como se não tivesse tom."
+why = "Um valor baixo demais faz o programa confundir ruído com voz."
+how = "Escreva um número maior que zero, em hertz."
+above = 0
+unit = "Hz"
+
+[field."experiment.dysphonia.world_tremor_amp_phase_rad"]
+label = "Atraso entre o tremor do volume e o do tom"
+what = "A diferença de fase entre a oscilação do volume e a oscilação do tom, no tremor simulado."
+does = "Com um valor diferente de zero, o volume e o tom não sobem e descem ao mesmo tempo."
+why = "Em uma voz com tremor, as duas oscilações não costumam ser simultâneas."
+how = "Escreva um número em radianos."
+unit = "rad"
+
+[field."experiment.dysphonia.world_tremor_amp_to_f0_ratio"]
+label = "Quanto o volume oscila em relação ao tom"
+what = "Quantas vezes a oscilação do volume é maior que a do tom, no tremor simulado."
+does = "O programa multiplica a oscilação pedida para o tom por esse valor e a aplica ao volume."
+why = "Assim, um único número define a intensidade do tremor."
+how = "Escreva um número maior que zero."
+above = 0
+
+[field."experiment.dysphonia.world_pitch_jump_up"]
+label = "Quebra da voz para o agudo"
+what = "Por quanto o tom é multiplicado quando a voz simulada quebra para o agudo."
+does = "Vale para a primeira quebra, a terceira e as outras de ordem ímpar."
+why = "Com 1,5, o tom sobe pela metade do seu valor."
+how = "Escreva um número maior que um."
+above = 1
+
+[field."experiment.dysphonia.world_pitch_jump_down"]
+label = "Quebra da voz para o grave"
+what = "Por quanto o tom é multiplicado quando a voz simulada quebra para o grave."
+does = "Vale para a segunda quebra, a quarta e as outras de ordem par."
+why = "Com 0,65, o tom cai para 65% do seu valor."
+how = "Escreva um número entre zero e um."
+above = 0
+max = 1
+
+[field."experiment.dysphonia.world_min_analysis_rate_hz"]
+label = "Menor taxa de amostragem aceita pelo WORLD"
+what = "A taxa de amostragem que a gravação precisa superar para ser alterada pelo programa WORLD."
+does = "O programa recusa gravações com essa taxa ou com uma taxa menor."
+why = "Abaixo dela, o WORLD não consegue medir quanto de ruído existe na voz e devolve um sussurro."
+how = "Escreva um número maior que zero, em hertz."
+above = 0
+unit = "Hz"

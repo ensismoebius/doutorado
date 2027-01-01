@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "ThesisFeatureExtraction.hpp"
+#include "ThesisParameters.hpp"
 #include "wavelet/Types.hpp"
 #include "wavelet/WaveletTransformResults.hpp"
 #include "wavelet/waveletOperations.hpp"
@@ -191,7 +192,7 @@ std::span<const double> wavelet_filter(const std::string& name)
 // ln(0 + 1e-10) = -23.03, instead of ln(4.94e-324) = -744.44, which would make one silent
 // group an extreme outlier after standardisation. 1e-10 is the value every committed
 // Category-2 result was computed with.
-constexpr double kLogEnergyFloor = 1e-10;
+constexpr double kLogEnergyFloor = thesis::params::kLogEnergyFloor;
 
 // DCT-II of a real vector: C[k] = sum_n x[n] cos(pi/N (n+0.5) k), k=0..N-1.
 // Used for the Category-2 cepstral transform (log energies -> cepstral coeffs).
@@ -241,7 +242,7 @@ std::vector<std::vector<double>> group_by_scale(const wavelets::WaveletTransform
         return groups;
     }
 
-    const int n_bands = (scale == "bark") ? 24 : 20;
+    const int n_bands = (scale == "bark") ? thesis::params::kBarkBins : thesis::params::kMelBins;
     const double nyquist = sample_rate / 2.0;
     const double max_sv = (scale == "bark") ? hz_to_bark(nyquist) : hz_to_mel(nyquist);
 

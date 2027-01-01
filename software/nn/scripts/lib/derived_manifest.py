@@ -3,7 +3,7 @@
 
 Design:
 - `track()` installed at program startup records every file opened via `open` inside the repo
-  (excluding `.py`, `.pyc`, `__pycache__`, `.git`, the manifest itself, and files written then
+  (excluding `.py`, `.pyc`, `__pycache__`, `.git`, the build folder, the manifest itself, and files written then
   read back during the same run). External `.sqlite` databases are recorded by `(name, size)`.
 - `record(name)` at program exit hashes all measured inputs and outputs, records the count of
   `*_summary.json` files per directory read (so adding a new result file is caught), and saves
@@ -43,11 +43,7 @@ STATIC_TABLES: dict[str, str] = {
     "documentation/00-thesis/monography/tables/someWaveletsProperties.tex": "STATIC: hand-written literature properties table",
 }
 
-PENDING_TABLES: dict[str, str] = {
-    "documentation/00-thesis/monography/tables/response_time.csv": (
-        "7 tables of time not measured yet on the Raspberry Pi 3"
-    ),
-}
+PENDING_TABLES: dict[str, str] = {}
 
 _TABLE_REF_RE = re.compile(
     r"(?:\\csvreader(?:\[[^\]]*\])?|\\Phaseonetable(?:\[[^\]]*\])?|\\input)\s*\{([^}]*tables/[^}]+)\}"
@@ -61,6 +57,7 @@ _WRITES_OUTSIDE: set[pathlib.Path] = set()
 _EXTERNAL: dict[str, int] = {}
 _REPO_RESOLVED = REPO.resolve()
 _MANIFEST_RESOLVED = DEFAULT_MANIFEST.resolve()
+_BUILD_RESOLVED = (NN / "out").resolve()
 
 
 def _is_ignored(p: pathlib.Path) -> bool:
@@ -70,6 +67,8 @@ def _is_ignored(p: pathlib.Path) -> bool:
     if p.suffix in {".py", ".pyc", ".pyo", ".so"}:
         return True
     if p == _MANIFEST_RESOLVED or p.name == "derived_manifest.json":
+        return True
+    if p.is_relative_to(_BUILD_RESOLVED):  # compiled programs: not in git, so another clone could never match their hash
         return True
     return False
 

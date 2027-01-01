@@ -34,6 +34,7 @@
 #include "ThesisConfig.hpp"
 #include "ThesisDataset.hpp"
 #include "ThesisFeatureExtraction.hpp"
+#include "ThesisParameters.hpp"
 #include "core/training/Trainer.hpp"
 #include "core/training/TrainerConfig.hpp"
 #include "experiments/thesis/lib/src/ThesisDsnnClassifier.hpp"
@@ -173,7 +174,8 @@ int main(int argc, char** argv)
         const std::vector<float> scales = {0.0f, 0.01f, 0.1f, 1.0f, 10.0f};
         const int n_repeats = 3;
         const int k_folds = 5;
-        constexpr std::size_t kEnrol = 1;
+        constexpr std::size_t kEnrol =
+            static_cast<std::size_t>(thesis::params::kEnrolUtterancesPerSpeaker);
         constexpr float kMinClamp = 1e-4f; // slightly above kMinPositiveParam (1e-5 or 1e-6)
 
         std::vector<Row> all_rows;

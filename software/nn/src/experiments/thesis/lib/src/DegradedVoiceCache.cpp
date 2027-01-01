@@ -20,6 +20,7 @@
 
 #include "DegradeVoices.hpp"
 #include "FeatureDiskCache.hpp"
+#include "ThesisParameters.hpp"
 #include "progress/ProgressManager.hpp"
 
 namespace thesis
@@ -185,6 +186,8 @@ auto DegradedVoiceCache::full_key(
     std::ostringstream oss;
     oss << "format=" << kFormatVersion << "\n"
         << "revision=" << revision_ << "\n"
+        << "compiled_constants:\n"
+        << thesis::params::kCompiledConstants << "\n"
         << "voice_view=" << hex(voice_fingerprint(clean_view)) << "\n"
         << "n_samples=" << clean_view.samples.size() << "\n"
         << "voice_sample_rate=" << fmt_double(clean_view.voice_sample_rate) << "\n"

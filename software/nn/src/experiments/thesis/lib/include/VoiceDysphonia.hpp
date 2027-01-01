@@ -56,6 +56,7 @@
 #include <vector>
 
 #include "ThesisConfig.hpp"
+#include "ThesisParameters.hpp"
 
 namespace thesis
 {
@@ -77,12 +78,15 @@ enum class BreakKind
 
 /// Fixed (not configurable) constants of the profiles; documented here so that a profile that
 /// declares the same keys always means the same signal.
-inline constexpr double kTremorAmplitudeToF0Ratio = 2.5; ///< amplitude depth / F0 depth
-inline constexpr double kPitchJumpUp = 1.5;              ///< F0 factor of an odd break
-inline constexpr double kPitchJumpDown = 0.65;           ///< F0 factor of an even break
+inline constexpr double kTremorAmplitudeToF0Ratio =
+    thesis::params::kWorldTremorAmplitudeToF0Ratio; ///< amplitude depth / F0 depth
+inline constexpr double kPitchJumpUp =
+    thesis::params::kWorldPitchJumpUp; ///< F0 factor of an odd break
+inline constexpr double kPitchJumpDown =
+    thesis::params::kWorldPitchJumpDown; ///< F0 factor of an even break
 /// WORLD's D4C has no band at or below this rate (its band count is
 /// floor(min(15000, fs/2 - 3000) / 3000)), so the aperiodicity is a flat 1: a whisper.
-inline constexpr double kMinAnalysisRateHz = 8000.0;
+inline constexpr double kMinAnalysisRateHz = thesis::params::kWorldMinAnalysisRateHz;
 
 /// The values of one profile. Fields a profile does not read stay 0 and are never read.
 struct DysphoniaParams

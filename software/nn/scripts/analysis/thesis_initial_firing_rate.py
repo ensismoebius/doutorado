@@ -40,7 +40,7 @@ V_TH = _PARAMS.get("experiment.autoencoder.vth_direct")
 SCALES = tuple(_PARAMS.get("report.initial_firing_rate.scales"))
 DRAWS = _PARAMS.get("report.initial_firing_rate.draws")
 SEED = _PARAMS.get("report.initial_firing_rate.seed")
-PRE_EMPHASIS = 0.97
+PRE_EMPHASIS = _PARAMS.get("experiment.dtwpt.pre_emphasis")
 SIGNALS = ("voice", "eegpron", "eegimag")
 
 

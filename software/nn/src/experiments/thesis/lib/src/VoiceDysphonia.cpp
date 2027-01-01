@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "ThesisParameters.hpp"
 #include "utility/Resample.hpp"
 #include "world/cheaptrick.h"
 #include "world/d4c.h"
@@ -20,11 +21,21 @@ namespace thesis
 namespace
 {
 
-constexpr double kAnalysisFramePeriodMs = 5.0;   ///< WORLD's default analysis grid
-constexpr double kControlFramePeriodMs = 1.0;    ///< the grid the F0 is edited on
-constexpr int kFramesPerAnalysisFrame = 5;       ///< 5 ms / 1 ms
-constexpr double kF0FloorHz = 71.0;              ///< WORLD's default floor: covers a 106 Hz voice
-constexpr double kTremorAmplitudePhaseRad = 0.8; ///< amplitude sway is not in phase with F0's
+constexpr double kAnalysisFramePeriodMs =
+    thesis::params::kWorldAnalysisFramePeriodMs; ///< WORLD's default analysis grid
+constexpr double kControlFramePeriodMs =
+    thesis::params::kWorldControlFramePeriodMs; ///< the grid the F0 is edited on
+constexpr int kFramesPerAnalysisFrame =
+    static_cast<int>(kAnalysisFramePeriodMs / kControlFramePeriodMs); ///< derived: 5 ms / 1 ms
+static_assert(kControlFramePeriodMs > 0.0 &&
+                  static_cast<double>(kFramesPerAnalysisFrame) * kControlFramePeriodMs ==
+                      kAnalysisFramePeriodMs,
+    "world_analysis_frame_period_ms must be an exact positive multiple of "
+    "world_control_frame_period_ms");
+constexpr double kF0FloorHz =
+    thesis::params::kWorldF0FloorHz; ///< WORLD's default floor: covers a 106 Hz voice
+constexpr double kTremorAmplitudePhaseRad =
+    thesis::params::kWorldTremorAmplitudePhaseRad; ///< amplitude sway is not in phase with F0's
 // Local jitter is the mean absolute FIRST DIFFERENCE of the periods. For periods 1 + sigma N_c with
 // iid N_c ~ N(0, 1) the difference is N(0, 2 sigma^2), whose mean absolute value is
 // sigma * 2 / sqrt(pi): the factor that turns a requested local jitter (or shimmer, the same

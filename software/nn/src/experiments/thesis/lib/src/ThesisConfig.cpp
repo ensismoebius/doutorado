@@ -12,6 +12,7 @@
 
 #include "StrictJson.hpp"
 #include "ThesisActivation.hpp"
+#include "ThesisParameters.hpp"
 #include "ThesisSurrogate.hpp"
 #include "VoiceDysphonia.hpp"
 
@@ -745,13 +746,14 @@ void validate_autoencoder(const ThesisConfig::AutoencoderConfig& ae)
 
 void validate_pca(const ThesisConfig::PcaConfig& pca)
 {
-    // 256 = the spectral input width shared with the autoencoders (kAeInputFeatures). The
-    // other bound, n_samples - 1, depends on the data and is checked when PCA is fitted.
-    constexpr int kInputWidth = 256;
+    // Spectral input width shared with the autoencoders (thesis::params::kAeInputFeatures).
+    // The other bound, n_samples - 1, depends on the data and is checked when PCA is fitted.
+    constexpr int kInputWidth = thesis::params::kAeInputFeatures;
     if (pca.n_components < 1 || pca.n_components > kInputWidth)
         throw std::invalid_argument(
-            "ThesisConfig: feature_extraction.pca.n_components must be in [1, 256] (the "
-            "spectral input has 256 values); got " +
+            "ThesisConfig: feature_extraction.pca.n_components must be in [1, " +
+            std::to_string(kInputWidth) + "] (the spectral input has " +
+            std::to_string(kInputWidth) + " values); got " +
             std::to_string(pca.n_components.get()));
 }
 

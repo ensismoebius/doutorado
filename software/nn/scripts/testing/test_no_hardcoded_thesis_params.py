@@ -37,7 +37,6 @@ ALLOWED: dict[tuple[str, str], str] = {
     ("thesis_eeg_level_effect.py", "TOLERANCE"): "TOLERANCE: cross-CPU Poisson float tolerance",
     ("thesis_log_floor_effect.py", "BLOCK"): "FORMAT: recordings transformed together; only the memory depends on it",
     ("thesis_initial_firing_rate.py", "BATCH"): "EXAMPLE: probe batch size (64 recordings per draw)",
-    ("thesis_initial_firing_rate.py", "PRE_EMPHASIS"): "CPP_MIRROR: kPreEmphasisAlpha = 0.97 (pending step 5)",
     ("thesis_scale_groups_figure.py", "NYQUIST_HZ"): "BASE_FACT: Coretto voice Nyquist (22050 Hz)",
     ("thesis_vector_example.py", "RATE"): "BASE_FACT: Coretto EEG sample rate (1024 Hz)",
 }
@@ -146,9 +145,12 @@ def test_every_toml_key_is_read_by_a_program_across_repo() -> None:
     import thesis_parameters as tp
     p = tp.load()
     blobs = []
-    for folder in (*SCAN_DIRS, REPO / "documentation/00-thesis/monography/images"):
+    for folder in (*SCAN_DIRS, NN / "scripts/lib", REPO / "documentation/00-thesis/monography/images"):
         for f in sorted(folder.glob("*.py")):
             blobs.append(f.read_text(encoding="utf-8"))
+    parity_test = NN / "scripts/testing/test_thesis_parameters_cpp_parity.py"
+    if parity_test.exists():
+        blobs.append(parity_test.read_text(encoding="utf-8"))
     blob = "\n".join(blobs)
     unread = [k for k in p.keys() if f'"{k}"' not in blob and f"'{k}'" not in blob]
     assert unread == [], f"TOML keys not read by any program: {unread}"

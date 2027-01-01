@@ -17,6 +17,7 @@ repeats = 3                     # número de repetições por configuração
 
 [experiment.folds]
 outer = 5                       # número de dobras externas na validação cruzada por locutor
+enrol_per_speaker = 1           # gravações de cada locutor que servem de cadastro na autenticação
 
 [experiment.dtwpt]
 wavelet_daub_min = 4            # menor ordem da família Daubechies na varredura (além de Haar)
@@ -30,9 +31,13 @@ level_eegpron = 2               # nível DTWPT usado no EEG de fala pronunciada.
 level_eegimag = 3               # nível DTWPT usado no EEG de fala imaginada. Decidido por: extensão para o EEG (p00lvle)
 frame_samples = 1024            # amostras por quadro no teste de quadros da voz (23,2 ms a 44,1 kHz)
 hop_samples = 441               # passo entre quadros no teste de quadros da voz (10 ms a 44,1 kHz)
+pre_emphasis = 0.97             # coeficiente da pré-ênfase, aplicada à voz antes da extração; o EEG não passa por ela
+log_energy_floor = 1e-10        # constante somada à energia de cada grupo de frequências antes do logaritmo
+bark_bins = 24                  # intervalos da escala Bark
+mel_bins = 20                   # intervalos da escala Mel
 
 [experiment.autoencoder]
-input_width = 256               # largura do espectro de entrada dos autoencoders (valores; o C++ recusa outro valor em ThesisConfig.cpp:750)
+input_width = 256               # valores do espectro de potência que entram nos autoencoders e na PCA
 sizes_tiny = [16, 8]            # camadas [oculta, latente] da versão tiny
 sizes_small = [32, 16]          # camadas [oculta, latente] da versão small
 sizes_base = [64, 32]           # camadas [oculta, latente] da versão base
@@ -61,6 +66,13 @@ ablation_time_steps = [8, 32]   # passos de tempo alternativos avaliados na abla
 membrane_reset = "zero"         # tipo de reinício de membrana ("zero" ou "subtract")
 surrogate = "exponential"       # função de gradiente substituto de referência
 tdbn_alpha = 1.0                # fator alpha do tdBN na ablação de normalização (pftdbn)
+vth = 1.0                       # limiar de disparo dos neurônios da DSNN no início do treino, usado também pela tdBN
+resistance = 1.0                # resistência dos neurônios da DSNN e do autoencoder de pulsos no início do treino
+capacitance = 1.0               # capacitância dos neurônios da DSNN e do autoencoder de pulsos no início do treino
+delta_t = 1.0                   # duração de um passo de tempo na conta do potencial (DSNN e autoencoder de pulsos)
+snn_lr_scale = 0.1              # fator da taxa de aprendizado da resistência, da capacitância e do limiar; igual ao de TrainerConfig.hpp
+min_positive_param = 1e-6       # menor valor da resistência e da capacitância durante o treino; igual ao de Lif*.hpp
+tdbn_eps = 1e-5                 # constante somada à variância na tdBN; igual à de ThresholdDependentBatchNorm.hpp
 
 [experiment.ann]
 activation = "relu"             # ativação da rede de referência sem pulsos (ANN)
@@ -92,6 +104,14 @@ world_tremor_depths_pct = [2, 4, 10]     # profundidades de tremor de F0 (%) na 
 world_break_rates_per_s = [0.5, 1, 2]    # taxas de quebra de voz (quebras/s) na simulação de disfonia com o WORLD
 tremor_rate_hz = 5.0            # frequência do tremor de F0 (Hz) na simulação de disfonia com o WORLD
 break_ms = 80.0                 # duração de cada quebra de voz (ms) na simulação de disfonia com o WORLD
+world_analysis_frame_period_ms = 5.0  # intervalo entre as medidas do tom da voz no WORLD, em ms
+world_control_frame_period_ms = 1.0  # intervalo usado para alterar o tom da voz, em ms; o anterior é um múltiplo dele
+world_f0_floor_hz = 71.0        # tom mais grave que o WORLD procura, em Hz
+world_tremor_amp_phase_rad = 0.8  # atraso entre a oscilação do volume e a do tom no tremor, em radianos
+world_tremor_amp_to_f0_ratio = 2.5  # quantas vezes a oscilação do volume é maior que a do tom no tremor
+world_pitch_jump_up = 1.5       # fator do tom nas quebras de ordem ímpar (para o agudo)
+world_pitch_jump_down = 0.65    # fator do tom nas quebras de ordem par (para o grave)
+world_min_analysis_rate_hz = 8000.0  # o WORLD recusa gravações com esta taxa ou menor, em Hz
 
 [experiment.dysphonia_calibration]
 tolerance = 0.15                # tolerância relativa aceita na calibração da disfonia (+-15% do alvo)
@@ -126,7 +146,6 @@ min_weight_count = 0.001        # ocupação mínima aceita por componente do UB
 mel_filters = 26                # número de filtros Mel na referência externa GMM-UBM
 f_min_hz = 100.0                # frequência mínima do banco Mel na referência GMM-UBM (Hz)
 f_max_hz = 8000.0               # frequência máxima do banco Mel na referência GMM-UBM (Hz)
-pre_emphasis = 0.97             # coeficiente de pré-ênfase na referência GMM-UBM
 mfcc_coeffs = 19                # coeficientes MFCC (derivadas dobram para 38 valores por quadro)
 mixtures = 256                  # número principal de misturas gaussianas do GMM-UBM
 check_mixtures = [64, 512]      # números alternativos de misturas usados apenas para conferência

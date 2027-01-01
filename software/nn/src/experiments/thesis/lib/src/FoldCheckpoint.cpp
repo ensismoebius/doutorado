@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "ThesisParameters.hpp"
 #include "nlohmann/json.hpp"
 #include "progress/ProgressManager.hpp"
 
@@ -335,6 +336,7 @@ auto FoldCheckpoint::identity(const ThesisConfig& cfg, std::uint64_t view_finger
 {
     std::ostringstream oss;
     oss << "revision=" << revision_ << "\nview=" << std::hex << view_fingerprint
+        << "\ncompiled_constants=" << thesis::params::kCompiledConstants
         << "\nconfig=" << cfg.declared_json().dump();
     return oss.str();
 }

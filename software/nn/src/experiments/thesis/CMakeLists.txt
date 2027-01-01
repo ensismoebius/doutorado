@@ -18,11 +18,39 @@ set(THESIS_LIB_SOURCES
     lib/src/FoldCheckpoint.cpp
 )
 
+# ── generated ThesisParameters.hpp from thesis_parameters.toml ──────────────
+# Uses $HOME/.venv/bin/python ONLY (no fallback) so tomllib is guaranteed.
+set(THESIS_PARAMETERS_TOML "${CMAKE_CURRENT_SOURCE_DIR}/thesis_parameters.toml")
+set(THESIS_PARAMETERS_GEN "${CMAKE_SOURCE_DIR}/scripts/lib/generate_thesis_parameters_hpp.py")
+set(THESIS_PARAMETERS_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(THESIS_PARAMETERS_HPP "${THESIS_PARAMETERS_GEN_DIR}/ThesisParameters.hpp")
+set(THESIS_PARAMETERS_PYTHON "$ENV{HOME}/.venv/bin/python")
+if(NOT EXISTS "${THESIS_PARAMETERS_PYTHON}")
+    message(FATAL_ERROR
+        "ThesisParameters.hpp generator requires $HOME/.venv/bin/python "
+        "(not found: ${THESIS_PARAMETERS_PYTHON}). No fallback is allowed.")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${THESIS_PARAMETERS_TOML}"
+    "${THESIS_PARAMETERS_GEN}")
+execute_process(
+    COMMAND "${THESIS_PARAMETERS_PYTHON}" "${THESIS_PARAMETERS_GEN}"
+        --toml "${THESIS_PARAMETERS_TOML}"
+        --out "${THESIS_PARAMETERS_HPP}"
+        --check-used-in "${CMAKE_CURRENT_SOURCE_DIR}"
+    RESULT_VARIABLE THESIS_PARAMS_RC
+    ERROR_VARIABLE THESIS_PARAMS_ERR
+)
+if(NOT THESIS_PARAMS_RC EQUAL 0)
+    message(FATAL_ERROR "Failed to generate ThesisParameters.hpp:\n${THESIS_PARAMS_ERR}")
+endif()
+
 add_library(thesis_lib STATIC ${THESIS_LIB_SOURCES})
 
 target_include_directories(thesis_lib
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/lib/include
+        ${THESIS_PARAMETERS_GEN_DIR}
         ${CMAKE_SOURCE_DIR}/src
         ${CMAKE_SOURCE_DIR}/include
 )

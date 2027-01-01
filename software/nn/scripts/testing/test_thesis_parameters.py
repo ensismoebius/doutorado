@@ -46,9 +46,12 @@ def test_unused_tracking() -> None:
 def test_every_toml_key_is_read_by_a_program() -> None:
     p = tp.load()
     sources = []
-    for folder in (NN / "scripts/pipeline/thesis", NN / "scripts/analysis"):
+    for folder in (NN / "scripts/pipeline/thesis", NN / "scripts/analysis", NN / "scripts/lib"):
         for f in sorted(folder.glob("*.py")):
             sources.append(f.read_text(encoding="utf-8"))
+    parity_test = NN / "scripts/testing/test_thesis_parameters_cpp_parity.py"
+    if parity_test.exists():
+        sources.append(parity_test.read_text(encoding="utf-8"))
     blob = "\n".join(sources)
     unread = [k for k in p.keys() if f'"{k}"' not in blob and f"'{k}'" not in blob]
     assert unread == [], f"TOML keys not read by any thesis program: {unread}"

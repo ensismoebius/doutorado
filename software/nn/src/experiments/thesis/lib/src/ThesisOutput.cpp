@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <stdexcept>
 
+#include "ThesisParameters.hpp"
 #include "nlohmann/json.hpp"
 
 namespace thesis
@@ -87,6 +88,9 @@ auto build_run_metadata_json(const ThesisConfig& cfg) -> nlohmann::json
         j["text_mode"] = cfg.classifier.text_mode;
     }
     j["config"] = cfg.declared_json();
+    // The parameters no profile holds: a program built before the parameter file changed is
+    // recognised by them.
+    j["compiled_constants"] = thesis::params::kCompiledConstants;
     return j;
 }
 

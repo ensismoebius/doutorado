@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "ThesisFeatureExtraction.hpp"
+#include "ThesisParameters.hpp"
 #include "ThesisSurrogate.hpp"
 #include "core/training/Trainer.hpp"
 #include "core/training/TrainerConfig.hpp"
@@ -53,7 +54,7 @@ std::vector<double> tensor_to_vec(const nn::Tensor& t)
 // y[n] = x[n] - alpha*x[n-1]). Compensates the ~-6 dB/octave glottal-source
 // spectral tilt so the speaker-discriminative upper formants are not attenuated
 // before feature extraction. Applied to audio only, never to EEG.
-constexpr double kPreEmphasisAlpha = 0.97;
+constexpr double kPreEmphasisAlpha = thesis::params::kPreEmphasisAlpha;
 
 // Raw-signal accessors, one per recorded modality. A sample without the requested
 // signal is refused: the dataset loader keeps only trials with BOTH audio and EEG, so an
@@ -141,7 +142,7 @@ int last_encoder_dim(const std::vector<std::string>& spec)
 
 // The flat input width of the Protocol (SNN-AE / ANN-AE) autoencoders and of PCA: one
 // vector of this many values per sample (not a sequence).
-constexpr int kAeInputFeatures = 256;
+constexpr int kAeInputFeatures = thesis::params::kAeInputFeatures;
 
 // The LSTM-AE reads the same kAeInputFeatures values as a sequence: kLstmSteps steps of
 // kLstmStepWidth adjacent spectrum bins, lowest frequencies first.
@@ -537,7 +538,9 @@ auto build_ae_config(const ThesisConfig::AutoencoderConfig& spec,
             "reconstruction loss. Set autoencoder.ae_loss_type explicitly "
             "(mse|mae|spikecount|spiketime).");
     ae_cfg.loss_type = ae_loss_type;
-    ae_cfg.delta_t = 1.0f;
+    ae_cfg.delta_t = thesis::params::kSnnDeltaT;
+    ae_cfg.resistance = thesis::params::kSnnResistance;
+    ae_cfg.capacitance = thesis::params::kSnnCapacitance;
     ae_cfg.voltage_threshold = voltage_threshold;
     // Sequence length for the BPTT unroll. Leaving this at its default of 1 would make
     // LifBPTT behave like a single-step Lif — a silent downgrade, not an error.

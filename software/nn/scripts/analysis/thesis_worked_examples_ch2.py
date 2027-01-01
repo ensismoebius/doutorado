@@ -29,11 +29,13 @@ for p in (str(HERE), str(PIPELINE), str(IMAGES)):
 from thesis_worked_examples import (  # noqa: E402
     Example,
     base_facts as _base_facts,
-    cpp_const as _cpp_const,
     fail as _fail,
     voice_level as _voice_level,
 )
 import thesis_build_text_numbers as TBN  # noqa: E402
+import thesis_parameters as _tp  # noqa: E402
+
+_PARAMS = _tp.load()
 
 GROUP_COEFFS = (0.0, 0.6, -0.2, 0.4, -0.1, -0.3, 0.7, 0.0)
 
@@ -151,8 +153,8 @@ def subband_width(level: int) -> Example:
 
 
 def preemphasis() -> Example:
-    """Ch. 2, Pré-ênfase do sinal de voz (07:265-268). Alpha lido de ThesisFeatureExtractionInternal.hpp:56."""
-    alpha = _cpp_const("src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp", "kPreEmphasisAlpha")
+    """Ch. 2, Pré-ênfase do sinal de voz (07:265-268). Alpha lido de thesis_parameters.toml."""
+    alpha = float(_PARAMS.get("experiment.dtwpt.pre_emphasis"))
     x = (1.0, 0.9, 0.6)
     e = Example("preemph")
     a = e.put("alpha", alpha, 2)
@@ -168,7 +170,7 @@ def preemph_octaves_and_vowel(db: pathlib.Path | None) -> Example:
     import numpy as np
     from scipy import signal as sig
     import generate_preemphasis_figure as g_pre
-    alpha_cpp = _cpp_const("src/experiments/thesis/lib/src/ThesisFeatureExtractionInternal.hpp", "kPreEmphasisAlpha")
+    alpha_cpp = float(_PARAMS.get("experiment.dtwpt.pre_emphasis"))
     if g_pre.ALPHA != alpha_cpp:
         _fail(f"generate_preemphasis_figure.ALPHA={g_pre.ALPHA} != C++ {alpha_cpp}")
     f_lo, f_hi = 125, 4000
@@ -464,8 +466,8 @@ def lfcc_dct() -> Example:
 
 
 def lfcc_floor() -> Example:
-    """Ch. 2, Coeficientes LFCC: piso logarítmico (ThesisHandcraftedFeatures.cpp:194)."""
-    eps = _cpp_const("src/experiments/thesis/lib/src/ThesisHandcraftedFeatures.cpp", "kLogEnergyFloor")
+    """Ch. 2, Coeficientes LFCC: piso logarítmico (lido de thesis_parameters.toml)."""
+    eps = float(_PARAMS.get("experiment.dtwpt.log_energy_floor"))
     exp = int(round(math.log10(eps)))
     e = Example("lfcc_eps")
     e.put("exp", exp)
