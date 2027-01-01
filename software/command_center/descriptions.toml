@@ -708,9 +708,9 @@ gives = "Os treinos em results/meeting01_t1 e a tabela do artigo."
 confirm = "Treina 48 redes e ocupa este computador por dezenas de minutos."
 
 ["other_pipeline_meeting01:06_meeting01_stopping_calibration"]
-label = "Medir quando o treino pode parar"
+label = "Calibração do critério de parada"
 what = "Mede quanto o erro de uma rede que não está aprendendo varia por acaso. Esse valor define quando o treino pode parar mais cedo sem confundir acaso com aprendizado."
-when = "Se os sinais de entrada do estudo preliminar mudarem. O valor em uso já foi medido."
+when = "Se os sinais de entrada ou o tamanho da janela do estudo preliminar mudarem."
 gives = "Uma tabela com os treinos medidos e, na saída, o valor recomendado."
 
 ["other_pipeline_meeting01:07_meeting01_design_study"]
@@ -755,6 +755,7 @@ gives = "Os arquivos da dobra completa em results/meeting01_window. As partes n�
 confirm = ""
 
 ["other_pipeline_meeting01:12_meeting01_window_choice"]
+label = "Escolher o tamanho da janela"
 what = "Escolhe o tamanho da janela de cada dobra: o que dá o menor erro médio das duas redes (com e sem pulsos). Usa só o erro de validação e nunca olha o erro de teste."
 when = "Quando todas as tarefas do teste de janela tiverem terminado no grid e os resultados estiverem nesta máquina."
 gives = "O tamanho escolhido em cada dobra. Se não for o usado até agora, a central mostra quais experimentos precisam rodar de novo. Com a opção tables, não escolhe nada: escreve as duas tabelas do apêndice da tese sobre o comprimento da janela."

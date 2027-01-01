@@ -35,7 +35,9 @@ import engine
 import explain
 import grid
 import guide_state
+import names_on_screen
 import parameter_decisions
+import stopping_rule
 from campaigns import TRACKS
 from catalogue import NN, REPO
 
@@ -84,7 +86,8 @@ class Snapshot:
     rebuilt    {key: when its tables were made again after its results arrived, whoever ran the commands}
     chosen     how each result stands towards the parameter tests (parameter_decisions.State)
     unread     why that could not be read, or ""
-    outdated   {key: why}: the experiments whose results here were not made with the profiles of today
+    outdated   {key: why}: the experiments whose results here were not made with the profiles of today, or whose trainings stopped
+               by another threshold (stopping_rule.py)
     """
 
     answer: dict
@@ -198,12 +201,13 @@ def snapshot(known, answer):
     """The facts of now."""
     history, fetched = engine.read_history(), grid.fetched()
     outside = {k: rebuilt(c, history) for k, c in known.items() if c.after and k in fetched}
-    chosen, unread = (), ""
+    chosen, unread, criterion = (), "", {}
     try:
         chosen = tuple(parameter_decisions.states())
+        criterion = {k: why for k, c in known.items() if (why := stopping_rule.old_threshold(c, known))}
     except parameter_decisions.DecisionError as e:
         unread = str(e)
-    outdated = {k: why for k, c in known.items() if c.results and (why := not_of_today(c))}
+    outdated = {k: why for k, c in known.items() if c.results and (why := not_of_today(c))} | criterion
     here = {k: n for k, c in known.items() if (n := revisions_here(c))}
     return Snapshot(answer, known, guide_state.trusted(committed_results(known)), fetched, history, {k: at for k, at in outside.items() if at}, chosen, unread,
                     outdated, here)
@@ -552,8 +556,9 @@ def _tables_wait_for(campaign, snap):
     text = {"thesis:numbers", "thesis:rebuild"} & set(campaign.after)
     first = sorted(snap.chosen, key=lambda s: s.dependent not in MAIN)  # those of the thesis before those of the preliminary study
     window = "documents:paper_data" in campaign.after
-    return list(dict.fromkeys(snap.known[s.dependent].label if s.dependent in snap.known else s.dependent for s in first
-                              if s.state in parameter_decisions.BLOCKING and (text or window and s.decision == "window")))
+    found = [s.decision if s.state == "gap" else s.dependent for s in first  # a gap is work of the test, and not of who uses its choice
+             if s.state in parameter_decisions.BLOCKING and (text or window and s.decision == "window")]
+    return list(dict.fromkeys(names_on_screen.experiment(k, snap.known) for k in found if k != campaign.key))
 
 
 def _tables(campaign, snap):
@@ -577,7 +582,7 @@ def _tables(campaign, snap):
         names = names if len(names) < 5 else [*names[:3], f"outros {len(names) - 3} experimentos"]
         return Step("tables", "Tabelas", "waiting", "espera outros resultados",
                     "Você não precisa fazer nada agora. As tabelas e os números do texto juntam os resultados de vários experimentos, e alguns ainda não estão prontos: "
-                    f"{explain.joined(names)}. Quando eles terminarem, refaça todas as tabelas de uma vez.")
+                    f"{explain.joined(names)}. Quando todos estiverem prontos, refaça as tabelas de uma vez.")
     if record and any(h and not h["ok"] and h["at"] >= record["at"] for h in last):
         return Step("tables", "Tabelas", "failed", "um comando falhou", f"Veja o erro na aba Execução, corrija o problema e refaça as tabelas. {text}",
                     "tables", "Refazer as tabelas")
@@ -623,7 +628,8 @@ def example(difference):
         return f"Um exemplo: {difference}."
     used, chosen = map(_value, found.groups())
     unit = " amostras" if "window_size" in rest else ""
-    return f"Por exemplo, em {cell}, o experimento usou {used}{unit}, e o teste escolheu {chosen}."
+    where = names_on_screen.fold(cell)
+    return f"Por exemplo, na {where}, o experimento usou {used}{unit}, e o teste escolheu {chosen}{unit}."
 
 
 def undecided(key, snap):
@@ -631,28 +637,57 @@ def undecided(key, snap):
     return [named(s.decision, snap)[0] for s in snap.chosen if s.dependent == key and s.state == "open"]
 
 
+def _blocking(key, snap):
+    """What stands between an experiment's results and the tables; what has to run again comes before what only lacks a test."""
+    return sorted((s for s in snap.chosen if s.dependent == key and s.state in parameter_decisions.BLOCKING), key=lambda s: s.state != "rerun")
+
+
 def not_as_chosen(key, snap):
     """Why the results here do not follow what a parameter test chose, in words, or ""."""
-    for s in snap.chosen:
-        if s.dependent == key and s.state in parameter_decisions.BLOCKING:
-            test, what, before, of, several = named(s.decision, snap)
-            apart = " Os números do texto da tese também dependem disso, porque o apêndice usa esses resultados." if s.decision == "window" else ""
-            if s.state == "rerun":
-                old = (f"todos os {several}" if of == "dos" else f"todas as {several}") if len(s.differ) == s.cells else f"{len(s.differ)} {of} {s.cells} {several}"
-                return (f"{test} escolheu {what}, e {old} deste experimento ainda usam {before}. "
-                        f"{example(s.differ[0])} As tabelas só podem ser refeitas depois que o experimento rodar com o valor escolhido.{apart}")
-            cells = explain.joined(s.missing) if len(s.missing) < 5 else f"{', '.join(s.missing[:3])} e outras {len(s.missing) - 3}"
-            return (f"{test} ainda não foi feito em {len(s.missing)} {of} {s.cells} {several} deste experimento: {cells}. "
-                    f"As tabelas só podem ser refeitas depois desse teste.{apart}")
+    for s in _blocking(key, snap):
+        test, what, before, of, several = named(s.decision, snap)
+        apart = " Os números do texto da tese também dependem disso, porque o apêndice usa esses resultados." if s.decision == "window" else ""
+        if s.state == "rerun":
+            old = (f"todos os {several}" if of == "dos" else f"todas as {several}") if len(s.differ) == s.cells else f"{len(s.differ)} {of} {s.cells} {several}"
+            return (f"{test} escolheu {what}, e {old} deste experimento ainda usam {before}. "
+                    f"{example(s.differ[0])} As tabelas só podem ser refeitas depois que o experimento rodar com o valor escolhido.{apart}")
+        cells = names_on_screen.folds(s.missing, last="nem", prefix="na ")
+        return (f"{test} ainda não foi feito {cells}. "
+                f"As tabelas só podem ser refeitas depois desse teste.{apart}")
     return ""
 
 
-def _lacks_a_test(key, snap):
-    """Whether what is missing is the test, and not a new run of the experiment."""
-    return next((s.state == "gap" for s in snap.chosen if s.dependent == key and s.state in parameter_decisions.BLOCKING), False)
+# What a test lets run before everything else (parameter_decisions.Decision.first): (its name, its short name, what it chooses).
+FIRST = {"06_meeting01_stopping_calibration": ("a calibração do critério de parada", "a calibração", "o critério de parada")}
 
 
-AGAIN = {"rodar de novo", "falta um teste", "espera outro teste", "fica para depois"}  # what the step "Rodar" says when the results here do not follow a choice
+def _first(key):
+    """How a sentence speaks of what has to run before the other experiments of a decision, or None when nothing has to."""
+    first = next((d.first for d in parameter_decisions.DECISIONS if d.key == key), "")
+    if first and first not in FIRST:
+        raise KeyError(f"{first} runs before the other experiments of \"{key}\", and workflow.FIRST does not say how to name it; add it there")
+    return FIRST[first] if first else None
+
+
+def _first_is_due(key, snap):
+    """Whether what has to run before the other experiments of this decision still has to."""
+    first = next((d.first for d in parameter_decisions.DECISIONS if d.key == key), "")
+    return bool(first) and any(s.decision == key and s.dependent == first and s.state in parameter_decisions.BLOCKING for s in snap.chosen)
+
+
+def waits_for_first(key, snap):
+    """Whether an experiment has to run again, but only after the one that decides a setting of all of them."""
+    found = _blocking(key, snap)
+    return bool(found) and found[0].state == "rerun" and _first_is_due(found[0].decision, snap) and \
+        all(key != d.first for d in parameter_decisions.DECISIONS if d.key == found[0].decision)
+
+
+AGAIN = {"rodar de novo", "espera outro teste", "fica para depois", "falta registrar a escolha"}
+
+
+def _is_again(fact):
+    """Whether the step "Rodar" says that the results here do not follow a choice, or that a test does not cover every fold."""
+    return fact in AGAIN or bool(re.match(r"espera |faltam? \d+ de \d+ dobras$", fact))
 
 
 MAIN = ("perfold", "pfbiomex", "pfworld", "pfbxworld")  # the author's order (2026-12-28): the preliminary study goes on after these
@@ -663,30 +698,146 @@ def _main_experiments_left(snap):
     return any(k in snap.known and (undecided(k, snap) or not_as_chosen(k, snap) or k in snap.outdated or not finished(snap.known[k], snap)) for k in MAIN)
 
 
+LATER = "Você não precisa fazer nada agora. O estudo preliminar só continua depois dos experimentos principais da tese. Quando eles terminarem, "
+
+
+def _lower(text):
+    return text[0].lower() + text[1:]
+
+
+def _lists(campaign, cells):
+    """Whether an experiment has a task for each of these folds ("fsdd/fold1": M64_fsdd_dobra1)."""
+    def tested(cell):
+        dataset, _, fold = cell.partition("/fold")
+        return any(re.search(rf"(?:^|_){re.escape(dataset)}_dobra{fold}(?:_|$)", t.name) for t in campaign.tasks)
+    return all(map(tested, cells))
+
+
+def _covers(campaign, cells, snap):
+    """Whether the tasks of an experiment ended, those of these folds among them."""
+    return finished(campaign, snap) and _lists(campaign, cells)
+
+
+def _done(key, cells, snap, several=False):
+    """The verb for what a test lacks: its tasks for these folds may not exist yet, or be on their way."""
+    listed = key in snap.known and _lists(snap.known[key], cells)
+    return ("terminaram" if several else "terminou") if listed else ("foram feitos" if several else "foi feito")
+
+
+def _again_for_test(campaign, snap, path):
+    """The path of a parameter test that lacks folds of the experiments that use its choice, or None.
+
+    Its tasks may all have ended: they are the ones somebody listed, and the folds are those of the results that need the choice. So "107 of
+    107" said "done" while the box beside it asked for the same test (2027-01-01). The test has two experiments when one trains and
+    the other measures (measured_by); each says what is its own to do. While its tasks run, the normal path says more."""
+    decision = next((d for d in parameter_decisions.DECISIONS if campaign.key in (d.key, d.measured_by)), None)
+    gaps = [s for s in snap.chosen if decision and s.decision == decision.key and s.state == "gap"]
+    if not gaps or not finished(campaign, snap) or campaign.key in snap.outdated:
+        return None
+    missing, total, tasks = tuple(dict.fromkeys(c for s in gaps for c in s.missing)), max(s.cells for s in gaps), len(campaign.tasks)
+    trains, measures = campaign.key == decision.key, campaign.key == (decision.measured_by or decision.key)
+    other = snap.known.get(decision.measured_by if trains else decision.key, campaign)
+    here, there = _covers(campaign, missing, snap), _covers(other, missing, snap)
+    test, folds, first = _lower(named(decision.key, snap)[0]), names_on_screen.folds(missing, prefix="na "), _first(decision.key)
+    fact = f"falta{'m' if len(missing) > 1 else ''} {len(missing)} de {total} dobras"
+    nothing = "Você não precisa fazer nada nesta caixa."
+    if here and there:
+        state, fact = "failed" if measures else "waiting", "falta registrar a escolha"
+        do = ("Rode, na lista de comandos, o programa que registra a escolha deste teste. Todas as tarefas já terminaram, mas a escolha ainda não foi gravada "
+              f"{folds}." if measures else f"{nothing} As tarefas terminaram bem. Falta registrar a escolha, na caixa \"{other.label}\".")
+    elif here:
+        state = "waiting"
+        do = f"{nothing} As {tasks} tarefas terminaram bem. O teste só termina depois da etapa \"{other.label}\" {folds}."
+    elif not trains and not there:
+        state = "waiting"
+        do = (f"{nothing} As {tasks} tarefas terminaram bem. Este experimento usa os treinos de \"{other.label}\", que ainda não {_done(decision.key, missing, snap, several=True)} "
+              f"{names_on_screen.folds(missing, last='nem', prefix='na ')}. Depois deles, será preciso medir essas dobras aqui.")
+    else:
+        state = "failed"
+        do = f"aça {test} {folds}." if trains else f"aça esta medida {folds}."
+        if _first_is_due(decision.key, snap):
+            do = (f"Refaça primeiro {first[0]}. Depois, f{do} Se {first[1]} mantiver {first[2]}, as {tasks} tarefas prontas continuam valendo. "
+                  f"Se {first[2].replace(' de parada', '')} mudar, elas também precisam rodar de novo.")
+        else:
+            do = f"F{do} As {tasks} tarefas prontas continuam valendo."
+    if campaign.track == "preliminar" and _main_experiments_left(snap):
+        state, fact, do = "waiting", "fica para depois", f"{LATER}siga esta orientação: {_lower(do)}"
+    incomplete = "As tabelas só ficam completas depois que o teste for feito em todas as dobras."
+    return [Step(s.key, s.title, state, fact, do) if s.key == "run" else Step(s.key, s.title, "waiting", fact, incomplete)
+            if s.key == "tables" and s.state != "absent" else s for s in path]
+
+
+def _with_window(first, state):
+    """What to do with an experiment that used another window than the chosen one, with the values of each base; "" for another parameter."""
+    chosen, used = {}, set()
+    for difference in state.differ:
+        found = re.fullmatch(r"(\w+)/fold\d+: window_size (\d+), chosen (\d+)", difference)
+        if not found:
+            return ""
+        used.add(int(found[2]))
+        chosen.setdefault(found[1], set()).add(int(found[3]))
+    if any(len(v) > 1 for v in chosen.values()):  # one base with a window per fold does not fit in a sentence
+        return ""
+    parts = [f"{min(v)}{'' if n else ' amostras'} no {names_on_screen.BASES[base]}" for n, (base, v) in enumerate(chosen.items())]
+    return (f"Espere {first}. Depois dela, este experimento precisa rodar de novo com a janela escolhida: {explain.joined(parts)}. "
+            f"Os resultados atuais usaram {explain.joined([str(v) for v in sorted(used)])}.")
+
+
 def _again(campaign, snap, path):
-    """The path of an experiment whose results do not follow a choice: "Rodar" asks for attention, unless the new run is under way or a
-    test that decides something else of it has not chosen yet: run now, it would have to run once more."""
-    why, gap = not_as_chosen(campaign.key, snap), _lacks_a_test(campaign.key, snap)
-    study = campaign.track == "preliminar"  # FIXME.md, part 7: a new stopping criterion changes the trainings of the window
-    do = ("Refaça primeiro a calibração do critério de parada e depois faça o teste do tamanho da janela nas dobras que faltam." if study else
-          "Faça o teste que falta.") if gap else "Escreva as configurações com o valor escolhido e rode o experimento de novo."
-    if not why and campaign.key in snap.outdated:
-        do = "Rode o experimento de novo."
-        why = ("Os resultados que estão neste computador foram feitos com uma configuração antiga, e as tabelas não podem usá-los. "
-               f"O primeiro resultado antigo que a central encontrou foi {snap.outdated[campaign.key].partition(' ')[0].rpartition('/')[2]}.")
+    """The path of an experiment whose results do not follow a choice: "Rodar" asks for attention, unless the new run is under way or
+    something else comes first: a test that decides another setting of it, or the folds its own test lacks."""
+    of_test = _again_for_test(campaign, snap, path)
+    if of_test:
+        return of_test
+    found, old = _blocking(campaign.key, snap), campaign.key in snap.outdated
     fetch = next((s for s in path if s.key == "fetch"), None)
-    if not why or tasks_of(campaign, snap) and fetch is not None and fetch.state != "done":
+    if not (found or old) or tasks_of(campaign, snap) and fetch is not None and fetch.state != "done":
         return path
-    state, fact, open_ = "failed", "falta um teste" if gap else "rodar de novo", undecided(campaign.key, snap)
-    if study and _main_experiments_left(snap):
+    why, rerun, open_ = not_as_chosen(campaign.key, snap), bool(found) and found[0].state == "rerun", undecided(campaign.key, snap)
+    gap = not rerun and not old
+    state, fact, do = "failed", "rodar de novo", f"Escreva as configurações com o valor escolhido e rode o experimento de novo. {why}"
+    if old and not rerun:
+        # Which file differs is for who repairs the profiles: parameter_decisions says it, in the error of the programs that write the tables.
+        why = (snap.outdated[campaign.key] if snap.outdated[campaign.key].startswith(stopping_rule.CHANGED) else
+               "Os resultados que estão neste computador foram feitos com uma configuração antiga, e as tabelas não podem usá-los.")
+        do = f"Rode o experimento de novo. {why}"
+    if campaign.track == "preliminar" and _main_experiments_left(snap):
         state, fact = "waiting", "fica para depois"
-        do = ("Você não precisa fazer nada agora. O estudo preliminar só continua depois dos experimentos principais da tese. Quando eles terminarem, "
-              f"{'será preciso refazer a calibração do critério de parada e depois fazer o teste do tamanho da janela nas dobras que faltam' if gap else 'este experimento vai precisar rodar de novo'}.")
+        do = f"{LATER}{'será preciso completar o teste de que ele depende' if gap else 'este experimento vai precisar rodar de novo'}. {why}"
     elif open_:
-        tests = explain.joined([f"{t[0].lower()}{t[1:]}" for t in open_])
         state, fact = "waiting", "espera outro teste"
-        do = f"Você não precisa fazer nada agora. Este experimento vai rodar de novo, mas só depois que {tests} {'terminar' if len(open_) == 1 else 'terminarem'}."
-    return [Step(s.key, s.title, state, fact, f"{do} {why}") if s.key == "run" else s for s in path]
+        do = (f"Você não precisa fazer nada agora. Este experimento vai rodar de novo, mas só depois que {explain.joined([_lower(t) for t in open_])} "
+              f"{'terminar' if len(open_) == 1 else 'terminarem'}. {why}")
+    elif gap and not finished(campaign, snap):
+        return path  # its own tasks come first
+    elif gap:
+        test = _lower(named(found[0].decision, snap)[0])
+        state, fact = "waiting", f"espera {test.replace('do tamanho da ', 'da ')}"  # the box has one short line
+        do = (f"Você não precisa fazer nada nesta caixa. As {len(campaign.tasks)} tarefas deste experimento terminaram bem. As tabelas esperam {test}, que ainda "
+              f"não {_done(found[0].decision, found[0].missing, snap)} {names_on_screen.folds(found[0].missing, last='nem', prefix='na ')}.")
+    elif waits_for_first(campaign.key, snap):
+        full, short, _ = _first(found[0].decision)
+        state, fact = "waiting", f"espera {short}"
+        do = _with_window(full, found[0]) or f"Espere {full}. Depois dela, este experimento precisa rodar de novo. {why}"
+    return [Step(s.key, s.title, state, fact, do) if s.key == "run" else _around(s, state == "waiting", not gap) for s in path]
+
+
+def _around(step, waits, rerun):
+    """The steps around a "Rodar" that waits or has to be made again: they must not say that nothing is left, nor offer to send what waits."""
+    if step.key == "tables" and step.state in ("done", "before"):
+        return Step(step.key, step.title, "waiting", "usam resultados antigos" if rerun else "falta um teste",
+                    "As tabelas atuais foram feitas com os resultados antigos. Refaça as tabelas depois que o experimento rodar de novo." if rerun else
+                    "As tabelas atuais foram feitas antes de o teste terminar. Refaça as tabelas depois dele.")
+    if step.key in ("trial", "send") and waits and step.state in ("ready", "before"):
+        return Step(step.key, step.title, "locked" if step.state == "ready" else "before", "agora não" if step.state == "ready" else step.fact,
+                    "Não envie este experimento agora. A etapa \"Rodar\" mostra o que ele espera.")
+    if step.state != "before" or not rerun:
+        return step
+    if step.key in ("trial", "send"):
+        return Step(step.key, step.title, step.state, step.fact, "Os resultados antigos já estão no repositório. Antes de enviar o experimento de novo, siga o que a "
+                    "etapa \"Rodar\" pede.", step.action, step.button)
+    return Step(step.key, step.title, step.state, step.fact, "Os resultados antigos já estão no repositório. Traga os novos depois que o experimento rodar de novo.") \
+        if step.key == "fetch" else step
 
 
 MAKERS = {"install": _install, "prepare": _prepare, "trial": _trial, "send": _send, "run": _run, "fetch": _fetch, "tables": _tables}
@@ -758,7 +909,7 @@ def overall(campaign, snap):
     tasks = tasks_of(campaign, snap)
     now = next_step(path)
     good, total = count(tasks, "COMPLETED"), len(campaign.tasks)
-    again = next((s for s in path if s.key == "run" and s.fact in AGAIN), None)
+    again = next((s for s in path if s.key == "run" and _is_again(s.fact)), None)
     if again:
         return again.state, again.fact, None
     if any(s.state == "before" for s in path):
@@ -786,13 +937,12 @@ def advice(campaign, snap):
         return f"Não foi possível conferir se este experimento usou os valores que os testes escolheram. O erro foi: {snap.unread}"
     open_ = [snap.known[k].label for k in campaign.decided_by if k in snap.known and tasks_of(snap.known[k], snap)
              and not (ended_well(snap.known[k], snap) or complete_here(snap.known[k], snap))]
-    if not open_ or next((s.fact for s in steps(campaign, snap) if s.key == "run"), "") in ("espera outro teste", "fica para depois"):  # the step says it already
+    if not open_ or next((s.fact for s in steps(campaign, snap) if s.key == "run"), "") in ("espera outro teste", "fica para depois") or waits_for_first(campaign.key, snap):  # the step says it already
         return ""
     return f"Não rode este experimento ainda. O resultado de \"{open_[0]}\" vai mostrar se este experimento precisa rodar de novo."
 
 
 AGAIN_IN_TEXT = {"rodar de novo": "o experimento precisa rodar de novo com o valor que o teste escolheu",
-                 "falta um teste": "falta fazer um teste em parte das dobras",
                  "fica para depois": "o estudo preliminar continua depois dos experimentos principais da tese",
                  "espera outro teste": "o experimento vai rodar de novo quando terminarem os testes das redes e das conexões residuais"}
 
@@ -820,8 +970,8 @@ def missing_in_text(track, snap):
         if campaign.track != track or not campaign.results:
             continue
         path = {s.key: s for s in steps(campaign, snap)}
-        if path["run"].fact in AGAIN:
-            missing.append((campaign.label, AGAIN_IN_TEXT[path["run"].fact]))
+        if _is_again(path["run"].fact):
+            missing.append((campaign.label, AGAIN_IN_TEXT.get(path["run"].fact, path["run"].fact)))
             continue
         ended = ended_well(campaign, snap) or complete_here(campaign, snap)
         tables = path["tables"].state if "tables" in path else "done" if ended else "locked"
@@ -829,12 +979,16 @@ def missing_in_text(track, snap):
             continue
         missing.append((campaign.label, ("ainda não existe um programa que faça as tabelas" if tables == "absent" else
                                          STUDY_LEFT if tables == "waiting" and _only_the_study_is_left(snap) else
-                                         "os resultados estão prontos, e as tabelas serão refeitas quando os outros experimentos terminarem" if tables == "waiting" else "falta refazer as tabelas")
+                                         "os resultados estão prontos, e as tabelas esperam os outros experimentos" if tables == "waiting" else "falta refazer as tabelas")
                         if ended else overall(campaign, snap)[1]))
     # The studies run on this machine are in no map, and depend on the choices too.
-    missing += [(s.dependent, AGAIN_IN_TEXT["fica para depois" if _main_experiments_left(snap) and s.decision == "window" else "rodar de novo"]) for s in snap.chosen
-                if s.dependent not in snap.known and s.state in parameter_decisions.BLOCKING
-                and s.decision in snap.known and snap.known[s.decision].track == track]
+    for s in snap.chosen:
+        if s.dependent in snap.known or s.state not in parameter_decisions.BLOCKING or s.decision not in snap.known or snap.known[s.decision].track != track:
+            continue
+        later = track == "preliminar" and _main_experiments_left(snap)
+        missing.append((names_on_screen.experiment(s.dependent, snap.known),
+                        AGAIN_IN_TEXT["fica para depois"] if later else f"espera {_first(s.decision)[1]}" if waits_for_first(s.dependent, snap) else
+                        AGAIN_IN_TEXT["rodar de novo"]))
     if snap.unread:
         missing.append(("Conferência dos valores escolhidos", snap.unread))
     return missing

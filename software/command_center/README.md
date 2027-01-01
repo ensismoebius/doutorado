@@ -310,7 +310,12 @@ run.sh jobs submit window
   two folders. Each marker must have its result, and two revisions of the program are accepted only as declared in
   `scripts/pipeline/thesis/unit_results.py`.
 - **Results in git are not always done.** The map compares each summary of `results/thesis/<phase>` with its profile of today, as the
-  programs that write the tables do, and says "rodar de novo: perfil antigo" when they differ (`not_of_today` in `workflow.py`).
+  programs that write the tables do, and says "rodar de novo" when they differ (`not_of_today` in `workflow.py`). In the preliminary study it also compares the
+  stopping threshold each training recorded with the one of today (`stopping_rule.py`).
+- **"107 of 107 tasks" is not "the test is done".** The tasks are the ones somebody listed; the folds are those of the results that
+  need the choice. A parameter test that lacks folds says "faltam 2 de 24 dobras", and who uses its choice waits for it
+  (`_again_for_test` in `workflow.py`). `tests/test_map_agrees.py` reads every box of the three maps, in every state of every
+  decision, and fails when two of them disagree, when one waits for itself or when a file name reaches the screen.
 - **Cancelled is not failed.** A running task that a person cancels leaves with an error code; it is shown as cancelled (`as_seen` in `grid.py`).
 - The button "Esquecer…" does the same as `forget`, for the tasks replaced by others.
 - The records live in `~/.thesis_grid` on the cluster. Jobs sent some other way can be followed with `adopt`.
@@ -351,7 +356,7 @@ writes to it.
 
 `catalogue.py` the everyday commands · `discovery.py` what is found on disk · `parameters.py`,
 `with_constants.py` changed values · `valid.py` the last values that worked · `engine.py` runs commands · `latex_report.py`, `tikz_previews.py`
-helpers · `campaigns.py`, `workflow.py`, `grid.py`, `grid_remote.py` the cluster · `settings.py` the settings ·
+helpers · `campaigns.py`, `workflow.py`, `stopping_rule.py`, `names_on_screen.py`, `grid.py`, `grid_remote.py` the cluster · `settings.py` the settings ·
 `raspberry.py` the Raspberry Pi · `guide.py`, `guide_state.py`, `guide.toml` the guide ·
 `dependencies.py`, `dependencies.toml` what has to be installed ·
 `gui.py`, `guide_panel.py`, `grid_panel.py`, `pi_panel.py`, `flow_view.py`, `settings_dialog.py` the window ·

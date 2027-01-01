@@ -34,7 +34,7 @@ fold of one repetition of a network (`coretto2017/voice/dependent/dsnn/rep0/fold
 
 Who asks: `thesis_build_text_numbers.py` (every number of the thesis) and
 `02_meeting01_build_loso_paper_data.py` (the paper's tables) refuse to run; the command centre paints
-the experiment red, "rodar de novo"; the CI runs `parameter_decisions.py --check`.
+a `rerun` in orange, "rodar de novo", and for a `gap` the test itself, "faltam 2 de 24 dobras", while the dependent waits; the CI runs `parameter_decisions.py --check`.
 
 ```bash
 ~/.venv/bin/python scripts/pipeline/parameter_decisions.py          # the state of every pair
@@ -57,6 +57,9 @@ know which network the fold chose ([protocol, section 9](../Experiments/Thesis-P
    `write_choice(key, rule, cells, inputs, not_tested)`. The choice keeps a digest of its inputs: when
    they change, it is refused until the report runs again.
 3. A value kept without measuring goes in `not_tested`, with the reason.
+4. When one dependent sets something that all the others use, name it in `Decision.first`: it runs again before them. For
+   `window` it is the calibration of the stopping threshold: the trainings made before it might have to run once more.
+   The command centre then makes the others wait ("espera a calibração"); give it a name in `workflow.FIRST`.
 
 ## Pitfalls
 

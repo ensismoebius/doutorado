@@ -223,10 +223,11 @@ def test_another_window_length_reads_the_runs_of_the_window_test(known):
     assert known["windowval"].needs == ("loso", "window")
 
 
-def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
+def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again(monkeypatch):
+    monkeypatch.setattr(workflow.names_on_screen, "experiment", lambda k, kn: kn[k].label if k in kn else k)
     State = workflow.parameter_decisions.State
     main, later = make("main", "a", after=("tables:x",), track="dobra"), make("later", "z", track="dobra", decided_by=("main",), after=("tables:x",))
-    differ = State("main", "later", "rerun", 2, ("voice: surrogate exponential, chosen sigmoid",))
+    differ = State("main", "later", "rerun", 2, ("eegmmidb/fold0: surrogate exponential, chosen sigmoid",))
     snap = replace(facts((main, later), {}, committed=("main", "later")), chosen=(differ, State("main", "local study", "rerun", 1, ("x",))))
     assert workflow.overall(later, snap)[:2] == ("failed", "rodar de novo")
     assert "o teste escolheu sigmoid" in workflow.next_step(workflow.steps(later, snap)).help
@@ -239,8 +240,8 @@ def test_a_result_that_does_not_follow_the_choice_of_a_test_runs_again():
         assert workflow.overall(later, moving)[0] in ("running", "ready")
     here = replace(facts((main, later), {"later": {"z": "COMPLETED"}}, fetched={"later": {"jobs": ["later-z"], "at": 1}}), chosen=(differ,))
     assert workflow.overall(later, here)[0] == "failed"  # it came, and still ran with the old value
-    gap = replace(facts((main, later), {}, committed=("later",)), chosen=(State("main", "later", "gap", 2, (), ("eeg",)),))
-    assert "Faça o teste que falta" in workflow.next_step(workflow.steps(later, gap)).help
+    gap = replace(facts((main, later), {}, committed=("later",)), chosen=(State("main", "later", "gap", 2, (), ("eegmmidb/fold1",)),))
+    assert "ainda não foi feito na dobra 1 do EEGMMIDB" in workflow.next_step(workflow.steps(later, gap)).help
     unread = replace(facts((main, later), {}, committed=("later",)), unread="arquivo mudou")
     assert "arquivo mudou" in workflow.advice(later, unread) and workflow.missing_in_text("dobra", unread)
 
@@ -264,9 +265,9 @@ def test_the_preliminary_study_waits_for_the_main_experiments():
     study, main = make("loso", "z", track="preliminar", after=("tables:x",)), make("perfold", "a", track="dobra")
     gap = (State("window", "loso", "gap", 24, (), ("eegmmidb/fold1", "fsdd/fold1")),)
     now = workflow.next_step(workflow.steps(study, replace(facts((study, main), {}, committed=("loso",)), chosen=gap)))
-    assert now.state == "waiting" and "depois dos experimentos principais" in now.help and "2 das 24 dobras deste experimento: eegmmidb/fold1 e fsdd/fold1." in now.help
+    assert now.state == "waiting" and "depois dos experimentos principais" in now.help and "na dobra 1 do EEGMMIDB nem na dobra 1 do FSDD" in now.help
     now = workflow.next_step(workflow.steps(study, replace(facts((study, main), {}, committed=("loso", "perfold")), chosen=gap)))
-    assert now.state == "failed" and now.help.startswith("Refaça primeiro a calibração do critério de parada")
+    assert now.state == "waiting" and now.fact == "espera o teste da janela" and "na dobra 1 do EEGMMIDB nem na dobra 1 do FSDD" in now.help
 
 
 def test_nobody_is_told_to_make_tables_that_would_stop():
@@ -533,8 +534,9 @@ def test_results_here_do_not_hide_a_run_that_was_asked_for_or_that_failed(tmp_pa
     assert workflow.overall(camp, failed)[0] == "failed"
 
 
-def test_the_box_of_the_text_names_the_study_only_when_nothing_else_is_left():
+def test_the_box_of_the_text_names_the_study_only_when_nothing_else_is_left(monkeypatch):
     """The numbers of the text read the experiments of both maps of the thesis."""
+    monkeypatch.setattr(workflow.names_on_screen, "experiment", lambda k, kn: kn[k].label if k in kn else k)
     a = replace(make("a", "1", after=("thesis:numbers",)), track="dobra")
     b = replace(make("b", "1", after=("thesis:numbers",)), track="fixa")
     study = SimpleNamespace(decision="window", dependent="local study", state=next(iter(workflow.parameter_decisions.BLOCKING)))
@@ -545,3 +547,88 @@ def test_the_box_of_the_text_names_the_study_only_when_nothing_else_is_left():
     assert workflow.text_waits(workflow.missing_in_text("dobra", running)) == "falta 1"
     assert workflow.text_waits(workflow.missing_in_text("dobra", replace(both, outdated={"b": "old"}))) == "falta 1"
     assert workflow.text_waits([]) == "em dia"
+
+
+def test_parameter_decision_six_states_with_invented_name(monkeypatch):
+    """All six states of part-148/149 work for any Decision without hardcoding 'window'."""
+    Decision = workflow.parameter_decisions.Decision
+    State = workflow.parameter_decisions.State
+    dec = Decision("decx", ("window_size",), (), measured_by="measx", first="calibx")
+    monkeypatch.setattr(workflow.parameter_decisions, "DECISIONS", (*workflow.parameter_decisions.DECISIONS, dec))
+
+    test_c = make("decx", "M64_fsdd_dobra2", "M64_eegmmidb_dobra2", track="preliminar")
+    meas_c = make("measx", "M64_fsdd_dobra2", "M64_eegmmidb_dobra2", track="preliminar", after=("tables:x",))
+    calib_c = make("calibx", "c1", track="preliminar")
+    dep_c = make("depx", "d1", track="preliminar", after=("thesis:numbers",))
+    rr_c = make("rrx", "r1", track="preliminar")
+    all_c = (test_c, meas_c, calib_c, dep_c, rr_c)
+    monkeypatch.setitem(workflow.FIRST, "calibx", ("a calibração inventada", "a calibração", "o valor"))
+
+    gap_state = State("decx", "depx", "gap", 24, (), ("eegmmidb/fold1", "fsdd/fold1"))
+    calib_rerun = State("decx", "calibx", "rerun", 2, ("eegmmidb/fold0: window_size 256, chosen 64",))
+    rr_rerun = State("decx", "rrx", "rerun", 2, ("eegmmidb/fold0: window_size 256, chosen 64", "fsdd/fold0: window_size 256, chosen 128"))
+
+    # 1. Before calibration: test failed, measured_by waiting (tables waiting), dep waiting, rr waiting & no "não precisa fazer nada"
+    s1 = replace(facts(all_c, committed=("decx", "measx", "calibx", "depx", "rrx")), chosen=(gap_state, calib_rerun, rr_rerun))
+    assert workflow.overall(test_c, s1)[:2] == ("failed", "faltam 2 de 24 dobras")
+    assert workflow.next_step(workflow.steps(test_c, s1)).help.startswith("Refaça primeiro a calibração inventada. Depois, faça o teste")
+    assert workflow.overall(meas_c, s1)[:2] == ("waiting", "faltam 2 de 24 dobras")
+    assert {s.key: s for s in workflow.steps(meas_c, s1)}["tables"].state == "waiting"
+    assert workflow.overall(dep_c, s1)[0] == "waiting"
+    assert "Você não precisa fazer nada nesta caixa" in workflow.next_step(workflow.steps(dep_c, s1)).help
+    rr_steps = {s.key: s for s in workflow.steps(rr_c, s1)}
+    assert workflow.overall(rr_c, s1)[0] == "waiting" and "espera a" in workflow.overall(rr_c, s1)[1]
+    assert "Você não precisa fazer nada" not in rr_steps["send"].help
+    assert "Você não precisa fazer nada" not in rr_steps["fetch"].help
+    # Tables of dep_c never say it waits for itself
+    assert dep_c.label not in {s.key: s for s in workflow.steps(dep_c, s1)}["tables"].help
+
+    # 2. After calibration, criterion unchanged (calib ok, gap remains)
+    s2 = replace(s1, chosen=(gap_state, rr_rerun))
+    assert "continuam valendo" in workflow.next_step(workflow.steps(test_c, s2)).help
+    assert "critério mudar" not in workflow.next_step(workflow.steps(test_c, s2)).help
+    assert workflow.overall(rr_c, s2)[:2] == ("failed", "rodar de novo")
+
+    # 3. After calibration, criterion changed (test outdated)
+    s3 = replace(s2, outdated={"decx": "old criterion"})
+    assert workflow.overall(test_c, s3)[:2] == ("failed", "rodar de novo")
+
+    # 4. Fold 1 added to tasks, not yet sent -> normal path (send ready)
+    test_with_f1 = make("decx", "M64_fsdd_dobra2", "M64_fsdd_dobra1", "M64_eegmmidb_dobra1", track="preliminar")
+    s4 = replace(facts((test_with_f1, meas_c, dep_c)), chosen=(gap_state,))
+    assert workflow.overall(test_with_f1, s4)[0] == "ready"
+
+    # 5. Fold 1 sent and running -> normal path (running)
+    s5 = replace(facts((test_with_f1, meas_c, dep_c), {"decx": {"M64_fsdd_dobra2": "COMPLETED", "M64_fsdd_dobra1": "RUNNING", "M64_eegmmidb_dobra1": "PENDING"}}), chosen=(gap_state,))
+    assert workflow.overall(test_with_f1, s5)[0] == "running"
+    assert "ainda não terminaram na dobra 1" in workflow.next_step(workflow.steps(meas_c, replace(s5, committed=frozenset(("measx",))))).help
+    assert "ainda não terminou na dobra 1" in workflow.next_step(workflow.steps(dep_c, replace(s5, committed=frozenset(("depx",))))).help
+
+    # 5b. Fold 1 trained, and its error not measured yet: the work is the measure's, and the box of the trainings waits for it
+    s5b = replace(facts((test_with_f1, meas_c, dep_c), committed=("decx", "measx")), chosen=(gap_state,))
+    assert workflow.overall(test_with_f1, s5b)[:2] == ("waiting", "faltam 2 de 24 dobras")
+    assert workflow.overall(meas_c, s5b)[:2] == ("failed", "faltam 2 de 24 dobras")
+
+    # 6. Trained and measured, choice not yet recorded: no fold lacks a run
+    meas_with_f1 = replace(meas_c, tasks=test_with_f1.tasks)
+    s6 = replace(facts((test_with_f1, meas_with_f1, dep_c), committed=("decx", "measx")), chosen=(gap_state,))
+    assert workflow.overall(meas_with_f1, s6)[:2] == ("failed", "falta registrar a escolha")
+    assert workflow.overall(test_with_f1, s6)[:2] == ("waiting", "falta registrar a escolha")
+    assert "ainda não foi gravada" in workflow.next_step(workflow.steps(meas_with_f1, s6)).help
+
+
+def test_what_runs_again_comes_before_what_only_lacks_a_test():
+    """An experiment may have old results for one decision and lack a fold of another: then its tasks did not "end well"."""
+    State = workflow.parameter_decisions.State
+    study = make("loso", "z", track="preliminar")
+    gap, old = State("window", "loso", "gap", 24, (), ("fsdd/fold1",)), State("pfae", "loso", "rerun", 2, ("fsdd/fold0: extractor a, chosen b",))
+    for chosen, more in (((gap, old), {}), ((gap,), {"outdated": {"loso": "O critério de parada mudou. Hoje ele é 0,1."}})):
+        now = workflow.next_step(workflow.steps(study, replace(facts((study,), {}, committed=("loso",)), chosen=chosen, **more)))
+        assert (now.state, now.fact) == ("failed", "rodar de novo") and "terminaram bem" not in now.help
+
+
+def test_a_base_with_another_window_in_each_fold_is_not_summed_up_in_one_number():
+    State = workflow.parameter_decisions.State
+    differ = ("fsdd/fold0: window_size 256, chosen 64", "fsdd/fold1: window_size 256, chosen 128")
+    assert workflow._with_window("a calibração", State("window", "x", "rerun", 2, differ)) == ""
+    assert "64 amostras no FSDD" in workflow._with_window("a calibração", State("window", "x", "rerun", 2, differ[:1]))

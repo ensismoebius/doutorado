@@ -218,12 +218,15 @@ class Decision:
     """A test that chooses parameters. key: its name in the command centre and of its choice file.
 
     measured_by: the experiment whose results the choice is read from, when it is another one.
+    first: the dependent to run again before the others and before the test covers a fold it lacks: its result (the stopping
+           threshold, for the window) is a setting of all their trainings, so what ran before it would have to run once more.
     """
 
     key: str
     parameters: tuple
     dependents: tuple
     measured_by: str = ""
+    first: str = ""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -394,7 +397,7 @@ DECISIONS = (
         Dependent("05_meeting01_t1_transformer", "results/meeting01_t1/*/*_split_manifest.json", window_of_split, WINDOW_BEFORE),
         Dependent("07_meeting01_design_study", "results/meeting01_design/rows/*.json", window_of_row, WINDOW_BEFORE),
         Dependent("08_meeting01_budget_test", "results/meeting01_budget/rows/*.json", window_of_row, WINDOW_BEFORE)),
-        measured_by="windowval"),
+        measured_by="windowval", first="06_meeting01_stopping_calibration"),
     # The networks' own choice (pfneuron, pftdbn) was measured on the vectors of these extractors, so it depends on them too.
     # So do those of the shortcut test: until 2026-12-29 it was left out here and ran on another vector in BIOMEX-DB voice.
     Decision("pfae", ("extractor",), (
