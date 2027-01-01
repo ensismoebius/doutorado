@@ -18,6 +18,8 @@
 #   sbatch scripts/pipeline/meeting01/00_meeting01_prevalidate_gridunesp.sbatch
 #   RESUME=1 sbatch ...                      # keep finished tasks; unfinished ones start over
 #   scancel --batch --signal=USR1 <jobid>    # stop early, results copied back
+# One profile per base, because each has the window that the window test chose for its development
+# fold (11_meeting01_window_profiles.py). 06_ reads the monitor curves of these trainings afterwards.
 # Then, on the machine that has the paper: rsync results/meeting01_prevalidation home, run 03_ on
 # its snn-ae/ and 00_meeting01_prevalidation_report.py --report (.wiki/Experiments/Meeting01.md).
 # Smoke test of this path (tiny profile; keep the meeting01-loso prefix in --job-name, the deploy
@@ -82,12 +84,13 @@ export SHARED_FS=true
 export WAIT_CHECKPOINT="${WAIT_CHECKPOINT:-1800}"
 export VERBOSE=1
 
-PROFILE_SRC="${PREVALIDATION_PROFILE:-src/experiments/meeting01/profiles/meeting01-prevalidation.json}"
+PROFILE_SRC="${PREVALIDATION_PROFILE:-src/experiments/meeting01/profiles/meeting01-prevalidation-fsdd.json:src/experiments/meeting01/profiles/meeting01-prevalidation-eegmmidb.json}"
 RES="${PREVALIDATION_DIR:-results/meeting01_prevalidation}"
 [[ "$RES" == results/* ]] || { echo "REFUSED: PREVALIDATION_DIR must be under results/ (job-nanny copies results/ back), got $RES" >&2; exit 1; }
 BUILD_DIR="out/build/${MEETING01_BUILD}"
+IFS=: read -ra PROFILES <<< "$PROFILE_SRC"  # one, or one per base
 for f in SOURCE_REVISION "${BUILD_DIR}/SOURCE_REVISION.built" \
-         "${BUILD_DIR}/src/experiments/meeting01/meeting01" "$PROFILE_SRC"; do
+         "${BUILD_DIR}/src/experiments/meeting01/meeting01" "${PROFILES[@]}"; do
   [[ -e "$f" ]] || {
     echo "REFUSED: $f is missing -- deploy and build first (gridunesp_deploy.sh), or fix" \
          "PREVALIDATION_PROFILE." >&2
@@ -103,12 +106,15 @@ fi
 STAGE=".job-input-${SLURM_JOB_ID}"
 RUN_PGID_FILE="/tmp/meeting01-run-${SLURM_JOB_ID}.pgid"
 trap 'rm -rf -- "$STAGE" "$RUN_PGID_FILE"' EXIT
-PROFILE_STAGED="src/experiments/meeting01/profiles/$(basename "$PROFILE_SRC")"
+PROFILE_STAGED=""
+for p in "${PROFILES[@]}"; do
+  PROFILE_STAGED+="${PROFILE_STAGED:+:}src/experiments/meeting01/profiles/$(basename "$p")"
+done
 mkdir -p "$STAGE/scripts/pipeline" "$STAGE/src/experiments/meeting01/profiles" \
          "$STAGE/${BUILD_DIR}/src/experiments/meeting01" "$STAGE/results"
 cp -a SOURCE_REVISION "$STAGE/"
 cp -a scripts/pipeline/meeting01 "$STAGE/scripts/pipeline/"
-cp -a "$PROFILE_SRC" "$STAGE/$PROFILE_STAGED"
+cp -a "${PROFILES[@]}" "$STAGE/src/experiments/meeting01/profiles/"
 cp -a "${BUILD_DIR}/SOURCE_REVISION.built" "$STAGE/${BUILD_DIR}/"
 cp -a "${BUILD_DIR}/src/experiments/meeting01/meeting01" "$STAGE/${BUILD_DIR}/src/experiments/meeting01/"
 if [[ "$RESUME" == "1" && -d "$RES" ]]; then

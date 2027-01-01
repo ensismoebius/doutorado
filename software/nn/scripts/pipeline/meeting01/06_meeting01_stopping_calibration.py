@@ -26,6 +26,15 @@ learned runs (all FSDD, sequence families) peak below 0.10, the lowest at 0.0519
 changes no SNN-AE or ANN-AE training (`what_if`, printed by --report). The numbers and the reasoning
 are in .wiki/Experiments/Meeting01.md, "Why s = 0.10".
 
+Second calibration, written before its run (2027-01-01). The window test changed the windows of the
+development fold (FSDD 128 samples, EEGMMIDB 64), and the study trains up to 60 epochs. There is no
+separate run: the pre-validation with those windows and 60 epochs trains the same five families, and
+its monitor curves are read here. The decision, fixed now: 0.10 stays while no plateau training peaks
+at 0.10 or more; when one does, the results of that run wait for the author. A learned training that
+peaks below 0.10 does not count against it: it never arms, trains every epoch and keeps its best one
+(the author's decision of 2026-11-05). Known before the run: in 591 trainings of the SNN-AE and the
+ANN-AE with these windows (window test, fold 0, 60 epochs) the deepest plateau excursion is 0.0327.
+
 Usage (from software/nn):
     06_meeting01_stopping_calibration.py --profile --base P --out F    the reduced profile
     06_meeting01_stopping_calibration.py --report --out-root D         D/stopping_calibration.csv

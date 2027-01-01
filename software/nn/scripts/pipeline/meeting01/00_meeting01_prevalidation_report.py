@@ -100,9 +100,12 @@ def load_profile(path: pathlib.Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def plan_tasks(profile: dict) -> list[tuple[str, int]]:
+def plan_tasks(profile: dict, others: tuple[str, ...] = ()) -> list[tuple[str, int]]:
     """(dataset, fold) pairs of the pre-validation: every development fold of every
-    profile dataset. Refuses a profile that is not a whole pre-validation."""
+    profile dataset. Refuses a profile that is not a whole pre-validation.
+
+    others: the datasets that the other profiles of the same run cover (one profile per base, when
+    each base has its own window)."""
     ev = profile["evaluation"]
     want = sorted(b for fam in FAMILIES.values() for b in fam[0])
     if sorted(ev["baselines"]) != want or not ev["snn_architectures"]:
@@ -118,16 +121,35 @@ def plan_tasks(profile: dict) -> list[tuple[str, int]]:
                 "the pre-validation would look at a headline fold's test windows. Run it on "
                 "the development folds only.")
         tasks += [(ds, f) for f in sorted(DEVELOPMENT_FOLDS[ds])]
-    missing = sorted(set(DEVELOPMENT_FOLDS) - set(ev["datasets"]))
+    missing = sorted(set(DEVELOPMENT_FOLDS) - set(ev["datasets"]) - set(others))
     if missing:
         raise ResultsError(f"the profile leaves out the development folds of {missing}: add "
                            "them to evaluation.datasets so the evidence covers both domains.")
     return tasks
 
 
-def write_plan(profile_path: pathlib.Path, out_root: pathlib.Path) -> list[str]:
+def write_plans(profile_paths: list[pathlib.Path], out_root: pathlib.Path) -> list[str]:
+    """The tasks of a run whose bases have a profile each, all in one job: the training costs are
+    compared inside a base, and every base is timed on the same node."""
+    profiles = [load_profile(p) for p in profile_paths]
+    bases = [tuple(p["evaluation"]["datasets"]) for p in profiles]
+    every = [b for group in bases for b in group]
+    if len(set(every)) != len(every):
+        raise ResultsError(f"two of the profiles {[p.name for p in profile_paths]} run the same dataset ({every})")
+    tags = {p["experiment"]["run_tag"] for p in profiles}
+    if len(tags) != 1:
+        raise ResultsError(f"the profiles of one run have different run tags: {sorted(tags)}")
+    lines = []
+    for path, profile, mine in zip(profile_paths, profiles, bases):
+        others = tuple(b for b in every if b not in mine)
+        lines += write_plan(path, out_root, others, f"profile_{'_'.join(mine)}.json" if others else "profile.json")
+    return lines
+
+
+def write_plan(profile_path: pathlib.Path, out_root: pathlib.Path, others: tuple[str, ...] = (),
+               name: str = "profile.json") -> list[str]:
     profile = load_profile(profile_path)
-    tasks = plan_tasks(profile)
+    tasks = plan_tasks(profile, others)
     lines = []
     for fam, (baselines, snn) in FAMILIES.items():
         derived = copy.deepcopy(profile)
@@ -138,7 +160,7 @@ def write_plan(profile_path: pathlib.Path, out_root: pathlib.Path) -> list[str]:
             derived["evaluation"]["snn_architectures"] = []
         derived["dataset"]["results_dir"] = str(out_root / fam)
         (out_root / fam).mkdir(parents=True, exist_ok=True)
-        path = out_root / fam / "profile.json"
+        path = out_root / fam / name
         path.write_text(json.dumps(derived, indent=4) + "\n", encoding="utf-8")
         lines += [f"{fam}\t{ds}\t{fold}\t{path}" for ds, fold in tasks]
     return lines
@@ -622,6 +644,19 @@ def _self_test_checks(tmp: pathlib.Path) -> list[str]:
     ppath.write_text(json.dumps(profile))
 
     # The plan: one profile per family process, narrowed, results kept apart.
+    each = []
+    for ds in profile["evaluation"]["datasets"]:
+        one = copy.deepcopy(profile)
+        one["evaluation"]["datasets"] = [ds]
+        each.append(tmp / f"only_{ds}.json")
+        each[-1].write_text(json.dumps(one), encoding="utf-8")
+    apart = write_plans(each, tmp / "apart")
+    assert len(apart) == len(set(apart)) == len(write_plans([ppath], tmp / "together")), apart
+    for line in apart:
+        _, ds, _, path = line.split("\t")
+        assert json.loads(pathlib.Path(path).read_text(encoding="utf-8"))["evaluation"]["datasets"] == [ds]
+    expect_refusal(lambda: write_plans(each[:1], tmp / "half"), "leaves out the development folds", "one base alone")
+    expect_refusal(lambda: write_plans([each[0], each[0]], tmp / "twice"), "the same dataset", "a base twice")
     plan = write_plan(ppath, tmp / "plan")
     expect(len(plan) == 4 * 2, f"4 families x 2 development folds: {plan}")
     lstm = json.loads((tmp / "plan" / "lstm-ae" / "profile.json").read_text())
@@ -800,7 +835,8 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--report", action="store_true")
     mode.add_argument("--placeholders", action="store_true")
     mode.add_argument("--self-test", action="store_true")
-    ap.add_argument("--profile", type=pathlib.Path)
+    ap.add_argument("--profile", type=pathlib.Path, action="append",
+                    help="with --plan, once per base when each base has its own profile")
     ap.add_argument("--out-root", type=pathlib.Path)
     ap.add_argument("--data-dir", type=pathlib.Path)
     args = ap.parse_args(argv)
@@ -812,8 +848,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.plan:
             if args.out_root is None:
                 raise ResultsError("--plan needs --out-root.")
-            print("\n".join(write_plan(args.profile, args.out_root)))
-        elif args.report:
+            print("\n".join(write_plans(args.profile, args.out_root)))
+            return 0
+        if len(args.profile) != 1:
+            raise ResultsError("only --plan takes several --profile.")
+        args.profile = args.profile[0]
+        if args.report:
             if args.out_root is None or args.data_dir is None:
                 raise ResultsError("--report needs --out-root and --data-dir.")
             report(args.profile, args.out_root, args.data_dir)

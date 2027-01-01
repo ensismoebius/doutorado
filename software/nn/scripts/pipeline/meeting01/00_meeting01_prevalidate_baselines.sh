@@ -2,7 +2,7 @@
 # 00_meeting01_prevalidate_baselines.sh -- the evidence for removing the LSTM-AE, GRU-AE and
 # Transformer-AE from the meeting01 grid (author's decision 2026-11-02).
 #
-# What it runs. profiles/meeting01-prevalidation.json: the grid's profile with every family
+# What it runs. profiles/meeting01-prevalidation-{fsdd,eegmmidb}.json: the grid's profile with every family
 # back in and ONE reduced NSGA-II budget for all of them, on the development folds only
 # (fsdd fold 0, eegmmidb fold 0 -- DEVELOPMENT_FOLDS, already excluded from every headline
 # number). One process per (family, dataset):
@@ -34,7 +34,8 @@
 #   SKIP_BUILD=1           reuse the existing binary (it must be built from these sources)
 #   SKIP_POSTPROCESS=1     stop after the eight tasks (GridUnesp: 03_ and the report run where
 #                          the paper is, after the results are copied home)
-#   PREVALIDATION_PROFILE  another profile (a smoke test); PREVALIDATION_DIR  another output dir
+#   PREVALIDATION_PROFILE  another profile (a smoke test), or several separated by ":", one per base
+#                          PREVALIDATION_DIR  another output dir
 #   PAPER_DATA             where the paper's two files go (default: the paper's data/)
 set -euo pipefail
 export LC_ALL=C # date's "%s.%N" and awk below must agree on the decimal point
@@ -44,7 +45,7 @@ cd "$ROOT_DIR"
 
 REFERENCE_BUILD="max-performance"
 MEETING01_BUILD="${MEETING01_BUILD:-$REFERENCE_BUILD}"
-PROFILE="${PREVALIDATION_PROFILE:-src/experiments/meeting01/profiles/meeting01-prevalidation.json}"
+PROFILE="${PREVALIDATION_PROFILE:-src/experiments/meeting01/profiles/meeting01-prevalidation-fsdd.json:src/experiments/meeting01/profiles/meeting01-prevalidation-eegmmidb.json}"
 OUT_ROOT="${PREVALIDATION_DIR:-results/meeting01_prevalidation}"
 PAPER_DATA="${PAPER_DATA:-$ROOT_DIR/../../documentation/07-articlesProduced/meeting01/data}"
 JOBS="${JOBS:-4}"
@@ -57,7 +58,16 @@ if [[ "${EXPERIMENT_CONFIRMED:-0}" != "1" ]]; then
   exit 1
 fi
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "REFUSED: JOBS must be a positive integer (got '$JOBS')" >&2; exit 1; }
-[[ -f "$PROFILE" ]] || { echo "REFUSED: no profile at $PROFILE" >&2; exit 1; }
+IFS=: read -ra PROFILES <<< "$PROFILE"
+PLAN_ARGS=()
+for p in "${PROFILES[@]}"; do
+  [[ -f "$p" ]] || { echo "REFUSED: no profile at $p" >&2; exit 1; }
+  PLAN_ARGS+=(--profile "$p")
+done
+((${#PROFILES[@]} == 1)) || [[ "${SKIP_POSTPROCESS:-0}" == "1" ]] || {
+  echo "REFUSED: the report reads one profile; with ${#PROFILES[@]} of them, set SKIP_POSTPROCESS=1." >&2
+  exit 1
+}
 if [[ "$RESUME" != "1" && -d "$OUT_ROOT" && -n "$(ls -A "$OUT_ROOT")" ]]; then
   echo "REFUSED: $OUT_ROOT is not empty. Move it aside for a fresh run, or RESUME=1 to continue it." >&2
   exit 1
@@ -88,7 +98,7 @@ echo "$(date '+%F %T') ${MEETING01_GIT_COMMIT} RESUME=${RESUME} JOBS=${JOBS} thr
 echo "[prevalidation] source revision ${MEETING01_GIT_COMMIT}; threads OMP=${OMP_NUM_THREADS} OPENBLAS=${OPENBLAS_NUM_THREADS}; ${JOBS} at a time"
 
 mapfile -t TASKS < <("$PY" "$SCRIPTS/00_meeting01_prevalidation_report.py" --plan \
-  --profile "$PROFILE" --out-root "$OUT_ROOT")
+  "${PLAN_ARGS[@]}" --out-root "$OUT_ROOT")
 ((${#TASKS[@]} > 0)) || { echo "[prevalidation] the plan has no task" >&2; exit 1; }
 
 # One task: the binary on one (family, dataset, fold), then its record, written through a

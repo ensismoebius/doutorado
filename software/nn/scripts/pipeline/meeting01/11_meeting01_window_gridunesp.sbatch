@@ -10,6 +10,7 @@
 #   tasks 16-23  refused: they were M=1024 with the 5 repetitions in one job, more than a day
 #   tasks 73-108 M=64, 128, 512 x (audiomnist, siena) x folds 0-5 (appended, no renumbering)
 #   tasks 109-114 M=64, 128, 512 x (fsdd, eegmmidb) x fold 0 (appended, no renumbering)
+#   tasks 115-120 M=64, 128, 512 x (fsdd, eegmmidb) x fold 1 (appended, no renumbering)
 #
 # A repetition takes nothing from the one before (each starts its own generators from its own seed),
 # so it gives the same numbers alone. It leaves its files in results/meeting01_window_parts/<fold>/run<k>/,
@@ -48,7 +49,11 @@ elif (( t >= 109 && t < 115 )); then
   k=$(( t - 109 ))
   APPEND_LENGTHS=(64 128 512)
   M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=0
-else echo "REFUSED: task $t is outside 0..114" >&2; exit 1; fi
+elif (( t >= 115 && t < 121 )); then
+  k=$(( t - 115 ))
+  APPEND_LENGTHS=(64 128 512)
+  M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=1
+else echo "REFUSED: task $t is outside 0..120" >&2; exit 1; fi
 ROOT="$SLURM_SUBMIT_DIR"
 BIN="$ROOT/out/build/max-performance/src/experiments/meeting01/meeting01"
 PROFILE="$ROOT/src/experiments/meeting01/profiles/meeting01-window${M}.json"

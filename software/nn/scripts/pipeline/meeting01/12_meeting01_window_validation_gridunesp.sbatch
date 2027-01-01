@@ -11,6 +11,7 @@
 #          within a length: fsdd folds 2-5, then eegmmidb folds 2-5
 #   tasks 40-87  M=64, 128, 256, 512 x (audiomnist, siena) x folds 0-5 (appended, no renumbering)
 #   tasks 88-95  M=64, 128, 256, 512 x (fsdd, eegmmidb) x fold 0 (appended, no renumbering)
+#   tasks 96-103 M=64, 128, 256, 512 x (fsdd, eegmmidb) x fold 1 (appended, no renumbering)
 #
 # Profile: meeting01-window<M>.json (results/meeting01_window), except M=256 which uses
 # meeting01-loso.json (results/meeting01). Runs from $SLURM_SUBMIT_DIR so it reads the finished
@@ -40,8 +41,12 @@ elif (( t >= 88 && t < 96 )); then
   k=$(( t - 88 ))
   APPEND_LENGTHS=(64 128 256 512)
   M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=0
+elif (( t >= 96 && t < 104 )); then
+  k=$(( t - 96 ))
+  APPEND_LENGTHS=(64 128 256 512)
+  M="${APPEND_LENGTHS[k / 2]}"; DS="${DATASETS[k % 2]}"; F=1
 else
-  echo "REFUSED: task $t is outside 0..95; submit with --array=0-95" >&2
+  echo "REFUSED: task $t is outside 0..103; submit with --array=0-103" >&2
   exit 1
 fi
 
