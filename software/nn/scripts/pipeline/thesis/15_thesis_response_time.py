@@ -302,6 +302,30 @@ def write_table(result):
     print(path)
 
 
+def counted_in_the_tables():
+    """How many candidate extractors of each signal and how many networks were measured. Both bases must have the same number.
+
+    The table of the autoencoders holds every one of them, a row each; the other table holds the handcrafted ones, the PCAs and
+    some of the same autoencoders. Counting descriptions would be wrong: SNN-AEs that differ in surrogate or reset share one."""
+    def described(name, stage):
+        return [r["description"] for r in table(name) if r["stage"] == stage]
+
+    def extractors(name):
+        others, autoencoders = described(name, "extractor"), described(f"{name}_autoencoders", "extractor")
+        unknown = {d for d in others if "-ae " in d} - set(autoencoders)
+        if unknown:
+            fail(f"{name}_autoencoders does not have {sorted(unknown)}, which {name} has; measure it again.")
+        return sum("-ae " not in d for d in others) + len(autoencoders)
+
+    counts = {base: {**{s: extractors(f"{short}_{s}") for s in ("voice", "eegpron")},
+                     "networks": sum(len(described(f"{short}_{t}", "network")) for t in ("latepron", "dsnn_t32", "ann", "dsnn_b8", "ann_b8"))}
+              for base, short in BASES.items()}
+    first, *others = counts.values()
+    if any(o != first for o in others):
+        fail(f"the bases do not have the same number of extractors or networks: {counts}")
+    return first
+
+
 def report():
     """The slowest attempt of each source and kind of extractor, against the limit."""
     result = {"limit_ms": LIMIT_MS, "bases": {}, "too_slow": []}
@@ -348,8 +372,7 @@ def report():
     result["slowed_down_by_the_power_supply_or_heat"] = slowed
     path = OUT / "response_time.json"
     result["repeats"], result["cores_used"] = device["repeats"], device["cores_used"]
-    result["counted"] = {**{s: sum(r["stage"] == "extractor" for r in table(f"coretto_{s}")) for s in ("voice", "eegpron")},
-                         "networks": sum(r["stage"] == "network" for t in ("latepron", "dsnn_t32", "ann") for r in table(f"coretto_{t}"))}
+    result["counted"] = counted_in_the_tables()
     path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     write_table(result)
     print(f"\nconfigurations over the limit: {len(result['too_slow'])}")
@@ -376,4 +399,7 @@ if __name__ == "__main__":
     except raspberry_pi.PiError as error:
         fail(error)
     if not a.build or a.measure or a.device:
+        import derived_manifest as _dm
+        _dm.track()
         report()
+        _dm.record("response_time", command="cd software/nn && ~/.venv/bin/python scripts/pipeline/thesis/15_thesis_response_time.py")
